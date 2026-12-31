@@ -256,6 +256,7 @@ function main() {
       ? al.side
       : sideChannelArgs(ref.decisions || []);   // fallback: --firebreathe / --storage-hold / --cast-order
     if (ref.magus_upkeep_prompt && !extra.includes('--magus-upkeep-prompt')) extra.push('--magus-upkeep-prompt');
+    if (!ref.reservoir_manual_activation && !extra.includes('--legacy-reservoir-auto-fire')) extra.push('--legacy-reservoir-auto-fire');
     // Deck + profile come from the RESOLVER, not from a second name->path guess here. The
     // references/<dir> name need not match decks/<dir> (references/Creature_Giving vs
     // "decks/Creature Giving"), and the local guess silently skipped that whole deck.

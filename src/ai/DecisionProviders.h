@@ -575,6 +575,52 @@ public:
         const std::vector<std::pair<std::string,int>>&) const override;
     // MTG_TRIPLE_LAZY_CTT (DEFAULT ON, exact): Ulamog's cast-trigger target fan held lazily, as Blood Sun's.
     bool LazyCastTriggerTargetFan() const override;
+    // CAST ORDER -- the USER-approved FULL order (2026-12-27, docs/design/cast-order-drafts-cantrips-pw-triple.md, "Triple
+    // Triad (15 nonland names)": "Cantrips and Triple orders OK as drafted"; answer 13: the tutor order is a don't-care).
+    // One distinct rank per card, keyed off card params: Utopia Sprawl 10, Wild Growth 20, Overgrowth 30, Arbor Elf 40,
+    // Voyaging Satyr 50, One with the Multiverse 60, Triple Triad 70, Kozilek 80, Emrakul 90, Ulamog 100, Platinum Emperion
+    // 110, Terastodon 120, Enlightened Tutor 130, Worldly Tutor 140, Congregation at Dawn 150; an off-list card (a screening
+    // arm) lands by its generic tier (200 + generic). MTG_TRIPLE_CAST_ORDER (DEFAULT ON, heurarm slot); =0 -> generic.
+    int CastOrderRank(const GameState& s, const CardDefinition& def) const override;
+    bool CastOrderTotalByName() const override;
+    const char* CastOrderTierName(int rank) const override;
+    // THE TUTOR-STACK PRUNE (USER 2026-12-27, MTG_TRIPLE_TUTOR_NO_BURY, DEFAULT ON by USER ruling: "Yes, it should be on by
+    // default. As usual we should test it out, but I expect there to be no issues beyond the odd clairvoyance seeing
+    // different draws."). No search-to-top tutor while a card an earlier tutor stacked is still unconsumed on top
+    // (StackedTopUnconsumed), nor in response to our own tutor-to-top on the stack (its card would be shuffled away by the
+    // one below before any consumer acts); and no base plan whose tutor-to-top casts would bury a stacked card with no
+    // consumer in the plan (PlanListAdmit). RESTRICTION only; the pass / do-nothing plan is never touched.
+    bool OffersPriorityInstantCast(const GameState&, const Action&) const override;
+    bool PlanListFilterLive(const GameState&) const override;
+    void PlanListAdmit(const GameState&, const std::vector<PlanView>&, std::vector<char>&) const override;
+    bool PlanListAdmitReadsLazyViews(const GameState&) const override { return true; }   // reads actions only
+    bool PlanListAdmitActionsOnly(const GameState&) const override { return true; }      // one verdict per lazy fan
+    static bool TutorNoBuryOn();
+    // The tutor-to-TOP reset while a One with the Multiverse is ours (MTG_TRIPLE_TOP_RESOLVE, DEFAULT ON, completeness).
+    bool TopResolveOptInAt(const GameState&) const override;
+    static bool StackedTopUnconsumed(const GameState& s);
+    // THE CLEANUP-DISCARD BUCKETS (USER-ruled 2026-12-27: docs/design/discard-bucket-drafts-curses-pw-triple.md, "Triple
+    // Triad" + revision 1's Eldrazi rule (Q7) and mana quotas (Q8); VERBATIM above TripleTriadProvider::BucketDiscardOn).
+    // Quota-first, board netted first: a land floor (3 lands board + hand, one hand land, a Forest and a red source); ONE
+    // Triple Triad (or one Enlightened Tutor as its proxy); mana toward Triad (6 sources, RRR); one Congregation; the threat
+    // lines (One with the Multiverse, the route / stacker Enlightened Tutor, one Worldly Tutor, the Eldrazi while a route to
+    // One with the Multiverse exists; promoted with One with the Multiverse out or castable next turn); mana toward One with
+    // the Multiverse (8 sources, UU) last. Emperion, route-less Eldrazi, extra tutors and the mana overflow shed first.
+    // ONE index through CleanupDiscardRankingWithOrder. MTG_TRIPLE_BUCKET_DISCARD (heurarm TRIPLE_BUCKET_DISCARD), DEFAULT
+    // ON (USER-directed); =0 -> the generic max-MV ranking. Not prefix-stable while on (the quotas read the hand).
+    static bool BucketDiscardOn();
+    std::vector<int> CleanupDiscardCandidates(
+        const GameState& s, const std::vector<std::string>* required_pieces) const override;
+    bool CleanupDiscardShedStable() const override;
+    // London bottoming by the buckets (docs/design/bucket-bottoming-test-lever.md): every quota counts hand + OUR
+    // battlefield, so on the empty pre-game board they measure the hand alone (test_triple_discard.cpp pins the draft's
+    // "Bottom 1" / "Bottom 2" examples there). A policy switched off has no policy to bottom by.
+    bool HasCleanupDiscardPolicy(const GameState&) const override { return BucketDiscardOn(); }
+    // SHIPPED pre-keep-table bucket bottoming (MTG_TRIPLE_BUCKET_BOTTOM && the buckets on); see the definition.
+    bool ShipsBucketBottoming(const GameState& s) const override;
+    // The full shed order (most expendable first; staged cards omitted), before the engine's protections. Exposed for
+    // the unit tests.
+    static std::vector<int> BucketShedOrder(const GameState& s);
 };
 
 // Zombies starts with the generic search policy. Its own provider gives future
@@ -5927,6 +5973,190 @@ public:
     static int  ManaSourceKeepRank(const CardDefinition* d);
 };
 
+// PLANESWALKERS (onboarding 2026-12-24, batch A). The deck the engine would otherwise mis-route: Garruk, Primal Hunter's
+// draw_greatest_power trips the Hydras signature, Oko's params FiveColour's. Derives from DeckProvider (== Generic
+// behaviour) -- every judgement hook it does not override is the generic one byte-for-byte. Routed FIRST (see
+// DetectDecisionProvider) on params carried by no other card: the two Oaths' walker_spells_any_color_mana /
+// etb_each_opponent_sacrifices_creature / endstep_walker_entered_zombie and Interplanar Beacon's
+// cast_planeswalker_gain_life, and Nicol Bolas, Dragon-God's borrowed-abilities static (has_other_walkers_loyalty_abilities,
+// batch D). Every loyalty hook it overrides receives the LENDER's definition and ability index for a borrowed ability
+// (OffersLoyaltyTargetPlayer is consulted by C1LoyaltyOptions / the generic emission with the printed-on definition).
+class PlaneswalkersProvider : public DeckProvider
+{
+public:
+    bool CompactMainPlanActions() const override;
+    bool FreeTurnImpossibleThisTurn(const GameState& s) const override;
+    static bool BucketDiscardOn();
+    static std::vector<int> BucketShedOrder(const GameState& s);
+    static int BucketCardRank(const GameState& s, const CardDefinition& d);
+    std::vector<int> CleanupDiscardCandidates(const GameState&, const std::vector<std::string>*) const override;
+    std::vector<int> CleanupDiscardShedOrder(const GameState&, const std::vector<std::string>*) const override;
+    bool CleanupDiscardShedStable() const override;
+    bool HasCleanupDiscardPolicy(const GameState&) const override { return BucketDiscardOn(); }
+    bool ShipsBucketBottoming(const GameState&) const override;
+    CertStance Certificate() const override
+    { return { CertState::NotAssessed,
+               "NOT ASSESSED. A winless-this-turn proof must bound every planeswalker that can enter AND activate this "
+               "turn (SearchesWalkerCastActivation: a walker activates the turn it lands), Doubling Season's doubled "
+               "entry loyalty (Nicol Bolas, Dragon-God enters at 8 under one Season and -8s on the spot: each opponent "
+               "without a legendary creature or planeswalker LOSES THE GAME), the borrowed abilities Bolas gains from "
+               "every other walker, the direct-damage abilities (Ajani / Chandra / Ral / Kaya), Vraska's Assassins, "
+               "token makers with haste-free attacks, and the Oath of Nissa / Teferi / Narset / Jace digs that can find "
+               "any of them within the turn. Until each of those is priced, no line can be certified winless." }; }
+    const char* Name() const override { return "Planeswalkers"; }
+    // "A provider heuristic is EXPECTED" (ProviderHeuristicRequired.h): Oath of Nissa's dig ranking is this deck's policy.
+    bool ImplementsRequiredHeuristic(RequiredHeuristic h) const override
+    { return h == RequiredHeuristic::EtbDigPick; }
+    // Oath of Nissa's "creature, land, or planeswalker card": an ORDER over every legal match (name-deduplicated -- two
+    // copies of one card are one choice: the same card enters hand and the same names go to the bottom), never a
+    // restriction: planeswalker > land while we are short of lands > creature > land. The pick stays SEARCHED (the
+    // ETB-dig axis scores every entry: at most three cards are looked at, and EtbDigSearchWidth is 3). Batch C2: Narset,
+    // Parter of Veils -2's "noncreature, nonland card" dig reads the same ORDER (planeswalker first, then the
+    // enchantments in look order); its axis is NOT width-capped (every legal pick, the Recruitment Officer rule).
+    std::vector<int> EtbDigCandidates(const GameState& s, int controller, const std::vector<Card>& examined,
+                                      const std::vector<int>& legal) const override;
+    int EtbDigSearchWidth() const override { return 3; }
+    // Cast a walker AND activate it the turn it lands (cast variants, ApplyCastLoyaltyActivation). This deck's whole
+    // plan is walkers that act on arrival (Bolas -8 under Doubling Season, Elspeth +1 tokens, Sorin +1, Nissa +1) --
+    // without it the autonomous search can only activate a walker from the NEXT turn on (the CritterLifegain 5d
+    // finding). Not a narrowing: the plain cast stays a variant beside every cast+activate one.
+    bool SearchesWalkerCastActivation() const override { return true; }
+    // TARGET-PLAYER loyalty abilities (LoyaltyAbilityParam::target_player): a per-EFFECT prune of the SELF target
+    // (batch B1: the damage and land-destruction abilities -> the opponent only; batch C1: Karn +4, Kaya -5, Jace -12,
+    // Liliana -2 / -6 -> the opponent only), plus ONE opponent prune (batch C1: Jace +2 at the opponent only while the
+    // free-turn rule is armed), each with, at the prune, the condition under which it stops being sound. Every other
+    // target_player ability is searched at both players.
+    bool OffersLoyaltyTargetPlayer(const GameState& s, const CardDefinition& walker, int ability_index,
+                                   int player_target) const override;
+    // COST FOLDS (2026-12-25, analyze-deck 5f; MTG_PW_LOYALTY_FOLDS, DEFAULT ON): SOUND identity / dominance folds of the
+    // loyalty options -- a borrowed loyalty-only +1 beside an identical one, a borrowed Vraska -3 at a creature beside
+    // Bolas's own -3, a borrowed Ral -2 beside a borrowed Ajani -2, and a sub-lethal Chandra -X with no finisher present.
+    // Each fold's soundness argument and the condition under which it stops being sound: DecisionProviders.cpp.
+    bool RestrictsCollectedActions() const override;
+    bool CollectedActionAllowed(const GameState& s, const Action& a, bool is_pre_combat) const override;
+    // THE LOCK-CLOSE WINDOW (batch F, USER ruling 5; MTG_PW_LOCK_CLOSE_WINDOW, DEFAULT 1): 1 = the gated abilities need the
+    // lock reachable THIS turn, 2 = by our NEXT turn. LockCloseWindowOf parses a flag value (unset / <= 1 -> 1, >= 2 -> 2);
+    // SetLockCloseWindowForTest overrides the flag for unit tests (0 = back to the flag).
+    static int LockCloseWindow();
+    static int LockCloseWindowOf(const char* value);
+    static void SetLockCloseWindowForTest(int window);
+    // BOLAS, PLANESWALKER +3 AT OUR OWN PERMANENT (batch F, USER ruling 6 + refinement): only when no opponent target
+    // exists AND this +3 makes the ultimate payable next turn (loyalty below the ultimate's cost, loyalty + 3 at or above
+    // it); the own classes are ORDERED (a permanent we don't need first, then fewer colours) and lightly PRUNED (the best
+    // two; never a source whose loss strands a colour a held walker needs, unless every candidate does). DecisionProviders.cpp.
+    std::vector<int> OwnPermanentLoyaltyTargets(const GameState& s, const CardDefinition& walker, int ability_index,
+                                                int loyalty, const std::vector<int>& reps) const override;
+    // F7, THE FOOD POWERSET (Stage 4 memory): admits our Food tokens to the engine's interchangeable-source fold (k of n
+    // identical Foods, the oldest k) unless a Nicol Bolas, Planeswalker of ours (battlefield or hand) could name our
+    // oldest Food. MTG_PW_FOOD_SOURCE_FOLD, DEFAULT ON. Soundness argument at the definition (DecisionProviders.cpp).
+    bool TokenActivationSourceFoldAllowed(const GameState& s, const Permanent& src) const override;
+    // ...and F7's other half: the canonical-prefix fold runs on the SEARCH's own subset walk only for a deck that opts in
+    // (DecisionProvider::FoldSearchOdometerOptIn; the greedy walk always applies it), so without this the admitted Foods
+    // would fold in rollouts but not in the searched main whose list is the memory. Also folds the list's other exact
+    // classes there (identical hand copies, plain identical activation sources). Same lever (MTG_PW_FOOD_SOURCE_FOLD);
+    // MTG_FOLD_SEARCH_ODO=0 still hard-disables the walk fold alone. DecisionProviders.cpp.
+    bool FoldSearchOdometerOptIn() const override;
+    // THE EXTRA OATH OF NISSA GOES AFTER BOLAS' ABILITY (USER 2026-12-26, a fixed within-plan order, not a branch): with
+    // an Oath of Nissa already on our battlefield, the plan's Oath of Nissa cast from hand runs right after its Nicol
+    // Bolas, Planeswalker loyalty activation; with none on board the cast stays in the cast section. DEFAULT ON;
+    // MTG_PW_EXTRA_OATH_LATE=0 restores the old order (the measurement arm). DecisionProviders.cpp.
+    bool DefersCastsPastActivations() const override;
+    bool CastFollowsActivation(const GameState& s, const CardDefinition& cast, const Action& act) const override;
+};
+
+// CURSES (Jund "Enchant player" Curses + land wipes: Curse of Thirst / the Pierced Heart / Death's Hold / Misfortunes /
+// Bloodletting, Brainspoil, Kodama's Reach, Jokulhaups, Wildfire; onboarding 2026-12-24, docs/design/analysis-Curses.md).
+// Its own provider per the always-own-a-provider rule: by its shared cards alone the deck would ride Generic (Utopia
+// Sprawl, Birds, Toxic Deluge, Diabolic Tutor and the fetches carry no archetype signature of their own), so this is a
+// DeckProvider derivation -- every hook it does not override inherits Generic byte-for-byte. SIGNATURE
+// (DetectDecisionProvider's `curses`): the deck's own new params, carried by no other card -- enchant_player (five
+// Curses) and Brainspoil's destroy_target_unenchanted -- OR-ed across six cards so no deckbuilding swap loses it
+// OR-ed with the land-wipe params (CursesWipeSignature: Jokulhaups / Wildfire). Routed FIRST: the signature is carried by no other deck,
+// so the position is free.
+//
+// THE PRUNES (each a provider RESTRICTION; human play and MTG_UNPRUNED see every option; MTG_CURSES_PRUNE=0 turns all
+// of them off for a measurement arm -- DEFAULT ON, sound dominance folds per "collapse wasted search"):
+//   * OffersCurseTarget: never ourselves (proof at the definition).
+//   * OffersDestroyOwnTarget: Brainspoil never on our own creature (proof at the definition).
+//   * CastsModelledInertCard + OffersCastNow: Toxic Deluge is cast (opt-in) ONLY while an opponent creature is on the
+//     battlefield -- PROVISIONAL (orchestrator decision 6): killing a spawn can keep the FREE-TURN lock
+//     (core/FreeTurns.h), while with no opposing creature the sweep only costs life and our Birds.
+//   * OffersCastNow, THE CURSES-WORKING GATE (W5; a LOSSY narrowing, USER-ruled DEFAULT ON 2026-12-25; own switches
+//     MTG_CURSES_JOKULHAUPS_GATE / MTG_CURSES_WILDFIRE_GATE, also off under MTG_CURSES_PRUNE=0): Jokulhaups only while a
+//     Curse of Thirst / the Pierced Heart / Misfortunes enchants an opposing head; Wildfire only then AND when it fully
+//     wipes the opponent (CursesWipeGateRefuses).
+//   * OffersCastNow, BRAINSPOIL'S CAST (a LOSSY narrowing, USER-ruled DEFAULT ON 2026-12-26; own switch
+//     MTG_CURSES_BRAINSPOIL_CAST_PRUNE, also off under MTG_CURSES_PRUNE=0): never cast; its transmute stays offered.
+class CursesProvider : public DeckProvider
+{
+public:
+    CertStance Certificate() const override
+    { return { CertState::NotAssessed, "NOT ASSESSED. A winless-this-turn proof must bound this turn's burn (Lightning "
+               "Bolt x3, doubled per Curse of Bloodletting on the damaged head) AND the coming opponent-upkeep Curse "
+               "damage, which a kill credits to THIS turn (SimulateEndAndStartNextTurn's opponent_lost_in_own_turn): "
+               "per head, Curse of Thirst = the Curses attached to that head (Misfortunes' puts and this turn's casts "
+               "included), Curse of the Pierced Heart 1, each multiplied by that head's Bloodletting doublings. It must "
+               "also see free turns after a Jokulhaups / Wildfire lock (more of our turns inside the same round)." }; }
+    const char* Name() const override { return "Curses"; }
+    // Enchant player: never ourselves (see the definition for the proof). Every opposing head stays searched.
+    bool OffersCurseTarget(const GameState& s, const CardDefinition& def, int who) const override;
+    // Brainspoil (any targeted destroy) on OUR creature: never offered (proof at the definition).
+    bool OffersDestroyOwnTarget(const GameState& s, const CardDefinition& spell, const Permanent& victim) const override;
+    // Toxic Deluge: opted in (CastsModelledInertCard), offered only while an opponent creature exists (PROVISIONAL).
+    bool CastsModelledInertCard(const CardDefinition& def) const override
+    { return def.params.pay_x_life_all_creatures_minus_x; }
+    bool OffersCastNow(const GameState& s, int controller, const CardDefinition& def) const override;
+    // A Curse's greedy value (EvalCard -> the d0 / beyond-horizon runner's ORDERING only): the next-upkeep damage it
+    // adds in DMG units, plus half a unit per opponent spawn Death's Hold kills. Every other card: Generic's.
+    bool ArchetypeCardValue(const GameState& s, const CardDefinition& def, int dmg_unit, int& out) const override;
+    // THE USER'S CAST ORDER (USER 2026-12-26), FULL: every nonland card of the list has its own rank (definition):
+    // Jokulhaups 1, Wildfire 2, [the land drop: searched position], Utopia Sprawl 3, Brainspoil's TRANSMUTE 4
+    // (CastOrderActionRank; it rides the cast sequence -- TransmuteInCastSequence, MTG_CURSES_TRANSMUTE_IN_ORDER),
+    // Bloodletting 10, Thirst 11, Cruel Reality 12, Fool's Wisdom 13, Misfortunes 14, Bolt 20, Brainspoil (cast, pruned
+    // by default) 21, Toxic Deluge 22, Kodama's Reach 45, Birds 55. A card outside the list falls back to
+    // CursesWipeCastOrderRank / Generic, ties by name.
+    int         CastOrderRank(const GameState& s, const CardDefinition& def) const override;
+    const char* CastOrderTierName(int rank) const override;
+    bool        CastOrderTotalByName() const override;
+    int         CastOrderActionRank(const GameState& s, const Action& a, int rank) const override;
+    bool        TransmuteInCastSequence(const GameState& s) const override;
+    // LAND WIPES (int-b's rules, bodies in DecisionProviders.cpp "CURSES LAND WIPES"): Wildfire's keep-dominance fold
+    // (W2, a RESTRICTION) and its victim ORDER (W3); W1 (a wipe removing nothing of the opponent's is not offered) is in
+    // OffersCastNow.
+    void SpellLandSacrificeRestrict(const GameState& s, int controller, int need,
+                                    std::vector<std::vector<int>>& picks) const override;
+    std::vector<int> SpellLandSacrificeRanking(const GameState& s, int controller,
+                                               const std::vector<int>& land_indices) const override;
+    // LIGHTNING BOLT'S TARGET is searched (the USER's "allow either target, prune in the provider"): every legal target
+    // in both worlds through ResolveFixedBurnPin (so Bloodletting's doubling reaches it at the shared choke); own face
+    // and own Birds pruned (proof at the definition). PrunesPassiveBurnTargets is NOT overridden: Bolting a spawn can
+    // complete a free-turn lock after a land wipe (core/FreeTurns.h), so the opponent-creature targets stay.
+    bool SearchesFixedBurnTargets() const override { return true; }
+    bool PrunesOwnFixedBurnTargets() const override;
+    // 2HG: Bolt only at the head with more Bloodlettings (proof at the definition).
+    bool FoldsBurnHeadsByDamageMultiplier(const GameState& s) const override;
+    // Curse of Misfortunes: the menu's front order and the order fold's proof (definitions).
+    // BRAINSPOIL'S TRANSMUTE TARGET ORDER (USER 2026-12-27): Curse of Misfortunes first unless we already have one (on
+    // the battlefield or in hand), then Curse of Thirst. ORDER only (every name stays a searched variant).
+    std::vector<std::string> TutorCandidates(const GameState& s, int controller, const CardParams& pp) const override;
+    std::vector<std::string> CurseTutorOrder(const GameState& s, int controller, int player,
+                                             const std::vector<std::string>& legal) const override;
+    bool CurseTutorFoldProven(const GameState& s, const std::vector<std::string>& names) const override;
+    // ...and the USER-ruled decline prune (2026-12-26; definition): never decline while a Curse can be added.
+    bool CurseTutorPrunesDecline(const GameState& s, int controller, int player) const override;
+    bool CurseTutorExcludes(const GameState& s, int controller, int player, const std::string& name) const override;
+    // A 0-power creature with no attack value stays home (MTG_CURSES_HOLD_ZERO_POWER, DEFAULT ON; a sound dominance --
+    // proof at the definition). Birds of Paradise otherwise swings for 0 and its mana is gone for main 2.
+    bool ShouldAttackWith(const GameState& s, const Permanent& attacker) const override;
+    // Provisional 5i buckets: board-netted mana, one Misfortunes/tutor, damage clock, one wipe; full draft in ledger.
+    int DiscardKeepRank(const CardDefinition& def) const;
+    std::vector<int> CleanupDiscardCandidates(const GameState&, const std::vector<std::string>*) const override;
+    std::vector<int> CleanupDiscardShedOrder(const GameState&, const std::vector<std::string>*) const override;
+    bool CleanupDiscardShedStable() const override;
+    bool HasCleanupDiscardPolicy(const GameState&) const override;
+    bool ShipsBucketBottoming(const GameState&) const override;
+};
+
 class CycloneProvider : public DeckProvider
 {
 public:
@@ -8429,5 +8659,39 @@ int  ComboRouteApplyFor(GameState& s, int controller);
 // resolution from the cards still in the graveyard, so an earlier trigger's return is already gone.)
 bool GraceReturnDominatesOn();
 void LifegainGraceFolds(const GameState& s, int controller, std::vector<int>& opts);
+
+// CURSES LAND WIPES (Curses 2026-12-24, int-b): the bodies of CursesProvider's land-wipe rules, as free functions until
+// CursesProvider (int-a1's branch) wires them at merge. Definitions and proofs: DecisionProviders.cpp, "CURSES LAND
+// WIPES: the provider rules".
+bool CursesWipeFoldOn();
+bool CursesWipeRemovesNothing(const GameState& s, int controller, const CardDefinition& def);   // OffersCastNow: true = drop
+bool CursesWildfireKeepFoldOn();
+void CursesWipeKeepDominance(const GameState& s, int controller, int need, std::vector<std::vector<int>>& picks);
+std::vector<int> CursesWipeSacrificeRanking(const GameState& s, int controller, std::vector<int> base);
+bool CursesWipeCastOrderRank(const CardDefinition& def, int& rank);   // PROVISIONAL, USER-owned cast order
+bool CursesWipeSignature(const CardParams& p);
+// (W5) THE CURSES-WORKING GATE (LOSSY, USER-ruled DEFAULT ON 2026-12-25; definitions and the rulings verbatim in
+// DecisionProviders.cpp beside CursesProvider::OffersCastNow). MTG_CURSES_JOKULHAUPS_GATE / MTG_CURSES_WILDFIRE_GATE.
+bool CursesJokulhaupsGateOn();
+bool CursesWildfireGateOn();
+// THE CURSE CLOCK (USER 2026-12-26; DecisionProviders.cpp beside CursesWipeGateRefuses): the first opposing upkeep at
+// which the attached Curses (plus Misfortunes' future fetches) kill, 0 if not within max_k; the gate's N
+// (MTG_CURSES_WIPE_KILL_TURNS, default 4, 0 = the old on-board gate); and the USER's situational Misfortunes order.
+int CursesProjectedKillUpkeep(const GameState& s, int controller, int max_k);
+int CursesWipeKillTurns();
+int CursesWipeKillTurns(const GameState& s);   // 2HG: MTG_CURSES_WIPE_KILL_TURNS_2HG (default 5)
+std::vector<std::string> CursesSituationalTutorOrder(const std::vector<std::string>& legal,
+                                                     const std::vector<std::string>& on, int life, int head_creatures,
+                                                     bool thirst_castable, bool bolt_castable, bool wipe_coming,
+                                                     bool blood_promote = false, bool burn_castable = false);
+bool CursesTutorBloodPromoteOn();   // MTG_CURSES_TUTOR_BLOOD_PROMOTE (USER 2026-12-27; beside CursesSituationalTutorOrder)
+bool CursesBrainspoilCastPruneOn();   // MTG_CURSES_BRAINSPOIL_CAST_PRUNE (USER 2026-12-26; beside OffersCastNow)
+bool CursesWorkingOnOpponent(const GameState& s, int controller);
+bool CursesWildfireFullyWipesOpponent(const GameState& s, int controller, const CardDefinition& def);
+bool CursesWildfireKillsEveryOpposingCreature(const GameState& s, int controller, const CardDefinition& def);
+struct CursesTutorSituation { bool thirst_castable = false, bolt_castable = false, burn_castable = false, sweeper = false; int creatures = 0; };
+CursesTutorSituation CursesTutorSituationOf(const GameState& s, int controller, int player);
+bool CursesTutorCrNeedsSweeperOn();   // MTG_CURSES_TUTOR_CR_NEEDS_SWEEPER (USER 2026-12-26; beside CurseTutorExcludes)
+bool CursesWipeGateRefuses(const GameState& s, int controller, const CardDefinition& def);   // OffersCastNow: true = drop
 
 #endif // MTG_DECISION_PROVIDERS_H

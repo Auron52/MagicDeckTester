@@ -42,6 +42,7 @@ inline constexpr std::string_view kManaKeys[] = {
     // ("an ability that continuously changes the types of other lands ... will apply before Blood Sun removes that
     // land's abilities": layer 4 precedes layer 6). LandTypeGrantMask deliberately ignores the suppression.
     "each_land_gains_basic_type",
+    "fed_two_colors_walker_only",                      // Interplanar Beacon's {1},{T} mana ability (batch B1)
 };
 
 inline constexpr std::string_view kGatedKeys[] = {
@@ -88,6 +89,9 @@ inline constexpr std::string_view kSelfGuardKeys[] = {
     "upkeep_gy_reanimate", "upkeep_gy_reanimate_land_subtype", "upkeep_gy_reanimate_land_threshold",
     "upkeep_gy_reanimate_may", "storage_land", "own_creature_enters_lifegain", "enters_watch_subtypes",
     "no_max_hand_size", "all_nonbasic_land_types",
+    // Interplanar Beacon's "whenever you cast a planeswalker spell, you gain 1 life" (FireOnCastTriggers reads it with
+    // no Blood Sun gate; Planeswalkers 2026-12-24)
+    "cast_planeswalker_gain_life",
     // Eye of Ugin's static "colorless Eldrazi spells you cast cost {2} less" (EffectiveSpellCostImpl clause 2 reads it
     // off every permanent with no Blood Sun gate; Keep Mana 2026-12-03)
     "reduces_spell_subtype", "reduces_spell_subtype_amount", "reduces_spell_subtype_colorless_only",

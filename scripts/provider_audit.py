@@ -104,6 +104,10 @@ def main():
     # `[provider-required] RED-FLAG <job> provider=<P>: <cards> -- ...` line per job. Nothing refuses to run any more, so
     # no bypass env is needed; each flagged deck is reported as a hard failure below ("this should be a red flag").
     proc = subprocess.run([BIN, "--batch", man], capture_output=True, text=True, cwd=ROOT)
+    if proc.returncode != 0:
+        print(f"provider routing batch failed (exit {proc.returncode}): {proc.stderr.strip()[-300:]}",
+              file=sys.stderr)
+        return 2
     found, required_missing = {}, {}
     for line in (proc.stdout + proc.stderr).splitlines():
         m = re.match(r"\[play\] (\S+) .*provider=(\w+)", line)

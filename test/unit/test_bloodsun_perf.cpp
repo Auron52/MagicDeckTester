@@ -11,6 +11,7 @@
 #include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
 #include "core/GameState.h"
+#include "core/EnvFlags.h"
 #include "core/HeuristicDefaults.h"
 #include "core/RevelationPackages.h"
 #include "core/SpellEffects.h"
@@ -759,7 +760,7 @@ TEST_CASE("Lazy cast-trigger fan: a live dig offer gives every target clone its 
     // The dig axis's base-only filter does not read cast_trigger_target_choice, so the EAGER list gives each target
     // clone of a covered base its own no-dig twin (and marks the clone 2). The lazily held fan was invisible to that
     // loop, so the lazy list dropped those twins (Triple Triad seed 2215001 gi0 T5: eager 398 vs lazy 208 under
-    // MTG_PB_LAZY_CANDS_VERIFY). The dig axis now materialises the layout first when a fan's prototype is covered.
+    // MTG_PB_LAZY_CANDS_VERIFY). The dig axis keeps target/dig scalar rows, including the deferred base marks.
     GameState s = UlamogBoardPf();
     PutPf(s, "Horizon Canopy", 203);   // an untapped sac-draw land: a dig source now, so the offer covers every plan
     const std::vector<TurnSolver::Plan> eager = TurnSolver::SubdecisionAxesForTest(s, true, UlamogPlansPf());
@@ -770,6 +771,8 @@ TEST_CASE("Lazy cast-trigger fan: a live dig offer gives every target clone its 
     std::size_t lazy_n = 0;
     const std::vector<TurnSolver::Plan> lazy = TurnSolver::LazySubdecisionAxesViewForTest(s, true, UlamogPlansPf(), lazy_n);
     REQUIRE(eager.size() == lazy.size());
+    CHECK((lazy_n > 0) == (EnvOn("MTG_PB_LAZY_DIG", true) && EnvOn("MTG_PB_LAZY_CANDS", true)
+                          && BloodSunProvider().LazyCastTriggerTargetFan()));
     // The dig groups are process-unique labels drawn on each run, so compare them up to a consistent relabelling.
     std::map<int, int> fwd, back;
     for (std::size_t i = 0; i < eager.size(); ++i)
@@ -784,6 +787,118 @@ TEST_CASE("Lazy cast-trigger fan: a live dig offer gives every target clone its 
         b.dig_group = a.dig_group;
         CHECK_MESSAGE(a == b, "index ", i);
     }
+}
+
+namespace
+{
+class DigOfferProviderPf : public BloodSunProvider
+{
+    DigOffer m_offer;
+public:
+    explicit DigOfferProviderPf(DigOffer offer) : m_offer(offer) {}
+    DigOffer DigOfferAt(const GameState&) const override { return m_offer; }
+};
+}
+
+TEST_CASE("Lazy dig rows: per-job overrides beat the environment and restore cleanly")
+{
+    struct RestoreArm
+    {
+        heurarm::Arm saved = heurarm::t_arm;
+        ~RestoreArm() { heurarm::t_arm = saved; TurnSolver::ClearPerGameCaches(); }
+    } restore;
+    const DigOfferProviderPf provider({true, true, DigOffer::Plans::All});
+    GameState s = UlamogBoardPf(); s.m_provider = &provider;
+    for (const int arm : {0, 1, -1, 1, 0})
+    {
+        heurarm::t_arm[heurarm::PB_LAZY_DIG] = static_cast<std::int8_t>(arm);
+        TurnSolver::ClearPerGameCaches(); // actual batch games start with this same reset
+        std::size_t lazy_n = 0;
+        const auto plans = TurnSolver::LazySubdecisionAxesViewForTest(s, true, UlamogPlansPf(), lazy_n);
+        CHECK_FALSE(plans.empty());
+        const bool enabled = arm < 0 ? EnvOn("MTG_PB_LAZY_DIG", true) : arm != 0;
+        CHECK((lazy_n > 0) == (enabled && EnvOn("MTG_PB_LAZY_CANDS", true)
+                              && BloodSunProvider().LazyCastTriggerTargetFan()));
+        REQUIRE(TurnSolver::LazySubdecisionStorageMatchesForTest(s, true, UlamogPlansPf()));
+    }
+}
+
+TEST_CASE("Lazy dig rows: choices, drop coverage and inherited targets preserve order, folds and copy price")
+{
+    for (const int choices : {1, 2, 3})
+    for (const bool drop_only : {false, true})
+    for (const int inherited : {0, 2, 99})
+    {
+        const DigOfferProviderPf provider({(choices & 1) != 0, (choices & 2) != 0,
+            drop_only ? DigOffer::Plans::SacDrawDrop : DigOffer::Plans::All});
+        GameState s = UlamogBoardPf(); s.m_provider = &provider;
+        const ScriptedCastTriggerTarget pin(inherited, s.TurnSeq());
+        auto plans = UlamogPlansPf();
+        plans[0].land_to_play = "Horizon Canopy";
+        plans[2].land_to_play = "Forest"; // uncovered under the drop-only offer
+        REQUIRE(TurnSolver::LazySubdecisionStorageMatchesForTest(s, true, plans));
+        if (!EnvOn("MTG_DIG_SEARCHED_CHOICE", true))
+        {
+            std::size_t lazy_n = 0;
+            const auto got = TurnSolver::LazySubdecisionAxesViewForTest(s, true, plans, lazy_n);
+            for (const auto& p : got) { CHECK(p.dig_group == 0); CHECK(p.dig_choice != 2); }
+        }
+    }
+}
+
+TEST_CASE("Lazy dig rows: a later Mihail timing axis copies unmarked bases and explicit dig siblings")
+{
+    const DigOfferProviderPf provider({true, true, DigOffer::Plans::All});
+    GameState s = UlamogBoardPf(); s.m_provider = &provider;
+    auto plans = UlamogPlansPf();
+    Action put = CastPf("Emperor Mihail II"); put.kind = Action::Kind::ActivateVial;
+    plans[0].actions.insert(plans[0].actions.begin(), put);
+    plans[2].actions.insert(plans[2].actions.begin(), put); // two target fan runs plus the appended dig block
+    for (auto& p : plans) { p.fetch_target = "Wooded Foothills"; } // live later-axis barrier must preserve strings too
+    REQUIRE(TurnSolver::LazySubdecisionStorageMatchesForTest(s, true, plans));
+    const auto got = TurnSolver::SubdecisionAxesForTest(s, true, plans);
+    bool base_clone = false, sibling_clone = false;
+    for (const auto& p : got)
+    {
+        if (!p.searched_order) { continue; }
+        CHECK(p.dig_choice != 2); // no later clone earns the earlier source's mark
+        if (p.dig_choice == -1) { CHECK(p.dig_group == 0); base_clone = true; }
+        if (p.dig_choice == 0 || p.dig_choice == 1)
+        { CHECK((p.dig_group != 0) == EnvOn("MTG_DIG_SEARCHED_CHOICE", true)); sibling_clone = true; }
+    }
+    CHECK(base_clone); CHECK(sibling_clone);
+}
+
+TEST_CASE("Lazy dig rows: fresh string shells preserve live, by-value and cache-copy capacities")
+{
+    const DigOfferProviderPf provider({true, true, DigOffer::Plans::All});
+    const DigOfferProviderPf drop_provider({true, true, DigOffer::Plans::SacDrawDrop});
+    for (const int field : {0, 1, 2})
+    for (const bool mixed : {false, true})
+    {
+        GameState s = UlamogBoardPf(); s.m_provider = mixed ? &drop_provider : &provider;
+        auto plans = UlamogPlansPf();
+        plans[0].land_to_play = "Horizon Canopy";
+        plans[2].land_to_play = "Forest";
+        const auto set_name = [&](TurnSolver::Plan& p)
+        {
+            if (field == 0) { p.land_to_play = "Wooded Foothills"; }
+            if (field == 1) { p.fetch_target = "Misty Rainforest"; }
+            if (field == 2) { p.land_face = "1234567890123456"; }
+        };
+        if (mixed) { set_name(plans[2]); } // safe covered source plus nonexact uncovered scalar fans
+        else { for (auto& p : plans) { set_name(p); } }
+        std::size_t lazy_n = 0;
+        (void)TurnSolver::LazySubdecisionAxesViewForTest(s, true, plans, lazy_n);
+        CHECK((lazy_n > 0) == (EnvOn("MTG_PB_LAZY_DIG", true) && EnvOn("MTG_PB_LAZY_CANDS", true)
+                              && provider.LazyCastTriggerTargetFan()));
+        REQUIRE(TurnSolver::LazySubdecisionStorageMatchesForTest(s, true, plans));
+    }
+}
+
+TEST_CASE("Lazy dig rows: large synthetic mixed view streams without materializing Plan or Action arrays")
+{
+    CHECK(TurnSolver::LazyDigRowsStorageMatchesForTest(100000));
 }
 
 // ---- The dredge probe on the lazy view (MTG_PB_LAZY_DREDGE; Triple Triad s2216163 gi162, 2026-12-19) ----------------

@@ -92,6 +92,8 @@ MANIFEST = {
     # (HumanDiscardTargetPlayer); a self-targeted Thoughtseize's own nonland card is the `discard` pick.
     "discard_target_player_random": ("target", positive),
     "discard_target_player_chosen_nonland": ("target", positive),
+    # Curses (2026-12-24): an "Enchant player" Aura asks WHICH player at resolution (players-only board click).
+    "enchant_player": ("target", truthy),
     "modal_counter_or_destroy_by_controller_graveyard": ("main_phase", truthy),
     # Black Drain (2026-12-04): a TARGETED DESTROY's creature/planeswalker target is the board-click `target`
     # decision (main.cpp's mill_removal click lists every MillRemovalTargetLegal permanent on both sides); the
@@ -536,6 +538,10 @@ MANIFEST = {
     # may pay 1 life") -- the same `gy_return_one` pick at the shared PerformUpkeepSelfReturn (alt "Leave it" /
     # "Don't pay 1 life"). Krovikan Horror's end-step may uses the same pick at PerformEndStepHorrorReturns.
     "upkeep_return_self_gy_to_hand": ("gy_return_one", truthy),
+    # Curse of Misfortunes (Curses 2026-12-24): the upkeep "you may search for a Curse ... put it onto the battlefield
+    # attached to that player" -- the `tutor` pick at the shared PerformUpkeepCurseTutor (every legal name; -1 declines).
+    # The shared TutorChooser emitter is WriteTutorDecisionJson -> tutor_etb, including an upkeep.
+    "upkeep_curse_tutor":    ("tutor_etb",            truthy),
     # Celes: WHICH cards to rummage away -- its own `rummage` multi-pick chooser
     # (g_play_rummage_chooser at the etb_discard_any_number resolution, the sac_tutor reply
     # shape over the whole hand; zero picks legal) wired 2026-09-05. Default = excess lands.
@@ -926,6 +932,11 @@ MANIFEST = {
     # (ChooseLotusVictims); the autonomous side searches the multiset menu through the land-entry pin.
     "etb_replace_sacrifice_untapped_lands": ("sacrifice", positive),
     "etb_sacrifice_lands":                  ("sacrifice", positive),
+    # --- Curses land wipes (2026-12-24, int-b) ---
+    # Wildfire: OUR four lands = four `sacrifice` board clicks over every remaining land of ours
+    # (ChooseEachPlayerSacLandVictims); the autonomous side searches the multiset menu through chosen_x (#WF).
+    # The opponent's four are its fixed oldest-first rule (no prompt).
+    "each_player_sacrifices_lands":         ("sacrifice", positive),
     # --- Shadowborn Apostle (INT-2, 2026-11-03) ---
     # Shadowborn Apostle: "{B}, Sacrifice six creatures named ~: search for a Demon creature card, put it
     # onto the battlefield". WHICH Demon (or fail to find) = a main_phase plan variant (verb sacnamed=);
@@ -1431,6 +1442,14 @@ INERT_PARAMS = {
     "etb_each_player_life_becomes_highest": "Arbiter of Knollridge's 'each player's life total becomes the highest life total among all players' -- automatic ETB life set, no choice",
     # Wild Pair (a) (2026-12-25) -- Iona. USER: "For Iona I don't think we need to search her colour. You can choose the best one against the opponent based on cards in their deck and call it a day."
     "opponents_cant_cast_chosen_color": "Iona's colour -- ONE deterministic pick from the opponent's DECKLIST (USER 2026-12-25: not searched, not asked); shown to the viewer as an information line; read only by the free-turn lock",
+    # Curses (2026-12-24): automatic Curse effects -- the only Curse choice is enchant_player's `target`.
+    "enchanted_upkeep_damage": "Curse of the Pierced Heart: fixed damage to the enchanted player at its upkeep, no choice ('or a planeswalker' inert in goldfish)",
+    "enchanted_upkeep_damage_per_curse": "Curse of Thirst: damage = Curses attached to the enchanted player at its upkeep, no choice",
+    "enchanted_upkeep_sac_creature_or_lose_life": "Cruel Reality: at the enchanted player's upkeep THAT player sacrifices a creature (the passive opponent: its oldest, a fixed rule) or loses 5 -- no choice of ours; on a self-curse our creatures are identical Birds at our upkeep (identity fold, no prompt)",
+    "enchanted_draw_life_drain": "Curse of Fool's Wisdom: fixed life drain per card the enchanted opponent draws, no choice (its madness is madness_cost's `madness` decision)",
+    "enchanted_creatures_power": "Curse of Death's Hold: static -1/-1 to the enchanted player's creatures, no choice",
+    "enchanted_creatures_toughness": "Curse of Death's Hold: static -1/-1 to the enchanted player's creatures, no choice",
+    "destroy_target_unenchanted": "Brainspoil: a LEGALITY filter (the target must not be enchanted) on the existing targeted-destroy `target` decision, no choice of its own",
     # Cantrips automatic effects/metadata; provisional Stage-6 classification.
     "cast_token_keywords": "fixed keywords of the mandatory cast-created token, no choice",
     "cast_token_name": "fixed token display name, no choice",
@@ -2361,6 +2380,12 @@ INERT_PARAMS = {
     "to_graveyard_from_battlefield_return_to_hand": "Rancor's return to hand: mandatory, untargeted -- a play event, no choice",
     "attack_put_return_at_end_step": "Ilharg, the Raze-Boar's MANDATORY delayed return of the put creature at the beginning of the end step, no choice; Boars I5a",
     "colored_cast_lifegain": "automatic on-cast lifegain (Ancient Cornucopia, once per turn), no choice",
+    "fed_two_colors_walker_only": "Interplanar Beacon's {1},{T} two-colour mode for planeswalker spells: a mana-solver cost transform paid by the auto-payer (no search branch, USER 2026-12-16) -- no separate decision",
+    "combat_damage_player_loses_game": "Vraska the Unseen's Assassin token (definition): mandatory, untargeted combat-damage trigger -- that player loses the game (won_by_effect), no choice",
+    "cast_planeswalker_gain_life": "automatic on-cast lifegain (Interplanar Beacon: whenever you cast a planeswalker spell, gain 1), no choice",
+    "endstep_walker_entered_zombie": "mandatory end-step Zombie (Oath of Liliana, intervening-if: a walker entered under your control this turn) -- no 'may', no target",
+    "etb_each_opponent_sacrifices_creature": "Oath of Liliana's ETB edict: EACH OPPONENT sacrifices a creature of THEIR choice -- the opponent chooses, never us; no target",
+    "walker_spells_any_color_mana": "Oath of Nissa's static (spend mana as though any colour on planeswalker spells) -- a payment permission the mana solver applies; no choice to surface",
     "multicolor_cast_damage_per_color": "automatic on-cast trigger (Mana Cannons); 'any target' -> face in goldfish (disclosed)",
     "domain_mana": "domain-scaled mana production (Faeburrow/Bloom Tender); color/amount auto-resolved in payment (left to engine)",
     "domain_self_pump": "computed P/T (Faeburrow Elder +1/+1 per color among permanents), no choice",
@@ -2719,6 +2744,10 @@ MAINPHASE_PARAMS = {
     "exile_all_modes_max": "most modes (rides exile_all_modes)",
     # In Garruk's Wake (Shades 2026-12-14): untargeted, mandatory -- casting it is the only choice.
     "destroy_opp_creatures_planeswalkers": "In Garruk's Wake -- an untargeted destroy-all of the opponent's creatures and planeswalkers; casting it is the main_phase choice, nothing else to choose",
+    # Jokulhaups (Curses 2026-12-24): untargeted, mandatory, symmetric -- casting it is the only choice (the tap-first
+    # float of our untapped lands is automatic, like Lotus Field's victims).
+    "enchanted_player_damage_multiplier": "Curse of Bloodletting -- a replacement doubling damage to the enchanted player (dmgscale); no choice (the order of several doublers is irrelevant, the product is the same); its only choice is the enchant-player `target`, riding enchant_player",
+    "destroy_all_artifacts_creatures_lands": "Jokulhaups -- an untargeted destroy-all of artifacts, creatures and lands (both sides); casting it is the main_phase choice, nothing else to choose (our untapped lands float first, automatically)",
     # Toxic Deluge (Black Drain, 2026-12-04): X is LIFE, not mana -- a main_phase PLAN VARIANT (chosen_x, the
     # CheckLine "x" sub names X and the life), every legal X 0..life-1 offered in human play (the autonomous search
     # folds it soundly). Cast only by a provider that opts in (CastsModelledInertCard); untargeted, nothing else.
@@ -2762,6 +2791,10 @@ MAINPHASE_PARAMS = {
     "gy_exile_creature_lifegain": "Deathrite creature-exile lifegain activation = a main_phase plan action (DRE#); which card = fungible (disclosed 6a)",
     "is_equipment": "Equip = a main_phase plan action (EQ#), one variant per legal creature target",
     "loyalty_abilities": "planeswalker loyalty activation = a main_phase plan action (PW#), one variant per affordable ability; ability sub-targets heuristic-resolved (disclosed 6a)",
+    # Planeswalkers batch D (2026-12-24): Nicol Bolas, Dragon-God's static. Each BORROWED loyalty ability is a main_phase
+    # plan action on Bolas exactly like his own (PW#, its lender named in the label -- LoyaltyActionLabel), and each one's
+    # own sub-decisions are the lender's (target / dig / scry ... -- audited on the lender's card).
+    "has_other_walkers_loyalty_abilities": "Nicol Bolas, Dragon-God's static: every borrowed loyalty ability = a main_phase plan action on Bolas (lender named in the label); its sub-decisions are the lender's",
     "garth_copy_ability": "Garth One-Eye conjure-cast = a main_phase plan action (GARTH#), one variant per un-used name; conjured-card sub-targets heuristic-resolved (disclosed 6a)",
     "modal_choose_n": "Unite the Coalition: S in [0..5] mode-count split = main_phase plan variants (#S); mode collapse user-approved 2026-08-06 (disclosed 6a)",
 }
@@ -3057,11 +3090,11 @@ def expected_for_card(card, deck_cards=None):
     loyalty_effects = {a.get("effect") for a in p.get("loyalty_abilities", [])}
     if "exile_top_cast_or_damage" in loyalty_effects:
         exp.add("free_cast")  # paid_cast=true; reuses the optional-cast protocol
-    if loyalty_effects & {"damage_target_creature", "emblem_spell_cast_damage", "untap_land_animate",
+    if loyalty_effects & ({"damage_target_creature", "emblem_spell_cast_damage", "untap_land_animate",
                           "swamps_pump_or_shrink_target",
                           # Venser, the Sojourner (Flicker int#3): the +2's own-permanent target and the -8 emblem's
                           # cast-trigger target, both the shared `target` board click.
-                          "blink_own_permanent_until_end_step", "emblem_spell_cast_exile_target"}:
+                          "blink_own_permanent_until_end_step", "emblem_spell_cast_exile_target"} | B1_TARGET_LOYALTY_EFFECTS):
         exp.add("target")   # Nissa +1: the land target, asked at resolution over the full legal set
     if "search_swamp_to_hand" in loyalty_effects:
         exp.add("tutor_etb")   # Liliana of the Dark Realms +1: the Swamp pick (PerformLandSearch's prompt)
@@ -3074,6 +3107,30 @@ def expected_for_card(card, deck_cards=None):
         exp.add("bottom_order")
     if "emblem_creature_cast_tutor_put" in loyalty_effects:
         exp.add("tutor_etb")
+    # Planeswalkers batch C1 (2026-12-24). Karn Liberated -3 / Kaya -1 / Jace -1: the permanent is the `target` board
+    # click at resolution (B1_TARGET_LOYALTY_EFFECTS); Liliana -2 at us: the `sacrifice` dialog
+    # (ResolveTargetPlayerSacrificeCreature); Liliana +1: our card is the `discard` decision (ChooseNonCleanupDiscardIndex);
+    # Karn +4 at us and Kaya +1: the `dig` chooser (roles exile_from_hand / exile_from_graveyard); Jace 0: Brainstorm's
+    # put-back `dig`; Jace +2: the `scry` dialog (g_play_top_chooser, LookKind::Scry); Liliana -6: the pile split rides
+    # main_phase plan variants. Karn -14 is not modelled (no decision).
+    if "target_player_sacrifices_creature" in loyalty_effects:
+        exp.add("sacrifice")
+    if "each_player_discards_one" in loyalty_effects:
+        exp.add("discard")
+    if loyalty_effects & {"target_player_exiles_hand_card", "exile_from_single_graveyard_gain_if_creature",
+                          "draw_put_back_from_hand"}:
+        exp.add("dig")
+    if "look_top_target_player_may_bottom" in loyalty_effects:
+        exp.add("scry")
+    if "separate_piles_target_player_sacrifices" in loyalty_effects:
+        exp.add("main_phase")
+    # Planeswalkers batch C2 (2026-12-24). Narset, Parter of Veils -2: the shared look-take `dig` chooser (-1 = the
+    # printed "may"). Teferi, Time Raveler -3: "return nothing" vs a target is two main_phase plan actions, the target the
+    # `target` board click at resolution (B1_TARGET_LOYALTY_EFFECTS). Narset's / Teferi's statics and Teferi +1 are inert.
+    if "dig_noncreature_nonland_bottom_random" in loyalty_effects:
+        exp.add("dig")
+    if "bounce_up_to_one_art_cre_ench_draw" in loyalty_effects:
+        exp.add("main_phase")
     # X spells: {X} in the mana cost -> chosen_x plan variant (rides main_phase)
     if "{X}" in (card.get("mana_cost") or ""):
         exp.add("main_phase")
@@ -3160,6 +3217,37 @@ ORACLE_PATTERNS = [
     ("discard",   re.compile(r"\bdiscard (a|one|two|three|\d+) .{0,20}?card(?!.{0,12}at random)", re.I)),
 ]
 
+# Planeswalkers batch B1 (2026-12-24): loyalty effects whose target is asked at RESOLUTION through the `target`
+# decision -- the any-target damage of Ajani Vengeant -2 / Ral Zarek -2 (g_play_target_chooser, the searched player the
+# default), Chandra Nalaar's +1 / -8 (the players-only chooser) and -X (the creature board click), and Ral Zarek +1's
+# untap (g_play_loyalty_chooser over every permanent, the mana layer's pick the default). The target-player axis itself
+# is two main_phase plan variants ("-> opponent" / "-> you").
+B1_TARGET_LOYALTY_EFFECTS = {"damage_any_target_gain_life", "damage_any_target", "damage_target_player",
+                             "damage_x_target_creature", "damage_target_player_and_creatures",
+                             "untap_own_mana_permanent",
+                             # Oko +1: artifact or creature, through the full legal loyalty target chooser.
+                             "elk_transform",
+                             # Planeswalkers batch B2 (2026-12-24), both HUMAN-PLAY-ONLY abilities whose target is the
+                             # board click at resolution (g_play_loyalty_chooser over the full legal set): Sorin, Grim
+                             # Nemesis -X (target creature or planeswalker; X rides main_phase plan variants) and Vraska
+                             # the Unseen -3 (target nonland permanent).
+                             "damage_x_creature_or_walker_gain_life", "destroy_target_nonland_permanent",
+                             # Planeswalkers batch C1 (2026-12-24): Karn Liberated -3, Kaya -1, Jace -1 -- the board
+                             # click at resolution over the full legal set (the searched opponent target preselected).
+                             "exile_target_permanent", "exile_target_nonland_permanent_mv_le",
+                             "bounce_target_creature",
+                             # Planeswalkers batch C2 (2026-12-24): Teferi, Time Raveler -3 -- the board click at resolution
+                             # over every artifact / creature / enchantment (its "return nothing" is a separate action).
+                             "bounce_up_to_one_art_cre_ench_draw",
+                             # Planeswalkers batch D (2026-12-24): Nicol Bolas, Dragon-God -3 -- the board click at
+                             # resolution over every creature / planeswalker (the searched opponent target preselected).
+                             "destroy_target_creature_or_planeswalker",
+                             # Planeswalkers batch E (2026-12-26): Nicol Bolas, Planeswalker +3 (target noncreature
+                             # permanent) and -2 (target creature we do not control) -- the board click at resolution, the
+                             # searched opponent target preselected. His -9 hits the opponent only (no decision).
+                             "destroy_target_noncreature_permanent", "gain_control_target_creature"}
+
+
 def _state_gate_key(params, key):
     """A STATE_GATED_TYPES key matches a card when its param is truthy; `loyalty_effect:<effect>` matches a
     planeswalker holding a loyalty ability with exactly that effect (so one walker's rare ability can be exempted
@@ -3179,7 +3267,7 @@ def modeled_tokens(card):
     t = set()
     if p.get("incinerator_damage_trigger") or p.get("tap_graveyard_exile_damage", 0) > 0 or any(
         a.get("effect") in {"damage_target_creature", "emblem_spell_cast_damage", "untap_land_animate",
-                            "swamps_pump_or_shrink_target"}
+                            "swamps_pump_or_shrink_target"} | B1_TARGET_LOYALTY_EFFECTS
         for a in p.get("loyalty_abilities", [])
     ):
         t.add("target")
@@ -3234,7 +3322,8 @@ def modeled_tokens(card):
             or p.get("sac_for_mana_victim_land_subtype") or p.get("buyback_sacrifice_islands") \
             or p.get("emerge_cost") \
             or p.get("etb_replace_sacrifice_untapped_lands", 0) > 0 \
-            or p.get("etb_sacrifice_lands", 0) > 0:   # + Decimator's emerge victim (Boars I4); the Lotus lands
+            or p.get("etb_sacrifice_lands", 0) > 0 \
+            or p.get("each_player_sacrifices_lands", 0) > 0:   # + Decimator's emerge victim (Boars I4); the Lotus lands; Wildfire
         t.add("sacrifice")
     # Shadowborn INT-2: the Apostle's six (and its Demon search, a plan variant) and the Overlord's upkeep
     # sacrifice are `sacrifice` board clicks; Reaper's morbid destroy is a `target` board click.
@@ -3317,7 +3406,7 @@ def modeled_tokens(card):
         t.add("target")
     if p.get("etb_choose_card_type_protection"):   # Serra's Emissary (Wild Pair B4)
         t.add("choose_card_type")
-    if p.get("transmute_cost") or p.get("life_gated_put_creatures_cost"):
+    if p.get("transmute_cost") or p.get("life_gated_put_creatures_cost") or p.get("upkeep_curse_tutor"):
         t.add("search")
     # Seahunter / Maze's End / Elvish Clancaller: "{cost}, {T}: Search your library for ..." -- the find rides the
     # TapTutorPut main_phase plan variants (one per distinct legal name + fail-to-find).
@@ -3517,6 +3606,26 @@ def pick_toward(d, target_lc, land_names=(), avoid_verbs=frozenset()):
     return pick(d)
 
 
+def pick_curses_madness_window(d, target_lc):
+    """Fool's Wisdom has no discard outlet in Curses. Keep lands developing, hold the
+    spells, then deliberately discard it at cleanup. Hard-casting the target cannot
+    exercise madness; the ordinary longest-plan forcing used to report a false miss.
+    """
+    if target_lc != "curse of fool's wisdom":
+        return None
+    if d.get("type") == "main_phase":
+        idle = [p for p in d.get("plans", []) if not p.get("actions") and not p.get("casts")]
+        with_land = [p for p in idle if p.get("land") or p.get("summary", "").startswith("land=")]
+        if with_land or idle:
+            return (with_land or idle)[0]["index"]
+        return -1
+    if d.get("type") == "discard":
+        for o in d.get("options", []):
+            if str(o.get("name", "")).lower() == target_lc:
+                return o["index"]
+    return None
+
+
 def pick_face_up_window(d, target_lc):
     """FACE_UP forcing (Morph): the opponent-end-step `face_up` prompt exists only while we control a
     face-down permanent AND its morph/megamorph cost is payable from the mana we left UNTAPPED. The
@@ -3645,6 +3754,9 @@ def verify_card(deck, prof, card_name, expected_types, base_seed, budget, max_tu
             t = d.get("type")
             if t not in ("main_phase", "mulligan", "bottom", "?"):
                 observed.add((t, (d.get("source") or "").lower()))
+            if t == "madness":
+                # Madness source is the discard CAUSE (e.g. Cleanup); the physical card is a separate field.
+                observed.add((t, str(d.get("card") or "").lower()))
             if t == "face_up":   # source is "Opponent's end step": attribute to the OPTIONS' cards
                 for o in d.get("options", []):
                     observed.add((t, str(o.get("name", "")).lower()))
@@ -3660,6 +3772,13 @@ def verify_card(deck, prof, card_name, expected_types, base_seed, budget, max_tu
             if any(str(c.get("name", "")).lower() == target_lc for c in hand):
                 in_hand_here = True
             choice = pick_toward(d, target_lc, land_names, avoid_verbs)
+            if "madness" in want:
+                madness = pick_curses_madness_window(d, target_lc)
+                if madness is not None:
+                    choice = madness
+                if t == "discard" and any(o.get("index") == choice and
+                        str(o.get("name", "")).lower() == target_lc for o in d.get("options", [])):
+                    action_routes_here.add("madness")
             if "face_up" in want:
                 fu = pick_face_up_window(d, target_lc)
                 if fu is not None:
@@ -3701,7 +3820,7 @@ def verify_card(deck, prof, card_name, expected_types, base_seed, budget, max_tu
                         # Channel is a from-hand ability, not a cast. Dimir
                         # Machinations can transmute for a tutor prompt, but
                         # only its spell cast can ask exile/reorder.
-                        action_routes_here |= ({"search"} & want) if a.get("verb") == "channel" else want - {"land_entry"}
+                        action_routes_here |= ({"search"} & want) if a.get("verb") == "channel" else want - {"land_entry", "madness"}
                     if (back_lc and pl.get("summary", "").lower().startswith("land=" + target_lc)
                             and back_lc in pl.get("summary", "").lower()):
                         land_back_here = True
@@ -3722,6 +3841,9 @@ def verify_card(deck, prof, card_name, expected_types, base_seed, budget, max_tu
                     continue
                 if t == "face_up" and target_lc not in s:   # three morph cards share the type
                     continue
+                if ((card.get("parameters") or {}).get("upkeep_curse_tutor")
+                        and t == "tutor_etb" and target_lc not in s):
+                    continue   # Reach's tutor in a game that casts Misfortunes does not prove its upkeep fired.
                 if t not in covered:
                     first_hit[t] = gi
                 covered.add(t)

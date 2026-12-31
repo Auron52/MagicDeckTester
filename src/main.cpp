@@ -336,6 +336,12 @@ static void JsonBattlefield(std::ostream& os, const GameState& s, int controller
                << ", \"face_up_cost\": "; JsonStr(os, rows[i].face_up_cost);
         }
         if (rows[i].is_aura)  { os << ", \"is_aura\": true"; }
+        // "Enchant player" Curse (Permanent::enchanted_player): whom it enchants, for the board badge.
+        if (const int ep = s.battlefield[static_cast<std::size_t>(rows[i].idx)].enchanted_player; ep >= 0)
+        {
+            os << ", \"enchanted_player\": " << ep << ", \"enchants\": \""
+               << (ep == 2 ? "opponent head 2" : ep == controller ? "you" : "opponent") << "\"";
+        }
         if (rows[i].is_equip) { os << ", \"is_equip\": true"; }
         if (rows[i].attached_to > 0)
         {
@@ -354,6 +360,11 @@ static void JsonBattlefield(std::ostream& os, const GameState& s, int controller
         { os << ", \"imprinted_land\": "; JsonStr(os, rows[i].imprinted_land); }
         if (!rows[i].imprinted_card.empty())
         { os << ", \"imprinted_card\": "; JsonStr(os, rows[i].imprinted_card); }
+        std::vector<std::string> encoded;
+        for (const GameState::CipherLink& link : s.cipher_links)
+        { if (link.host_number == rows[i].num) { encoded.push_back(link.card.m_name.str()); } }
+        if (!encoded.empty())
+        { os << ", \"encoded\": "; JsonNameArray(os, encoded); }
         // Copy-entrant provenance (Sakashima's Protege): the row's `name` is the COPIED card
         // (that IS what the permanent is); `printed` names the card that was actually cast so
         // the viewer can badge it -- otherwise the copy is indistinguishable from a real one.
@@ -1158,26 +1169,26 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
                     // Nissa -8's count keeps its " (n)"; Liliana of the Dark Realms' -3 MODE and +1 pick read as words
                     // (LoyaltySummaryChoiceSuffix): "(0)"/"(1)" left the human unable to tell +X/+X from -X/-X before
                     // committing (Shades claude-play sweep seed 61015, 2026-12-16). Label only; no play reads it.
+                    // (LoyaltyAbilityOf: a BORROWED ability -- Nicol Bolas, Dragon-God, batch D -- reads its lender's.)
                     const CardDefinition* ld = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name.str());
-                    if (ld != nullptr && a.loyalty_ability >= 0
-                        && a.loyalty_ability < static_cast<int>(ld->params.loyalty_abilities.size()))
-                    {
-                        tag += LoyaltySummaryChoiceSuffix(
-                            ld->params.loyalty_abilities[static_cast<std::size_t>(a.loyalty_ability)], a.chosen_x);
-                    }
+                    if (const CardParams::LoyaltyAbilityParam* lab = LoyaltyAbilityOf(ld, a.loyalty_ability))
+                    { tag += LoyaltySummaryChoiceSuffix(*lab, a.chosen_x); }
                     else { tag += " (" + std::to_string(a.chosen_x - 1) + ")"; }
                 }
                 {
                     // Garruk, Caller of Beasts -3's put card ("-- put <name>" / "-- put nothing"; empty elsewhere).
                     const CardDefinition* ld = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name.str());
-                    if (ld != nullptr && a.loyalty_ability >= 0
-                        && a.loyalty_ability < static_cast<int>(ld->params.loyalty_abilities.size()))
-                    {
-                        tag += LoyaltyPutPickSuffix(
-                            ld->params.loyalty_abilities[static_cast<std::size_t>(a.loyalty_ability)], a.tutor_target.str());
-                    }
+                    if (const CardParams::LoyaltyAbilityParam* lab = LoyaltyAbilityOf(ld, a.loyalty_ability))
+                    { tag += LoyaltyPutPickSuffix(*lab, a.tutor_target.str()); }
                 }
                 if (a.enchant_target > 0) { tag += " \xE2\x86\x92 " + EnchantTargetName(s, a.enchant_target); }
+                {
+                    // Target-player axis (LoyaltyAbilityParam::target_player): name the player, the human sees both.
+                    const CardDefinition* ld = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name.str());
+                    const CardParams::LoyaltyAbilityParam* lab = LoyaltyAbilityOf(ld, a.loyalty_ability);
+                    if (lab != nullptr && lab->target_player)
+                    { tag += a.player_target != 0 ? " \xE2\x86\x92 opponent" : " \xE2\x86\x92 you"; }
+                }
                 if (a.card_name == "Chandra, Torch of Defiance" && a.loyalty_ability == 0)
                 {
                     if (a.ponder_keep == 0) { tag += " (decline cast; deal 2)"; }
@@ -4979,7 +4990,8 @@ static void WriteTargetDecisionJson(std::ostream& os, const GameState& s, const 
                                     const std::string& lifegain_desc = "",
                                     bool mills_target_player = false,
                                     const std::string& choose_player_desc = "",
-                                    int pull_ask_again = -1)
+                                    int pull_ask_again = -1,
+                                    const std::string& enchant_player_desc = "")
 {
     DecisionJson d(os, decision_index);
     // Every option-list note opens with this: a reply is an index into `options`, and
@@ -4999,6 +5011,9 @@ static void WriteTargetDecisionJson(std::ostream& os, const GameState& s, const 
     // A non-empty choose_player_desc flags Stuffy Doll's "As this creature enters, choose a player": the
     // legal set is the two PLAYERS, it is a CHOICE (not a target) and nothing is damaged now.
     if (!choose_player_desc.empty()) { d.Str("choose_player", choose_player_desc); }
+    // A non-empty enchant_player_desc flags an "Enchant player" Aura's target (Curses, 2026-12-24): the legal set
+    // is PLAYERS only (the opponent, 2HG's second head as {player, 2}, you); nothing is damaged now.
+    if (!enchant_player_desc.empty()) { d.Str("enchant_player", enchant_player_desc); }
     // A non-empty loyalty_desc (e.g. "turned into a green 3/3 Elk with no abilities") flags this as
     // a PLANESWALKER LOYALTY ability's target: no damage number, and the legal set is whatever that
     // ability's printed restriction allows (artifacts and lands included), so the viewer must not
@@ -5022,7 +5037,7 @@ static void WriteTargetDecisionJson(std::ostream& os, const GameState& s, const 
     // deals no fixed per-target damage, so it carries no `per_target_damage` at all: a literal 0 there
     // read as "this deals 0 damage" (Hydras sweep, seed 50002 T4). The viewer words those prompts from
     // `loyalty` and never reads the number.
-    if (!loyalty_desc.empty() || mills_target_player || !choose_player_desc.empty())
+    if (!loyalty_desc.empty() || mills_target_player || !choose_player_desc.empty() || !enchant_player_desc.empty())
     { os << "  \"max_targets\": " << max_targets << ", \"min_targets\": " << min_targets << ",\n"; }
     else
     {
@@ -5059,6 +5074,9 @@ static void WriteTargetDecisionJson(std::ostream& os, const GameState& s, const 
              "DAMAGE CHAIN (this event and every event its triggers cause -- a Guilty Conscience loop is one chain); "
              "option " + std::to_string(pull_ask_again) + " declines only now and asks again at the chain's next "
              "event that damages a creature. Default = the AI's pick."); }
+    else if (!enchant_player_desc.empty())
+    { d.Note(kReplyOpt + " -- the PLAYER this Aura " + enchant_player_desc + " (a target; no damage is dealt now). "
+             "Default = the AI's pick (heuristic_default)."); }
     else if (!choose_player_desc.empty())
     { d.Note(kReplyOpt + " -- the PLAYER " + choose_player_desc + " (a choice, not a target; "
              "no damage is dealt now). Default = the AI's pick (heuristic_default)."); }
@@ -5750,6 +5768,19 @@ static void WriteDigDecisionJson(std::ostream& os, const GameState& s, const std
                "play until the end of your next turn (the other stays exiled). -1 takes the AI's pick. Default = "
                "the AI's pick.");
     }
+    else if (role == "exile_from_hand")
+    {
+        // Karn Liberated +4 targeting you (Planeswalkers batch C1): the card is exiled, never put into the hand.
+        d.Note("the examined cards are your hand: reply the index of the card to EXILE (it is not put into your hand). "
+               "-1 takes the AI's pick. Default = the AI's pick.");
+    }
+    else if (role == "exile_from_graveyard")
+    {
+        // Kaya, Orzhov Usurper +1 (Planeswalkers batch C1): up to two cards, one pick at a time.
+        d.Note("the examined cards are the chosen graveyard's cards: reply an index to EXILE that card (you gain 2 life "
+               "if at least one exiled card is a creature card), or -1 to stop exiling. Asked once per card, up to the "
+               "ability's maximum. Default = the AI's pick.");
+    }
     else if (role == "reveal_top")
     {
         d.Note("reply 0 to reveal the examined top card of your library and put it into your hand, or -1 to leave "
@@ -6367,7 +6398,11 @@ static void WriteUpkeepPriorityDecisionJson(std::ostream& os, const GameState& s
     DecisionJson json(os, decision_index);
     json.Type("upkeep_priority").Source(attack ? "Declare attackers" : cleanup ? "Cleanup" : main_phase ? "Main phase" : "Upkeep")
         .Turn(state).Board(state).Str("priority_window", window)
-        .Int("stack_size", static_cast<int>(state.stack.size()));
+        .Int("stack_size", static_cast<int>(state.stack.size()))
+        // Ordinary viewer plans resolve their own casts one at a time. An
+        // opposing entry anywhere below our response still needs human priority.
+        .Bool("opponent_stack_pending", std::any_of(state.stack.begin(), state.stack.end(),
+            [&](const StackEntry& entry) { return entry.controller_index != state.active_player_index; }));
     static constexpr const char* colors[]{"white", "blue", "black", "red", "green", "colorless"};
     const auto searches = GameEngine::UpkeepLandSearchOptions(state);
     json.Array("options", choices.size(), [&](std::size_t i)
@@ -6610,6 +6645,7 @@ static void WriteTutorDecisionJson(std::ostream& os, const GameState& s, const s
     d.Array("candidates", candidates.size(), [&](std::size_t i)
     {
         os << "{ \"index\": " << i << ", \"name\": "; JsonStr(os, candidates[i]);
+        if (candidates[i] == kCurseTutorFailToFind) { os << ", \"search_fail\": true"; }
         if (std::find(suggested.begin(), suggested.end(), static_cast<int>(i)) != suggested.end())
         { os << ", \"suggested\": true"; }
         os << " }";
@@ -6622,6 +6658,8 @@ static void WriteTutorDecisionJson(std::ostream& os, const GameState& s, const s
     { d.Note("reply a candidate index to return that target card from your graveyard to your hand. This choice is mandatory; -1 uses the AI's target."); }
     else if (upkeep_cast)
     { d.Note("reply a candidate index to cast this tutor during upkeep and put that card on top before your draw, or -1 to hold the tutor. The chosen cast pays its mana cost now."); }
+    else if (std::find(candidates.begin(), candidates.end(), kCurseTutorFailToFind) != candidates.end())
+    { d.Note("reply a card index to find that card, or the explicit search/fail index to find nothing and shuffle; -1 declines without searching or shuffling."); }
     else
     { d.Note("reply a candidate index to search that card up, or -1 to decline the optional search. Default = the AI's pick."); }
 }
@@ -7997,6 +8035,7 @@ if (!log_dir.empty())
     // Same contract for the CR 510.4 two-step combat damage (CombatDamageStepsOn, GameLogger.h): a
     // reference without `combat_damage_steps` predates it and replays under --legacy-single-damage-step.
     if (CombatDamageStepsOn()) { out << ", \"combat_damage_steps\": 1"; }
+    if (HumanReservoirManualActivationOn()) { out << ", \"reservoir_manual_activation\": 1"; }
     // ...and for Forbidden Orchard's tap trigger (OrchardTapTriggerStampOn, GameLogger.h): a reference without
     // `orchard_tap_trigger` was played while the engine credited an Orchard's Spirits at entry and turn start; if it
     // fails to replay as recorded, the checker's fallback retries it under --legacy-orchard-turn-tap, which performs
@@ -9771,6 +9810,9 @@ void ClaudePlayHarness::InstallResolutionChoosers(AIEngine& ai)
             // The Doll's reflection itself never prompts: its recipient is this choice, fixed.
             const std::string choose_player_desc = (dmgrx::t_viewer_legal != nullptr && def.params.etb_choose_player)
                 ? std::string("this creature deals the damage it is dealt to") : std::string();
+            // "Enchant player" Aura (Curses; ResolveCurseEnchantedPlayer asks at resolution): players only.
+            const std::string enchant_player_desc = def.params.enchant_player
+                ? std::string("enchants (its triggers and static apply to that player)") : std::string();
             std::vector<ChosenTarget> legal; std::vector<std::string> legal_labels;
             // The Doll's as-enters choice reads the same engine list (its two players). It used to fall through to
             // the generic target list, offering creatures that EtbChoosePlayer then silently turned into 'the
@@ -9846,7 +9888,8 @@ void ClaudePlayHarness::InstallResolutionChoosers(AIEngine& ai)
                     { if (old.kind == t.kind && old.index == t.index) { seen = true; break; } }
                     if (seen) { continue; }
                     legal.push_back(t);
-                    legal_labels.push_back(t.kind == 0 ? (t.index == controller ? "You (face)" : "Opponent (face)")
+                    legal_labels.push_back(t.kind == 0 ? (t.index == controller ? "You (face)"
+                                                          : t.index == 2 ? "Opponent head 2 (face)" : "Opponent (face)")
                         : s.battlefield[t.index].card.m_name.str()
                           + (s.battlefield[t.index].controller_index == controller ? " (yours)" : " (opponent)"));
                 }
@@ -9855,6 +9898,16 @@ void ClaudePlayHarness::InstallResolutionChoosers(AIEngine& ai)
             {
                 legal.push_back({ 0, controller, 0 });     legal_labels.push_back("You (self)");
                 legal.push_back({ 0, 1 - controller, 0 }); legal_labels.push_back("Opponent");
+            }
+            else if (def.params.enchant_player)
+            {
+                // "Enchant player" (Curses): every player, never a permanent. 2HG adds the opposing team's second head
+                // (ChosenTarget{0,2}, the head-2 encoding Permanent::enchanted_player uses).
+                const int opp = 1 - controller;
+                legal.push_back({ 0, opp, 0 });        legal_labels.push_back("Opponent");
+                if (gamesetup::OpponentHeads() >= 2 && controller == 0)
+                { legal.push_back({ 0, 2, 0 });        legal_labels.push_back("Opponent head 2 (second head)"); }
+                legal.push_back({ 0, controller, 0 }); legal_labels.push_back("You (self)");
             }
             else if (copy_entrant)
             {
@@ -10149,14 +10202,14 @@ void ClaudePlayHarness::InstallResolutionChoosers(AIEngine& ai)
                 {
                     std::ostringstream ss;
                     ss << "{ \"chosen\": " << chosen << ", \"decision\": ";
-                    WriteTargetDecisionJson(ss, s, def.card.m_name.str(), legal, legal_labels, opts, per_target, max_targets, def_idx, di, pump_desc, remove_desc, min_targets, false, ability_desc, copy_desc, lifegain_desc, mills_target_player, choose_player_desc, pull_ask_again);
+                    WriteTargetDecisionJson(ss, s, def.card.m_name.str(), legal, legal_labels, opts, per_target, max_targets, def_idx, di, pump_desc, remove_desc, min_targets, false, ability_desc, copy_desc, lifegain_desc, mills_target_player, choose_player_desc, pull_ask_again, enchant_player_desc);
                     ss << "}";
                     trace.push_back(ss.str());
                 }
                 return opts[chosen].targets;
             }
             std::cout << "<<<CLAUDE_DECISION>>>\n";
-            WriteTargetDecisionJson(std::cout, s, def.card.m_name.str(), legal, legal_labels, opts, per_target, max_targets, def_idx, di, pump_desc, remove_desc, min_targets, false, ability_desc, copy_desc, lifegain_desc, mills_target_player, choose_player_desc, pull_ask_again);
+            WriteTargetDecisionJson(std::cout, s, def.card.m_name.str(), legal, legal_labels, opts, per_target, max_targets, def_idx, di, pump_desc, remove_desc, min_targets, false, ability_desc, copy_desc, lifegain_desc, mills_target_player, choose_player_desc, pull_ask_again, enchant_player_desc);
             std::cout << "<<<END_DECISION>>>\n";
             std::cout.flush();
             if (AwaitMoreChoices()) { goto claude_retry_8; }
@@ -12475,6 +12528,8 @@ static int RunScenario(const std::filesystem::path& scenario_path)
     // Venser at 8 loyalty and lands as the trailing activation of a turn, so the cast trigger is otherwise reachable
     // from a fixture only a turn later through the whole loyalty walk.
     state.players[0].emblem_spell_cast_exile = static_cast<std::uint8_t>(j.value("emblem_spell_cast_exile", 0));
+    // Oath of Liliana's "a planeswalker entered under your control this turn" bit, for a mid-turn fixture.
+    state.players[0].walker_entered_this_turn = j.value("walker_entered_this_turn", false);
     // Stage the turn's LAND DROP as already made ("lands_played_this_turn": 1, with "resume_at"). A
     // mid-turn frame whose drop is spent is exactly the board on which a main with nothing to cast
     // enumerates ZERO plans (the drop-open path always offers its no-land pass), so the host-appended
@@ -12728,6 +12783,17 @@ static int RunScenario(const std::filesystem::path& scenario_path)
                     const int ct = CardTypeFromName(e.value("chosen_card_type", std::string("land")));
                     p.SetChosenCardType(ct >= 0 ? ct : static_cast<int>(CardType::Land));
                 }
+                // "Enchant player" Curse: "enchanted_player" (0 = players[0], 1 = players[1] / 2HG head 1, 2 = 2HG
+                // head 2) pins whom it enchants; absent = the controller's opponent (what a cast Curse defaults to).
+                if (pd->params.enchant_player)
+                {
+                    const int ep = e.value("enchanted_player", 1 - p.controller_index);
+                    if (ep < 0 || ep > 2) { throw std::runtime_error("scenario: enchanted_player must be 0, 1 or 2"); }
+                    p.enchanted_player = static_cast<int8_t>(ep);
+                }
+                else if (e.contains("enchanted_player"))
+                { throw std::runtime_error("scenario: \"enchanted_player\" on " + p.card.m_name.str()
+                                           + ", which is not an enchant_player Curse"); }
                 if (pd->params.etb_choose_player)
                 {
                     const std::string cp = e.value("chosen_player", std::string("opponent"));
@@ -14441,6 +14507,7 @@ int main(int argc, char* argv[])
         if (flag == "--legacy-human-fetch-hold") { g_play_legacy_human_fetch_hold = true; continue; } // replay references recorded under the human-play fetch hold (no fetch_on_play stamp; see LegacyHumanFetchHoldOn)
         if (flag == "--legacy-pain-pay")     { g_play_legacy_pain_pay = true; continue; }    // replay a reference recorded before the Prevent Damage pain deferral (value-less; see GameLogger.h)
         if (flag == "--legacy-single-damage-step") { g_play_legacy_single_damage_step = true; continue; } // replay a reference recorded before the CR 510.4 two-step combat damage (value-less; see GameLogger.h)
+        if (flag == "--legacy-reservoir-auto-fire") { g_play_legacy_reservoir_auto_fire = true; continue; }
         if (flag == "--legacy-orchard-turn-tap") { g_play_legacy_orchard_turn_tap = true; continue; } // replay a reference recorded before Forbidden Orchard's tap trigger (no orchard_tap_trigger stamp): tap each Orchard at main-1 start / on entry (value-less; see GameLogger.h)
         if (flag == "--legacy-cavern-type")  { g_play_legacy_cavern_type = true; continue; }  // replay a reference recorded before Cavern of Souls stored its chosen type (value-less; see GameLogger.h)
         if (flag == "--legacy-spell-copy")   { g_play_legacy_spell_copy = true; continue; }  // replay a reference recorded before the resolved-spell copy id (value-less; see GameLogger.h, Cyclone Q53)

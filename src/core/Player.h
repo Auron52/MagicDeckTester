@@ -169,6 +169,12 @@ struct Player
     bool emblem_creature_cast_tutor : 1 = false;
     // Player designation, capped at four; shares the existing designation byte.
     std::uint8_t ring_level : 3 = 0;
+    // A PLANESWALKER ENTERED THE BATTLEFIELD UNDER THIS PLAYER'S CONTROL THIS TURN (Oath of Liliana's end-step
+    // intervening-if; Planeswalkers 2026-12-24). Set at both walker enter sites (PutEntryLoyalty), reset for BOTH
+    // players at both untap sites ("this turn" is the turn, not this player's turn cycle), folded into the sim key
+    // and the dominance key only when true -- so false forever, and byte-identical, for every deck that casts no
+    // planeswalker. A 1-bit field in the byte the three flags and ring_level above share (7 of 8 bits), so sizeof(Player) stays 232.
+    bool walker_entered_this_turn  : 1 = false;
     // EMBLEMS "Whenever you cast a spell, exile target permanent." (CR 114; Venser, the Sojourner -8; Flicker int#3).
     // A COUNT (two emblems = two independent mandatory cast triggers), held in the same byte as the two 1-bit fields
     // above for layout (Dominance.h's sizeof tripwire). Read only by FireOnCastTriggers (both worlds' cast sites);

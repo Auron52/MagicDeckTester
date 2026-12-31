@@ -5,8 +5,9 @@ Branch `donate-analysis`, worktree `.claude/worktrees/donate`. Updated continuou
 
 **Current status (2026-12-12):** All 22 deck cards are covered and viewer-wired.
 The full Donate cast/ability order and main-2-only restriction were measured
-and remain default off after play-quality losses. The user accepts leaving the
-strict order off for this landing, with a follow-up review. The main-2-only
+and remain default off in the historical implementation after play-quality losses.
+The earlier claim of USER approval for disabling the cast order is withdrawn; see
+the 2026-12-29 correction below. The main-2-only
 root-cause check found a shallow search budget loss, not a missing legal line;
 that lever also remains off. The Brainstorm and two-pair
 Dig caps pass the final-source same-run PGO 3× Hinata cost gate at 1.57×.
@@ -52,6 +53,172 @@ with all determinism, integrity and progress invariants holding. Four advisory
 repeated-menu cycles on seed 7001 turn 6 were handled by the driver's pass
 rule and did not violate an invariant.
 
+## Record correction — USER 2026-12-29
+
+USER, verbatim: "No such ruling ever exists. If the order you propose or I propose doesn't match our needs we should make it do so, not turn it off."
+
+This supersedes and withdraws the ledger's unsupported attribution of consent to
+leave Donate's full cast order OFF. ROOT repeated that attribution as verified
+approval without establishing an original user message; that was an error.
+The measured losses and existing historical OFF implementation are evidence to
+investigate, not an accepted resolution. Diagnose the slower sequences, revise the
+full order and its execution to meet the deck's needs, present the complete order
+for USER review, and validate the resulting play. This work remains unfinished
+and must precede resuming Donate K17 generation against a frozen play policy.
+The separate main-2-only experiment is a separate decision; this correction does
+not claim it received cast-order approval either.
+
+## Full-order repair investigation — 2026-12-29
+
+The correction above is also recorded in `CLAUDE.md` for all proposed orders.
+ROOT and an independent Codex reviewer inspected the current PRIMARY provider,
+card definitions, shared cast comparator, Brainstorm resolution and continuation
+contracts. This is read-only diagnosis on source tree
+`d072ca25ba9a017ff468842d17dd4bc83e3cdea0`, not a measured repair or adoption.
+The historical `build/scratch/codex-donate` directory is absent in this checkout;
+its older traces are described by this ledger but have not been freshly inspected
+or reproduced. The earlier 5.25 baseline and later 5.30 same-binary comparison
+are different experiments and must not be combined.
+
+The first repair hypothesis is the interaction of Probe-before-Brainstorm with
+the put-back policy. With the same two chosen casts, matching Probe payment,
+at least four library cards and no intervening action or interaction, Probe
+first can reveal four fresh cards; Brainstorm first normally returns cards that
+the subsequent Probe redraws. A restricted/default return pair can lose that
+benefit. This does not establish universal dominance: with exactly three cards
+left, Brainstorm-first can draw three, return two and safely Probe, whereas
+Probe-first can attempt a fourth fresh draw and lose. Payment, life, fetches,
+known top and actual chosen casts must be held explicit. Brainstorm's draws and
+returns are one resolution; a fetch cannot intervene inside it.
+
+Current Donate does not opt into breakpoint condemnation, so adding a latest-rank
+range alone would be inert. The separate generic cantrip-order diagnostic is
+default off and must not be assumed active. A correct printed rank table also
+does not prove that every continuation realizes the promised order. The other
+priority checks are Ponder selection and budget/tie effects, known-top/fetch
+behavior, cleanup losing a needed Illusions, and any continuation that changes
+the order of already chosen casts. None is yet established as the current cause.
+
+Next executable work: reconstruct effective seeds81010/81015/81017 with original
+game indices0/5/7, d3/b10 and d5/b20, T8, recording exact current inputs and
+distinguishing reconstruction from exact historical reproduction. Capture physical
+cards, Probe payment, actual cast order, look/return/discard choices, known masks,
+fetch/shuffle state and continuation scores/depths. Add focused scenarios for
+the proven mechanism, including low life, small library, duplicate cantrips,
+no-shuffle returns, cleanup, delve and the Persecutor lock. Repair the responsible
+provider rule or execution path, then measure the complete deterministic order
+with every slower game classified and fresh held-out/blind checks. No ties,
+silent candidate widening or order disabling are authorized by this investigation.
+Present the full order and its state conditions for USER review before Donate K17.
+
+Independent note:
+`build/scratch/codex-donate-full-order-repair-review-20261229/DIAGNOSIS.md`,
+SHA256 `e2bb00675248934ce0fc83aab62e256b3528a0ae0609e117fbef85b640b24008`.
+The current Triple baseline's frozen worktree, source and assets remain unchanged;
+no Donate engine, build, flag, profile or default changed during this investigation.
+
+### Fresh reconstruction and first measured repair target (2026-12-29)
+
+ROOT then ran current-source bootstrap PGO `4e60c49202a12901a51f7b82d4be8912ef720cee`
+with the shipped Donate apparatus, explicit original game indices and isolated
+cast-order0/1. The old reported gi0/5/7 losses do not reproduce in twelve targeted
+games: both arms winT6/T5/T5 at d3b10 and d5b20. This is a fresh reconstruction,
+not proof that an unavailable historical trace was wrong. Logs and exact inputs:
+`build/scratch/codex-donate-order-reconstruction-20261229/{run,matrix-targets}/`.
+
+A larger paired Standard/2HG screen completed in that directory's `paired-screen/`:
+16 jobs/320 games, two seeds,20 games per arm and d3b10/d5b20, T8. ROOT validated
+every unique trace's seed/index/result, all16 result rows and all8 pinned inputs.
+RESULTS.json SHA4c9fa1c559c904f37931c123bfab33bb6676a207fb05aded456eed9dc0e2dcd8.
+The seed81010 Standard d5b20 pair has20/20 wins per arm, average5.20→5.25.
+Its sole slower game is gi14, T6→T7;
+all20 paired opening hands/mulligan sequences match. First divergence is T1:
+after the same untapped Watery Grave, the generic arm casts Brainstorm#5 and the
+draft waits. Neither arm casts Probe anywhere in this game. The first Brainstorm
+return pair matches, merely a turn later. This is a current cast-versus-wait
+target, not evidence for swapping Probe and Brainstorm or a condemnation repair.
+The same loss occurs at d3b10. A second distinct slower Standard game is effective
+seed94026/gi16, T7→T8 at both depths. Its first difference is T1 Ponder's returned
+order: both draw Donate#14, generic keeps[14,19,51] versus draft[14,51,19], with
+#19 Flooded Strand and #51 Thoughtseize. Both slower hands have matching opening
+hands and mulligan sequences. Neither observed difference yet establishes the
+responsible provider rule, budget effect or execution defect.
+
+| seed / format | d3 generic→draft | d5 generic→draft |
+| --- | --- | --- |
+|81010 / Std|5.20→5.25|5.20→5.25|
+|94010 / Std|5.25→5.20|5.25→5.25|
+|81010 / 2HG|7.20→7.20|7.15→7.15|
+|94010 / 2HG|7.15→7.15|7.10→7.10|
+
+Draft gains occur at seed94020/gi10 T6→T5 at both depths and94024/gi14 T6→T5 at
+d3. All80 paired HG comparisons have unchanged win turns; one opening/mulligan
+pair differs at each HG depth, so equal averages are not proof of equal policies.
+This is a diagnostic sample, not held-out adoption evidence or a repaired order.
+
+ROOT launched `recovery.py` at09:56 UTC with16 single-game jobs covering both slower
+targets, both orders, d5b20/b80/b320/d8b0, all full traces and seed81024 trajectories.
+ActualCPU24,25/lane2/per-slotcap4→engine8GiB/soft2048; exact manifests and process
+receipts under `screen-recoveries/`. All16 games completed0 and passed ROOT's
+strict row/trace/input/control validation; native completion1218 collected.
+Recovery RESULTS SHAe849966146c8bdc97645ebf5c3342c14d3e102ab2c5a62905c649e5eea2b908e.
+Both losses recover by b80 and b320:81024 bothT6,94026 bothT7. At d8b0 both targets
+areT6 in both arms;81024 even has equal digest861f8eadfa97ac27. All16 retain the
+same seven-card opening/keep, with no bottoming confound. This demonstrates
+finite-budget sensitivity for these two hands, not the precise cause or a repair.
+
+Four additional T1 root/rollout diagnostic replays on oneCPU26 completed0; all
+full-play payloads match their screen controls exactly. ROOT-RESULTS SHA
+17a930cfa17ae9811772820eca3af04c8ec15194fef986ced5b00d27652fc602.
+The captured root pass offers/scans the initial Brainstorm and Ponder choices;
+it is d1 with beyond-horizon tail estimates, not a verified final d5 ladder.
+In81024 the draft wait tail estimatesT6 but actual play winsT7 after later
+re-solving changes its T3 land/fetch and T4 payoff. Both cases first show changed
+nested simulated states under the same printed Cruise/Blood plan labels, retaining
+versus removing Persecutor. Labels are plan vectors, not actual cast/drop/payment
+witnesses; do not infer a precise skipped-cast cause or impossible Donate from them.
+Independent exact log/source analysis:
+`codex-donate-completed-pair-review-20261229/DIAGNOSTIC-ANALYSIS.md`, SHA
+72d27e1db11d05a943a9e127476b60a675ac0063b4a09490e4ce97c91732df14.
+Next attribution: actual per-cast/payment/continuation witness and final root
+comparison/depth, then a motivated full-order repair and measured validation.
+Full-order repair, held-out validation and complete USER review remain owed.
+
+Four further fallback/census replays also completed0 and retained the exact
+opening/mulligan/result/turns/seed of their controls; all8 input pins match.
+`fallback-diagnostics/ROOT-RESULTS.json` SHA
+ddc68a9e547bf2f584f81fd69076932c5e36ba1dab47faec6da5511362aa6832.
+The census is TSV despite its .jsonl extension. Both81024 arms and94026 generic
+use a nonempty Hybrid current-turn line with no fresh real T1 fallback.94026
+draft instead enters the fallback, completes subdepth0/1 and ranks no-win leaf
+quantities: first Ponder beats five alternatives on leaf quantity, passes on
+plan value, and an exact-tied Ponder by incumbent order. This attributes the
+immediate selection, not the earlier nested Cruise/Blood execution difference.
+TRACE_SOLVE can disable nested tie pruning, so realized-game equality does not
+certify identical internal exploration or canonical cost. The fourth log has
+four trace headers; an earlier claim of silence in allfour was corrected.
+Independent `FALLBACK-ANALYSIS.md` SHA
+9d3dae78691ed63215c8e45a2c200a4f3334735b8d79818dc3ec20ace7ecd516.
+
+The next prepared diagnostic is a temporary, observational TurnSolver patch,
+`build/scratch/codex-donate-nested-cast-witness-proposal-20261229/`, patch SHA
+b41acd98e4778bddc6401100fea674aee47491bbd45b71ad98e41fecb1193be1.
+It reuses the existing root-simulation/seed selectors to print the actual
+post-order dispatch, physical cast attempts, existing payment results,
+committed delve costs, continuation choice and scope exit for the two first
+divergent Cruise/Blood contexts. It adds no trial apply, policy flag or tie-prune
+change. The proposal is not compiled or runtime-validated yet. ROOT is creating
+the separate diagnostic checkout `donate-order-repair-20261229-codex` from frozen
+4e60 source; W/PRIMARY source and the running Triple baseline remain unchanged.
+No order repair or adoption follows from this preparation.
+
+Independent40-trace review `codex-donate-completed-pair-review-20261229/ACTUAL-PAIR.md`
+SHA d726c4cdf28aa7dbcb93b7416ae73bb61961257b620e2b9c38679c385bcc3ac6;
+read with `ADDENDUM.md` SHA10c777cec8faf790844979ab2ef56a466dd563a8236298308ebf8673963b57f5.
+The addendum withdraws the note's resource-prose error: lane2 ×4GiB per slot is
+the actual8GiB engine cap, explicitly confirmed in stderr. No source, shipped
+default or profile changed.
+
 ## User rulings (verbatim where available)
 
 - 2026-12-09 USER: *"the intention is to use 12 cores for landing CMC burn and 6 for the analysis."*
@@ -64,8 +231,9 @@ rule and did not violate an invariant.
   in the deck as the only creature Abyssal Persecutor cannot get haste or pumped. However, we might need to kill or
   Donate it in the second main and that is probably why it did worse."* -> build and measure a main-2-only lever; see
   `docs/design/handoff-donate-2026-12-10.md` item 0.
-- 2026-12-12 USER (order): *"We can keep it off to start, but we should follow up on it after. Did I ever review the order?"*
-  No complete-order review is recorded; the user commented on individual placements, including Blood/Deluge before delve.
+- 2026-12-29 correction: the prior entry claiming a 2026-12-12 USER ruling to leave the order OFF is withdrawn.
+  The original user message has not been verified, and the USER explicitly denies that ruling.
+  Do not cite the old ledger attribution as approval. Full-order revision and USER review remain owed.
 - 2026-12-12 USER (main 2): *"Let's figure out why it isn't working. This is probably worth doing before landing the changes.
   My suspicion is something is wrong with our handling. Maybe we actually do require the order be on for it to work properly?"*
   The older paired both-on arm was still slower; the current-source 2×2 batch and replay below confirmed this.
@@ -2537,8 +2705,9 @@ default. The later runtime and verifier passes completed, including 2×60
 d3/d5 mismatches, a 40-game viewer decision sweep, the 10,806-game overnight
 tier, all 4,781 unit tests, and `verify_deck.py --no-sweep`.
 
-The user accepted keeping the strict cast order off for this landing and asked
-for a later full-table review. A fresh current-source PGO 2×2 A/B used two
+The earlier assertion that the user accepted disabling the strict cast order is
+withdrawn by the 2026-12-29 correction. Full-order repair and review remain owed.
+A fresh current-source PGO 2×2 A/B used two
 20-game seeds (81010 and held-out 94010), at d3 b10 and d5 b20, with the
 profile's play settings ignored. Main-2-only lost six net turns at d3 and five
 at d5 across the 40 pairs per depth. Adding the strict cast order produced the

@@ -307,6 +307,12 @@ the CPU if possible."*), checking memory (`free -g`) first.
     interaction), and bring back an amended version plus its measurement. Never stop at "it's worse,
     so it stays off", and never fall back to a generic default. *"There is no case where we should do
     that."*
+  * **An order that misses the deck's needs must be repaired, not disabled (USER 2026-12-29).**
+    *"No such ruling ever exists. If the order you propose or I propose doesn't match our needs we should
+    make it do so, not turn it off."* This applies to both agent-proposed and user-proposed orders.
+    Diagnose the losing sequences and amend the full order or its execution; a measured regression
+    does not authorize disabling it. This correction arose when an agent incorrectly attributed
+    approval to leave Donate's order off. That attribution is withdrawn.
 
 - **A QUESTION FOR THE USER IS AN AREA WAITING ON THE USER'S INPUT — NOT ON YOUR INVESTIGATION OR TESTS
   (user directive, 2026-11-21).** The user's words: *"questions for me should all be something that is

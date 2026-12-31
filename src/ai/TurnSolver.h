@@ -17,6 +17,7 @@ struct SuspendArrivalCtx;   // SpellEffects.h (the executor's suspended-tutor re
 #include <cstdlib>
 #include <string>
 #include <vector>
+#include <unordered_map>
 
 class TranspositionTable;  // per-decision SimulateToEnd memo (see TranspositionTable.h)
 class GameLogger;         // ApplyLandSearchActs: the executor's logger (null in the rollout)
@@ -1589,6 +1590,13 @@ public:
         int next_token_number = 0;
         bool operator==(const OrchardCollectionPrefix&) const = default;
     };
+    // Collection-local storage sharing; logical per-reference cache prices remain unchanged.
+    class OrchardCollectionPrefixPool
+    {
+        std::unordered_map<std::uint64_t, std::vector<std::shared_ptr<const OrchardCollectionPrefix>>> m_bound;
+    public:
+        std::shared_ptr<const OrchardCollectionPrefix> Intern(std::shared_ptr<const OrchardCollectionPrefix> prefix);
+    };
     struct OrchardCollectionPrefixRef
     {
         std::shared_ptr<const OrchardCollectionPrefix> value;
@@ -2050,6 +2058,9 @@ public:
         // axis on the plan of the turn that crossed; written write-when-set by WritePostApplyStatePins. In the
         // int16 hole after next_draw_dredge_choice (sizeof(Plan) unchanged).
         std::int16_t eot_face_up_choice = -1;
+        // The EMERIA / CURSE OF MISFORTUNES UPKEEP PIN (documented below, beside looktake_choice), an int32_t in the
+        // 4-byte hole after eot_face_up_choice (sizeof(Plan) unchanged, gdb ptype /o 2026-12-25).
+        std::int32_t upkeep_gy_reanimate_choice = -1;
         // Maze's End I3: the CROSSING LAND PUTS pin (Manabond's end-step yes/no + each dumped land's as-enters
         // choice, then Burgeoning's which-land per trigger), recorded where the turn's line crossed the boundary
         // (BoundaryFan's crossing-land digit) -> GameState::scripted_crossing_lands. -1 = none recorded.
@@ -2302,9 +2313,9 @@ public:
         // at the trigger's own resolution (out-of-range ranks clamp to the last option, duplicate-not-
         // whiff) or kUpkeepReanimateDecline ("you may"). Decided in this turn's main phase, consumed at
         // the NEXT upkeep, so it rides GameState::scripted_upkeep_gy_reanimate (the Search for Tomorrow
-        // upkeep_land_search_choice shape). An int16_t in the 3-byte hole after horizon_leaf (gdb
-        // ptype /o: no size change); folded into the census Xaxes key by hand.
-        std::int16_t upkeep_gy_reanimate_choice = -1;
+        // upkeep_land_search_choice shape). DECLARED after eot_face_up_choice (above): an int32_t since
+        // 2026-12-25 (Curse of Misfortunes shares it; 7 ordinals x 4 bits), in the 4-byte hole there (gdb
+        // ptype /o: sizeof(Plan) unchanged); folded into the census Xaxes key by hand.
         // Next upkeep's paid tutor-to-top choice: 0 hold, positive index into the
         // live payable source/target menu. The boundary fan chooses it before draw.
         std::int16_t upkeep_tutor_choice = -1;
@@ -3376,6 +3387,10 @@ public:
     // Test seam for MTG_FIRST_PASS_STAGE (TurnSolver.cpp FirstPassStageOn): the process-wide staging counters.
     struct FirstPassStageCounts { long long staged = 0, w0_units = 0, w0_overrun = 0, cut = 0, commit_up = 0, commit_w0 = 0; };
     static FirstPassStageCounts FirstPassStageCountsForTest();
+    // The this-turn lethal projection's threshold for a cast selection (`sel` indexes `cands`): the board's
+    // dmgscale::LethalThreshold, lowered by every Curse of Bloodletting the selection casts at an opposing head.
+    static int SelectionLethalThresholdForTest(const GameState& state, const std::vector<Action>& cands,
+                                               const std::vector<int>& sel);
     // Test seam for MTG_LEAFLESS_READS_LEAFED: a rollout pass at `depth` fills the game line cache, then a leafless
     // pass runs from that cache with the read pinned OFF (cold) and ON. Per-game caches are cleared before and after.
     struct LeaflessReadProbe
@@ -4044,14 +4059,23 @@ public:
     // SolveWithLookahead asks for it. Returns the list as the scorer indexes it (the lazy view, position by position)
     // and sets `lazy_entries` to how many of its entries were held lazily (never built as Plans by the axes).
     static std::vector<Plan> LazySubdecisionAxesViewForTest(const GameState& state, bool is_pre_combat,
-                                                            std::vector<Plan> plans, std::size_t& lazy_entries);
+                                                            std::vector<Plan> plans, std::size_t& lazy_entries,
+                                                            bool prepare_tutor_rows = true);
     // Exact representation oracle: full order, fold base/deviation positions, per-entry heap price,
     // and concatenation of two independent lazy preparation lists against their eager forms.
+    static std::size_t LazyLandScryActionCountsForTest(const GameState& state, const std::vector<Plan>& plans,
+                                                        std::size_t& pooled, std::size_t& logical);
     static bool LazyTutorRunStorageMatchesForTest(int variant);
+    static bool LegendKeepStorageMatchesForTest(int variant);
     static bool LazyPreparedActionStorageMatchesForTest(int variant);
     static bool LazyLandSearchActionStorageMatchesForTest(int variant);
+    // Synthetic mixed scalar dig/put-back view; streams slots and checks fold identity without a full Plan list.
+    static bool LazyDigRowsStorageMatchesForTest(int count);
     static bool LazySubdecisionStorageMatchesForTest(const GameState& state, bool is_pre_combat,
-                                                      const std::vector<Plan>& plans);
+                                                      const std::vector<Plan>& plans,
+                                                      bool* soulbond_decline_seen = nullptr,
+                                                      bool* legacy_scalar_copy_growth_seen = nullptr,
+                                                      bool* new_scry_control_copy_seen = nullptr);
 
     // Test hook (searched echo, MTG_ECHO_AXIS): the rollout's turn boundary itself (end step, cleanup,
     // untap, upkeep -- echo included -- and the draw), exactly as every search host runs it. False = the
@@ -4063,6 +4087,8 @@ public:
     // Test hook (searched Defense of the Heart, MTG_DOTH_AXIS): every crossing the boundary fan makes from `state`
     // (a state at the end of its turn), in order, as the pin it would record (-1 = that crossing decided nothing).
     static std::vector<int> DothBoundaryPinsForTest(const GameState& state);
+    // The Emeria / Curse of Misfortunes upkeep-pin crossings of the boundary fan from `state` (-1 = decided nothing).
+    static std::vector<int> UpkeepPickBoundaryPinsForTest(const GameState& state);
     // Every crossing the fan makes from `state`, as the crossing-land pin it records (-1 = decided nothing). I3.
     static std::vector<long long> CrossingLandBoundaryPinsForTest(const GameState& state);
     static std::vector<int> DredgeBoundaryPinsForTest(const GameState& state);

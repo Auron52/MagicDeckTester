@@ -6,6 +6,7 @@
 #include "../ai/MulliganProfileIO.h"
 #include "../cards/CardDatabase.h"
 #include "../core/HardwareConcurrency.h"
+#include "../core/EnvFlags.h"
 #include "../core/MemBudget.h"
 #include "../runner/GoldFishRunner.h"
 #include <algorithm>
@@ -146,11 +147,77 @@ std::vector<AnalyzerEngine::GameRecord> AnalyzerEngine::RunForRecords(
     std::atomic<int> completed{0};
     std::vector<std::atomic<int>> running(static_cast<std::size_t>(nth));
     for (auto& slot : running) { slot.store(-1, std::memory_order_relaxed); }
+    // MEMORY-AWARE ADMISSION (MTG_ANALYZE_ADMIT_PCT, value-carrying: percent of the RSS cap; DEFAULT 50; 0 = off,
+    // the old dispatch-whenever-a-worker-is-free loop). A worker does not START a new game while the process
+    // RSS is at or above that share of the cap (membudget::RssCapBytes) and another game is still in flight; it
+    // polls once a second, and the held workers re-admit one at a time (kAdmitGapMs apart) so a dip does not
+    // release them all at once. WHY (Planeswalkers Stage 4, 2026-12-27): its long games spend most of their
+    // turns in searched mains whose candidate list is the full cross product of five or six walkers' loyalty
+    // options (190,608 plans x ~6 Actions at sizeof(Action) 680 = ~1.4 GB live per list, rebuilt dozens of
+    // times a game; single-game peaks 1.3-2.0 GB), and those long games are the ones in flight at any moment,
+    // so 20-32 workers summed past the 12/15/17 GB caps whatever the thread count. Nothing accumulates across
+    // games; the sum of the in-flight games' lists is the whole footprint, so bounding how many start while
+    // memory is high is what keeps the run under the cap. RESULT-NEUTRAL by construction: game gi is seeded by
+    // gi alone and written to records[gi], so WHEN it starts (and on which worker) cannot change any record.
+    const long long admit_bytes = [&]() -> long long
+    {
+        const int pct = EnvInt("MTG_ANALYZE_ADMIT_PCT", 50);
+        const long long cap = membudget::RssCapBytes();
+        return (pct > 0 && cap > 0 && membudget::CurrentRssBytes() > 0) ? cap / 100 * pct : 0;
+    }();
+    constexpr long long kAdmitGapMs = 2000;
+    std::atomic<int> in_flight{0};
+    std::atomic<int> held{0};
+    std::atomic<long long> holds{0};
+    std::atomic<long long> last_held_admit_ms{0};
+    const auto run_t0 = std::chrono::steady_clock::now();
+    auto now_ms = [&]() -> long long
+    {
+        return std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::steady_clock::now() - run_t0).count();
+    };
+    // Blocks while the gate is shut. Returns once this worker may take the next game index.
+    auto wait_for_admission = [&]()
+    {
+        if (admit_bytes <= 0) { return; }
+        bool was_held = false;
+        for (;;)
+        {
+            if (next_game.load(std::memory_order_relaxed) >= num_games) { break; }   // nothing left to start
+            const bool high = membudget::CurrentRssBytes() >= admit_bytes;
+            if (!high && !was_held) { break; }
+            // Admissible: memory is back under the line, or nothing is in flight (never stall the run). Either
+            // way the held workers go one per gap, so the reading that let one go is re-taken before the next.
+            if (!high || in_flight.load(std::memory_order_acquire) == 0)
+            {
+                long long last = last_held_admit_ms.load(std::memory_order_relaxed);
+                const long long t = now_ms();
+                if (t - last >= kAdmitGapMs
+                    && last_held_admit_ms.compare_exchange_strong(last, t, std::memory_order_relaxed)) { break; }
+            }
+            if (!was_held)
+            {
+                was_held = true;
+                held.fetch_add(1, std::memory_order_relaxed);
+                if (holds.fetch_add(1, std::memory_order_relaxed) == 0)
+                {
+                    std::fprintf(stderr, "  Card-score admission: holding new games while rss >= %.2fG "
+                                 "(%d%% of the %.2fG cap; MTG_ANALYZE_ADMIT_PCT)\n",
+                                 admit_bytes / 1073741824.0, EnvInt("MTG_ANALYZE_ADMIT_PCT", 50),
+                                 membudget::RssCapBytes() / 1073741824.0);
+                }
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+        }
+        if (was_held) { held.fetch_sub(1, std::memory_order_relaxed); }
+    };
     membudget::SetCapContext([&]()
     {
         std::string out = "[rss-cap]   card-score games dispatched="
                         + std::to_string(std::min(next_game.load(std::memory_order_relaxed), num_games))
-                        + "/" + std::to_string(num_games) + "\n";
+                        + "/" + std::to_string(num_games)
+                        + (admit_bytes > 0 ? "  admission-held workers=" + std::to_string(held.load()) : std::string())
+                        + "\n";
         for (int t = 0; t < nth; ++t)
         {
             const int gi = running[static_cast<std::size_t>(t)].load(std::memory_order_acquire);
@@ -170,8 +237,10 @@ std::vector<AnalyzerEngine::GameRecord> AnalyzerEngine::RunForRecords(
             GameEngine engine(ai);
             for (;;)
             {
+                wait_for_admission();
+                in_flight.fetch_add(1, std::memory_order_acq_rel);
                 int gi = next_game.fetch_add(1, std::memory_order_relaxed);
-                if (gi >= num_games) { break; }
+                if (gi >= num_games) { in_flight.fetch_sub(1, std::memory_order_acq_rel); break; }
                 running[static_cast<std::size_t>(t)].store(gi, std::memory_order_release);
                 GameState state = GoldFishRunner::SetupGame(deck, seed + static_cast<uint64_t>(gi), gi);
                 const auto started = std::chrono::steady_clock::now();
@@ -183,6 +252,7 @@ std::vector<AnalyzerEngine::GameRecord> AnalyzerEngine::RunForRecords(
                 { std::fprintf(stderr, "  Card-score slow game: gi=%d elapsed=%lldms\n",
                                gi, static_cast<long long>(elapsed)); }
                 running[static_cast<std::size_t>(t)].store(-1, std::memory_order_release);
+                in_flight.fetch_sub(1, std::memory_order_acq_rel);
                 const int done = completed.fetch_add(1, std::memory_order_relaxed) + 1;
                 if (done % 50 == 0 || done == num_games)
                 { std::fprintf(stderr, "  Card-score progress: %d/%d games\n", done, num_games); }
@@ -191,6 +261,8 @@ std::vector<AnalyzerEngine::GameRecord> AnalyzerEngine::RunForRecords(
     }
     for (std::thread& th : threads) { th.join(); }
     membudget::SetCapContext({});
+    if (holds.load() > 0)
+    { std::fprintf(stderr, "  Card-score admission: %lld worker hold(s) over the run\n", holds.load()); }
     return records;
 }
 

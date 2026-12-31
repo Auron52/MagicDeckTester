@@ -3,11 +3,13 @@
 #include <doctest/doctest.h>
 
 #include "ai/DecisionProviders.h"
+#include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
 #include "core/EffectHandler.h"
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
 #include "core/SpellEffects.h"
+#include "runner/GoldFishRunner.h"
 
 #include <string>
 #include <vector>
@@ -82,6 +84,133 @@ TEST_CASE("Aetherflux Reservoir gains per spell and kills only when the payment 
     CiCast(s, "Ponder");              // +4 = 54
     CHECK(s.players[0].life == 4);
     CHECK(s.players[1].life <= 0);
+}
+
+TEST_CASE("Human Cipher: Reservoir gains are visible and activation remains a choice")
+{
+    if (!HumanPlayActive()) { return; }   // run separately with MTG_HUMAN_PLAY=1
+    GameState s = CiState();
+    const int source = CiPut(s, "Aetherflux Reservoir");
+    Decklist deck;
+    deck.mainboard.push_back(CiCard("Aetherflux Reservoir"));
+    GoldFishRunner::StampDeckTraits(s, deck);
+    REQUIRE(s.own_death_live);
+    const int source_id = s.battlefield[source].card.m_number;
+    s.players[0].life = 50;
+    std::vector<PlayEvent> events;
+    struct Events
+    {
+        std::vector<PlayEvent>* old = g_play_event_sink;
+        explicit Events(std::vector<PlayEvent>& v) { g_play_event_sink = &v; }
+        ~Events() { g_play_event_sink = old; }
+    } bind(events);
+    CiCast(s, "Wild Growth");
+    CHECK(s.players[0].life == 51);
+    CHECK(s.players[1].life == 20);
+    REQUIRE(events.size() == 1);
+    CHECK(events[0].kind == "lifegain");
+    CHECK(events[0].text.find("Aetherflux Reservoir: gain 1 life") != std::string::npos);
+    CHECK_FALSE(PermAbilityTaps(PermAbilityMode::PayLifeDamage));
+    CHECK(PermAbilitySourceLive(s, 0, source_id, PermAbilityMode::PayLifeDamage, nullptr));
+
+    SUBCASE("explicit opponent activation pays once")
+    {
+        ApplyPermAbility(s, 0, source_id, PermAbilityMode::PayLifeDamage);
+        CHECK(s.players[0].life == 1);
+        CHECK(s.players[1].life == -30);
+        CHECK_FALSE(PermAbilitySourceLive(s, 0, source_id, PermAbilityMode::PayLifeDamage, nullptr));
+        ApplyPermAbility(s, 0, source_id, PermAbilityMode::PayLifeDamage);
+        CHECK(s.players[0].life == 1);
+        CHECK(s.players[1].life == -30);
+    }
+    SUBCASE("human may pay exactly 50 but loses before resolution")
+    {
+        s.players[0].life = 50;
+        CHECK(PermAbilitySourceLive(s, 0, source_id, PermAbilityMode::PayLifeDamage, nullptr));
+        ApplyPermAbility(s, 0, source_id, PermAbilityMode::PayLifeDamage);
+        CHECK(s.players[0].life == 0);
+        CHECK(s.players[1].life == 20);
+    }
+    SUBCASE("nonlethal activation is still available")
+    {
+        s.players[1].life = 100;
+        CHECK(PermAbilitySourceLive(s, 0, source_id, PermAbilityMode::PayLifeDamage, nullptr));
+        ApplyPermAbility(s, 0, source_id, PermAbilityMode::PayLifeDamage);
+        CHECK(s.players[0].life == 1);
+        CHECK(s.players[1].life == 50);
+    }
+    SUBCASE("prevented life gain is not reported as a gain")
+    {
+        s.players_cant_gain_life_this_turn = true;
+        CiCast(s, "Wild Growth");
+        CHECK(s.players[0].life == 51);
+        CHECK(events.back().text.find("gain 0 life") != std::string::npos);
+    }
+    SUBCASE("only legacy recordings retain the implicit lethal action")
+    {
+        struct Legacy
+        {
+            bool old = g_play_legacy_reservoir_auto_fire;
+            Legacy() { g_play_legacy_reservoir_auto_fire = true; }
+            ~Legacy() { g_play_legacy_reservoir_auto_fire = old; }
+        } legacy;
+        CHECK_FALSE(HumanReservoirManualActivationOn());
+        CiCast(s, "Wild Growth");
+        CHECK(s.players[0].life == 3);
+        CHECK(s.players[1].life <= 0);
+    }
+    SUBCASE("choose a creature before life is paid")
+    {
+        const int target = CiPut(s, "Invisible Stalker");
+        TargetChooser chooser = [&](const GameState& view, const CardDefinition&, int, int, int,
+                                    const std::vector<ChosenTarget>&) {
+            CHECK(view.players[0].life == 51);
+            return std::vector<ChosenTarget>{{1, target, 0}};
+        };
+        struct Choice
+        {
+            TargetChooser* old = g_play_target_chooser;
+            explicit Choice(TargetChooser& c) { g_play_target_chooser = &c; }
+            ~Choice() { g_play_target_chooser = old; }
+        } choose(chooser);
+        ApplyPermAbility(s, 0, source_id, PermAbilityMode::PayLifeDamage);
+        CHECK(s.players[0].life == 1);
+        CHECK(s.players[1].life == 20);
+        CHECK(CiCount(s, "Invisible Stalker") == 0);
+    }
+}
+
+TEST_CASE("Human Cipher: encoding asks over own creatures and may be declined")
+{
+    GameState s = CiState();
+    CiPut(s, "Invisible Stalker");
+    const int tapped = CiPut(s, "Silhana Ledgewalker", 0, true);
+    s.battlefield[tapped].tapped = true;
+    CiPut(s, "Invisible Stalker", 1);
+    bool decline = false;
+    int calls = 0;
+    TargetChooser chooser = [&](const GameState&, const CardDefinition&, int, int max, int,
+                               const std::vector<ChosenTarget>&) {
+        ++calls;
+        REQUIRE(t_cipher_prompt != nullptr);
+        CHECK(t_cipher_prompt->min_targets == 0);
+        CHECK(t_cipher_prompt->legal.size() == 2);
+        CHECK(max == 1);
+        return decline ? std::vector<ChosenTarget>{} : std::vector<ChosenTarget>{{1, tapped, 0}};
+    };
+    struct Choice
+    {
+        TargetChooser* old = g_play_target_chooser;
+        explicit Choice(TargetChooser& c) { g_play_target_chooser = &c; }
+        ~Choice() { g_play_target_chooser = old; }
+    } choose(chooser);
+    REQUIRE(EncodeCipherCard(s, 0, CiDef("Last Thoughts"), CiCard("Last Thoughts")));
+    CHECK(s.cipher_links.front().host_number == s.battlefield[tapped].card.m_number);
+    decline = true;
+    CHECK_FALSE(EncodeCipherCard(s, 0, CiDef("Hidden Strings"), CiCard("Hidden Strings")));
+    CHECK(s.cipher_links.size() == 1);
+    CHECK(s.exile.size() == 1);
+    CHECK(calls == 2);
 }
 
 TEST_CASE("Encoding: attack-ready host first, exile + key change, and no creature means the graveyard")
@@ -264,4 +393,73 @@ TEST_CASE("The second main also opens for a playable card an encoded Last Though
     CHECK(UntapSecondMainLive(s));                    // a drawn land with the drop unused
     s.players[0].lands_played_this_turn = 1;
     CHECK_FALSE(UntapSecondMainLive(s));
+}
+
+TEST_CASE("Cipher validation: Hands of Binding needs a legal opposing target, not only payable mana")
+{
+    using V = TurnSolver::LineCheck::Verdict;
+    GameState s = CiState();
+    s.players[0].lands_played_this_turn = 1;
+    for (int i = 0; i < 3; ++i) { CiPut(s, "Island"); }
+    CiPut(s, "Silhana Ledgewalker");
+    CiPut(s, "Forest", 1);
+    s.players[0].hand.push_back(CiCard("Hands of Binding"));
+    s.players[0].hand.push_back(CiCard("Hidden Strings"));
+    TurnSolver::LineSpec line;
+    line.casts = { "Hands of Binding" };
+    const std::vector<TurnSolver::Plan> empty_menu;
+    const auto no_target = TurnSolver::CheckLine(s, true, line, &empty_menu);
+    CHECK(no_target.verdict == V::Illegal);
+    CHECK(no_target.failed_action == "cast=Hands of Binding");
+    CHECK(no_target.reason.find("no legal target creature an opponent controls") != std::string::npos);
+    CHECK(TurnSolver::CheckLine(s, true, line).verdict == V::Illegal);
+    CHECK(s.players[0].hand.size() == 2);
+    CHECK_FALSE(s.battlefield.front().tapped);
+
+    const int foe = CiPut(s, "Venomthrope", 1);
+    CHECK(TurnSolver::CheckLine(s, true, line, &empty_menu).verdict == V::Illegal);
+    s.battlefield[static_cast<std::size_t>(foe)].card = CiCard("Llanowar Elves");
+    s.battlefield[static_cast<std::size_t>(foe)].tapped = true;  // an already tapped target is legal
+    CHECK(TurnSolver::CheckLine(s, true, line, &empty_menu).verdict == V::LegalNotEnumerated);
+    const auto offered = TurnSolver::CheckLine(s, true, line);
+    CHECK((offered.verdict == V::Accept || offered.verdict == V::Choose));
+
+    s.battlefield.pop_back();
+    line.casts = { "Hidden Strings" };
+    const auto strings = TurnSolver::CheckLine(s, true, line);
+    CHECK((strings.verdict == V::Accept || strings.verdict == V::Choose));
+    line.casts.push_back("Hands of Binding");
+    CHECK(TurnSolver::CheckLine(s, true, line, &empty_menu).verdict == V::Unsupported);
+}
+
+TEST_CASE("Human Cipher: target validation sees Orchard pre-taps and respects a land queued after the cast")
+{
+    if (!HumanPlayActive()) { return; }
+    using V = TurnSolver::LineCheck::Verdict;
+    GameState s = CiState();
+    CiPut(s, "Island");
+    CiPut(s, "Island");
+    const int orchard = CiPut(s, "Forbidden Orchard");
+    s.players[0].hand.push_back(CiCard("Hands of Binding"));
+    s.players[0].hand.push_back(CiCard("Forest"));
+    TurnSolver::LineSpec line;
+    line.casts = { "Hands of Binding" };
+    const std::vector<TurnSolver::Plan> empty_menu;
+    CHECK(TurnSolver::CheckLine(s, true, line, &empty_menu).verdict == V::Illegal);
+    line.has_land = true;
+    line.land = "Forest";
+    line.land_slot = -1;
+    CHECK(TurnSolver::CheckLine(s, true, line, &empty_menu).verdict == V::Illegal);
+    line.land_slot = 0;
+    CHECK(TurnSolver::CheckLine(s, true, line, &empty_menu).verdict == V::Illegal);
+    line.has_land = false;
+    TurnSolver::PreTap tap;
+    tap.name = "Forbidden Orchard";
+    tap.num = s.battlefield[static_cast<std::size_t>(orchard)].card.m_number;
+    tap.color = static_cast<int>(Color::Blue);
+    line.pre_taps.push_back(tap);
+    const auto pretapped = TurnSolver::CheckLine(s, true, line, &empty_menu);
+    CHECK(pretapped.verdict == V::LegalNotEnumerated);
+    CHECK_FALSE(s.battlefield[static_cast<std::size_t>(orchard)].tapped);
+    CHECK(s.battlefield.size() == 3);
 }

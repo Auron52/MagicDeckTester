@@ -1294,6 +1294,35 @@ enum Slot : int
     WILDPAIR_M2,              // MTG_WILDPAIR_M2  Wild Pair: the restricted post-combat main (opens only when combat created a new Griselbrand pay-7 activation). DEFAULT OFF (USER 2026-12-27: off unless numbers show it matters; A/B: 3 slower, 0 faster, 1.77x units); per-job so its cost A/B pools in ONE batch
     WILDPAIR_M2_USABLE,       // MTG_WILDPAIR_M2_USABLE  Wild Pair: the main-2 draw opens only when a drawn card (the library's top 7k) is usable THIS turn (a land with the drop open, a suspend card, a spell the available mana pays; or mana up + an affordable tutor-to-top / Wild Pair shuffle / life setter). SOUND weak-dominance fold (drawing in the next main 1 dominates), DEFAULT ON (2026-12-26); =0 -> the pre-fold clause. TEMPORARY per-job slot for the 3-arm A/B
     WILDPAIR_BUCKET_BOTTOM,   // MTG_WILDPAIR_BUCKET_BOTTOM: SHIP opt-in (USER 2026-12-27, docs/design/bucket-bottoming-test-lever.md): Wild Pair with NO keep table bottoms by its own discard buckets (DecisionProvider::ShipsBucketBottoming), no trial games. DEFAULT ON; =0 restores the rollouts
+    PW_EXTRA_OATH_LATE,       // MTG_PW_EXTRA_OATH_LATE  Planeswalkers (USER 2026-12-26): with an Oath of Nissa on our battlefield, the plan's Oath of Nissa cast runs right AFTER its Nicol Bolas, Planeswalker activation, and that Oath is the first Bolas +3 own-target class while a copy is in hand. Default ON; =0 -> the cast-section order and the general target rule
+    PW_LOCK_CLOSE_WINDOW,     // MTG_PW_LOCK_CLOSE_WINDOW  Planeswalkers lock-close window, PER-JOB FORM ONLY (the env flag is an integer, read by PwLockCloseWindow): a manifest "flags" value true = window 2 (lock reachable by our next turn), false = window 1 (this turn); unset = the env value (default 1). For the pooled window A/B
+    PW_KILL_ONLY_LOCK_BOUND, // MTG_PW_KILL_ONLY_LOCK_BOUND: prove no free turn with existing PW lock bound, kill-only site only; DEFAULT ON
+    ELK_BASE_POWER,           // MTG_ELK_BASE_POWER: Oko value gate measures base power so counters survive; =0 inherited gate; DEFAULT ON
+    PW_COMPACT_ACTIONS,       // MTG_PW_COMPACT_ACTIONS: exact final candidate action rows, full indices and eager prices retained; DEFAULT ON
+    PW_BUCKET_DISCARD,        // MTG_PW_BUCKET_DISCARD: USER-amended quota-first discard policy; DEFAULT ON
+    PW_BUCKET_BOTTOM,         // MTG_PW_BUCKET_BOTTOM: pre-keep-table bottoming by authored PW buckets; DEFAULT ON
+    PW_DISCARD_FAN,           // MTG_PW_DISCARD_FAN: TESTING ONLY, full searched discard evidence; DEFAULT OFF
+    CURSES_JOKULHAUPS_GATE,   // MTG_CURSES_JOKULHAUPS_GATE: Curses offers Jokulhaups only while a damage Curse (Thirst / Pierced Heart) or a Curse of Misfortunes enchants an opposing head. LOSSY narrowing, USER-ruled 2026-12-25. DEFAULT ON; =0 offers it everywhere
+    CURSES_WILDFIRE_GATE,     // MTG_CURSES_WILDFIRE_GATE: Curses offers Wildfire only under that same Curse condition AND when it fully wipes the opponent (every head <= 4 lands, every opposing creature dies to the 4). LOSSY narrowing, USER-ruled 2026-12-25. DEFAULT ON; =0 offers it everywhere
+    CURSES_BRAINSPOIL_CAST_PRUNE, // MTG_CURSES_BRAINSPOIL_CAST_PRUNE: Curses never offers CASTING Brainspoil (its transmute stays offered). LOSSY narrowing, USER-ruled 2026-12-26 ("casting brainspoil should probably be pruned in goldfishing"). DEFAULT ON; =0 offers the cast
+    CURSES_WIPE_KILL_TURNS,       // MTG_CURSES_WIPE_KILL_TURNS (INTEGER lever, manifest value 0..127): the Curses wipe gate opens only when the attached Curses' projection kills within N opponent upkeeps (USER 2026-12-26, lean 4). DEFAULT 4; 0 = the old on-board gate (temporary selector until the USER decides)
+    CURSES_TUTOR_CR_NEEDS_SWEEPER, // MTG_CURSES_TUTOR_CR_NEEDS_SWEEPER: a Curse of Misfortunes trigger onto a head WITH a creature does not offer Cruel Reality unless we hold a castable sweeper (Jokulhaups, Toxic Deluge, a creature-clearing Wildfire); never the last name; the tutor only. LOSSY restriction, USER-suggested 2026-12-26. DEFAULT ON; =0 offers it
+    CURSES_TRANSMUTE_IN_ORDER,    // MTG_CURSES_TRANSMUTE_IN_ORDER: Curses' Brainspoil transmute rides the main plan's ordered cast sequence at its rank (after Utopia Sprawl, before the Curses) instead of the trailing pass. ORDER only, USER-ruled 2026-12-26 ("We should brainspoil transmute earlier"). DEFAULT ON; =0 the trailing pass
+    CURSES_WIPE_KILL_TURNS_2HG,   // MTG_CURSES_WIPE_KILL_TURNS_2HG (INTEGER lever): the same wipe clock N in 2HG (shared 30 life). DEFAULT 5 (USER 2026-12-27); per-job so the 2HG N=4 vs N=5 A/B pools in ONE batch
+    CURSES_TRANSMUTE_TARGET_PRUNE, // MTG_CURSES_TRANSMUTE_TARGET_PRUNE: Brainspoil's transmute finds ONLY Curse of Misfortunes (or Curse of Thirst when we already have a Misfortunes). LOSSY, USER-RULED DEFAULT ON 2026-12-27; per-job for its A/B vs order-only
+    CURSES_TRANSMUTE_BLOOD_WITH_MIS, // MTG_CURSES_TRANSMUTE_BLOOD_WITH_MIS: AMENDMENT ARM of the USER-ruled transmute target prune (agent proposal 2026-12-28, root cause of the ab2hg A/B): with a Misfortunes already ours (battlefield or hand) the prune keeps Thirst AND Bloodletting as searched variants (Misfortunes' next upkeep fetches Thirst anyway). LOSSY-prune amendment, USER-owned: DEFAULT OFF until the USER rules
+    CURSES_HOLD_ZERO_POWER,        // MTG_CURSES_HOLD_ZERO_POWER: Curses declares no 0-power attacker without attack value (Birds of Paradise stays home, its mana kept for main 2). A SOUND dominance vs the passive goldfish (no blockers, no attack triggers in the list). DEFAULT ON; =0 the generic attack-with-everything
+    CURSES_TUTOR_BLOOD_PROMOTE,    // MTG_CURSES_TUTOR_BLOOD_PROMOTE: Curse of Misfortunes' fetch ORDER -- Thirst first while no damage Curse is attached to the head, else Bloodletting when a damage Curse is attached or burn is castable; tie order Thirst > Bloodletting > Cruel Reality > Fool's Wisdom. ORDER only, USER 2026-12-27. DEFAULT ON; =0 the previous order exactly
+    CURSES_BUCKET_DISCARD,        // MTG_CURSES_BUCKET_DISCARD: provisional authored Curses mana/engine/clock/wipe buckets (analysis-Curses.md), DEFAULT ON pending USER review; =0 generic shed
+    CURSES_BUCKET_BOTTOM,         // MTG_CURSES_BUCKET_BOTTOM: pre-keep-table bottoms use the authored Curses buckets, DEFAULT ON per standing USER intent; =0 clairvoyant trial games
+    CURSES_DISCARD_FAN,           // MTG_CURSES_DISCARD_FAN: testing-only offline discard labeller sees the full authored ranking; DEFAULT OFF (one autonomous shed)
+    SEARCH_ORDER,                 // MTG_SEARCH_ORDER: testing-only full cast-order oracle, per-job form of the existing process switch. DEFAULT OFF; enables one pooled baseline/order/unpruned audit
+    UNPRUNED,                     // MTG_UNPRUNED: testing-only full search oracle, per-job form of the existing process switch. DEFAULT OFF; human-play/hand-back suppression still applies
+    TRIPLE_BUCKET_DISCARD,    // MTG_TRIPLE_BUCKET_DISCARD  Triple Triad: the USER-ruled (2026-12-27, draft + Q7 Eldrazi rule + Q8 mana quotas) cleanup-discard buckets -- land floor, one Triad or an Enlightened Tutor proxy, mana to 6/RRR, Congregation, threat lines, mana to 8/UU (TripleTriadProvider::CleanupDiscardCandidates). DEFAULT ON (USER-directed); =0 -> the generic max-MV ranking
+    TRIPLE_BUCKET_BOTTOM,     // MTG_TRIPLE_BUCKET_BOTTOM: SHIP opt-in (USER 2026-12-27, docs/design/bucket-bottoming-test-lever.md): Triple Triad with NO keep table bottoms by its own discard buckets (DecisionProvider::ShipsBucketBottoming), no trial games. DEFAULT ON; =0 restores the rollouts
+    TRIPLE_CAST_ORDER,        // MTG_TRIPLE_CAST_ORDER  Triple Triad: the USER-approved (2026-12-27) FULL 15-card cast order (TripleTriadProvider::CastOrderRank; docs/design/cast-order-drafts-cantrips-pw-triple.md). DEFAULT ON; =0 -> the generic rank
+    TRIPLE_TUTOR_NO_BURY,     // MTG_TRIPLE_TUTOR_NO_BURY  Triple Triad: the USER's tutor-stack prune (2026-12-27, DEFAULT ON by USER ruling): no search-to-top tutor while a card an earlier tutor stacked this turn is still unconsumed on top (or our own tutor-to-top is the top stack object), and no base plan holding two tutor-to-top casts with no consumer between. Provider RESTRICTION only; =0 -> every tutor offered
+    TRIPLE_TOP_RESOLVE,       // MTG_TRIPLE_TOP_RESOLVE  Triple Triad: the tutor-to-TOP reset (TopResolveActive) while a One with the Multiverse is ours, hand or battlefield (TripleTriadProvider::TopResolveOptInAt) -- completeness for "tutor, top cast, tutor, top cast" in one main. DEFAULT ON; =0 off. Per-job for the pooled A/B
     ORCHARD_PREP_FOLD,        // MTG_ORCHARD_PREP_FOLD: the plan-owned Orchard walk answers its per-selection "first opener is a payoff?" test from per-candidate opener/payoff flags, and memoises the rest per walk with each scry twin read as its base. EXACT (byte-identical), DEFAULT ON (orchard-walk-cost 2026-12-28); a slot only so a pooled batch can carry an identity arm
     SPSX_SCRY_FOLD,           // MTG_SPSX_SCRY_FOLD: the SubsetPayableSequential cross-enumeration memo treats a cast's scry twins (Action::scry_pin) as one walk -- the payment walk never resolves the spell, so the pin is unread there. Verdict-exact; it moves the priced meter (a twin is served the first twin's recorded walk price instead of re-walking warm), hence a per-job slot for its A/B. DEFAULT ON (orchard-walk-cost 2026-12-28)
     BP_PRICED_STOP_WALK,      // MTG_BP_PRICED_STOP_WALK: once MTG_BP_DERIVE_PRICED_STOP interrupts a breakpoint-continuation derivation (its list is discarded: EMPTY, never stored), the enumerating walk stops at once instead of visiting every remaining odometer position only to refuse it. Removes pure waste (Hinata h102: 268M refused visits, ~80% of the game's derivation odometer); it moves the priced meter (the refused visits were billed as kOdoVisit), hence a per-job slot for its A/B. DEFAULT ON (orchard-walk-cost 2026-12-28)
@@ -1382,6 +1411,8 @@ enum Slot : int
     CMC_BURN_ORDER,          // MTG_CMC_BURN_ORDER  CMC Burn: USER-approved nine-name order, including opaque Throes/Blast sets. DEFAULT ON after neutral 1000/500 paired check
     BURN_EIDOLON_LAST,       // MTG_BURN_EIDOLON_LAST  Burn: after an Eidolon cast, no further cast this turn. USER-approved 2026-12-29; default ON after 1000/500 paired check
     CG_CROP_ORDER,           // MTG_CG_CROP_ORDER  Creature Giving Q88-Q90: Scrying before Crop, Crop after watchers when payable, then a post-Crop continuation. DEFAULT ON after NC exact replay
+    PB_LAZY_DIG,             // MTG_PB_LAZY_DIG: exact dig rows instead of the eager barrier; DEFAULT ON, physical stored-admission A/B
+    PB_LAZY_LAND_SCRY,       // MTG_PB_LAZY_LAND_SCRY: exact pooled land-scry rows; DEFAULT ON, representation isolation
     COUNT
 };
 
@@ -2620,6 +2651,35 @@ inline const char* Name(int slot)
         "MTG_WILDPAIR_M2",
         "MTG_WILDPAIR_M2_USABLE",
         "MTG_WILDPAIR_BUCKET_BOTTOM",
+        "MTG_PW_EXTRA_OATH_LATE",
+        "MTG_PW_LOCK_CLOSE_WINDOW",
+        "MTG_PW_KILL_ONLY_LOCK_BOUND",
+        "MTG_ELK_BASE_POWER",
+        "MTG_PW_COMPACT_ACTIONS",
+        "MTG_PW_BUCKET_DISCARD",
+        "MTG_PW_BUCKET_BOTTOM",
+        "MTG_PW_DISCARD_FAN",
+        "MTG_CURSES_JOKULHAUPS_GATE",
+        "MTG_CURSES_WILDFIRE_GATE",
+        "MTG_CURSES_BRAINSPOIL_CAST_PRUNE",
+        "MTG_CURSES_WIPE_KILL_TURNS",
+        "MTG_CURSES_TUTOR_CR_NEEDS_SWEEPER",
+        "MTG_CURSES_TRANSMUTE_IN_ORDER",
+        "MTG_CURSES_WIPE_KILL_TURNS_2HG",
+        "MTG_CURSES_TRANSMUTE_TARGET_PRUNE",
+        "MTG_CURSES_TRANSMUTE_BLOOD_WITH_MIS",
+        "MTG_CURSES_HOLD_ZERO_POWER",
+        "MTG_CURSES_TUTOR_BLOOD_PROMOTE",
+        "MTG_CURSES_BUCKET_DISCARD",
+        "MTG_CURSES_BUCKET_BOTTOM",
+        "MTG_CURSES_DISCARD_FAN",
+        "MTG_SEARCH_ORDER",
+        "MTG_UNPRUNED",
+        "MTG_TRIPLE_BUCKET_DISCARD",
+        "MTG_TRIPLE_BUCKET_BOTTOM",
+        "MTG_TRIPLE_CAST_ORDER",
+        "MTG_TRIPLE_TUTOR_NO_BURY",
+        "MTG_TRIPLE_TOP_RESOLVE",
         "MTG_ORCHARD_PREP_FOLD",
         "MTG_SPSX_SCRY_FOLD",
         "MTG_BP_PRICED_STOP_WALK",
@@ -2708,6 +2768,8 @@ inline const char* Name(int slot)
         "MTG_CMC_BURN_ORDER",
         "MTG_BURN_EIDOLON_LAST",
         "MTG_CG_CROP_ORDER",
+        "MTG_PB_LAZY_DIG",
+        "MTG_PB_LAZY_LAND_SCRY",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
@@ -2749,6 +2811,14 @@ inline bool Flag(Slot s, bool env_default)
 {
     const std::int8_t o = t_arm[static_cast<int>(s)];
     return o < 0 ? env_default : (o != 0);
+}
+
+// ...and the INTEGER form (a lever whose manifest value is a number 0..127, e.g. MTG_CURSES_WIPE_KILL_TURNS). A bool in
+// the manifest stores 1 / 0, exactly as Flag reads it.
+inline int Int(Slot s, int env_default)
+{
+    const std::int8_t o = t_arm[static_cast<int>(s)];
+    return o < 0 ? env_default : static_cast<int>(o);
 }
 
 // Name -> slot for manifest parsing. Returns COUNT if the name is not an overridable lever, which

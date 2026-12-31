@@ -51,6 +51,7 @@ SEED_BASE = 1_000_000
 PLAY_CELL = (None, None)
 GATE_CELLS = ((3, 10), (5, 20))   # opt-in cross-check; d0 has no search, so no tie-break to move
 MIN_CHANGED = 20         # below this the net's sign is not worth reporting as a direction
+MAX_TURNS = 8            # the runner's shipped default; unwon scores MAX_TURNS + 1
 
 
 def build_manifest(decks, games, path, seeds, cells, force=False):
@@ -64,7 +65,8 @@ def build_manifest(decks, games, path, seeds, cells, force=False):
                     # splitting a job name on "_" silently drops decks from the table.
                     cell = "play" if depth is None else f"d{depth}"
                     j = {"name": f"{stem}~{arm}~{cell}~s{seed}", "deck": deck,
-                         "profile": profile, "games": games, "seed": seed, "weight": 0}
+                         "profile": profile, "games": games, "seed": seed, "weight": 0,
+                         "max_turns": MAX_TURNS}
                     if depth is not None:
                         # Pinning a depth needs the override: the profile may LOCK target_depth
                         # (value_play) and would otherwise reject an explicit depth.
@@ -83,14 +85,38 @@ def build_manifest(decks, games, path, seeds, cells, force=False):
 def parse(out_path):
     # `.+?`, not `\S+`: a deck stem may contain SPACES ("Prevent Damage"), and `\S+` then matched
     # nothing at all -- every game silently dropped, reported as "0 changed of 0 paired" = NO SIGN.
-    pat = re.compile(r"\[win\] job=(.+?) gi=(\d+) wt=(-?\d+)")
+    pat = re.compile(r"\[win\] job=(.+?) gi=(\d+) wt=(-?\d+)(?=\s|$)")
     res = collections.defaultdict(dict)
-    for line in open(out_path, errors="replace"):
-        m = pat.search(line)
-        if m:
-            stem, arm, depth, seed = m.group(1).split("~")
-            res[(stem, arm, depth, seed)][int(m.group(2))] = int(m.group(3))
+    with open(out_path, errors="replace") as stream:
+        for line in stream:
+            m = pat.search(line)
+            if m:
+                stem, arm, depth, seed = m.group(1).split("~")
+                key, gi = (stem, arm, depth, seed), int(m.group(2))
+                if gi in res[key]:
+                    raise ValueError(f"duplicate game result: {m.group(1)} gi={gi}")
+                res[key][gi] = int(m.group(3))
     return res
+
+
+def validate_results(res, decks, seeds, games, cells):
+    """Every manifest game must exist in both arms before any quality verdict."""
+    if games <= 0 or not seeds:
+        raise ValueError("empty sample; nothing was compared")
+    expected = {(stem, arm, "play" if depth is None else f"d{depth}", f"s{seed}")
+                for stem, _deck, _profile in decks
+                for arm in ("base", "leaf") for depth, _budget in cells for seed in seeds}
+    actual = set(res)
+    if actual != expected:
+        raise ValueError(f"missing or extra jobs: missing={sorted(expected - actual)}, "
+                         f"extra={sorted(actual - expected)}")
+    expected_games = set(range(games))
+    for key, rows in res.items():
+        if set(rows) != expected_games:
+            raise ValueError(f"missing or extra games in {'~'.join(key)}: "
+                             f"expected {games}, got {len(rows)}")
+        if any(wt != -1 and not 1 <= wt <= MAX_TURNS for wt in rows.values()):
+            raise ValueError(f"abandoned or invalid win turn in {'~'.join(key)}")
 
 
 def compare(res, stem, seeds, cells):
@@ -106,7 +132,7 @@ def compare(res, stem, seeds, cells):
             games += len(a)
             for gi in a:
                 # THE metric: loss-penalised win turn, unwon = max_turns+1 = 9.
-                d = (9 if b[gi] < 0 else b[gi]) - (9 if a[gi] < 0 else a[gi])
+                d = (MAX_TURNS + 1 if b[gi] < 0 else b[gi]) - (MAX_TURNS + 1 if a[gi] < 0 else a[gi])
                 if d:
                     net += d
                     worse += d > 0
@@ -141,6 +167,8 @@ def main():
         decks.append((os.path.splitext(os.path.basename(d))[0], d, profile))
 
     blocks, games = (2, 200) if args.quick else (args.blocks, args.games)
+    if blocks <= 0 or games <= 0:
+        sys.exit("--blocks and --games must be positive")
     if games > SEED_SPACING:      # SEED-OVERLAP TRAP: jobs would replay each other's games
         sys.exit(f"--games must be <= {SEED_SPACING} (seed spacing) or seed ranges overlap and replay")
     seeds = [args.seed_base + i * SEED_SPACING for i in range(blocks)]
@@ -167,7 +195,11 @@ def main():
     if rc != 0:
         sys.exit(f"batch failed (exit {rc}); see {out}")
 
-    res = parse(out)
+    try:
+        res = parse(out)
+        validate_results(res, decks, seeds, games, cells)
+    except ValueError as error:
+        sys.exit(f"incomplete or invalid batch; no verdict: {error}")
     for stem, _deck, _prof in decks:
         report(res, stem, seeds, games, blocks, cells)
 

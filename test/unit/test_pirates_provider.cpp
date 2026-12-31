@@ -442,6 +442,9 @@ TEST_CASE("Pirates routing: every deck in decks/ resolves exactly as before, Pir
         {"Flicker", "Flicker"},
         {"Recursion", "Recursion"},
         {"Grozoth", "Grozoth"},
+        // Curses (2026-12-24): CursesProvider, routed FIRST on enchant_player (the five Curses) /
+        // destroy_target_unenchanted (Brainspoil); without it the list would ride Generic.
+        {"Curses", "Curses"},
     };
 
     namespace fs = std::filesystem;

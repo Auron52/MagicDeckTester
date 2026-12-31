@@ -478,6 +478,8 @@ enum class PermAbilityMode
     // counter is the cost (PermAbilityTaps' exclusion list). A single emission per activation; WHICH cards is the
     // pinned put set (ResolveDivinityPut). Appended LAST.
     RemoveDivinityPutCreatures,
+    // Pay N life: this permanent deals N damage to any target (Aetherflux Reservoir).
+    PayLifeDamage,
 };
 // Is `m` one of the two morph turn-face-up modes?
 inline bool IsTurnFaceUpMode(PermAbilityMode m)
@@ -524,7 +526,8 @@ inline bool PermAbilityTaps(PermAbilityMode m)
         && m != PermAbilityMode::RemoveDivinityPutCreatures   // Myojin: "Remove a divinity counter:" -- no {T}
         && m != PermAbilityMode::TurnFaceUp           // morph: a special action, no {T} (CR 702.37e)
         && m != PermAbilityMode::TurnFaceUpLate
-        && m != PermAbilityMode::PayLifeDraw;         // Griselbrand: "Pay 7 life:" -- no {T}
+        && m != PermAbilityMode::PayLifeDraw
+        && m != PermAbilityMode::PayLifeDamage;       // life costs have no {T}
     // SacLandSearch (Evolving Wilds / Myriad Landscape) is deliberately ABSENT: its cost has {T}.
     // SacLifePerCreature (Blighted Steppe) and TapLifegain (Wellwisher) are deliberately ABSENT --
     // this is an EXCLUSION list, so anything not named here taps, which is what both want. Adding
@@ -912,6 +915,14 @@ struct Permanent
     // chosen_keyword_mask, so sizeof(Permanent) does not move. Exact-match per-object state: folded
     // into the sim / dominance keys only when >= 0.
     int8_t    chosen_player        = -1;
+    // "Enchant player" Aura (CardParams::enchant_player; Curses deck 2026-12-24): the player this Curse is attached
+    // to, in the ChosenTarget index space -- 0 / 1 = players[0] / players[1] (2HG: players[1] is the opposing team's
+    // head 1), 2 = the opposing team's SECOND head (2HG only; it shares players[1]'s life pool). -1 = not a player
+    // Aura, which is every other permanent -> byte-identical. NEVER encoded in aura_attached_to (a host CARD NUMBER
+    // that Brainspoil's PermanentIsEnchanted, AuraBonusFor and SweepOrphanedAuras read). Sits in existing padding
+    // (sizeof(Permanent) stays 368). EXACT-MATCH per-object state (which player a Curse damages / shrinks), folded
+    // everywhere chosen_player is, gated on >= 0.
+    int8_t    enchanted_player     = -1;
     // "As this permanent enters, choose a creature type" (Urza's Incubator). The chosen type is
     // carried here as an INTERNED SUBTYPE ID (SubtypeRegistry), fixed at ETB and never changed, so
     // the card is generic -- the type is a property of the DECK it is played in, not baked into

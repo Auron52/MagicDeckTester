@@ -612,6 +612,8 @@ def recording_rule_args(ref, orchard_tap=False):
         args.append("--legacy-cavern-type")
     if not ref.get("combat_damage_steps"):
         args.append("--legacy-single-damage-step")
+    if not ref.get("reservoir_manual_activation"):
+        args.append("--legacy-reservoir-auto-fire")
     if orchard_tap and not ref.get("orchard_tap_trigger"):
         args.append("--legacy-orchard-turn-tap")
     if ref.get("magus_upkeep_prompt") or any(

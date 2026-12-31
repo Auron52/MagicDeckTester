@@ -329,6 +329,7 @@ unset(CMAKE_POLICY_VERSION_MINIMUM)
 enable_testing()
 add_executable(mtg-test
     test/unit/test_cantrips.cpp
+    test/unit/test_curses.cpp
     test/unit/test_mana_payment.cpp
     test/unit/test_deeproot_pilgrimage.cpp
     test/unit/test_hand_demand_pay.cpp
@@ -760,6 +761,15 @@ add_executable(mtg-test
     test/unit/test_black_drain_bodies.cpp
     test/unit/test_black_drain_discard.cpp
     test/unit/test_black_drain_liliana.cpp
+    test/unit/test_planeswalkers_batch_a.cpp
+    test/unit/test_planeswalkers_batch_b1.cpp
+    test/unit/test_planeswalkers_batch_b2.cpp
+    test/unit/test_planeswalkers_batch_c1.cpp
+    test/unit/test_planeswalkers_batch_c2.cpp
+    test/unit/test_planeswalkers_batch_d.cpp
+    test/unit/test_planeswalkers_cost_folds.cpp
+    test/unit/test_planeswalkers_batch_e.cpp
+    test/unit/test_planeswalkers_batch_f.cpp
     test/unit/test_black_drain_deluge.cpp
     test/unit/test_donate_control.cpp
     test/unit/test_cipher.cpp
@@ -789,7 +799,13 @@ add_executable(mtg-test
     test/unit/test_wildpair_b6c.cpp
     test/unit/test_wildpair_rulings.cpp
     test/unit/test_wildpair_discard.cpp
+    test/unit/test_triple_discard.cpp
+    test/unit/test_triple_tutor_sequencing.cpp
+    test/unit/test_orchard_prefix_pool.cpp
+    test/unit/test_legend_keep_storage.cpp
+    test/unit/test_land_scry_storage.cpp
     test/unit/test_wildpair_rulings1226.cpp
+    test/unit/test_curses_landwipe.cpp
 )
 target_link_libraries(mtg-test PRIVATE mtg-core doctest::doctest)
 # Focused rules and searched-choice gate for the Cantrips integration.
@@ -797,6 +813,25 @@ add_executable(mtg-cantrips-test EXCLUDE_FROM_ALL
     test/unit/cantrips_main.cpp test/unit/test_cantrips.cpp test/unit/test_repeat_abort.cpp
     test/unit/test_bottom_via_discard.cpp)
 target_link_libraries(mtg-cantrips-test PRIVATE mtg-core doctest::doctest)
+add_executable(mtg-cipher-test EXCLUDE_FROM_ALL
+    test/unit/cantrips_main.cpp test/unit/test_cipher.cpp)
+target_link_libraries(mtg-cipher-test PRIVATE mtg-core doctest::doctest)
+add_executable(mtg-orchard-prefix-test EXCLUDE_FROM_ALL
+    test/unit/cantrips_main.cpp test/unit/test_orchard_prefix_pool.cpp test/unit/test_legend_keep_storage.cpp)
+target_link_libraries(mtg-orchard-prefix-test PRIVATE mtg-core doctest::doctest)
+add_executable(mtg-land-scry-test EXCLUDE_FROM_ALL
+    test/unit/cantrips_main.cpp test/unit/test_land_scry_storage.cpp test/unit/test_legend_keep_storage.cpp)
+target_link_libraries(mtg-land-scry-test PRIVATE mtg-core doctest::doctest)
+# Curses onboarding (2026-12-24): the Enchant-player Curse model, Kodama's Reach / Savage Lands, Brainspoil and
+# CursesProvider. Focused target so an integrator need not build the full mtg-test.
+add_executable(mtg-curses-test EXCLUDE_FROM_ALL
+    test/unit/curses_main.cpp test/unit/test_curses.cpp)
+target_link_libraries(mtg-curses-test PRIVATE mtg-core doctest::doctest)
+# Focused gate for the Curses land wipes (Jokulhaups, Wildfire; int-b 2026-12-24).
+add_executable(mtg-curses-landwipe-test EXCLUDE_FROM_ALL
+    test/unit/curses_landwipe_main.cpp test/unit/test_curses_landwipe.cpp
+    test/unit/test_free_turns.cpp)   # its lock-trait checks for the wipes
+target_link_libraries(mtg-curses-landwipe-test PRIVATE mtg-core doctest::doctest)
 
 # The test target has a large PCH and each concurrent GCC frontend consumed
 # over 1 GiB in measured parallel builds on a 23 GiB host (2026-11-30).
@@ -926,3 +961,23 @@ endif()
 # /proc/self/exe -- a route Windows does not have -- so on MSVC every test threw "Cannot open card
 # data file". Pinning the working directory makes it deterministic on both, independent of that walk.
 add_test(NAME unit COMMAND mtg-test WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+
+# Scoped lazy-dig repair checks. Both targets use this checkout's canonical core;
+# no imported archive, alternate core flags or ordinary-build dependency is added.
+add_executable(mtg-triple-dig-lazy-test EXCLUDE_FROM_ALL
+    tools/diagnostics/triple_dig_test_main.cpp
+    test/unit/test_bloodsun_perf.cpp
+    test/unit/test_triad_permissions.cpp
+    test/unit/test_dig_searched_choice.cpp)
+target_link_libraries(mtg-triple-dig-lazy-test PRIVATE mtg-core doctest::doctest)
+
+# Linux-only observational jemalloc replay of analyzer gi67. This is a diagnostic,
+# not a baseline; profiling must be enabled explicitly and validates itself at runtime.
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND MTG_USE_FAST_ALLOC AND JEMALLOC_LIB)
+    add_executable(mtg-triple-gi67-diagnostic EXCLUDE_FROM_ALL
+        tools/diagnostics/triple_gi67.cpp)
+    target_link_libraries(mtg-triple-gi67-diagnostic PRIVATE mtg-core)
+    add_executable(mtg-triple-score-memory-diagnostic EXCLUDE_FROM_ALL
+        tools/diagnostics/triple_score_memory.cpp)
+    target_link_libraries(mtg-triple-score-memory-diagnostic PRIVATE mtg-core)
+endif()

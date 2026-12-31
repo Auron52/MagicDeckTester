@@ -3,6 +3,7 @@
 #include <doctest/doctest.h>
 
 #include <cstdint>
+#include <latch>
 #include <string>
 #include <thread>
 #include <unordered_map>
@@ -94,9 +95,10 @@ TEST_CASE("tier2 overflow: concurrent per-thread stores never exceed the shared 
     tier2::Pool pool(budget);
     std::vector<std::thread> th;
     std::atomic<bool> over{false};
+    std::latch before_first_clear(8);
     for (int t = 0; t < 8; ++t)
     {
-        th.emplace_back([&pool, &over, t, budget]{
+        th.emplace_back([&pool, &over, &before_first_clear, t, budget]{
             Store st(tier2::kMana, &pool);
             for (int round = 0; round < 50; ++round)
             {
@@ -105,6 +107,10 @@ TEST_CASE("tier2 overflow: concurrent per-thread stores never exceed the shared 
                 { t1[static_cast<std::uint64_t>(t) << 32 | static_cast<std::uint64_t>(round * 1000 + i)] = std::string(37, 'w'); }
                 st.SpillAll(t1);
                 if (pool.used.load() > budget) { over = true; }
+                // Hold all eight stores until their first seven spills finish:
+                // 8 * 7 * 200 * 37 bytes exceeds the shared 64 KiB even when
+                // the scheduler runs these threads one at a time on one CPU.
+                if (round == 6) { before_first_clear.arrive_and_wait(); }
                 if (round % 7 == 6) { st.Clear(); }
             }
         });

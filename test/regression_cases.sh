@@ -116,6 +116,7 @@ declare -A DECK_FILE=(
   [coinflip]="decks/Coin Flip/Coin Flip.cod"
   [cantrips]=decks/Cantrips/Cantrips.cod
   [wildpair]="decks/Wild Pair/Wild Pair.cod"
+  [curses]=decks/Curses/Curses.cod
   [elves]=decks/Elves/Elves.cod
   [wwelves]="decks/Wellwisher Elves/Wellwisher Elves.cod"
   [storagelands]="decks/Storage Lands/Storage Lands.cod"
@@ -207,6 +208,7 @@ declare -A DECK_PROF=(
   [coinflip]="decks/Coin Flip/Coin Flip.profile.json"
   [cantrips]=decks/Cantrips/Cantrips.profile.json
   [wildpair]="decks/Wild Pair/Wild Pair.profile.json"
+  [curses]=decks/Curses/Curses.profile.json
   [elves]=decks/Elves/Elves.profile.json
   [wwelves]="decks/Wellwisher Elves/Wellwisher Elves.profile.json"
   [storagelands]="decks/Storage Lands/Storage Lands.profile.json"
@@ -338,6 +340,16 @@ SMOKE_CASES=(
   "wildpair     3 1001   10 10"
   "wildpair     5 1001   40 20"
   "wildpair2hg  5 1001   20 20"
+  # curses (Curses, Jund enchant-player Curses + Jokulhaups / Wildfire): ADDED 2026-12-28 at the Curses landing
+  # (docs/design/analysis-Curses.md), all three tiers at once, pre-keep-table ENTRY set, P5 shape (d5 b20 play rows,
+  # one small d3 b10 sanity row). CursesProvider, no value_play block -> play rows are d5 b20. No keep table / value
+  # leaf yet, so GT WILL move when they land; provisional authored buckets now bottom without trial games.
+  # curses2hg: small searched 2HG canary (the Curses enchant ONE head; Misfortunes / Thirst / Bloodletting per head,
+  # the 2HG wipe clock N = 5; 30 team life).
+  "curses       0 1001 1000 0"
+  "curses       3 1001   10 10"
+  "curses       5 1001   40 20"
+  "curses2hg    5 1001   20 20"
   # elves (Elves, mono-G): ADDED 2026-11-26 by the analysis (docs/design/analysis-Elves.md), all three tiers at
   # once, pre-keep-table ENTRY set, P5 shape (d5 b20 play rows, one small d3 b10 sanity row). ElvesProvider (derives
   # SelesnyaLifegainProvider), no value_play block -> play rows are d5 b20. No keep table / value leaf yet, so GT WILL
@@ -1165,6 +1177,12 @@ REGRESSION_CASES=(
   "wildpair     5 2002   60 20"
   "wildpair     5 3003   60 20"
   "wildpair2hg  5 2002   30 20"
+  # curses: ENTRY set (see the SMOKE block, 2026-12-28).
+  "curses       0 2002 1000 0"
+  "curses       3 2002   15 10"
+  "curses       5 2002   60 20"
+  "curses       5 3003   60 20"
+  "curses2hg    5 2002   30 20"
   # elves: see the SMOKE block (2026-11-26 entry set).
   "elves        0 2002 1000 0"
   "elves        3 2002   15 10"
@@ -1403,6 +1421,11 @@ REGRESSION_CASES=(
   "creature_giving  5 30001  20 0"
   "critter          3 30001  20 0"
   "critter          5 30001  20 0"
+  # Curses: 28 three-game blocks at d3+d5 screened with budget 0 / abandon_units 2000000 (2026-12-28).
+  # Historical screen had 58/168 abandonments; selected 30301x3 is rechecked on bucket checkpoint272de0274,
+  # max_turns8: d3 3.395s/88916units, d5 8.486s/212502units; all6games complete, maximum5.952s.
+  "curses           3 30301   3 0"
+  "curses           5 30301   3 0"
   "lhc              3 30001  20 0"
   "lhc              5 30001  20 0"
   "clerics          3 30001  20 0"
@@ -2079,6 +2102,17 @@ OVERNIGHT_CASES=(
   "wildpair     5  5005  300 20"
   "wildpair     5  6006  300 20"
   "wildpair     5  7007  300 20"
+  # curses: overnight ENTRY set (2026-12-28; the Cantrips shape). No curses2hg overnight rows (the smoke/regression
+  # canary covers the 2HG path).
+  "curses       0  4004 2000 0"
+  "curses       0  6006 2000 0"
+  "curses       0  8008 2000 0"
+  "curses       0 10010 2000 0"
+  "curses       3  4004   25 10"
+  "curses       5  4004  300 20"
+  "curses       5  5005  300 20"
+  "curses       5  6006  300 20"
+  "curses       5  7007  300 20"
   # elves: overnight FULL set (2026-11-27, resized from the ENTRY set just before the keep-table adoption and
   # accepted with the profile ABSENT). Landfall's shape: similar per-game cost (suite_cost 1499 vs 1352 ms/game).
   # No elves2hg overnight rows (the smoke/regression canary covers the 2HG path).
@@ -2357,6 +2391,10 @@ OVERNIGHT_CASES=(
   "creature_giving  5 30101  20 0"
   "critter          3 30101  20 0"
   "critter          5 30101  20 0"
+  # Curses: disjoint 30381 gi0..1; gi2 excluded at screening (43.236s at d5). Current bucket checkpoint272de0274,
+  # max_turns8: d3 6.738s/242453units, d5 7.450s/222702units; all4games complete, maximum5.435s.
+  "curses           3 30381   2 0"
+  "curses           5 30381   2 0"
   "lhc              3 30101  20 0"
   "lhc              5 30101  20 0"
   "clerics          3 30101  20 0"
