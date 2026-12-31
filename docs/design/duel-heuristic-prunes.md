@@ -610,3 +610,5 @@ Items 1-6 still open. Lossy prunes still need data (A/B + DPE) before adoption; 
 - Follow-up (verbatim): "Essentially, we want the search to be better first and then to prune even the possibility that
   this could happen." -> the search fix must stand alone (verified with the prune OFF); the prune is a guard intended to
   ship once its check passes.
+- Idle vs play (verbatim, 12-31 night): "Actually yeah, do nothing should usually lose out. The only cases where that is not the case is if we are holding things up to block the opponent, (i.e. counters) the cards played are genuinely useless or worse or we have consistent direction from futures that this is the right play. Potentially this is another use case for the idea of forecasting more futures when the decision is not obvious. If the 8 futures are telling us something that seems bad we need to either fully prune it when we are sure and, when we are not entirely sure but relatively confident, try additional futures to corroborate or refute what the futures are saying."
+  -> built on wip/s11fix-vote: idle-loses rule (search side) + a 'suspicious pick' escalation trigger for adaptive futures (default OFF).
