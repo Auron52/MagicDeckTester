@@ -161,7 +161,7 @@
       "note": "{2}{G}{G}: reveal top, put a creature onto the battlefield; an enchantment (Calming Verse / Force of Vigor / Opalescence animates it)"
     },
     "Craterhoof Behemoth": {
-      "roles": ["finisher"], "benefits_others": ["etb_team_pump", "static_evasion"], "etb": "team_pump",
+      "roles": ["finisher"], "benefits_others": ["etb_team_pump"], "etb": "team_pump",
       "etb_retrigger_helps_controller": true, "evasion": ["haste"], "pump": "team", "blocker": "fair", "value": 3,
       "note": "ETB: team +X/+X and trample (X = creatures we control). The pump is until end of turn: exiling it after the trigger resolves undoes nothing."
     },
