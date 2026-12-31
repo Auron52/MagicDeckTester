@@ -43,13 +43,12 @@ Tree: `.claude/worktrees/triple-land-scry-lazy-20261231-codex`, branch
 ## Running (2026-12-31 15:00 UTC)
 
 - PGO build done (src `3ef809c271`). Curses profile done (43 min, rc 0; one real discard in its games).
-- Planeswalkers profile: relaunched from its own checkout `.claude/worktrees/pw-profile-run-20261231-claude` (its own
-  copy of the binaries) by `claude-land/pw-prof.sh`. The first run fell to ONE busy core: held workers' jemalloc arenas keep
-  their freed pages, so RSS never dropped below the admission line. `MALLOC_CONF=background_thread:true,dirty_decay_ms:1000`
-  fixes it from the environment. Now the default in `scripts/analyze_deck.py`.
-- Triple Triad profile: aborted after 68 s on the blinked-Aura hard stop (a stolen Felidar Guardian blinking our Utopia
-  Sprawl). Now modelled (`ChooseBlinkedAuraReturn`). Rerun queued behind PW from its own checkout
-  `.claude/worktrees/triple-profile-run-20261231-claude` by `claude-land/triple-prof.sh`.
+- Planeswalkers, then Triple Triad profiles: one chained task (`ADM=60`, `claude-land/pw-prof.sh` then `triple-prof.sh`),
+  each from its own checkout (`.claude/worktrees/{pw,triple}-profile-run-20261231-claude`). `starve-watch.sh` reports a run
+  that drops under 8 cores. Two earlier PW runs starved: at 25% on unpurged jemalloc pages (now purged by default in
+  `scripts/analyze_deck.py`), at 35% because 32 workers keep about 200 MB of live caches each (6.4 GB with one game
+  running), which is above that line on its own. Use an admission line of at least 60% of a 17 GB cap with 32 workers.
+- Blinked Aura return modelled and committed (`fd4972d01e`); scenarios 935 / 935, mismatch checks on Curses clean.
 - The cost gate (`cost/run.sh`) must be relaunched once all three profiles exist, on a binary with the Aura fix.
 
 ## Next, in order
