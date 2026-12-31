@@ -2,8 +2,8 @@
 
 Branch `wip/s10fix-rules`, based on `origin/wip/ctl-int13i` (240fc0995b). The brief is
 `logs/duel/set10-review/FIX-BRIEF.md`. The work was inference-first: no builds and no unit-test runs. Every touched TU and
-test file passed `g++ -fsyntax-only` with the int13i-heldup flags (`logs/duel/s10fix-rules-syntax.sh`). One single-game
-replay was run on the set10 binary to support item 5 (see there).
+test file passed `g++ -fsyntax-only` with the int13i-heldup flags (`logs/duel/s10fix-rules-syntax.sh`). No replay was
+used (0 of 3).
 
 | # | Item | Commit | Kind | Flag |
 |---|------|--------|------|------|
@@ -143,7 +143,7 @@ S10__Stompy__MBurn__00, card 36, seq 54-62. Repro: that job, stop after round 5,
 * That is decision quality, already tracked: duel-hold-vs-deploy.md WP-C6 (the review's Cyclone-Merfolk seq 36-38
   row) and s8fix-cyc "Hexcatcher as a plain lord in forecasts". Forcing an end-step cast would be the greedy pick the
   rules forbid.
-* Replay evidence: pending (a single replay of S10__Merfolk__MBurn__00 with `MTG_DUEL_HOLD_CENSUS=1`, queued in the box lane, checks that the lookahead's reaction points were live in that game).
+* No replay was used: one was queued, but the box lane was full of other sessions' jobs, so I cancelled it. The finding rests on the code and the set10 trace above.
 
 ## 6. Brainstorm's draws logged out of order (Cyclone-EE, R14__EE__Cyclone__02 seq 30-32)
 
@@ -173,3 +173,12 @@ Remand, Ponder, Brainstorm. Play and digests are unchanged.
 
 **Residual.** Draws logged by other paths (the duel responder's own-state resolution of an instant Brainstorm, the
 reveal-logger draws in SpellEffects) were not touched. Those call `LogDraw` per card as each draw happens, so their order should already be right. Not checked against a game.
+
+## Notes for integration
+
+* No flags were added. Every change is a rules or log fix and is on by construction.
+* Items 1-4 change play in the duel, so the duel GT and set digests move where they apply. Item 4 also runs in goldfish
+  (`GameEngine::CleanupStep`): an expired staged card now lands in exile instead of vanishing. Goldfish play changes only
+  where something reads exile. Item 6 is log only, and every play digest is byte-identical.
+* Unit tests were not run (inference-first brief). Run the S10FIX-RULES test cases, plus test_staged_lockstep,
+  test_duel_replaylog, test_duel_wp7, test_duel_wp10d and test_ctl_p26 whole, since existing cases there were edited.
