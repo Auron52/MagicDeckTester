@@ -103,5 +103,71 @@ A focused follow-up corrects the special Kaheera slot for the selected
 line: when Packleader is watching and Warchief is in hand but **not
 selected**, Kaheera returns to ordinary position seven. When both are
 selected, the payable-order walk retains the reviewed Warchief-first
-rescue if Kaheera-first cannot pay the pair. The follow-up still needs
-its paired gate before default adoption.
+rescue if Kaheera-first cannot pay the pair.
+
+The integrated follow-up's first 300 standard and 150 2HG paired games
+move one standard win earlier and one later; no 2HG win turn changes.
+Standard game 24 is the slower case (turn four to five). Both arms have
+the same first two turns. On turn three, the old arm chooses Herald of
+Ilharg and the reviewed arm chooses Kaheera. That is a different selected
+cast, rather than a better permutation of the same selected casts. The
+old arm then draws Nykthos on turn four and wins with Kaheera plus
+Packleader. With `MTG_NC_SEARCH=1`, both arms choose Kaheera on turn
+three and win on turn five. On turn four, the reviewed arm casts
+Packleader before Herald, which draws from Herald's entry; the old arm
+casts Herald before Packleader.
+
+The complete integrated gate is 1,000 standard and 500 2HG pairs.
+Standard has three earlier wins (games 57, 333, 624) and two later
+(24, 822), for one net turn saved; 139 play digests change. 2HG has one
+earlier win (444) and two later (194, 286), for one net turn lost; 87
+play digests change. Standard work rises 22,540,332 → 22,771,871 units
+(1.0103×), with CPU 948,770 → 950,954 ms (1.0023×). 2HG work rises
+16,182,026 → 16,265,008 units (1.0051×), with CPU 750,259 → 748,228
+ms (0.9973×). The arm remains default OFF while the three new slower
+seeds are classified.
+
+Standard game 822 is turn four in the control and turn five in the
+reviewed arm. Its games first diverge on turn two in land and selected
+cast choice; that paired loss alone does not isolate a cast permutation.
+The control's turn-three line nevertheless casts Herald of Ilharg then
+Kaheera, and the trace records two +1/+1 counters on Herald from the
+Kaheera cast. The reviewed ordinary rank places Kaheera before Herald.
+A controlled same-board, same-selected-casts human-sequence fixture
+confirmed the interaction: Herald → Kaheera produces the two counters;
+Kaheera → Herald does not. The two fixtures are in
+`/workspaces/MagicDeckTester/build/scratch/beasts-kaheera-20261231/`
+as `herald-pair-herald_first.json` and `herald-pair-kaheera_first.json`.
+This is a concrete counterexample to the ordinary pair preference and
+needs a specific user-reviewed amendment before default adoption.
+
+The 2HG slower games have distinct causes. Game 194 diverges on turn
+two: the reviewed arm plays a fetchland while the control keeps it, so
+the turn-three draw changes. Its turn-five/turn-six comparison is not a
+same-selected-cast order test. Game 286 is a direct one. Both arms have
+the same cards, draws, and selected casts through turn five. The old arm
+casts Kaheera then Garruk's Packleader and wins on turn five; the
+reviewed arm casts Packleader then Kaheera and leaves the opponent at
+one life. A resident Herald of Ilharg gets two counters from either
+cast, but only the mana-value-five Packleader cast deals its current
+counter count to **each** opponent. Kaheera first makes that trigger
+deal four to each head (eight total); Packleader first deals two to
+each head (four total). Both arms deal thirteen combat damage. The
+reviewed order draws a card from Kaheera's entry under Packleader, but
+that card does not recover the turn-five win. A named Herald-aware
+Kaheera/Packleader exception needs review; it cannot be silently
+adopted. The 2HG per-turn traces are in `trace-2hg-plays/` under the
+same scratch directory. A six-job non-clairvoyant replay of the three
+newly slower seeds was stopped after more than six minutes of CPU work
+without completing a game. It gives no recovery verdict; the direct
+same-selected-cast counterexample already blocks default adoption.
+
+`MTG_BEASTS_HERALD_ORDER` stages a default-OFF, Beasts-only prototype
+for those two observed pairs. In a selected cast set, it moves an
+ordinary Kaheera after a selected Herald, so Herald receives two
+counters from Kaheera's cast. With a resident Herald, it moves Kaheera
+before a selected Packleader, so the mana-value-five trigger sees the
+extra counters. It preserves the user-approved early Kaheera slot for
+the Packleader/Warchief draw interaction. This prototype still needs a
+Release build, targeted replays, paired measurements, and user review;
+it is not an approved order amendment.
