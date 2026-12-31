@@ -1967,3 +1967,14 @@ OPEN USER QUESTIONS (defaults in force)
   build/scratch/duel-speed/, handoff there.
 - 00:30Z 12-31: int13i 240fc0995b full unit suite 6336/6336 PASS (1 core, 1.6 h; build/scratch/int13i_unit2/).
   int13i is the base for the set10 review fixes and the speed work.
+
+## 01:30Z 12-31 status
+- Speed agent stopped at handoff: wip/duel-speed 360278a7ed (levers MTG_FCAST_AFFORD, MTG_FCAST_POOL, MTG_DUEL_BLOCK_PRICE,
+  MTG_NCK_RESCORE_BASE_CEIL, MTG_DUEL_DCOST; all default OFF, inert at unlimited budget). Handoff
+  build/scratch/duel-speed/handoff.md. Panel batches running in the lane: panelA ctl (pid 649828), panelB bundle (649997),
+  panelC bundle+pool (chainC.sh 651964 after build 651900). Waiter build/scratch/duel-speed/wait_panels.sh.
+- Findings: slow EE decisions are ~98% uncharged addition-CF forecast games (EE-Stompy 01 R4: 7,946 s, 86 s with ADD_CF=0).
+  Bundle on the human route: ~90 s typical / 180 s worst per AI decision (target <=10 s / <=60 s). Remaining: main forecasts
+  (8/decision, uncharged), own-search per-unit cost 6-25x reference (perf profile owed), opponent-aware prunes (lossy, USER).
+- New agent: parallel K worlds on the human route (identity class), branch wip/duel-parworlds from wip/duel-speed.
+- set10: 93/118 at 01:11Z.
