@@ -36,6 +36,10 @@ Tree: `.claude/worktrees/triple-land-scry-lazy-20261231-codex`, branch
 - `MTG_PB_LAZY_DIG`: upstream runs the cast-trigger target axis last, so no `kFanCastTrigger` fan exists when the dig
   axis runs and its lazy branch cannot fire. The trigger axis holds the product instead. Delete the dead path.
 
+- `./build.sh pgo` on the whole suite: `gen_grozoth` (d5 b20, no keep table) ran two games for ~55 min each and took the
+  training batch past a 17 GB cap (2026-12-31 13:30 UTC). ~80% of Grozoth's time is mulligan bottoming. Until it has a
+  keep table, either train on named decks or cap that job. This landing trains on five named decks.
+
 ## Running
 
 `build/scratch/claude-land/pgo-profiles.sh`: PGO build, then the three Stage 4 profiles; markers in `prof/*.rc`.
