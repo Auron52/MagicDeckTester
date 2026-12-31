@@ -138393,6 +138393,29 @@ namespace plancache
     // Each thread's BORROWED amount, so a release returns exactly what that thread took.
     inline thread_local long long t_enum_bytes = 0;   // enummemo::t_cache promoted plan vectors
     inline thread_local long long t_bp_bytes   = 0;   // BpEnumEntryFor's continuation cache
+    // PER-WORKER FLOOR (membudget::PoolFloorBytes, MTG_PLAN_POOL_FLOOR, default ON). t_held is everything this thread has
+    // borrowed, INCLUDING entries stashed aside with the two counters above zeroed; SharedUsed sums every thread's holdings
+    // beyond its floor. Wall-only, like every admission decision here.
+    inline thread_local long long t_held = 0;
+    inline std::atomic<long long>& SharedUsed()  { static std::atomic<long long> v{0}; return v; }
+    inline long long FloorBytes()
+    {
+        static const long long v = EnvOn("MTG_PLAN_POOL_FLOOR", true)
+            ? membudget::PoolFloorBytes(BudgetBytes(), membudget::Workers()) : 0;
+        return v;
+    }
+    inline void NoteHeld(long long delta)
+    {
+        const long long f = FloorBytes(), before = membudget::PoolExcess(t_held, f);
+        t_held += delta;
+        const long long d = membudget::PoolExcess(t_held, f) - before;
+        if (d != 0) { SharedUsed().fetch_add(d, std::memory_order_relaxed); }
+    }
+    inline bool HasRoom(long long add)
+    {
+        return membudget::PoolAdmits(t_held, add, SharedUsed().load(std::memory_order_relaxed), BudgetBytes(), FloorBytes(),
+                                     membudget::Workers());
+    }
     // THREAD EXIT -- the leak MTG_PLAN_POOL_STATS caught on this change's very first run. Every
     // IN-thread clear pairs with a Release, but a worker's FINAL balance used to die with the thread:
     // t_bp_bytes above all, because the bp cache was then never epoch- or game-cleared (see
@@ -138453,7 +138476,7 @@ namespace plancache
         }
         const long long b = BudgetBytes();
         if (b <= 0) { return true; }                 // 0/unset = unbounded = byte-identical, unchanged
-        if (PoolUsed().load(std::memory_order_relaxed) + add <= b) { return true; }
+        if (HasRoom(add)) { return true; }
         Refused().fetch_add(1, std::memory_order_relaxed);
         return false;
     }
@@ -138466,6 +138489,7 @@ namespace plancache
         tier1::Add(&local == &t_bp_bytes ? tier1::kPlanBp : tier1::kPlanEnum, n);
         if (t_enum_bytes + t_bp_bytes > t_game_peak) { t_game_peak = t_enum_bytes + t_bp_bytes; }
         const long long now = PoolUsed().fetch_add(n, std::memory_order_relaxed) + n;
+        NoteHeld(n);
         long long hi = PoolHiwater().load(std::memory_order_relaxed);
         bool new_hi = false;
         while (now > hi && !(new_hi = PoolHiwater().compare_exchange_weak(hi, now, std::memory_order_relaxed))) {}
@@ -138491,13 +138515,14 @@ namespace plancache
         if (n <= 0) { return; }
         if (n > t_bp_bytes) { n = t_bp_bytes; }
         PoolUsed().fetch_sub(n, std::memory_order_relaxed);
+        NoteHeld(-n);
         tier1::Add(tier1::kPlanBp, -n);
         t_bp_bytes -= n;
         if (StatsOn()) { g_cat_used[kCatBp].fetch_sub(n, std::memory_order_relaxed); t_cat[kCatBp] -= n; }
     }
     inline void Release(long long& local)
     {
-        if (local > 0) { PoolUsed().fetch_sub(local, std::memory_order_relaxed); }
+        if (local > 0) { PoolUsed().fetch_sub(local, std::memory_order_relaxed); NoteHeld(-local); }
         if (local != 0) { tier1::Add(&local == &t_bp_bytes ? tier1::kPlanBp : tier1::kPlanEnum, -local); }
         local = 0;
         if (StatsOn())
@@ -176987,7 +177012,7 @@ static BpEnumEntry* BpEnumEntryFor(const GameState& state, bool is_pre_combat,
         const bool diag_ref = std::exchange(plancache::t_diag_refused, false);
         if (plancache::t_enum_bytes > 0 && enummemo::t_body_depth == 0
             && ((plancache::BudgetBytes() > 0 && psz <= plancache::BudgetBytes()
-                 && plancache::PoolUsed().load(std::memory_order_relaxed) + psz > plancache::BudgetBytes())
+                 && !plancache::HasRoom(psz))
                 || diag_ref))
         {
             enummemo::t_cache.clear();

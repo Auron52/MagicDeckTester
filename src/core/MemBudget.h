@@ -24,7 +24,8 @@
 //   TT cap     = (cache_mb / workers) / 3 / 64 B      entries PER TABLE (MTG_TT_CAP)
 //   FSL pool   = 2/5 of cache_mb, in KB, GLOBAL       (MTG_FSL_POOL)
 //   FSL cap    = 2,000,000 entries PER DECISION       (MTG_FSL_CAP)
-//   plan cache = min(workers x 100 MB, cache_mb / 4), in KB, GLOBAL   (MTG_PLAN_CACHE_KB)
+//   plan cache = min(workers x 100 MB, max(cache_mb / 4, cache_mb - tier-1 allocations - tier-2 slice)),
+//                in KB, GLOBAL   (MTG_PLAN_CACHE_KB)
 //   RSS cap    = MTG_RSS_CAP_GB if set, else 85% of MemTotal              (this box: ~20 GiB)
 // Result-neutral by the pools' own contract: bounding them moves wall clock on cache-hungry tail
 // games, never a decision. The smoke/regression digests are the check on every change here.
@@ -55,6 +56,27 @@ std::size_t DefaultTtCapEntries();
 long long   DefaultFslPoolKb();
 std::size_t DefaultFslCapEntries();
 long long   DefaultPlanCacheKb();
+// PER-WORKER FLOOR of the shared plan-cache pool (2026-12-31). A first-come pool lets a few memory-hungry games hold all of
+// it, and a game beside them that needs only ~13 MB is then refused on every store and re-derives its lists on every
+// visit: Shrines pooled with Hinata ran up to 14x slower than alone, same units and digests. So each worker owns the
+// first `floor` bytes it holds and only what it holds beyond that competes for the rest, `budget - workers x floor`.
+// The bound on the SUM is unchanged. Floor = a quarter of an even share, at least 16 MB, at most half an even share.
+constexpr long long PoolFloorBytes(long long budget, long long workers)
+{
+    if (budget <= 0 || workers <= 0) { return 0; }
+    const long long quarter = budget / (4 * workers), half = budget / (2 * workers), min_floor = 16LL << 20;
+    const long long f = quarter > min_floor ? quarter : min_floor;
+    return f < half ? f : half;
+}
+// The part of `held` that competes for the shared remainder.
+constexpr long long PoolExcess(long long held, long long floor) { return held > floor ? held - floor : 0; }
+// May a worker holding `held` take `add` more, when all workers' excess sums to `shared_used`?
+constexpr bool PoolAdmits(long long held, long long add, long long shared_used, long long budget, long long floor,
+                          long long workers)
+{
+    const long long grow = PoolExcess(held + add, floor) - PoolExcess(held, floor);
+    return grow <= 0 || shared_used + grow <= budget - workers * floor;
+}
 // TIER-2 OVERFLOW slice (core/Tier2Overflow.h, MTG_TIER2_OVERFLOW_KB): min(workers x 32 MB, cache_mb / 8), in KB.
 // Its own slice, apart from the plan-cache pool (one plan-heavy game's bp cache can fill that pool alone).
 long long   DefaultTier2OverflowKb();

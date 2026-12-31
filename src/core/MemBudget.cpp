@@ -1,5 +1,6 @@
 #include "MemBudget.h"
 #include "HardwareConcurrency.h"
+#include "Tier1Ledger.h"
 
 #include <algorithm>
 #include <atomic>
@@ -135,7 +136,21 @@ long long DefaultPlanCacheKb()
     const long long c = CacheMb();
     if (c <= 0) { return 0LL; }
     const long long by_workers = static_cast<long long>(Workers()) * 102400LL;
-    const long long by_budget  = c * 1024LL / 4;
+    long long by_budget  = c * 1024LL / 4;
+    // TIER 1 (MTG_TIER1, default on) freed most of what that quarter was protecting: the TT's third and the line pool's
+    // two fifths are no longer drawn on, because every tier-1 cache admits against a fixed per-worker allocation. So the
+    // plan pool may use what is left of cache_mb after those allocations and the tier-2 slice, whenever that is more than
+    // the quarter. The bounded caches still sum to at most cache_mb. 10.9 GB / 12 workers: 619 MB -> ~1.1 GB (the old
+    // bound was full for a whole pooled run and refused lists were re-derived on every visit). 23.5 GB / 32 workers keeps
+    // its quarter; a big-RAM box keeps workers x 100 MB. MTG_PLAN_CACHE_TIER1=0 restores the plain quarter (A/B control).
+    static const bool tier1_sized = EnvOn("MTG_PLAN_CACHE_TIER1", true);
+    if (tier1_sized && tier1::On())
+    {
+        long long fixed_kb = 0;
+        for (int k = 0; k < tier1::kCats; ++k) { fixed_kb += tier1::AllocBytes(k) >> 10; }
+        const long long left = c * 1024LL - static_cast<long long>(Workers()) * fixed_kb - DefaultTier2OverflowKb();
+        if (left > by_budget) { by_budget = left; }
+    }
     return by_workers < by_budget ? by_workers : by_budget;
 }
 

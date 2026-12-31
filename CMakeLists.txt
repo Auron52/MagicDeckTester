@@ -480,6 +480,7 @@ add_executable(mtg-test
     test/unit/test_sea_gorger.cpp
     test/unit/test_sea_sin_dies.cpp
     test/unit/test_provider_heuristic_required.cpp
+    test/unit/test_plan_pool_floor.cpp
     test/unit/test_keep_table.cpp
     test/unit/test_probe_carry_gate.cpp
     test/unit/test_angels_tribal.cpp
@@ -810,7 +811,7 @@ add_executable(mtg-shrines-test EXCLUDE_FROM_ALL
     test/unit/test_shrines.cpp test/unit/test_shrines_rest.cpp test/unit/test_panglacial_ramp.cpp
     test/unit/test_mana_payment.cpp test/unit/test_pirates_provider.cpp test/unit/test_donate_control.cpp
     test/unit/test_land_search.cpp test/unit/test_black_drain_removal.cpp test/unit/test_shadowborn_int3.cpp
-    test/unit/test_bottom_via_discard.cpp test/unit/test_pay_refine.cpp)
+    test/unit/test_bottom_via_discard.cpp test/unit/test_pay_refine.cpp test/unit/test_plan_pool_floor.cpp)
 target_link_libraries(mtg-shrines-test PRIVATE mtg-core doctest::doctest)
 
 # The test target has a large PCH and each concurrent GCC frontend consumed
@@ -840,6 +841,7 @@ add_executable(mtg-regression-test EXCLUDE_FROM_ALL
     test/unit/test_courser.cpp
     test/unit/test_mana_oracle.cpp
     test/unit/test_tutor_fail_to_find.cpp
+    test/unit/test_plan_pool_floor.cpp
     test/unit/test_keep_table.cpp
     test/unit/test_provider_heuristic_required.cpp
     test/unit/test_rollout_cut_store.cpp
