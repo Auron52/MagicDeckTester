@@ -1,0 +1,338 @@
+# DRAFT cleanup-discard bucket policies: Panglacial Ramp, Flicker, Grozoth
+
+**Status: DRAFT, 2026-12-31, for the USER's review. Nothing is built.** Every rule here is the agent's judgement unless
+it is marked **USER** with a quote and its source.
+
+Why now. USER 2026-12-31 (`docs/design/decks-landing-claude-20261231.md`): *"Maybe we should also try to enable the
+discard heuristic bottoming for any tough decks like this in the meantime?"* None of these three decks has a keep table,
+so every mulligan bottom plays each candidate out as a full game. One authored policy would serve both the cleanup
+discard and the bottoming (`docs/design/bucket-bottoming-test-lever.md`). None of the three providers has a discard
+policy today, so all three use the generic "most expensive card first" rule at cleanup.
+
+What is expected of it. USER 2026-12-27: *"The purpose of doing this stage early is to cover us prior to having a mulligan
+profile with a sensible set of rules. We don't expect it to be perfect."* The keep-or-mulligan decision is not touched.
+
+## How to read each policy
+
+* **Keep lines** decide. They are filled from the top, each with one card. A permanent already on our battlefield fills
+  its line. A line whose condition fails, or that has no card, is skipped.
+* **The first card to go** is a card no line wanted, taken in the **shed order**. When every card has a line, the card on
+  the lowest filled line goes.
+* **The shed order** also breaks ties inside a line: the card nearer the end of the list is kept. It has every mainboard
+  card once, so nothing depends on hand order. The USER has said a discard policy may stay in buckets and *"it doesn't
+  require one item per line"* (`docs/design/discard-bucket-drafts-curses-pw-triple.md:292-294`). The list is here to
+  settle ties, and the keep lines are the part to review.
+* **Lands are picked by colour first**, then by the shed order. A fetchland counts as every colour it can find.
+* **Only visible cards are read:** our hand, our board, and the opponent's board and life. Never library order or the
+  opponent's hand.
+* **Bottoming is not discarding.** A bottomed card stays in the library, where any search can still find it. A discarded
+  card is gone. This matters for Panglacial Wurm and for Grozoth's one-of creatures.
+* Bottoming 1, 2 or 3 cards means keeping 6, 5 or 4 of the seven.
+
+---
+
+## Panglacial Ramp
+
+**The plan.** Lands and Mirari's Wake into a lethal Debt to the Deathless, with Panglacial Wurms cast from the library
+during a search. Seven lands and one Wake make 14 mana, which is Debt for X = 10: exactly 20 life. In Two-Headed Giant
+(30 life) X = 8 is enough, so six lands and a Wake.
+
+**Where it discards.** Almost never at cleanup: 2 real discards in 400 games at depth 3, both already best as played
+(`docs/design/analysis-Panglacial Ramp.md:107`). The policy is in practice a bottoming policy.
+
+**USER rulings used**
+* Colours: *"I would generally aim for 2 of each black and white so you can guaranteed cast Debt, at the same time getting
+  a good amount of green for Wums and other spells. At least 2 green is the priority early but you should usually get
+  shocklands in goldfishing."* (`analysis-Panglacial Ramp.md:74`). It was given for land searches; using it to choose
+  which lands stay in hand is the agent's extension.
+* Burgeoning: *"it doesn't help cast anything this turn"* (same file, line 89). That was about cast order.
+
+**Keep lines (filled from the top)**
+1. First coloured land, making green.
+2. Second coloured land.
+3. Third land. Krosan Verge fits here: it needs two other mana to crack, and then it is a land ahead.
+4. Mirari's Wake, the first one.
+5. A ramp spell (Cultivate, else Kodama's Reach), while board and hand hold fewer than seven lands.
+6. Fourth land.
+7. One extra-land enchantment (Exploration, else Burgeoning), only if at least three lands are kept to feed it.
+8. Debt to the Deathless, the first one.
+9. Panglacial Wurm, one copy, **only when our board already makes six or more mana** (castable from hand next turn).
+10. Fifth land.
+11. A second ramp spell, under the same seven-land limit.
+12. Sixth land.
+13. Seventh land.
+
+Colour order for the land lines: two green, one white, one black, second white, second black.
+
+**Shed order (first to go at the top)**
+<!-- order:Panglacial Ramp -->
+1. Farewell
+2. Panglacial Wurm
+3. Burgeoning
+4. Exploration
+5. Swamp
+6. Plains
+7. Forest
+8. Indatha Triome
+9. Godless Shrine
+10. Krosan Verge
+11. Temple Garden
+12. Overgrown Tomb
+13. Windswept Heath
+14. Verdant Catacombs
+15. Debt to the Deathless
+16. Kodama's Reach
+17. Cultivate
+18. Mirari's Wake
+<!-- end -->
+
+Reasons for the less obvious places:
+* Farewell is first because the AI never casts it (`analysis-Panglacial Ramp.md:35`).
+* The Wurm is second because the deck wants it in the library, where a search can cast it. In an opening hand it is a
+  seven-drop. Bottoming it loses almost nothing.
+* A second Exploration or Burgeoning runs out of lands to play.
+* Cultivate and Kodama's Reach do the same thing here. Cultivate is kept only to match the approved cast order.
+* The fetchlands are kept longest among lands: each finds a dual, and each is a search that can cast a Wurm.
+
+**State rules**
+* **Lethal Debt.** If next turn's mana from our board plus one held land pays a Debt that kills, one Debt goes to the top.
+* **Second Wake.** With a Wake out, a second is worth keeping (three mana per land), so it stays last in the shed order.
+
+**On an empty board (bottoming).** Line 9 and both state rules do nothing.
+* Bottom 1: up to four lands, a Wake, a ramp spell, and an extra-land enchantment if there is room.
+* Bottom 2: three lands, Wake and a ramp spell. With no Wake or no ramp spell, a fourth land.
+* Bottom 3: three lands and a Wake (or a ramp spell).
+
+**Worked hands**
+
+| Seven cards | Bottom 1 | Bottom 2 |
+|---|---|---|
+| Forest, Windswept Heath, Krosan Verge, Exploration, Mirari's Wake, Cultivate, Panglacial Wurm | Panglacial Wurm | Panglacial Wurm, Exploration |
+| Temple Garden, Verdant Catacombs, Swamp, Plains, Forest, Burgeoning, Debt to the Deathless | Plains | Plains, Debt to the Deathless |
+| Overgrown Tomb, Forest, Cultivate, Kodama's Reach, Debt to the Deathless, Debt to the Deathless, Mirari's Wake | Debt to the Deathless | Debt to the Deathless, Kodama's Reach |
+
+**Questions for the USER**
+1. Is the first Debt less important than the fourth land? *Default: yes. There are four Debts, and the Wurms can also win.*
+2. In an opening hand, is a second Mirari's Wake worth less than a fifth land? *Default: yes.*
+
+---
+
+## Flicker
+
+**The plan.** Creatures with useful enter effects, plus something that blinks them every turn. Soulherder is the best of
+those because it also grows. The deck wins by attacking, sometimes helped by Acidic Slime taking every opposing land.
+
+**Where it discards.** The Stage 4 discard analysis ended "status quo OK"
+(`docs/design/checkpoint-flicker-analysis.md:337`), so cleanup is not a known problem. Bottoming is the main use.
+
+**USER rulings used.** All of these are about blink targets or fetching. Turning them into a hand ranking is the agent's
+reading.
+* *"Thragtusk should probably always be one of the options if it is out, but for the walls it depends a bit on how much we
+  need cards."* (`docs/design/analysis-Flicker.md:2842`)
+* *"we should prune less desirable options like Reflector Mage or Birds as flicker targets"* (line 903). Later, on the
+  Mage: *"It is small value, but better than something with no value."* (line 1196)
+* Acidic Slime: *"In a real game it is great, but it might be too weak here."* (line 905), then *"let's keep it normal for
+  the time being"* (line 1197).
+* Colours, from the fetch ranking: *"getting the first Green White Blue in that priority order and then the second green
+  white blue"* (line 2777), and *"We don't particularly need more than 2 of each colour"* (line 2855).
+
+**Keep lines (filled from the top)**
+1. First land, making green, not Azorius Chancery (it must return a land).
+2. Second land. Chancery is allowed here if nothing else is left.
+3. One Birds of Paradise, if a kept or played land makes green, while we have fewer than five mana sources.
+4. One blinker, net of our board: Soulherder, else Thassa, else Teleportation Circle, else Venser.
+5. Third land, if line 3 did not keep a Birds.
+6. First creature with an enter effect, three mana or less if possible. If the hand has fewer than three lands, a Wall we
+   can cast comes first, because it digs for a land.
+7. Birds of Paradise, if line 3 was skipped because we have no green yet.
+8. Third land, if still missing.
+9. Second creature with an enter effect. The one closest to castable, then Thragtusk, Aether Channeler, Acidic Slime,
+   Reflector Mage, Wall of Blossoms, Wall of Omens.
+10. Fourth land.
+11. Fifth land.
+12. A second Birds, while we have fewer than five mana sources.
+13. A second blinker.
+14. One Panharmonicon, net of our board.
+
+"Closest to castable" counts missing colours plus mana short of our sources and one more land drop.
+
+**Shed order (first to go at the top)**
+<!-- order:Flicker -->
+1. Island
+2. Plains
+3. Azorius Chancery
+4. Forest
+5. Sunpetal Grove
+6. Hinterland Harbor
+7. Spara's Headquarters
+8. Temple Garden
+9. Breeding Pool
+10. Windswept Heath
+11. Misty Rainforest
+12. Panharmonicon
+13. Venser, the Sojourner
+14. Wall of Omens
+15. Wall of Blossoms
+16. Reflector Mage
+17. Teleportation Circle
+18. Acidic Slime
+19. Aether Channeler
+20. Thassa, Deep-Dwelling
+21. Thragtusk
+22. Birds of Paradise
+23. Soulherder
+<!-- end -->
+
+Reasons for the less obvious places:
+* Lands come first because only surplus lands reach this list. The first five are held by the keep lines.
+* Panharmonicon does nothing alone: four mana, and it needs creatures to follow.
+* Venser is a five-mana one-of whose useful ability needs a board.
+* The two Walls do the same thing. Blossoms is kept because green is the colour we reach first.
+* Misty Rainforest stays longest because it can also find the Island. Both fetchlands reach all three colours.
+
+**State rules**
+* **Late Birds.** Once our board has five mana sources, a Birds in hand is shed right after surplus lands.
+* **Lock in reach.** If the opponent has one or two lands in play and we have a blinker out, one Acidic Slime moves to the
+  top. If the opponent also has exactly one creature, one Reflector Mage joins it. This reads only their board.
+
+**On an empty board (bottoming).** Both state rules do nothing.
+* Bottom 1: two lands and a Birds (or three lands), a blinker, and two more cards from: a creature with an enter effect,
+  the next land, a second such creature.
+* Bottom 2: two lands and a Birds (or three lands), a blinker and one creature with an enter effect.
+* Bottom 3: two lands, a Birds (or a third land) and a blinker.
+
+**Worked hands.** The first two are real mulligan-to-five hands from the ledger. In each, the ledger compares two bottoms,
+and this policy picks the one that won sooner (`analysis-Flicker.md:2035-2042`). That is two games, chosen by trial games
+that saw the real library, so it is a sanity check and not evidence of strength.
+
+| Seven cards | Bottom 1 | Bottom 2 |
+|---|---|---|
+| Island, Plains, Birds of Paradise, Soulherder, Panharmonicon, Wall of Omens, Wall of Blossoms | Panharmonicon | Panharmonicon, Wall of Blossoms |
+| Misty Rainforest, Windswept Heath, Plains, Birds of Paradise, Wall of Blossoms, Teleportation Circle, Venser | Venser | Venser, Plains |
+| Temple Garden, Breeding Pool, Forest, Azorius Chancery, Thragtusk, Reflector Mage, Acidic Slime | Acidic Slime | Acidic Slime, Forest |
+
+In the third hand the Forest goes because Chancery returns a land, which supplies the fourth land drop.
+
+**Questions for the USER**
+1. Is the blinker order right: Soulherder, Thassa, Teleportation Circle, Venser? *Default: yes.*
+2. Is Panharmonicon really this low in an opening hand, below a second blinker? *Default: yes.*
+
+---
+
+## Grozoth
+
+**The plan.** Bounce lands with Amulet of Vigor and extra land drops make seven to nine mana early. Tooth and Nail then
+puts two huge creatures into play, and they attack next turn. With entwine it finds them itself.
+
+**Where it discards.** Not measured: the ledger records no cleanup study. The likely case is after Grozoth enters and takes every
+nine-drop into hand. Bottoming was 74% of time at depth 5 (`docs/design/analysis-Grozoth.md:343`).
+
+**USER rulings and clarifications used**
+* The ledger's record of the USER's strategy note (`analysis-Grozoth.md:1998-2010`, paraphrased there, not verbatim): Void
+  Winnower plus Apex Altisaur is 21 power; Myojin only gets its counter when cast from hand; putting creatures from hand
+  alone is useful when it sets up a win.
+* The USER stressed that Nullstone Gargoyle also counters our own noncreature spells (line 1893, paraphrased).
+* This deck's discard buckets were listed as pending the USER (line 87). That earlier draft was not found in this
+  checkout's logs, so this one was written fresh.
+
+**Keep lines (filled from the top)**
+
+A *starter land* is any land that is not a bounce land. All six kinds here make or find green.
+1. One starter land.
+2. One bounce land. With none, a second starter land. With only one land in hand, Ancient Stirrings stands in.
+3. Sol Ring.
+4. One Amulet of Vigor. With none, Trinket Mage stands in, because it finds one.
+5. One Tooth and Nail.
+6. Third land, a starter if possible.
+7. One extra-land card (Fastbond, else Exploration, else Azusa), if at least two lands are kept.
+8. Trinket Mage, if line 4 did not take one.
+9. Fourth land, a bounce land if possible.
+10. One big creature: the last one in the shed order.
+11. A second Amulet.
+12. Fifth land.
+13. Ancient Stirrings.
+14. Mana Reflection.
+15. A second big creature, but not a second Grozoth.
+16. A second extra-land card of a different name.
+
+The land lines stop once the lands on our board make nine mana (a bounce land counts as two), but one land always stays
+in hand for the next drop. A starter plus a bounce land is worth more than it looks: the returned land is the third
+drop, so two cards give land drops on turns 1 to 3 and three mana on turn 3.
+
+**Shed order (first to go at the top)**
+<!-- order:Grozoth -->
+1. Nullstone Gargoyle
+2. Blazing Archon
+3. Iona, Shield of Emeria
+4. Myojin of Life's Web
+5. Grozoth
+6. Azusa, Lost but Seeking
+7. Exploration
+8. Ancient Stirrings
+9. Forest
+10. Gemstone Mine
+11. Temple Garden
+12. Wooded Foothills
+13. Windswept Heath
+14. Breeding Pool
+15. Azorius Chancery
+16. Selesnya Sanctuary
+17. Simic Growth Chamber
+18. Mana Reflection
+19. Apex Altisaur
+20. Void Winnower
+21. Terastodon
+22. Fastbond
+23. Trinket Mage
+24. Tooth and Nail
+25. Amulet of Vigor
+26. Sol Ring
+<!-- end -->
+
+Reasons for the less obvious places:
+* The first Grozoth sits above the smaller nine-drops because three mana turns it into Void Winnower (transmute). A
+  **second Grozoth** goes right after Nullstone Gargoyle: the first one already finds it.
+* Terastodon is the best single creature: one mana cheaper, and with three Elephants up to 18 power. Grozoth cannot find
+  it (mana value 8).
+* Simic Growth Chamber outranks the other bounce lands because Trinket Mage and transmute need blue.
+* Fastbond with an Amulet and a bounce land gives two mana per replay for 1 life.
+
+**State rules**
+* **Useless copies first.** With Fastbond out, Exploration adds nothing. With Azusa out, a second Azusa is dead. Both are
+  shed before everything else.
+* **Myojin next turn.** If next turn's mana from our board plus one held land reaches nine with three green, and we hold
+  two or more other creatures, Myojin moves to the top and those creatures stay.
+* **Tooth and Nail next turn.** If it reaches seven but not nine mana (no entwine) and we hold Tooth and Nail, our two best
+  creatures join the top lines, because it can only put in creatures already in hand.
+
+**On an empty board (bottoming).** All state rules do nothing.
+* Bottom 1: up to three lands, a mana artifact or Trinket Mage, Tooth and Nail, and an extra-land card.
+* Bottom 2: two or three lands, a mana artifact or Trinket Mage, Tooth and Nail; an extra-land card if only two lands.
+* Bottom 3: a starter land, a bounce land, a mana artifact or Trinket Mage, and Tooth and Nail.
+* Big creatures usually go to the bottom. That costs little: Tooth and Nail can still find them all, and Grozoth all but
+  Terastodon.
+* **A hand whose only lands are bounce lands cannot be rescued.** A lone bounce land returns itself and never makes mana,
+  so not even an Amulet can be cast. That is a keep decision, already with the USER (`analysis-Grozoth.md:392-394`).
+
+**Worked hands.** The third is a real hand of that kind. The game bottomed Terastodon and Nullstone Gargoyle and had not
+won by turn eight (`analysis-Grozoth.md:2119-2128`). This policy would keep Terastodon over Mana Reflection, which would
+not have fixed it.
+
+| Seven cards | Bottom 1 | Bottom 2 |
+|---|---|---|
+| Breeding Pool, Simic Growth Chamber, Amulet of Vigor, Exploration, Tooth and Nail, Grozoth, Blazing Archon | Blazing Archon | Blazing Archon, Grozoth |
+| Gemstone Mine, Windswept Heath, Selesnya Sanctuary, Trinket Mage, Azusa, Void Winnower, Tooth and Nail | Void Winnower | Void Winnower, Azusa |
+| Selesnya Sanctuary, Simic Growth Chamber, Amulet of Vigor, Trinket Mage, Mana Reflection, Terastodon, Nullstone Gargoyle | Nullstone Gargoyle | Nullstone Gargoyle, Mana Reflection |
+
+**Questions for the USER**
+1. When a hand has no Tooth and Nail, which creature would you hold: Terastodon, Void Winnower, or Grozoth for its
+   transmute? *Default: Terastodon, then Void Winnower, then Apex Altisaur, then Grozoth.*
+2. Is an extra-land card worth more than Trinket Mage once we already hold an Amulet? *Default: yes.*
+
+---
+
+## If approved
+
+Each deck needs its provider's cleanup-discard policy and the switch that ships it as bottoming, each behind its own
+default-on flag, with unit tests that pin the shed order against the decklist and the worked hands above. Then the
+measurement in `docs/design/bucket-bottoming-test-lever.md`: time saved beside the change in average win turn.

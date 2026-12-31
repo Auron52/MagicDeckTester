@@ -43,6 +43,8 @@ Tree: `.claude/worktrees/triple-land-scry-lazy-20261231-codex`, branch
 ## Running
 
 `build/scratch/claude-land/pgo-profiles.sh`: PGO build, then the three Stage 4 profiles; markers in `prof/*.rc`.
+`build/scratch/claude-land/cost/run.sh` waits on the box lock and runs the pooled cost gate after them (`cost/done`, `cost/gate-*.txt`).
+Scenarios on the fixed binary: 935 / 935 (`scen4/`).
 
 ## Next, in order
 
@@ -53,5 +55,5 @@ Tree: `.claude/worktrees/triple-land-scry-lazy-20261231-codex`, branch
    USER 2026-12-31: "this is certainly pointing more toward us needing to work on the mulligan profiles. Maybe we should
    also try to enable the discard heuristic bottoming for any tough decks like this in the meantime?"
    Policy already written, so measure and opt in: Donate, Buyback, Coin Flip, Recursion. Draft awaiting USER review: Last
-   Stand. No policy yet, drafts being written: Panglacial Ramp, Flicker, Grozoth. Not started: Firebreathing, Cipher,
+   Stand. Drafts awaiting USER review: Panglacial Ramp, Flicker, Grozoth (`discard-bucket-drafts-panglacial-flicker-grozoth.md`, 2 questions each). Not started: Firebreathing, Cipher,
    Green Stompy, Modern Auras. Gods is as slow (85-140 s/game in smoke) but spends 0% on bottoming.
