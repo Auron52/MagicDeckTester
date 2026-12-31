@@ -11267,7 +11267,34 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         // MTG_OWED_ACTS_JOINT_PAY (Maze's End F5; lockstep twin of ApplyPlanDirect's): when the usual payment
         // would strand the trailing activations' mana and one joint solve pays the whole line, pay it jointly.
         // Never with a doubler armed for combat (its mana must not float in main).
-        const std::vector<Action>& pre_acts = TurnSolver::DoublerPrepayActs(state, plan.actions, dbl_prepay_scratch);
+        const std::vector<Action>& pre_acts_full = TurnSolver::DoublerPrepayActs(state, plan.actions, dbl_prepay_scratch);
+        // ON A BLIND DUEL SIDE'S REAL TURN THE PREPAY STOPS AT THE FIRST BREAKPOINT (set10 review, S10__Cyclone__MBurn__01
+        // seq 19; logs/duel/s10fix-exec.md item d). Every breakpoint of such a turn is a phase re-search (resolve_draw_
+        // breakpoint), so no cast after the first one runs in this pass: the plain-cantrip partition truncates the plan at
+        // the cast, and an inline draw engine ends it for the re-search. Prepaying those casts tapped their mana BEFORE the
+        // information the re-search is for, and left it floating: Tarn + Ponder + Brainstorm tapped Watery Grave AND the
+        // fetched Island for the Ponder ({U} floating), the post-Ponder vote held Brainstorm (tied on win turn), and the {U}
+        // drained with both lands tapped, so the held Brainstorm had no mana in Burn's turn. The re-search now sees the
+        // board a player has after paying the Ponder alone. Executor only, blind duel real turn only (the rollout and
+        // clairvoyant play realise the recorded continuation, which spends that float as scored).
+        std::vector<Action> bp_prefix_scratch;
+        const std::vector<Action>* pre_src = &pre_acts_full;
+        if (s_full_depth && m_window_resolve_live && m_lookahead_depth > 0 && blindsearch::NoReplay())
+        {
+            for (std::size_t i = 0; i < pre_acts_full.size(); ++i)
+            {
+                const Action& pa = pre_acts_full[i];
+                if (pa.kind != Action::Kind::CastFromHand) { continue; }
+                if (!equip_bp_truncates(BpNameOf(pa), pa.draw_target) && !is_draw_engine(BpNameOf(pa))) { continue; }
+                if (i + 1 < pre_acts_full.size())
+                {
+                    bp_prefix_scratch.assign(pre_acts_full.begin(), pre_acts_full.begin() + static_cast<std::ptrdiff_t>(i + 1));
+                    pre_src = &bp_prefix_scratch;
+                }
+                break;
+            }
+        }
+        const std::vector<Action>& pre_acts = *pre_src;
         // An EXPLICIT-order plan never taps for a strict reveal cast it strands (duel sweep 2 N1; rollout twin in
         // ApplyPlanDirect -- TurnSolver::RevealFeasiblePrepayActs).
         std::vector<Action> rv_prepay_scratch;
