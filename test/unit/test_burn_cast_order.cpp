@@ -188,7 +188,7 @@ TEST_CASE("burn order, the USER's landfall rule MTG_BURN_BLOOD_FIRST: Searing Bl
     Pin o(heurarm::BURN_ORDER, true);
     auto with_opp = [](const char* body, int salt, bool landfall)
     {
-        GameState s = BurnState({}, 3, {}, 20, 4, salt, true);
+        GameState s = BurnState({}, 3, {}, 20, 4, salt, landfall);
         if (landfall) { PutB(s, kMtn, 91, true); }
         PutB(s, body, 90);
         s.battlefield.back().controller_index = 1;
