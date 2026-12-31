@@ -664,6 +664,10 @@ public:
     // Mill's Watery Grave preference is its own fetch rule.
     bool FetchLineRankEnabled(const GameState&) const override { return false; }
     const char* Name() const override { return "Mill"; }
+    // The USER-reviewed complete cast order, MTG_MILL_FULL_ORDER; ReviewedCastOrders.cpp.
+    int  CastOrderRank(const GameState& s, const CardDefinition& def) const override;
+    bool CastOrderTotalByName() const override;
+    bool OrderOpaqueCastsByRank() const override;
     // "A provider heuristic is EXPECTED" (ProviderHeuristicRequired.h): its periodic Hedron Crab target policy (HedronMillTargetPolicyPeriod 4) is this deck's policy.
     bool ImplementsRequiredHeuristic(RequiredHeuristic h) const override
     { return h == RequiredHeuristic::HedronMillTarget; }
@@ -7443,6 +7447,11 @@ public:
     CertStance Certificate() const override
     { return { CertState::NotAssessed, "NOT ASSESSED. Check the Worldfire reach (nine mana from rituals, Lotus Bloom, storage and depletion lands) and next-upkeep suspend arrivals (Rift Bolt, Halberdier) before proving a winless turn." }; }
     const char* Name() const override { return "Worldfire"; }
+    // The USER-reviewed complete cast order, MTG_WORLDFIRE_FULL_ORDER; ReviewedCastOrders.cpp.
+    int  CastOrderRank(const GameState& s, const CardDefinition& def) const override;
+    int  CastOrderRankLatest(const GameState& s, const CardDefinition& def) const override;
+    bool CastOrderTotalByName() const override;
+    bool OrderOpaqueCastsByRank() const override;
     // Storage activation amount (USER 2026-12-05): ALL counters on a turn that can go off, the plan's exact amount on
     // a turn that cannot. Definition and the ruling in DecisionProviders.cpp.
     StorageAmount StorageActivationAmount(const GameState& s) const override;
@@ -7613,6 +7622,12 @@ public:
     bool ProvenWinlessThisTurn(const GameState& s, int controller) const override;
     static int MazeWinlessBound(const GameState& s);
     const char* Name() const override { return "MazesEnd"; }
+    // The USER-reviewed complete cast order, MTG_MAZES_END_FULL_ORDER; ReviewedCastOrders.cpp.
+    int  CastOrderRank(const GameState& s, const CardDefinition& def) const override;
+    bool CastOrderTotalByName() const override;
+    bool OrderOpaqueCastsByRank() const override;
+    void ArrangeCastOrder(const GameState& s, const std::vector<Action>& actions,
+                          std::vector<int>& order) const override;
     std::vector<std::string> TutorCandidates(const GameState& s, int controller, const CardParams& pp) const override;
     bool TapTutorPutCandidates(const GameState& s, const CardDefinition& source,
                                std::vector<std::string>& names) const override;
