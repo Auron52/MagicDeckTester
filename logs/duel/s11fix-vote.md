@@ -194,3 +194,63 @@ Play change: yes (goldfish decks that stage cards lose a spurious inline re-solv
 Repro for the combined build: S11__Merfolk__MBurn__00 stop_after_round 5: expect `grep -c "[nc-k] seed=11510081 T5"` = 2
 (LUtS, then the post-reveal `land=Mountain`), ONE main-2 search at T5, no `[exec-bp-noprog]`; same check on
 S11__Cyclone__MBurn__01 r4 (`seed=11510092 T4` lines: a handful, not 62), S11__EE__MBurn__01 r3, S11__MBurn__EE__01 r5.
+
+### Items 5 + 4b: the end-of-turn crack's life and the land-swap twin (BUILT, all ON)
+
+Three parts, each an ORDER among exact ties or an addition of candidates; no plan is removed anywhere.
+1. **The owed life** (TurnSolver.cpp `EotCrackLifeOwed`, MTG_LIFE_EOT_CRACK_PRICE ON). At FSLineWin's pass root, after each
+   root plan's apply: every untapped life-paying land-search land of ours that the plan put onto the battlefield (not on
+   the root's battlefield) and that the duel's end-of-turn rule will crack (`DuelEotFetchHold == 0`: no landfall payoff,
+   life affordable, no known top worth holding) owes its `land_search_activation_life_cost`. Kept in a NEW field
+   `SearchLine::root_life_owed` (p_life_owed at the root), so it reaches only (a) the root's life-twin tie
+   (`best_twin.life_lost` = paid + owed; its HOLD now also holds an in-horizon win that plays an uncracked fetch while
+   cheaper twins are tried) and (b) the vote's TwinWasteBits and own-life key. Deliberately NOT root_life_lost: that feeds
+   nck::WastedLife and, through the cost key, the idle yield's "useless or worse" exclusion, and a played-and-held fetch
+   is not life for nothing (it buys a land): pricing it there would have undone item 3a's seq 4 yield (`land=Scalding Tarn`
+   vs the pass). Goldfish providers answer -1: nothing priced. Seq 16's mechanism (the crack paid outside the plan) is this.
+2. **The land-swap twin** (AIEngine NC-K, after the completeness / fidelity rounds, before the deciding-cell re-score;
+   MTG_NCK_LAND_SWAP ON, MTG_NCK_LAND_SWAP_CAP 2; helpers nck::LandSwapGroup / LandSwapOrder in NcK.h, unit-tested).
+   Leaders = every fully scored candidate tied with the best aggregate on worlds won + summed win turn. For a leader whose
+   land drop is a fetch or whose root cost (paid + owed) is > 0, the root enumeration of its world's view
+   (TurnSolver::EnumerateMainPlans, the blind view: own hand only) supplies every plan with the SAME plays
+   (lifetwin::SpellsKey) on another land group (land, fetch target, face / entry mode, crack count + pins); one per group,
+   basics first, then other lands, then fetches; a fetch whose life >= the leader's is not offered. Each joins the candidates
+   (its line LandTwinLine-shaped until a world scores it) and is scored on every world by `score()` like any candidate
+   (the sound bound can drop it). 4b: `land=Scalding Tarn>Mountain + Cyclone` gets `land=Mountain + Cyclone`.
+3. **The own-life tie in the vote** (MTG_NCK_OWN_LIFE_TIE ON, read only where DuelBase::OwnLifeTieBreak holds = a duel side
+   facing a life-pressure opponent with the USER-ruled MTG_DUEL_LIFE_TIE on). Last in the cost key, before the candidate
+   order: among candidates exactly tied on every key, less life (paid + owed) first; an unmeasured line reads its land's
+   fetch life. Needed because the life twin flags only a candidate whose OWN cheaper twin is present: at seq 31 five
+   Foothills candidates tie exactly (cands 0, 3-6: Presence or O-Ring lines, T7 on world 7 only), and a Forest twin of
+   candidate 0 alone would still lose the candidate-order tie to candidate 3. The idle yield reads the cost key WITHOUT
+   this component (`cost_nolife`), so item 3a is unchanged.
+Expected at seq 31 (to confirm in the combined build): `[nc-k] ... swap=1` or 2, a candidate `land=Forest + 0:Enchantress's
+Presence + 0:Utopia Sprawl(x1)@... ` scored on all 8 worlds; if it reads T7 on world 7 like candidate 0 (and nw elsewhere),
+it is PLAYED (own-life key 0 vs 1). If world 7 reads it worse than T7, candidate 0 stays: the honest outcome (the fetch's
+thinning or the Forest's colour would then be what the search measured).
+Cost: at most 2 extra candidates x K restricted searches per vote, only when a leader pays life for its land; nothing in a
+decision without a fetch / paid land.
+
+### The FSW trace replay of seq 31 (QUEUED, not read)
+
+Launched through the lane at ~22:41 UTC (box_lane pid 1059471, script build/scratch/s11fix-vote2/runA.sh, manifest mA.json =
+S11__MBurn__EE__00 with stop_after_round 3, int13j binary, MTG_FSW_TRACE=1 MTG_FSW_TURN=3). At 23:45 it was still waiting
+for a lane slot (all four held: duel-memspike 8 h+, duel-cfcost 2 slots, s11fix-lethal m2 then its m3 queued ahead), so it
+was not read before this record was written. When `build/scratch/s11fix-vote2/A/DONE` exists, read world 7 of seq 31 in
+`A/err.txt`: `grep -n "^\[fsw\] .*T3 d" A/err.txt | grep "land=Forest;Enchantress's Presence,Utopia Sprawl"` (the line's
+`tail=` is that plan's win turn; also `[fsw-skip]` lines with the same p= for a declined variant). Present with tail=7
+in world 7 -> the base menu has it and the fixes above should play it; present with tail > 7 -> the search measured the
+Foothills line better (thinning / colour): no defect; ABSENT from every world's T3 lines -> a menu completeness defect (the
+swap would then find nothing either: `swap=0` on seq 31's `[nc-k]` line), to be fixed in EnumeratePlansWithLand.
+The combined build answers the same question directly: with MTG_NCK_TRACE=1, seq 31's `[nc-k]   land swap of cand 0 {...}
+(life 1, world 7): {land=Forest + ...}` line means the menu has the plan; its `score c=<n> k=7 ... win=` line is world 7's
+value.
+
+### USER questions (successor; defaults taken)
+
+4. MTG_NCK_OWN_LIFE_TIE (ON): the vote now applies the USER-ruled own-life tie (MTG_DUEL_LIFE_TIE, "Any life you can save
+   without costing something else...") as the LAST exact-tie key, behind every measured key, only vs a life-pressure
+   opponent. It ranks life among candidates whose plays DIFFER too (Presence + Sprawl on a Forest over O-Ring + Sprawl on a
+   cracked fetch at seq 31), exactly as SolveWithLookahead's root already does under that ruling. Default: ON (the same
+   ruling at one more site); say if the vote should rank only true twins (then the swap needs a twin per tied leader:
+   raise MTG_NCK_LAND_SWAP_CAP).
