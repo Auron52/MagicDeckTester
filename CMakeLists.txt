@@ -801,6 +801,7 @@ add_executable(mtg-test
     test/unit/test_wildpair_discard.cpp
     test/unit/test_triple_discard.cpp
     test/unit/test_triple_tutor_sequencing.cpp
+    test/unit/test_pay_sum_pretest.cpp
     test/unit/test_orchard_prefix_pool.cpp
     test/unit/test_legend_keep_storage.cpp
     test/unit/test_land_scry_storage.cpp
@@ -924,6 +925,14 @@ add_executable(mtg-test-g14 EXCLUDE_FROM_ALL
     test/unit/test_grozoth_provider.cpp
 )
 target_link_libraries(mtg-test-g14 PRIVATE mtg-core doctest::doctest)
+# The payer's focused unit target (Triple Triad cost work, 2026-12-31): ./build.sh release -- --target mtg-test-payer.
+add_executable(mtg-test-payer EXCLUDE_FROM_ALL
+    test/unit/test_mana_payment.cpp
+    test/unit/test_line_payer.cpp
+    test/unit/test_pay_sum_pretest.cpp
+    test/unit/test_triple_tutor_sequencing.cpp
+)
+target_link_libraries(mtg-test-payer PRIVATE mtg-core doctest::doctest)
 # Unit-test TUs are compile-heavy and are never used by the simulator. On the
 # constrained development box, -O1 compiled representative tests 22-38% faster
 # than Release's -O3 while keeping the engine library and binaries at -O3.

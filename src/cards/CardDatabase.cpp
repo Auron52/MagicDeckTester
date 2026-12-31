@@ -1444,6 +1444,51 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
             }
             def.walk_bound_audited = ok;
         }
+        // THE SUMMED-BILL PRETEST's premises (CardDefinition::pay_sum_audited; the pretest and its proof are at
+        // TurnSolver.cpp PaySumProvablyShort). A WHITELIST of raw keys again. Unlike the supply bound above it asks the
+        // REAL payer, so how a permanent already on the board makes mana needs no pricing here: a key qualifies when
+        // the payment walks (SeqWalkFixedOrder, SubsetPayableWithFiltersWalk) give the CAST no mana effect other than
+        // the land-Aura bonus the pretest attaches, and when no such permanent changes a later cast's price, hastes a
+        // creature or counts permanents. Audited 2026-12-31 card by card for the Triple Triad list.
+        {
+            static const char* const kPaySumParams[] = {
+                // Sources the payer taps (a cast mana creature is summoning-sick: a haste source is not audited).
+                "produces", "mana_requires_land_subtype", "untap_target_land", "untap_target_land_subtype",
+                "etb_pay_life_to_untap", "enters_tapped", "cycling_cost",
+                "fetch_land_types", "land_search_count", "land_search_activation_cost", "land_search_activation_taps",
+                "land_search_activation_sacrifice_self", "land_search_activation_life_cost", "fetch_hold_human_only",
+                // The land Aura (its colour and host are the action's, attached by the pretest).
+                "is_aura", "is_land_aura", "land_aura_extra_mana", "land_aura_produces", "land_aura_host_subtype",
+                "etb_choose_color",
+                // Inert to a payment walk: tutors to the top, cast / attack / upkeep / graveyard triggers, ETB tokens.
+                "tutor_to_top", "tutor_types", "tutor_top_count",
+                "controller_life_cant_change", "cant_be_countered", "cast_trigger_extra_turns", "annihilator",
+                "put_into_graveyard_shuffles_graveyard", "protection_from_colored_spells", "cast_trigger_draw",
+                "cast_trigger_exile_target_permanents", "attack_exile_defender_top", "upkeep_triad_exile_free_play",
+                "library_top_look", "play_lands_from_library_top", "cast_spells_from_library_top",
+                "free_hand_or_top_cast_once_own_turn", "etb_destroy_own_noncreature_max", "etb_created_token_power",
+                "etb_created_token_toughness", "etb_created_token_subtypes", "created_token_color",
+            };
+            static const char* const kPaySumTemplates[] = { "custom", "vanilla_creature", "basic_land", "mana_dork" };
+            static const char* const kPaySumKeywords[] = {
+                "Flying", "Trample", "Vigilance", "Double strike", "First strike", "Menace", "Reach", "Lifelink",
+                "Deathtouch", "Ward", "Shroud", "Hexproof", "Indestructible", "Annihilator", "Cycling", "Enchant",
+            };
+            auto in = [](const auto& arr, const std::string& k)
+            { for (const char* a : arr) { if (k == a) { return true; } } return false; };
+            bool ok = in(kPaySumTemplates, entry.value("template", std::string("custom")));
+            if (ok && entry.contains("parameters") && entry["parameters"].is_object())
+            {
+                for (auto it = entry["parameters"].begin(); it != entry["parameters"].end(); ++it)
+                { if (!in(kPaySumParams, it.key())) { ok = false; break; } }
+            }
+            if (ok && entry.contains("keywords") && entry["keywords"].is_array())
+            {
+                for (const json& kw : entry["keywords"])
+                { if (!kw.is_string() || !in(kPaySumKeywords, kw.get<std::string>())) { ok = false; break; } }
+            }
+            def.pay_sum_audited = ok;
+        }
         // THE INERT-FODDER DOMINANCE PRUNE's premises (CardDefinition::fodder_inert / _inert_outlet / _board_audited /
         // _deck_audited; the prune and its proof are at TurnSolver.cpp BuildSacFodderMenuCtx). WHITELISTS of raw keys,
         // audited 2026-11-19 card by card for the Goblins list (the only single-colour sac-for-mana outlet deck):

@@ -3056,10 +3056,10 @@ inline int SelectIslandLandTarget(const GameState& state, int requested)
     return requested == 0 ? fallback : 0;
 }
 
-inline bool LandHasSubtypeNow(const GameState& state, const Permanent& land,
-                              const std::string& subtype)
+// LandHasSubtypeNow for a land the caller already knows is NOT set to Island (a caller that has walked the board).
+inline bool LandHasSubtypeNotIslandized(const GameState& state, const Permanent& land,
+                                        const std::string& subtype)
 {
-    if (LandTypeChangedToIsland(state, land)) { return subtype == "Island"; }
     const CardDefinition* def = CardDatabase::Instance().LookupCached(land.card);
     const SubtypeSet& subs = def ? def->card.m_subtypes : land.card.m_subtypes;
     for (const std::string& s : subs) { if (s == subtype) { return true; } }
@@ -3077,6 +3077,12 @@ inline bool LandHasSubtypeNow(const GameState& state, const Permanent& land,
     }
     // Planar Nexus (SubtypeSet::AllNonbasicLandTypes): fallback after the miss.
     return subs.AllNonbasicLandTypes() && SubtypeSet::IsNonbasicLandTypeName(subtype);
+}
+inline bool LandHasSubtypeNow(const GameState& state, const Permanent& land,
+                              const std::string& subtype)
+{
+    if (LandTypeChangedToIsland(state, land)) { return subtype == "Island"; }
+    return LandHasSubtypeNotIslandized(state, land, subtype);
 }
 
 inline int ControlledBasicLandTypeCount(const GameState& state, int controller)
@@ -44947,6 +44953,8 @@ inline bool UntapperPaymentOwned(const GameState& state, const CardDefinition& d
 // re-tap with an untapper of definition `sd`; 0 = no usable host (the untapper makes no mana). Defined in
 // SpellEffects.cpp. Meaningful only when UntapperPaymentOwned(state, sd).
 std::uint8_t OwnedUntapHostUnionMask(const GameState& state, int controller, const CardDefinition& sd);
+// OwnedUntapHostUnionMask(...) != 0, stopping at the first host.
+bool OwnedUntapAnyHost(const GameState& state, int controller, const CardDefinition& sd);
 
 // The colour list for a base-colour mask, the printed colour ({G}) first and then WUBR, {C} last (stable
 // references into a static table; the order is only a tie-break for greedy colour picks).
@@ -44967,7 +44975,7 @@ inline const std::vector<Color>& OwnedUntapProducesFromMask(std::uint8_t mask)
 inline bool ManaSubtypeGateLive(const GameState& state, int controller, const CardDefinition& def)
 {
     if (NativeUntapPreparationRequired(state, def)) { return false; }
-    if (UntapperPaymentOwned(state, def)) { return OwnedUntapHostUnionMask(state, controller, def) != 0; }
+    if (UntapperPaymentOwned(state, def)) { return OwnedUntapAnyHost(state, controller, def); }
     if (def.params.mana_requires_land_subtype.empty()) { return true; }
     for (const Permanent& q : state.battlefield)
     {
@@ -64534,6 +64542,10 @@ inline bool CcoColoursUsable(const CardDefinition& def, const Permanent* perm, b
 // statics (never mutated), so returning a reference is safe and allocation-free -- the same shape
 // EffectiveProduces already uses for its own pinned-colour returns.
 
+// EffectiveProducesFor for a permanent the caller already knows is not set to Island and is no untapper.
+inline const std::vector<Color>& EffectiveProducesNotIslandized(const GameState& state, int controller,
+                                                                const CardDefinition& def,
+                                                                const Permanent* perm, bool in_hand);
 inline const std::vector<Color>& EffectiveProducesFor(const GameState& state, int controller,
                                                       const CardDefinition& def,
                                                       const Permanent* perm, bool in_hand)
@@ -64545,6 +64557,12 @@ inline const std::vector<Color>& EffectiveProducesFor(const GameState& state, in
         static const std::vector<Color> kIslandBlue{ Color::Blue };
         return kIslandBlue;
     }
+    return EffectiveProducesNotIslandized(state, controller, def, perm, in_hand);
+}
+inline const std::vector<Color>& EffectiveProducesNotIslandized(const GameState& state, int controller,
+                                                                const CardDefinition& def,
+                                                                const Permanent* perm, bool in_hand)
+{
     // Tarn/Delta retain a `produces` proxy for hand colour-fixing estimates. A
     // fetchland on the battlefield has no printed mana ability; the proxy must
     // never enter mana payment or the viewer's manual tap surface.

@@ -36,6 +36,11 @@
 #include <type_traits> // derive the hybrid-assignment array size from ManaCost's pip capacity
 #include <unordered_set>   // PoAnyOrderPays' searched (set, walk state) pairs
 #include <vector>
+#if defined(_MSC_VER)
+#include <intrin.h>
+#else
+#include <x86intrin.h>
+#endif
 
 // ---- NEEDS-BASED TAP ORDER (MTG_NEEDS_TAP_ORDER; NeedsTapOrderOn in EngineFlags.h) -------------
 //
@@ -15589,8 +15594,77 @@ bool atkpay::HoldPay(GameState& state, const std::function<bool(GameState&)>& pa
     return pay(state);
 }
 
+namespace linepay { std::uint64_t PayThreadDigest(); }
+// MTG_PAYDUP_DIAG (DIAGNOSTIC, default off): how many outermost payments repeat one already made this game on an equal
+// payment board under an equal context, and the cycles those repeats cost.
+namespace paydup
+{
+bool On() { static const bool v = EnvOn("MTG_PAYDUP_DIAG"); return v; }
+struct Tot { long long n = 0, dup = 0, near = 0, cyc = 0, dupcyc = 0, nearcyc = 0, keycyc = 0; };
+std::atomic<long long> g_t[2][7];
+struct Rep
+{
+    ~Rep()
+    {
+        if (!On()) { return; }
+        for (int b = 0; b < 2; ++b)
+        { std::fprintf(stderr, "[paydup] %s n=%lld dup=%lld near=%lld Mcyc=%lld dupMcyc=%lld nearMcyc=%lld keyMcyc=%lld\n",
+                       b ? "backtracker" : "other", g_t[b][0].load(), g_t[b][1].load(), g_t[b][2].load(), g_t[b][3].load() / 1000000,
+                       g_t[b][4].load() / 1000000, g_t[b][5].load() / 1000000, g_t[b][6].load() / 1000000); }
+    }
+} g_rep;
+std::uint64_t Key(const GameState& s, const ManaCost& c, bool fc)
+{
+    std::uint64_t h = ManaCostDigest(c) ^ (fc ? 0x9999u : 0u);
+    auto mix = [&](std::uint64_t v) { h ^= v + 0x9E3779B97F4A7C15ULL + (h << 6) + (h >> 2); h *= 0xBF58476D1CE4E5B9ULL; };
+    for (const Permanent& p : s.battlefield)
+    {
+        mix((static_cast<std::uint64_t>(static_cast<std::uint32_t>(p.card.m_number)) << 32)
+            | static_cast<std::uint32_t>(p.aura_attached_to * 64 + p.controller_index * 32 + (p.tapped ? 1 : 0) + (p.entered_this_turn ? 2 : 0)
+                                         + (p.pay_sac_eaten ? 4 : 0) + (p.temp_haste ? 8 : 0)));
+        mix((static_cast<std::uint64_t>(static_cast<std::uint32_t>(p.storage_counters)) << 40)
+            ^ (static_cast<std::uint64_t>(static_cast<std::uint32_t>(p.charge_counters)) << 16) ^ static_cast<std::uint32_t>(p.chosen_color));
+    }
+    for (const ManaPool* f : { &s.floating_mana, &s.floating_creature_mana, &s.floating_bigspell_mana })
+    { mix(f->white | (f->blue << 8) | (f->black << 16) | (static_cast<std::uint64_t>(f->red) << 24)); mix(f->green | (f->colorless << 8) | (f->wild << 16)); }
+    for (const Player& pl : s.players)
+    {
+        mix(static_cast<std::uint32_t>(pl.life)); mix(pl.graveyard.size() * 1000 + pl.energy_counters);
+        for (const Card& k : pl.hand) { mix(static_cast<std::uint32_t>(k.m_number)); }
+    }
+    mix(s.turn_number * 16 + s.active_player_index);
+    if (const Card* k = PayingSpellCard()) { mix(static_cast<std::uint32_t>(k->m_number)); }
+    mix(linepay::PayThreadDigest());
+    return h;
+}
+}   // namespace paydup
+static bool TapForCostSharedOuter(GameState& state, const ManaCost& cost_in, bool for_creature,
+                                  ManaPool* available, bool honor_legacy_cco);
 bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creature,
                       ManaPool* available, bool honor_legacy_cco)
+{
+    if (!paydup::On() || t_pay_nest != 0 || t_pay_refining)
+    { return TapForCostSharedOuter(state, cost_in, for_creature, available, honor_legacy_cco); }
+    static thread_local std::unordered_set<std::uint64_t> seen;
+    static thread_local std::vector<std::uint64_t> near_t(4096, 0);
+    const unsigned long long k0 = __rdtsc();
+    const std::uint64_t k = paydup::Key(state, cost_in, for_creature);
+    const unsigned long long k1 = __rdtsc();
+    const bool dup = !seen.insert(k).second;
+    const bool nr = near_t[k >> 52] == k;
+    near_t[k >> 52] = k;
+    const int b = linepay::Busy() ? 1 : 0;
+    const unsigned long long t0 = __rdtsc();
+    const bool ok = TapForCostSharedOuter(state, cost_in, for_creature, available, honor_legacy_cco);
+    const long long c = static_cast<long long>(__rdtsc() - t0);
+    auto& t = paydup::g_t[b];
+    t[0] += 1; t[3] += c; t[6] += static_cast<long long>(k1 - k0);
+    if (dup) { t[1] += 1; t[4] += c; }
+    if (nr) { t[2] += 1; t[5] += c; }
+    return ok;
+}
+static bool TapForCostSharedOuter(GameState& state, const ManaCost& cost_in, bool for_creature,
+                                  ManaPool* available, bool honor_legacy_cco)
 {
     // MTG_LINE_PAYER_ATTACK (ManaPayment.h atkpay): the attack release's re-apply holds its intended attackers.
     if (atkpay::HoldHere(state))

@@ -14515,6 +14515,34 @@ struct Scope;
 inline thread_local Scope* t_top = nullptr;
 inline std::atomic<long long> g_hits[paycensus::kN]{}, g_misses[paycensus::kN]{},
                               g_bypass[paycensus::kN]{}, g_mismatch[paycensus::kN]{};
+// PaySumProvablyShort's per-scope state (MTG_PAY_SUM_PRETEST): the scope's board and candidates are fixed, so the
+// audits and each distinct question (the summed bill + the Auras on their hosts) are answered once. Keys are compared
+// in full.
+struct PaySumKey
+{
+    ManaCost bill{};
+    bool     for_creature = false;
+    std::vector<std::array<int, 3>> auras;   // sorted (definition's card index in the scope, host number, colour)
+    bool operator==(const PaySumKey& o) const
+    { return for_creature == o.for_creature && auras == o.auras && bill == o.bill; }
+};
+struct PaySumKeyHash
+{
+    std::size_t operator()(const PaySumKey& k) const
+    {
+        std::uint64_t h = k.for_creature ? 0x51ull : 0xA7ull;
+        auto mix = [&](long long v) { h ^= static_cast<std::uint64_t>(v) + 0x9E3779B97F4A7C15ull + (h << 6) + (h >> 2); };
+        mix(k.bill.generic); mix(k.bill.white); mix(k.bill.blue); mix(k.bill.black); mix(k.bill.red); mix(k.bill.green);
+        for (const auto& a : k.auras) { mix(a[0]); mix(a[1]); mix(a[2]); }
+        return static_cast<std::size_t>(h);
+    }
+};
+struct PaySumMemo
+{
+    int board_ok = -1;                  // -1 unasked, else the board audit
+    std::vector<signed char> act;       // per candidate: 0 unasked, 1 audited, 2 not
+    std::unordered_map<PaySumKey, bool, PaySumKeyHash> table;   // -> provably short
+};
 struct Scope
 {
     const GameState*           s;
@@ -14531,6 +14559,7 @@ struct Scope
     std::size_t                aura_live = 0;
     bool                       canon_built = false;
     bool                       any_copy = false;   // some candidate has an earlier walk-equivalent twin
+    PaySumMemo                 paysum;             // MTG_PAY_SUM_PRETEST
     void BuildCanon()
     {
         canon_built = true;
@@ -15243,8 +15272,170 @@ struct Dumper
 inline Dumper g_dumper;
 }   // namespace payprobe
 
+// ---- MTG_PAY_SUM_PRETEST (DEFAULT ON; =0 always walks) ---------------------------------------------------------------
+// THE WHOLE SUBSET'S BILL, PAID ONCE, WITH EVERY LAND AURA OF THE SUBSET ALREADY ON ITS HOST. The two payment walks
+// (SubsetPayableWithFilters per cast, SubsetPayableSequential in cast order) pay a subset's casts one after another and
+// attach each land Aura after its own cast paid. When every member only costs mana (pay_sum_audited: no reducer, rock,
+// ritual, untap trigger, land put or haste) the only mana any order gains over the board is those Auras' bonuses. Start
+// with all of them attached and pay all the bills together: any walk that pays taps the same sources for at least as
+// much here, so if the payer cannot pay this, no order pays and both walks answer false. The same relaxation as the
+// line backtracker's own root bound (LinePayProbe.cpp RestBound), asked BEFORE two full walks instead of after them:
+// Triple Triad seed 2215002 gi 1 failed 94,563 of 154,607 sequential walks, 93,435 of them on that bound.
+//   MEMBERS: hand / top casts only, audited, no {X}, no pips with a choice, no alternative-cost variant. A free cast
+//     adds nothing (the filter walk may charge it: still a relaxation). A priced cast must cost a.cost on this board.
+//   BOARD: every permanent of ours audited (so no reducer / tax / haste source / count-scaled source); an opponent's
+//     audited or a land without a global bonus.
+//   Not under human play. Anything outside falls through to the walks.
+// It decides only whether the walks run, so the plans are the same; fewer counted payer calls (workctr::kPay) reach the
+// priced meter, as with MTG_WALK_PRETEST. MTG_PAY_SUM_PRETEST_VERIFY=1 runs the walk whenever the pretest fires, returns
+// the walk's verdict and counts any subset it PAID (must be 0), printed at exit with the pretest's reach.
+namespace paysum
+{
+inline bool On()     { static const bool v = EnvOn("MTG_PAY_SUM_PRETEST", true); return v; }
+inline bool Verify() { static const bool v = EnvOn("MTG_PAY_SUM_PRETEST_VERIFY"); return v; }
+// [0] filter walk, [1] sequential walk
+inline std::atomic<long long> g_calls[2]{}, g_short[2]{}, g_viol[2]{}, g_missed[2]{}, g_member{0}, g_board{0},
+                              g_asked{0}, g_noscope{0};
+struct Dump
+{
+    ~Dump()
+    {
+        if (!Verify()) { return; }
+        for (int k = 0; k < 2; ++k)
+        {
+            std::fprintf(stderr, "[pay-sum] %s calls=%lld proved_short=%lld violations=%lld unproved_false=%lld\n",
+                         k == 0 ? "filter" : "sequential", g_calls[k].load(), g_short[k].load(), g_viol[k].load(),
+                         g_missed[k].load());
+        }
+        std::fprintf(stderr, "[pay-sum] payer_asked=%lld no_scope=%lld unaudited member=%lld board=%lld\n",
+                     g_asked.load(), g_noscope.load(), g_member.load(), g_board.load());
+    }
+};
+inline Dump g_dump;
+}   // namespace paysum
+static ManaCost EffectiveCost(const CardDefinition& def, const GameState& state, int copies);
+static bool PaySumMemberFree(const Action& a)
+{ return a.free_cast || a.alt_cost || a.free_mana_source_number > 0 || a.exile_cast_source_number > 0; }
+static bool PaySumMemberAudited(const GameState& state, const Action& a)
+{
+    const CardDefinition* d = a.def;
+    if (a.kind != Action::Kind::CastFromHand || d == nullptr || !d->pay_sum_audited || d->card.IsLand()
+        || d->card.m_mana_cost.has_x || a.evoke || a.emerge || a.awaken || a.bestow || a.adventure || a.kicked
+        || a.face_down != 0 || a.splice_count != 0 || a.replicate_count > 0 || a.phyrexian_life != 0
+        || a.twobrid_colored != 0 || a.convoke_green != 0 || a.convoke_other != 0 || a.soulfire_own_targets != 0
+        || a.delve_exile >= 0 || a.library_casts != 0 || a.trick_redirect != 0 || a.rock_mana.Total() > 0
+        || a.ritual_float != 0 || !a.remand_by.str().empty() || !a.remand_chain_by.str().empty()) { return false; }
+    // An Aura needs the declared host and colour the walks attach it with; without one they pick a host as they go.
+    if (d->params.is_land_aura
+        && (a.enchant_target <= 0 || (d->params.etb_choose_color && (a.chosen_x < 1 || a.chosen_x > 5)))) { return false; }
+    if (PaySumMemberFree(a)) { return true; }
+    const ManaCost& c = a.cost;
+    return c.hybrid_count == 0 && c.twobrid_count == 0 && c.phyrexian_count == 0 && c == EffectiveCost(*d, state, 1);
+}
+static bool PaySumBoardAudited(const GameState& state)
+{
+    const CardDatabase& db = CardDatabase::Instance();
+    for (const Permanent& p : state.battlefield)
+    {
+        const CardDefinition* d = p.def_absent ? nullptr : db.LookupCached(p.card);
+        const bool mine = p.controller_index == state.active_player_index;
+        if (d == nullptr) { if (mine && p.card.IsLand()) { return false; } continue; }   // a token body
+        if (d->pay_sum_audited) { continue; }
+        if (mine || !p.card.IsLand() || d->params.land_tap_bonus > 0 || d->params.is_land_aura
+            || d->params.hinata_cost_reducer) { return false; }
+    }
+    return true;
+}
+static void StampWalkAuraColor(const GameState& state, const Action& a, const CardDefinition& def, Permanent& aura);
+static bool PaySumProvablyShort(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel)
+{
+    if (!paysum::On() || HumanPlayActive() || sel.empty()) { return false; }
+    const bool census = paysum::Verify();
+    paymemo::Scope* sc = paymemo::t_top;
+    if (sc == nullptr || sc->s != &state || sc->acts != &cands || !sc->ctx.Same())
+    { if (census) { paysum::g_noscope.fetch_add(1, std::memory_order_relaxed); } return false; }
+    if (sc->paysum.board_ok < 0) { sc->paysum.board_ok = PaySumBoardAudited(state) ? 1 : 0; }
+    if (sc->paysum.board_ok == 0)
+    { if (census) { paysum::g_board.fetch_add(1, std::memory_order_relaxed); } return false; }
+    if (sc->paysum.act.size() != cands.size()) { sc->paysum.act.assign(cands.size(), 0); }
+    paymemo::PaySumKey key;
+    for (int j : sel)
+    {
+        const Action& a = cands[static_cast<std::size_t>(j)];
+        signed char& ok = sc->paysum.act[static_cast<std::size_t>(j)];
+        if (ok == 0) { ok = PaySumMemberAudited(state, a) ? 1 : 2; }
+        if (ok == 2) { if (census) { paysum::g_member.fetch_add(1, std::memory_order_relaxed); } return false; }
+        if (!PaySumMemberFree(a))
+        {
+            AddManaCost(key.bill, a.cost);
+            key.for_creature = key.for_creature || a.def->card.IsCreature();
+        }
+        if (a.def->params.is_land_aura && a.def->params.land_aura_extra_mana > 0)
+        {
+            int first = j;   // the definition, named by its first candidate
+            for (int k = 0; k < j; ++k) { if (cands[static_cast<std::size_t>(k)].def == a.def) { first = k; break; } }
+            key.auras.push_back({ first, a.enchant_target, a.def->params.etb_choose_color ? a.chosen_x : 0 });
+        }
+    }
+    std::sort(key.auras.begin(), key.auras.end());
+    const auto it = sc->paysum.table.find(key);
+    if (it != sc->paysum.table.end()) { return it->second; }
+    if (census) { paysum::g_asked.fetch_add(1, std::memory_order_relaxed); }
+    bool is_short = false;
+    {
+        PayScratch scratch(state);
+        GameState& cp = scratch.Board();
+        for (int j : sel)
+        {
+            const Action& a = cands[static_cast<std::size_t>(j)];
+            if (!a.def->params.is_land_aura || a.def->params.land_aura_extra_mana <= 0) { continue; }
+            const bool host = std::any_of(cp.battlefield.begin(), cp.battlefield.end(), [&](const Permanent& p)
+            { return p.controller_index == cp.active_player_index && p.card.IsLand() && p.card.m_number == a.enchant_target; });
+            if (!host) { continue; }   // the walks attach nothing either
+            Permanent aura;
+            aura.card             = a.def->card;
+            aura.controller_index = cp.active_player_index;
+            aura.owner_index      = cp.active_player_index;
+            aura.aura_attached_to = a.enchant_target;
+            StampWalkAuraColor(cp, a, *a.def, aura);
+            cp.battlefield.push_back(aura);
+        }
+        is_short = !TapForCostDirect(cp, key.bill, key.for_creature);
+    }
+    sc->paysum.table.emplace(std::move(key), is_short);
+    return is_short;
+}
+// The two walks' shared gate: `walk` runs unless the pretest answers for it.
+template <class F>
+static bool PaySumGate(int which, const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel,
+                       F&& walk)
+{
+    const bool is_short = PaySumProvablyShort(state, cands, sel);
+    if (!paysum::Verify()) { return is_short ? false : walk(); }
+    const bool r = walk();
+    paysum::g_calls[which].fetch_add(1, std::memory_order_relaxed);
+    if (is_short) { paysum::g_short[which].fetch_add(1, std::memory_order_relaxed); }
+    else if (!r) { paysum::g_missed[which].fetch_add(1, std::memory_order_relaxed); }
+    if (is_short && r && paysum::g_viol[which].fetch_add(1, std::memory_order_relaxed) < 20)
+    {
+        std::string s;
+        for (int j : sel)
+        { const Action& a = cands[static_cast<std::size_t>(j)];
+          s += ' ' + a.card_name.str() + "->" + std::to_string(a.enchant_target) + "/x" + std::to_string(a.chosen_x)
+             + a.cost.ToString() + (PaySumMemberFree(a) ? "(free)" : ""); }
+        std::fprintf(stderr, "[pay-sum] VIOLATION walk=%d t=%d |%s\n", which, state.turn_number, s.c_str());
+    }
+    return r;
+}
+static bool SubsetPayableWithFiltersBody(const GameState& state, const std::vector<Action>& cands,
+                                         const std::vector<int>& sel);
 static bool SubsetPayableWithFilters(const GameState& state, const std::vector<Action>& cands,
                                      const std::vector<int>& sel)
+{
+    return PaySumGate(0, state, cands, sel, [&] { return SubsetPayableWithFiltersBody(state, cands, sel); });
+}
+static bool SubsetPayableWithFiltersBody(const GameState& state, const std::vector<Action>& cands,
+                                         const std::vector<int>& sel)
 {
     const bool tap = RescueTapSourceOn();
     const unsigned long long _pc_t0 = paycensus::On() ? __rdtsc() : 0;
@@ -18041,7 +18232,8 @@ static bool SubsetPayableSequentialBody(const GameState& state, const std::vecto
 static bool SubsetPayableSequential(const GameState& state, const std::vector<Action>& cands,
                                     const std::vector<int>& sel)
 {
-    return SpsCrossEnumMemo(state, cands, sel, [&] { return SubsetPayableSequentialBody(state, cands, sel); });
+    return PaySumGate(1, state, cands, sel, [&]
+    { return SpsCrossEnumMemo(state, cands, sel, [&] { return SubsetPayableSequentialBody(state, cands, sel); }); });
 }
 static bool SubsetPayableSequentialBody(const GameState& state, const std::vector<Action>& cands,
                                         const std::vector<int>& sel)
@@ -18072,6 +18264,13 @@ static bool SubsetPayableSequentialBody(const GameState& state, const std::vecto
     const bool r = SubsetPayableSequentialImpl(state, cands, sel);
     if (paycensus::On()) { paycensus::Record(paycensus::SPS, state, cands, sel, r, _pc_t0); }
     return r;
+}
+int TurnSolver::PaySumShortForTest(const GameState& state, const std::vector<Action>& cands,
+                                   const std::vector<int>& sel, bool* walk_pays)
+{
+    paymemo::Scope scope(state, cands);
+    if (walk_pays != nullptr) { *walk_pays = SubsetPayableSequentialBody(state, cands, sel); }
+    return PaySumProvablyShort(state, cands, sel) ? 1 : 0;
 }
 // A LINE CASTING MIRARI'S WAKE (land_tap_bonus_same_as_land): 1 = the line pays, 0 = it does not, -1 = no
 // such subset, or one holding an action the walk does not model (the flat gates judge it, as before). The flat pool can

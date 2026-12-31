@@ -3389,6 +3389,10 @@ public:
     static FirstPassStageCounts FirstPassStageCountsForTest();
     // The this-turn lethal projection's threshold for a cast selection (`sel` indexes `cands`): the board's
     // dmgscale::LethalThreshold, lowered by every Curse of Bloodletting the selection casts at an opposing head.
+// MTG_PAY_SUM_PRETEST (unit tests): 1 = the summed-bill pretest proves the subset `sel` short, 0 = it does not;
+    // *walk_pays (when given) = the sequential payment walk's own verdict, with the pretest left out.
+    static int PaySumShortForTest(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel,
+                                  bool* walk_pays);
     static int SelectionLethalThresholdForTest(const GameState& state, const std::vector<Action>& cands,
                                                const std::vector<int>& sel);
     // Test seam for MTG_LEAFLESS_READS_LEAFED: a rollout pass at `depth` fills the game line cache, then a leafless

@@ -1909,8 +1909,11 @@ void HiddenCount(const LiveState* ls, const GameState* now)
 // line-sequence context it does not fold). The backtracker reads nothing else: its payer calls run on copies of those
 // snapshots (TapForCostDirect), its delta model (Transfer) and bound (RestBound) read the same snapshots, and its own
 // state (Run) starts empty. So a second call with an equal input reaches the same verdict, and a NEGATIVE verdict of
-// the backtrack proper (exhausted, capped -- never an error, never a realisation, which pins payments) is memoised per
-// game. The memo is consulted only once the root bound has passed: a root-infeasible line (most walk drops) costs the
+// the backtrack proper (exhausted, capped -- never an error) is memoised per
+// game. A REALISED line is memoised too (MTG_LINE_PAYER_MEMO_REALISED, DEFAULT ON; =0 re-runs it): the realised path --
+// each cast's board before and after its payment -- is a function of the same input, so its boards are stored (interned)
+// and pinned again on a hit. An enumeration's subsets share their first casts, so the same line strands at the same
+// cast again and again (Triple Triad 2215002 gi 1: 17,160 realised lines at 2.8 ms each, 40% of the game). The memo is consulted only once the root bound has passed: a root-infeasible line (most walk drops) costs the
 // bound's one summed payment, which is cheaper than a lookup, so it is recomputed every time.
 // The key is EXACT on everything but the thread context: the snapshots are interned per game (a cheap hash buckets
 // them, GameState::operator== decides; each record caches its id until it is rewritten or the store changes), so two
@@ -1937,6 +1940,7 @@ bool VerifyOn()
     return t_verify_force >= 0 ? t_verify_force != 0 : v;
 }
 // The dead-board skip in Dfs (Run::dead_skip): DIAGNOSTIC sub-switch, read only with the memo on (DEFAULT ON; =0 off).
+bool RealisedOn() { static const bool v = EnvOn("MTG_LINE_PAYER_MEMO_REALISED", true); return v; }
 bool DeadSkipOn() { static const bool v = EnvOn("MTG_LINE_PAYER_MEMO_DEADSKIP", true); return v; }
 std::size_t ByteCap()
 {
@@ -1992,7 +1996,9 @@ struct Entry
     std::uint64_t ctx = 0;
     std::uint32_t flags = 0;
     std::vector<RecK> recs;
-    char verdict = 0;   // 'x' exhausted, 'c' capped
+    std::vector<std::pair<std::uint32_t, std::uint32_t>> path;   // 'y' only: the realised (pre, post) boards per cast
+    bool last_float = false;                                     // 'y' only: Run::last_float (a stat)
+    char verdict = 0;   // 'x' exhausted, 'c' capped, 'y' realised
 };
 // The store's generation: a record's cached snapshot id (Rec::mg_pre / mg_post) is valid only while it matches, so
 // every Clear and observer swap bumps it.
@@ -2008,7 +2014,7 @@ struct MemoStore
 };
 inline thread_local MemoStore t_store;
 // Per-thread totals (the exit report sums them; the unit test reads this thread's).
-struct Counts { long long lookups = 0, hits = 0, stores = 0, full = 0, verified = 0, bad = 0, dead_skips = 0; };
+struct Counts { long long lookups = 0, hits = 0, stores = 0, full = 0, verified = 0, bad = 0, dead_skips = 0, realised = 0; };
 inline thread_local Counts t_counts;
 std::mutex g_counts_mu;
 Counts g_counts_total;   // under g_counts_mu: the totals of exited threads
@@ -2020,7 +2026,7 @@ struct CountsFlush
         const Counts& c = t_counts;
         g_counts_total.lookups += c.lookups; g_counts_total.hits += c.hits; g_counts_total.stores += c.stores;
         g_counts_total.full += c.full; g_counts_total.verified += c.verified; g_counts_total.bad += c.bad;
-        g_counts_total.dead_skips += c.dead_skips;
+        g_counts_total.dead_skips += c.dead_skips; g_counts_total.realised += c.realised;
     }
 };
 inline thread_local CountsFlush t_counts_flush;   // touched by Lookup so each counting thread registers its flush
@@ -2100,6 +2106,7 @@ struct MKey
     std::uint32_t flags = 0;
     std::vector<std::uint32_t> ids;
     bool have_ids = false;
+    std::size_t hit = 0;   // the entry Lookup answered from (valid until the store changes)
 };
 std::uint64_t EntryHash(const MKey& k, const std::vector<const Rec*>& line)
 {
@@ -2155,11 +2162,17 @@ char Lookup(const std::vector<const Rec*>& line, bool haste, std::size_t fixed, 
     for (auto it = b; it != e; ++it)
     {
         const Entry& en = t_store.entries[it->second];
-        if (en.ctx == k.ctx && en.flags == k.flags && SameRecs(en, k, line)) { ++t_counts.hits; return en.verdict; }
+        if (en.ctx == k.ctx && en.flags == k.flags && SameRecs(en, k, line))
+        {
+            if (en.verdict == 'y') { if (!RealisedOn()) { continue; } ++t_counts.realised; }
+            ++t_counts.hits;
+            k.hit = it->second;
+            return en.verdict;
+        }
     }
     return 0;
 }
-void Put(const std::vector<const Rec*>& line, MKey& k, char verdict)
+void Put(const std::vector<const Rec*>& line, MKey& k, char verdict, const Run* realised = nullptr)
 {
     if (t_store.bytes >= ByteCap()) { ++t_counts.full; t_store.Clear(); k.have_ids = false; }   // full: start over
     const std::size_t n = line.size();
@@ -2185,12 +2198,45 @@ void Put(const std::vector<const Rec*>& line, MKey& k, char verdict)
         rk.pre = k.ids[2 * i]; rk.post = k.ids[2 * i + 1];
         rk.bill = line[i]->bill; rk.spell = line[i]->spell; rk.sac = line[i]->sac_victim; rk.fc = line[i]->for_creature;
     }
+    if (realised != nullptr)
+    {
+        en.last_float = realised->last_float;
+        for (std::size_t i = 0; i < n; ++i)
+        {
+            std::uint64_t g0 = 0, g1 = 0;   // no record caches these ids
+            std::uint32_t a = 0, b = 0;
+            const std::uint32_t pre = InternSnap(realised->path_pre[i], g0, a);
+            en.path.emplace_back(pre, InternSnap(realised->path_post[i], g1, b));
+        }
+        t_store.bytes += n * sizeof(en.path[0]);
+    }
     t_store.bytes += sizeof(Entry) + n * sizeof(RecK);
     t_store.entry_idx.emplace(k.h, static_cast<std::uint32_t>(t_store.entries.size()));
     t_store.entries.push_back(std::move(en));
     ++t_counts.stores;
 }
-const char* VerdictRes(char v) { return v == 'r' ? "root-infeasible" : v == 'c' ? "capped" : "exhausted"; }
+// The realised path of a 'y' hit, as the backtracker left it (HookA pins it).
+void LoadPath(const MKey& k, Run& R)
+{
+    const Entry& en = t_store.entries[k.hit];
+    R.path_pre.resize(en.path.size());
+    R.path_post.resize(en.path.size());
+    for (std::size_t i = 0; i < en.path.size(); ++i)
+    { R.path_pre[i] = *t_store.snaps[en.path[i].first]; R.path_post[i] = *t_store.snaps[en.path[i].second]; }
+    R.last_float = en.last_float;
+}
+bool SamePath(const MKey& k, const Run& R)   // MTG_LINE_PAYER_MEMO_VERIFY
+{
+    const Entry& en = t_store.entries[k.hit];
+    if (R.path_pre.size() != en.path.size()) { return false; }
+    for (std::size_t i = 0; i < en.path.size(); ++i)
+    {
+        if (!(R.path_pre[i] == *t_store.snaps[en.path[i].first])
+            || !(R.path_post[i] == *t_store.snaps[en.path[i].second])) { return false; }
+    }
+    return true;
+}
+const char* VerdictRes(char v) { return v == 'y' ? "realised" : v == 'r' ? "root-infeasible" : v == 'c' ? "capped" : "exhausted"; }
 struct Report
 {
     ~Report()
@@ -2199,7 +2245,8 @@ struct Report
         std::lock_guard<std::mutex> lk(g_counts_mu);
         const Counts c = g_counts_total;   // every thread's, flushed at its exit (the main thread's before statics die)
         std::fprintf(stderr, "[linepay-memo] lookups=%lld hits=%lld stores=%lld full=%lld verified=%lld mismatch=%lld"
-                     " dead_skips=%lld\n", c.lookups, c.hits, c.stores, c.full, c.verified, c.bad, c.dead_skips);
+                     " dead_skips=%lld realised_hits=%lld\n", c.lookups, c.hits, c.stores, c.full, c.verified, c.bad, c.dead_skips,
+                     c.realised);
     }
 } g_memo_report;
 }   // namespace memo
@@ -2319,6 +2366,7 @@ void HookA(Frame& f, Rec& dropped, bool haste = false)
             {
                 res = memo::VerdictRes(memo_v);
                 R.capped = memo_v == 'c';
+                if (memo_v == 'y') { ok = true; memo::LoadPath(mk, R); }
             }
             else
             {
@@ -2329,7 +2377,8 @@ void HookA(Frame& f, Rec& dropped, bool haste = false)
                 {
                     // MTG_LINE_PAYER_MEMO_VERIFY: the recomputed verdict must be the memoised one.
                     ++memo::t_counts.verified;
-                    if (std::strcmp(res, memo::VerdictRes(memo_v)) != 0 && memo::t_counts.bad++ < 20)
+                    if ((std::strcmp(res, memo::VerdictRes(memo_v)) != 0 || (ok && !memo::SamePath(mk, R)))
+                        && memo::t_counts.bad++ < 20)
                     {
                         std::fprintf(stderr, "[linepay-memo] MISMATCH job=%s gi=%d memo=%s fresh=%s line=%zu\n",
                                      escstats::t_job != nullptr ? escstats::t_job : "-", escstats::t_gi,
@@ -2337,6 +2386,7 @@ void HookA(Frame& f, Rec& dropped, bool haste = false)
                     }
                 }
                 else if (use_memo && !ok && !R.error) { memo::Put(line, mk, R.capped ? 'c' : 'x'); }
+                else if (use_memo && ok && !R.error && memo::RealisedOn()) { memo::Put(line, mk, 'y', &R); }
             }
         }
         memo::t_counts.dead_skips += R.dead_skips;
@@ -3019,6 +3069,8 @@ bool OneCastPay(GameState& s, const ManaCost& bill, bool for_creature, const Car
 }
 
 // ---- the payability walks (MTG_LINE_PAYER_WALKS) ----
+// The thread context a payment reads (memo::CtxDigest) plus the backtracker's own flag. MTG_PAYDUP_DIAG / the payment memo.
+std::uint64_t PayThreadDigest() { return memo::Mix(memo::CtxDigest(), static_cast<std::uint64_t>(t_busy)); }
 int WalkMode()
 {
     static const int v = EnvInt("MTG_LINE_PAYER_WALKS", 2);   // value-carrying mode: 2 live (default), 1 count, 0 off

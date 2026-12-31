@@ -8961,32 +8961,73 @@ void PerformEtbTutorToHandMulti(GameState& state, int controller_index, const Ca
 // (everything its tap adds: land Auras, global land-tap bonuses -- LandAuraAddToPoolOfLand, the land's own tap
 // credit). A land with any other shape is NOT a host here: the payer credits nothing for it, an under-credit
 // (never a phantom). No such land is in a Triad list today; widen this predicate, with the recipe, if one is.
-static bool OwnedUntapBoardBlocksHosts(const GameState& state)
+//
+// ONE SCAN PER QUESTION (2026-12-31, exact). The per-land questions below used to rescan the battlefield for every
+// land (LandHasShroud, LandTypeChangedToIsland three times, LandAuraAddToPoolOfLand). OwnedUntapScan walks it once and
+// keeps what those scans look for: the land numbers under a shroud-granting land Aura, whether any land's type is set
+// to Island, and the numbers that carry any land Aura. Decks with a wider source of shroud (Sterling Grove) take the
+// unchanged functions. MTG_OWNED_UNTAP_SCAN=0 restores the per-land scans; MTG_OWNED_UNTAP_SCAN_VERIFY=1 runs both and
+// aborts on a difference.
+struct OwnedUntapScan
 {
-    // A land tap that is OBSERVABLE beyond its mana (Manabarbs-style damage on every land tap) would make the
-    // re-tap a different event from "one more tap of the host's mana"; the payer does not model that.
-    if (state.dmg_events_armed) { return true; }
-    for (const Permanent& p : state.battlefield)
+    static constexpr int kMax = 24;
+    bool blocked = false;      // OwnedUntapBoardBlocksHosts
+    bool islandized = false;   // some land's type is set to Island now: ask LandTypeChangedToIsland per land
+    bool granted = false;      // a land-type grantor is on the battlefield (LandTypeGrantMask may be non-zero)
+    bool full = false;         // a list overflowed: ask the unchanged functions
+    int n_shroud = 0, n_aura = 0;
+    int shroud[kMax];
+    int aura[kMax];
+    bool Shrouded(int num) const { for (int i = 0; i < n_shroud; ++i) { if (shroud[i] == num) { return true; } } return false; }
+    bool HasAura(int num) const  { for (int i = 0; i < n_aura; ++i) { if (aura[i] == num) { return true; } } return false; }
+    explicit OwnedUntapScan(const GameState& state)
     {
-        if (p.pay_sac_eaten || p.def_absent) { continue; }
-        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-        if (d != nullptr && d->params.land_tap_damage_each_player) { return true; }
+        // A land tap that is OBSERVABLE beyond its mana (Manabarbs-style damage on every land tap) would make the
+        // re-tap a different event from "one more tap of the host's mana"; the payer does not model that.
+        if (state.dmg_events_armed) { blocked = true; return; }
+        for (const Permanent& p : state.battlefield)
+        {
+            if (p.islandize_target != 0) { islandized = true; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+            if (d == nullptr) { continue; }
+            if (d->params.lands_you_control_all_basic_types || d->params.each_land_gains_basic_type_mask != 0)
+            { granted = true; }
+            if (p.aura_attached_to != 0 && d->params.land_aura_sets_island) { islandized = true; }
+            if (d->params.land_tap_damage_each_player && !p.pay_sac_eaten && !p.def_absent) { blocked = true; return; }
+            if (p.aura_attached_to == 0 || !d->params.is_land_aura) { continue; }
+            if (n_aura == kMax) { full = true; continue; }
+            aura[n_aura++] = p.aura_attached_to;
+            if (d->params.land_aura_grants_shroud) { shroud[n_shroud++] = p.aura_attached_to; }
+        }
     }
-    return false;
-}
+};
+static bool OwnedUntapScanOn()
+{ static const bool v = EnvOn("MTG_OWNED_UNTAP_SCAN", true); return v; }            // DEFAULT ON; =0 the per-land scans
+static bool OwnedUntapScanVerify()
+{ static const bool v = EnvOn("MTG_OWNED_UNTAP_SCAN_VERIFY"); return v; }           // DIAGNOSTIC, default off
 
+// `scan`: the board's one walk (above), or null = ask the per-land functions.
 static std::uint8_t OwnedUntapHostBaseMask(const GameState& state, int controller, const Permanent& q,
-                                           const CardDefinition& sd)
+                                           const CardDefinition& sd, const OwnedUntapScan* scan)
 {
     if (q.controller_index != controller || q.pay_sac_eaten || q.def_absent || !q.card.IsLand()) { return 0; }
     if (q.card.HasSupertype(Supertype::Snow)) { return 0; }
     // A land creature (an animated Forest that attacked) re-taps like any land, unless it may not tap for mana
     // now (summoning sick, CR 302.6).
     if ((q.card.IsCreature() || q.is_animated) && !CanTapNow(q, state.battlefield)) { return 0; }
-    if (!LiteralUntapLandTargetLegal(state, q, controller, sd)) { return 0; }
+    if (scan != nullptr && !scan->full && !state.deck_has_enchantment_shroud)
+    {
+        // LiteralUntapLandTargetLegal, term for term, for a land we control (hexproof stops only an opponent's).
+        if (!sd.params.untap_target_land || scan->Shrouded(q.card.m_number)) { return 0; }
+        const std::string& sub = sd.params.untap_target_land_subtype;
+        if (!sub.empty() && !(scan->islandized ? LandHasSubtypeNow(state, q, sub)
+                                               : LandHasSubtypeNotIslandized(state, q, sub))) { return 0; }
+    }
+    else if (!LiteralUntapLandTargetLegal(state, q, controller, sd)) { return 0; }
     const CardDefinition* ld = CardDatabase::Instance().LookupCached(q.card);
     if (ld == nullptr) { return 0; }
-    if (LandTypeChangedToIsland(state, q)) { return 1u << static_cast<int>(Color::Blue); }
+    const bool no_island = scan != nullptr && !scan->islandized;
+    if (!no_island && LandTypeChangedToIsland(state, q)) { return 1u << static_cast<int>(Color::Blue); }
     const CardParams& k = ld->params;
     if (ld->tmpl != CardTemplate::BasicLand || IsForbiddenOrchard(ld) || ManaProducedPerTap(*ld) != 1
         || k.is_filter || k.any_color_filter || k.ramp_filter || k.storage_land || k.domain_mana
@@ -9001,7 +9042,9 @@ static std::uint8_t OwnedUntapHostBaseMask(const GameState& state, int controlle
         || !dmgev::CanPayManaTapLife(state, controller, *ld))
     { return 0; }
     std::uint8_t mask = 0;
-    for (Color c : EffectiveProducesFor(state, controller, *ld, &q, /*in_hand=*/false))
+    // (ld is a land, never an untapper: EffectiveProducesFor's first test is false.)
+    for (Color c : no_island ? EffectiveProducesNotIslandized(state, controller, *ld, &q, /*in_hand=*/false)
+                             : EffectiveProducesFor(state, controller, *ld, &q, /*in_hand=*/false))
     {
         const int ci = static_cast<int>(c);
         if (ci >= 0 && ci < 6) { mask |= static_cast<std::uint8_t>(1u << ci); }
@@ -9009,18 +9052,48 @@ static std::uint8_t OwnedUntapHostBaseMask(const GameState& state, int controlle
     return mask;
 }
 
-std::uint8_t OwnedUntapHostUnionMask(const GameState& state, int controller, const CardDefinition& sd)
+static std::uint8_t OwnedUntapUnionWalk(const GameState& state, int controller, const CardDefinition& sd,
+                                        const OwnedUntapScan* scan, bool any_only)
 {
-    if (!sd.params.untap_target_land || OwnedUntapBoardBlocksHosts(state)) { return 0; }
+    // A land whose every possible colour is in the mask already cannot add one: its printed colours, unless a chosen
+    // colour, a type grant or an Island setting can make it produce another.
+    const bool printed_only = scan != nullptr && !scan->islandized && !scan->granted;
     std::uint8_t mask = 0;
     for (const Permanent& q : state.battlefield)
     {
         if (q.controller_index != controller || !q.card.IsLand()) { continue; }
-        mask |= OwnedUntapHostBaseMask(state, controller, q, sd);
-        if (mask == 63u) { break; }
+        if (printed_only && mask != 0)
+        {
+            const CardDefinition* ld = CardDatabase::Instance().LookupCached(q.card);
+            if (ld != nullptr && !ld->params.etb_choose_color && !ld->params.reflecting)
+            {
+                std::uint8_t can = 0;
+                for (Color c : ld->params.produces)
+                { const int ci = static_cast<int>(c); if (ci >= 0 && ci < 6) { can |= static_cast<std::uint8_t>(1u << ci); } }
+                if ((can & ~mask) == 0) { continue; }
+            }
+        }
+        mask |= OwnedUntapHostBaseMask(state, controller, q, sd, scan);
+        if (mask == 63u || (any_only && mask != 0)) { break; }
     }
     return mask;
 }
+
+static std::uint8_t OwnedUntapUnion(const GameState& state, int controller, const CardDefinition& sd, bool any_only)
+{
+    if (!sd.params.untap_target_land) { return 0; }
+    const OwnedUntapScan scan(state);
+    if (scan.blocked) { return 0; }
+    if (!OwnedUntapScanOn()) { return OwnedUntapUnionWalk(state, controller, sd, nullptr, any_only); }
+    const std::uint8_t mask = OwnedUntapUnionWalk(state, controller, sd, &scan, any_only);
+    if (OwnedUntapScanVerify() && mask != OwnedUntapUnionWalk(state, controller, sd, nullptr, any_only))
+    { std::fprintf(stderr, "[owned-untap-scan] UNION MISMATCH\n"); std::abort(); }
+    return mask;
+}
+std::uint8_t OwnedUntapHostUnionMask(const GameState& state, int controller, const CardDefinition& sd)
+{ return OwnedUntapUnion(state, controller, sd, /*any_only=*/false); }
+bool OwnedUntapAnyHost(const GameState& state, int controller, const CardDefinition& sd)
+{ return OwnedUntapUnion(state, controller, sd, /*any_only=*/true) != 0; }
 
 // `a` makes at least everything `b` makes: a superset of base colours and at least as much of every kind of bonus
 // mana. Then any payment reachable through `b` is reachable through `a` (more floating mana never blocks one), and
@@ -9036,21 +9109,22 @@ static bool OwnedUntapHostDominates(const UntapLandHosts::Host& a, const UntapLa
         && x.snow_units == y.snow_units;
 }
 
-std::uint8_t OwnedUntapHostsBuild(const GameState& state, int controller, const CardDefinition& sd,
-                                  UntapLandHosts* out)
+static std::uint8_t OwnedUntapHostsWalk(const GameState& state, int controller, const CardDefinition& sd,
+                                        UntapLandHosts* out, const OwnedUntapScan* scan)
 {
     if (out != nullptr) { out->hosts.clear(); }
-    if (!sd.params.untap_target_land || OwnedUntapBoardBlocksHosts(state)) { return 0; }
     std::uint8_t mask = 0;
     for (const Permanent& q : state.battlefield)
     {
         if (q.controller_index != controller || !q.card.IsLand()) { continue; }
-        const std::uint8_t m = OwnedUntapHostBaseMask(state, controller, q, sd);
+        const std::uint8_t m = OwnedUntapHostBaseMask(state, controller, q, sd, scan);
         if (m == 0) { continue; }
         mask |= m;
         if (out == nullptr) { continue; }
         UntapLandHosts::Host h{ q.card.m_number, ManaPool{}, m };
-        LandAuraAddToPoolOfLand(h.bonus, state, q);   // the host's own tap credit beyond its base unit
+        // The host's own tap credit beyond its base unit: none without an Aura on it or a global land-tap bonus.
+        if (scan == nullptr || scan->full || state.deck_has_land_tap_bonus || scan->HasAura(q.card.m_number))
+        { LandAuraAddToPoolOfLand(h.bonus, state, q); }
         bool dominated = false;
         for (const UntapLandHosts::Host& o : out->hosts)
         { if (OwnedUntapHostDominates(o, h)) { dominated = true; break; } }
@@ -9062,6 +9136,33 @@ std::uint8_t OwnedUntapHostsBuild(const GameState& state, int controller, const 
     {
         std::stable_sort(out->hosts.begin(), out->hosts.end(), [](const auto& a, const auto& b)
         { return a.bonus.Total() > b.bonus.Total(); });
+    }
+    return mask;
+}
+
+std::uint8_t OwnedUntapHostsBuild(const GameState& state, int controller, const CardDefinition& sd,
+                                  UntapLandHosts* out)
+{
+    if (out != nullptr) { out->hosts.clear(); }
+    if (!sd.params.untap_target_land) { return 0; }
+    const OwnedUntapScan scan(state);
+    if (scan.blocked) { return 0; }
+    if (!OwnedUntapScanOn()) { return OwnedUntapHostsWalk(state, controller, sd, out, nullptr); }
+    const std::uint8_t mask = OwnedUntapHostsWalk(state, controller, sd, out, &scan);
+    if (OwnedUntapScanVerify())
+    {
+        UntapLandHosts old;
+        bool same = OwnedUntapHostsWalk(state, controller, sd, out != nullptr ? &old : nullptr, nullptr) == mask;
+        if (out != nullptr)
+        {
+            same = same && old.hosts.size() == out->hosts.size();
+            for (std::size_t k = 0; same && k < old.hosts.size(); ++k)
+            {
+                same = old.hosts[k].number == out->hosts[k].number && old.hosts[k].base_mask == out->hosts[k].base_mask
+                    && old.hosts[k].bonus == out->hosts[k].bonus;
+            }
+        }
+        if (!same) { std::fprintf(stderr, "[owned-untap-scan] HOSTS MISMATCH\n"); std::abort(); }
     }
     return mask;
 }
