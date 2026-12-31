@@ -21622,7 +21622,8 @@ inline const std::vector<std::string>& LoyaltyDigTypes()
 }
 // The shared look-and-take dig (SpellEffects.cpp; declared again with its default arguments further down).
 bool PerformLookTakeDig(GameState& state, int controller_index, int count, const std::vector<std::string>& types,
-                        int max_mv, const std::string& src_name, int* took_number, bool bottom_random);
+                        int max_mv, const std::string& src_name, int* took_number, bool bottom_random,
+                        bool to_battlefield_tapped);
 // The Planeswalkers loyalty abilities that put cards into OUR hand mid-main (batches B2 / C1 / C2): Sorin, Grim Nemesis
 // +1 (reveal the top card into hand), Nissa, Voice of Zendikar -7 (draw X), Jace, the Mind Sculptor 0 (draw three, put
 // two back), Narset -2 (the dig), Teferi, Time Raveler -3 (a bounced own card + a draw). The hand-entry breakpoint (site
@@ -23530,7 +23531,7 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
         // at the same point -- the engine's established deterministic equivalent of a shuffle of the bottomed cards).
         // "Reveal" is inert vs the passive opponent.
         PerformLookTakeDig(state, controller, std::max(1, ab.amount), LoyaltyDigTypes(), /*max_mv=*/-1,
-                           src_label + " " + ab_sign, nullptr, /*bottom_random=*/true);
+                           src_label + " " + ab_sign, nullptr, /*bottom_random=*/true, /*to_battlefield_tapped=*/false);
     }
     else if (ab.effect == "bounce_up_to_one_art_cre_ench_draw")
     {
