@@ -10,6 +10,7 @@
 #include "../core/LifeFloor.h"      // set8 floor: the clock projection meets the defender's damage life floor
 #include "BlockingMemo.h"           // duel speed 2026-12-31: the per-board combat-fact memo (FactMemoScope)
 #include <algorithm>
+#include <atomic>
 #include <climits>
 #include <cstdint>
 #include <cstdio>
@@ -49,6 +50,18 @@ thread_local FactFrame t_ff[kFactFrames];
 thread_local int t_ff_depth = 0;
 thread_local int t_ff_mode = -1;   // SetFactMemoForTest
 thread_local FactMemoCounts t_ff_counts;
+// Process totals for the exit line (log only): each thread adds its counts when its outermost scope closes.
+std::atomic<long long> g_ff_hits{0}, g_ff_stores{0}, g_ff_scopes{0};
+thread_local FactMemoCounts t_ff_flushed;
+struct FactMemoDumper
+{
+    ~FactMemoDumper()
+    {
+        if (g_ff_scopes.load() == 0) { return; }
+        std::fprintf(stderr, "[ctrl-fact-memo] hits=%lld stores=%lld scopes=%lld\n", g_ff_hits.load(),
+                     g_ff_stores.load(), g_ff_scopes.load());
+    }
+} g_ff_dumper;
 
 bool FactMemoOn()
 {
@@ -174,6 +187,13 @@ FactMemoScope::~FactMemoScope()
     t_ff[t_ff_depth].s = nullptr;
     t_ff[t_ff_depth].base = nullptr;
     t_ff[t_ff_depth].n = 0;
+    if (t_ff_depth == 0)
+    {
+        g_ff_hits.fetch_add(t_ff_counts.hits - t_ff_flushed.hits, std::memory_order_relaxed);
+        g_ff_stores.fetch_add(t_ff_counts.stores - t_ff_flushed.stores, std::memory_order_relaxed);
+        g_ff_scopes.fetch_add(t_ff_counts.scopes - t_ff_flushed.scopes, std::memory_order_relaxed);
+        t_ff_flushed = t_ff_counts;
+    }
 }
 
 void SetFactMemoForTest(int mode) { t_ff_mode = mode; }
