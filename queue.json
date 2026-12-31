@@ -1,16 +1,8 @@
 {
  "entries": [
   {
-   "branch": "wip/anti-reviewed-integration-20261230",
-   "head_since": "2026-12-31T02:47:41Z",
-   "heartbeat": "2026-12-31T03:27:14Z",
-   "host": "839667a3a15d",
-   "id": "839667a3a15d:wip/anti-reviewed-integration-20261230",
-   "joined": "2026-12-31T01:51:54Z",
-   "note": "Gods reviewed full order: 1000 standard/500 2HG pairs tied; full smoke pending at lease"
-  },
-  {
    "branch": "codex-laststand-grozoth-second-20261230",
+   "head_since": "2026-12-31T03:29:00Z",
    "host": "8854e545ddab",
    "id": "8854e545ddab:codex-laststand-grozoth-second-20261230",
    "joined": "2026-12-31T02:51:14Z",
