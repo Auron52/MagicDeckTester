@@ -1,0 +1,30 @@
+job | game cpu s | wall s | digest | decisions | max dec cpu s | p50 dec cpu s | own s | blk s | fc main/alt/set/add/ctr s | refused
+D__Cyclone__EE__00__ctl | 6437 | 6733 | 59df99dc924aaa8a | 5 | 2904 | 730.1 | 1421 | 6 | 265/0/8/4600/143 | 0
+D__Cyclone__EE__00__hctl | 17610 | 18881 | 01e8dca007fccbef | 5 | 12541 | 484.2 | 1183 | 7 | 625/0/0/14112/62 | 0
+D__EE__MBurn__02__ctl | 1082 | 1135 | b59bb4e024e60d9b | 2 | 1028 | 1027.9 | 1026 | 6 | 37/0/15/5/0 | 0
+D__EE__Stompy__01__ctl | 13107 | 14653 | c3376a747c35f841 | 8 | 8622 | 950.5 | 1515 | 96 | 295/35/365/10896/0 | 0
+D__MBurn__Stompy__02__ctl | 870 | 875 | b48f0aece6f43d10 | 3 | 850 | 11.5 | 863 | 50 | 6/0/1/0/0 | 0
+D__Stompy__Cyclone__01__ctl | 506 | 612 | 7e9967099b1b2dcc | 2 | 426 | 425.9 | 413 | 6 | 61/0/6/19/7 | 0
+D__Stompy__Merfolk__00__ctl | 2156 | 2189 | dddde8f3005a8fd3 | 4 | 1902 | 161.3 | 1998 | 197 | 55/0/42/27/34 | 0
+
+## D__Cyclone__EE__00__ctl: top 2 decisions (cpu s: own [blk] + fc main/alt/set/add/ctr (games); units/budget; extra; rescore)
+  T2 pre=1 total=2904 own=141 [blk 2 s, 491418 decl] fc=76(8)/0(0)/0(0)/2687(289)/0(0) units=1518647/90000 extra=1124421 rescore=0/0u wall=2907 refused=0
+  T1 pre=1 total=2417 own=381 [blk 0 s, 6139 decl] fc=146(8)/0(0)/0(0)/1890(106)/0(0) units=1844312/90000 extra=1070329 rescore=0/0u wall=2710 refused=0
+## D__Cyclone__EE__00__hctl: top 2 decisions (cpu s: own [blk] + fc main/alt/set/add/ctr (games); units/budget; extra; rescore)
+  T2 pre=1 total=12541 own=60 [blk 0 s, 47134 decl] fc=384(8)/0(0)/0(0)/12097(272)/0(0) units=283565/18000 extra=193838 rescore=0/0u wall=12908 refused=0
+  T1 pre=1 total=2465 own=343 [blk 0 s, 179 decl] fc=154(8)/0(0)/0(0)/1968(97)/0(0) units=426388/18000 extra=326444 rescore=1/72002u wall=3326 refused=0
+## D__EE__MBurn__02__ctl: top 2 decisions (cpu s: own [blk] + fc main/alt/set/add/ctr (games); units/budget; extra; rescore)
+  T1 pre=1 total=1028 own=1005 [blk 6 s, 395807 decl] fc=3(8)/0(0)/15(8)/5(8)/0(0) units=2956305/90000 extra=2118993 rescore=2/184546u wall=1080 refused=0
+  T1 pre=1 total=54 own=21 [blk 0 s, 15521 decl] fc=33(8)/0(0)/0(0)/0(0)/0(0) units=215700/90000 extra=0 rescore=0/0u wall=55 refused=0
+## D__EE__Stompy__01__ctl: top 2 decisions (cpu s: own [blk] + fc main/alt/set/add/ctr (games); units/budget; extra; rescore)
+  T4 pre=1 total=8622 own=180 [blk 24 s, 1222024 decl] fc=89(8)/8(4)/77(29)/8269(1539)/0(0) units=497682/90000 extra=406332 rescore=3/16796u wall=9759 refused=0
+  T3 pre=1 total=1362 own=171 [blk 22 s, 1650965 decl] fc=1(8)/0(0)/0(0)/1191(1011)/0(0) units=616715/90000 extra=377600 rescore=1/96u wall=1378 refused=0
+## D__MBurn__Stompy__02__ctl: top 2 decisions (cpu s: own [blk] + fc main/alt/set/add/ctr (games); units/budget; extra; rescore)
+  T1 pre=1 total=850 own=849 [blk 49 s, 4400345 decl] fc=1(8)/0(0)/1(8)/0(0)/0(0) units=5947779/90000 extra=4820226 rescore=3/740334u wall=855 refused=0
+  T1 pre=0 total=12 own=12 [blk 1 s, 57573 decl] fc=0(0)/0(0)/0(0)/0(0)/0(0) units=92588/90000 extra=0 rescore=0/0u wall=12 refused=0
+## D__Stompy__Cyclone__01__ctl: top 2 decisions (cpu s: own [blk] + fc main/alt/set/add/ctr (games); units/budget; extra; rescore)
+  T1 pre=1 total=426 own=401 [blk 5 s, 391288 decl] fc=2(8)/0(0)/6(4)/11(33)/7(23) units=3880643/90000 extra=2540576 rescore=2/366633u wall=516 refused=0
+  T1 pre=1 total=80 own=12 [blk 0 s, 46766 decl] fc=60(8)/0(0)/0(0)/8(1)/0(0) units=100600/90000 extra=0 rescore=0/0u wall=95 refused=0
+## D__Stompy__Merfolk__00__ctl: top 2 decisions (cpu s: own [blk] + fc main/alt/set/add/ctr (games); units/budget; extra; rescore)
+  T2 pre=1 total=1902 own=1812 [blk 176 s, 5623153 decl] fc=23(8)/0(0)/42(13)/9(13)/16(3) units=2189345/90000 extra=1981717 rescore=0/0u wall=1922 refused=0
+  T1 pre=1 total=161 own=126 [blk 7 s, 321694 decl] fc=15(8)/0(0)/0(0)/2(9)/19(9) units=399884/90000 extra=0 rescore=0/0u wall=172 refused=0
