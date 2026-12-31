@@ -486,3 +486,46 @@ turn."*
     cast this turn anyway and attrition is realistic (few counters, e.g. Cyclone's 4 Remand). Reviews flag a lone bait
     only when the key spell was castable that turn, or the opponent is a counter-focused deck. Nothing here becomes a
     prune; it is the search's job, and these are review criteria.
+
+### USER direction 2026-12-31: speed = human pace, deterministic; prune proposals for USER feedback
+
+USER (verbatim): "We can have some budget, but I don't think we should do 20 ms for 1v1. That sounds like we will make it
+really stupid since 1v1 play is very complex. The main thing is to avoid it being notably slower than a human. I do think
+that realistically we need some good prunes. Feel free to suggest any prunes that seem like a good idea and mention any
+areas of play for the 5 decks where the branching factor blows up and I can give some feedback." / "Also, I don't know
+about CPU seconds. Is that fully deterministic?" / "It does need to maintain determinism."
+
+Answers recorded: budgets and every speed lever count deterministic work (units; workctr::t_priced = fixed price per work
+kind x count); CPU seconds are measurement only. "20 ms" is a unit-budget label (18,000 units per search), the setting
+every duel set has used; the real work per decision was 100-400x that (uncharged forecasts, per-search fresh budgets).
+Target: wall per AI decision on the human route comparable to a human, using all cores (parallel K worlds), not a
+smaller budget.
+
+Proposals sent to the USER for feedback (S = sound fold, default ON allowed; L = lossy, needs A/B + USER):
+- EE as forecast subject: one opponent forecast game per distinct set of added noncreature permanents (~100/decision).
+  Proposal: branch the opponent's forecast only on additions that touch the opponent's turn (Parallax Wave, Opalescence,
+  Enchanted Evening + Calming Verse, O-Ring, Force-relevant); mana auras, Sterling Grove, Exploration, Presence fold into
+  one game (L unless proven irrelevant per opponent list).
+- EE cast order with Enchantress draws: every draw re-solves the turn per world. Proposal: draw engines first (Presence
+  before other enchantments) as an ordering prune (USER owns cast order).
+- Parallax Wave counters at every priority window. Proposal: use counters only in the opponent's combat, at the
+  opponent's end step, on EE's own Wave attack, or in response to removal of Wave; exile only creatures that matter (L).
+- Cyclone vs EE: Remand replays on each castable EE spell in forecasts (26%) and land/removal counterfactuals (66%).
+  Proposal: Remand only the highest-threat cast per forecast turn (L, s9slow-cyc D3); functional-twin land fold (S, D2).
+- Cyclone Brainstorm put-backs / Ponder orders / Street Wraith cycling at every window. Proposal: put-back buckets;
+  cycle Wraith only with Cyclone in play or at the opponent's end step / main when digging (L, USER card knowledge).
+- Merfolk combat on wide boards (79% of Merfolk's own CPU tracks block declarations). Proposals: interchangeable-creature
+  fold for blocks/attacks (identical P/T, abilities, damage, sickness: e.g. Llanowar = Fyndhorn = Elvish Mystic) (S);
+  skip block search when every attacker is unblockable (islandwalk vs Cyclone's Islands / Tide Shaper) (S); Aether Vial
+  deploy windows: opponent's end step, opponent's attack (surprise blockers), own main for ETB value, in response to
+  removal/counters; tick-up rule by curve (L).
+- Stompy tutors (Natural Order, Worldly Tutor: ~9 targets each, each a full line). Proposal: situational shortlist of
+  2-3 targets (Hoof when lethal, Hornet Queen vs flyers / defense, Terastodon vs EE auras/Opalescence, Altisaur vs
+  small creatures) (L). Terastodon targets: opponent's best noncreature permanents first (L). Hoof-lethal alpha: attack
+  with all when lethal is proven (S).
+- Midrange Burn: burn targets face vs each creature; proposal: face plus a per-opponent must-kill list (Priest/
+  Archdruid, Lord/Master, Curator...) (L). T1 land choice Mountain vs Fiery Islet (a 5.7M-unit T1 decision in set9):
+  Mountain first unless Islet's draw is wanted (L, LTP family).
+- Cross-deck: instant-speed windows (cantrips, burn, Vial, Wave, Wraith) limited to relevant stops (shared category);
+  super-majority shortcut (7/8 worlds agree, dissenter found no win -> skip stage 2) (L); fewer forecast games than worlds
+  (USER's structural call).
