@@ -442,3 +442,55 @@ TEST_CASE("Duel forecast: a counter replay reports its game units on every read"
     // No decision frame is open here (TurnSolver::DecisionBudget() is null, as at an unlimited budget): the price is inert.
     duel::hold::ChargeCtrReplay(&c, key, u1);
 }
+
+// S10FIX FORECAST item 1 (DuelChannel.cpp LaPrecombatBoardOn, MTG_DUEL_LA_PRECOMBAT_BOARD DEFAULT ON; logs/duel/
+// s10fix-forecast.md): the forecast turn's combat view is the board AS IT ATTACKED. A lord it cast in main 1 is on the
+// battlefield during its combat and pumps the attack, but (summoning sick) does not attack itself. R14__EE__Merfolk__02 seq
+// 40-44: every forecast world held Merfolk's lethal Lord of Atlantis turn (4 attackers + Lord = 15 against EE's 14), and the
+// lookahead dropped the Lord until the turn's end, so the attack hit for its unpumped 11 and EE "survived" in 6 of 8 worlds.
+// Here two Silvergill Adepts (2/1) attack with a Lord of Atlantis cast before combat: 3 + 3 = 6 (the lookahead before the
+// fix: 2 + 2 = 4; the Lord attacking too would make it 8).
+TEST_CASE("Duel forecast: a lord cast before the forecast side's combat pumps that combat and does not attack")
+{
+    (void)FDef("Lord of Atlantis");
+    (void)FDef("Silvergill Adept");
+    GameState ys;   // the forecast side's own state
+    ys.active_player_index = 0;
+    FPut(ys, "Silvergill Adept", 41);
+    FPut(ys, "Silvergill Adept", 42);
+    const duel::PublicView start = duel::Snapshot(ys);   // its board when the forecast was made
+    FPut(ys, "Lord of Atlantis", 43);                     // cast in its main 1
+    duel::ForecastTurn t;
+    t.had_combat = true;
+    t.combat = duel::Snapshot(ys);
+    t.attackers = { duel::kProjBase + 41, duel::kProjBase + 42 };   // the Lord is summoning sick
+    t.end = duel::Snapshot(ys);
+    // The projections carry the Lord's bonus live (Snapshot's LiveLordPT), not baked into the Adepts.
+    for (const duel::PubPerm& pp : t.combat.perms)
+    {
+        if (pp.perm.card.m_number == duel::kProjBase + 41) { CHECK(pp.perm.card.m_power.value_or(0) == 2); }
+    }
+    duel::Forecast fc;
+    fc.base_turn = 5;
+    for (const duel::PubPerm& pp : start.perms) { fc.start.push_back(pp.perm.card.m_number); }
+    fc.turns.push_back(t);
+    // Our state: no creature, 7 life; the forecast was made for our turn 5, so its turn after it is round 1.
+    GameState s;
+    s.active_player_index = 0;
+    s.turn_number = 5;
+    s.players[0].life = 7;
+    s.players[1].life = 20;
+    duel::PrepareDuelState(s);
+    duel::Project(s, start);
+    duel::LookaheadCfg saved = duel::t_lookahead;
+    duel::t_lookahead = duel::LookaheadCfg{};
+    duel::t_lookahead.blocks = duel::Blocks::None;
+    duel::t_lookahead.forecast = &fc;
+    const bool alive = duel::LookaheadOpponentCombat(s);
+    CHECK(alive);
+    CHECK(s.players[0].life == 1);   // 3 + 3: pumped by the Lord, which stayed home
+    bool lord_there = false;
+    for (const Permanent& p : s.battlefield) { if (p.card.m_number == duel::kProjBase + 43) { lord_there = true; } }
+    CHECK(lord_there);                // on their battlefield at the turn's end
+    duel::t_lookahead = saved;
+}
