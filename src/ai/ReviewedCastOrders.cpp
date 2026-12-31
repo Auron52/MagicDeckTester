@@ -426,6 +426,47 @@ static bool WorldfireFullOrderOn()
     return heurarm::Flag(heurarm::WORLDFIRE_FULL_ORDER, on);
 }
 
+// Does tutoring a piece and drawing it at once (a draw spell in hand) let Worldfire go off THIS turn? One piece may be
+// missing: Worldfire, the suspended threat, or the mana (an Irencrag Feat nets three for four). The tutor and the draw
+// cost one mana each, and a Rift Bolt suspend one more. The mana is OffersSuspend's own count.
+static bool WorldfireGoesOffOnTutoredDraw(const GameState& s)
+{
+    const int me = s.active_player_index;
+    const Player& pl = s.players[static_cast<std::size_t>(me)];
+    auto is_threat = [](const CardDefinition& d) { return d.params.suspend_time_counters > 0 && d.params.sac_for_mana_amount == 0; };
+    bool worldfire = false, threat = false, pending = false, draw = false, land = false;
+    int mana = LooseManaCeiling(s, me);
+    for (const Card& c : pl.hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr || c.m_is_staged) { continue; }
+        const std::string& n = d->card.m_name.str();
+        worldfire |= d->params.exile_all_permanents_hands_graveyards;
+        threat    |= is_threat(*d) && !d->card.IsCreature();   // a Halberdier suspended now arrives four turns later
+        draw      |= n == "Brainstorm" || n == "Ponder" || n == "Preordain" || n == "Overmaster";
+        land      |= d->card.IsLand();
+        if (d->params.ritual_floating_mana > 0)
+        { mana += std::max(0, d->params.ritual_floating_mana - d->card.m_mana_cost.ManaValue()); }
+    }
+    for (const SuspendedCard& sc : pl.suspended_cards)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(sc.card);
+        pending |= sc.arrive_turn >= 0 && d != nullptr && is_threat(*d);
+    }
+    if (!draw || (!worldfire && !threat && !pending)) { return false; }
+    if (land && pl.lands_played_this_turn == 0) { ++mana; }
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr) { mana += d->params.sac_for_mana_amount; }
+    }
+    mana -= 2;
+    const int need = 9 + (pending ? 0 : 1);
+    if (mana >= need) { return true; }
+    return worldfire && (threat || pending) && mana >= 4 && mana + 3 >= need;
+}
+
 // Position 7 (Mystical Tutor) and 8 (Personal Tutor), after the draws, when this turn is not the go-off turn.
 static constexpr int kWorldfireLateTutors = 6;
 
@@ -449,9 +490,9 @@ int WorldfireProvider::CastOrderRank(const GameState& s, const CardDefinition& d
         "Memory Lapse"
     };
     // USER: "a line going off this turn would prefer to draw the tutored card immediately"; "if drawing to set up next
-    // turn you very well might want to ponder on a clean top 3". The go-off turn is the keep order's own projection.
+    // turn you very well might want to ponder on a clean top 3".
     const int pos = ReviewedCardPosition(def.card.m_name.str(), order);
-    if ((pos == 1 || pos == 2) && WorldfireKeepRank::Of(s, s.active_player_index, nullptr, false).t_star != 0)
+    if ((pos == 1 || pos == 2) && !WorldfireGoesOffOnTutoredDraw(s))
     { return RankAt(kWorldfireLateTutors + pos); }
     return ReviewedRank(s, def, order, *this);
 }

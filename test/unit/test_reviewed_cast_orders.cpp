@@ -316,8 +316,9 @@ TEST_CASE("Worldfire reviewed order: tutors before the draws only on a go-off tu
     { Card c = Def(n).card; c.m_number = number++; s.players[0].hand.push_back(c); }
     Card wf = Def("Worldfire").card; wf.m_number = number;
     s.players[0].library.push_back(wf);
-    CHECK(WorldfireKeepRank::Of(s, 0, nullptr, false).t_star == 0);
     CHECK(Realised(s, { Cast("Ponder"), Cast("Mystical Tutor") }) == Names({ "Mystical Tutor", "Ponder" }));
+    s.battlefield.resize(11);   // eleven mana: the tutor, the draw, the suspend and Worldfire need twelve
+    CHECK(Realised(s, { Cast("Ponder"), Cast("Mystical Tutor") }) == Names({ "Ponder", "Mystical Tutor" }));
     CHECK(prov.CastOrderRankLatest(s, Def("Mystical Tutor")) > prov.CastOrderRank(s, Def("Overmaster")));
 }
 
