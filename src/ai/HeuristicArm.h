@@ -376,6 +376,7 @@ enum Slot : int
     GIANTS_BUCKET_DISCARD,    // MTG_GIANTS_BUCKET_DISCARD    Giants: the USER-settled cleanup-discard buckets (2026-10-09, docs/design/). Default ON; =0 -> the generic max-MV ranking
     GIANTS_FULL_ORDER,        // MTG_GIANTS_FULL_ORDER USER-approved complete order, DEFAULT ON after the 1000/500 paired gate; =0 restores generic tiers
     BEASTS_FULL_ORDER,        // MTG_BEASTS_FULL_ORDER default-OFF trial of the USER-approved complete order (2026-12-30)
+    BEASTS_HERALD_ORDER,      // MTG_BEASTS_HERALD_ORDER default-OFF trial of two specific Herald-aware Beasts pair exceptions
     GODS_FULL_ORDER,          // MTG_GODS_FULL_ORDER default-ON USER-approved complete Gods order; =0 restores generic tiers (paired gate 2026-12-31)
     GOBLIN_BUCKET_DISCARD,    // MTG_GOBLIN_BUCKET_DISCARD    Goblins: the USER-settled cleanup-discard buckets (2026-10-09, docs/design/). Default ON; =0 -> the generic max-MV ranking
     KNIGHTS_BUCKET_DISCARD,   // MTG_KNIGHTS_BUCKET_DISCARD   Knights: the USER-settled cleanup-discard buckets (2026-10-09, docs/design/). Default ON; =0 -> the generic max-MV ranking
@@ -1719,6 +1720,7 @@ inline const char* Name(int slot)
         "MTG_GIANTS_BUCKET_DISCARD",
         "MTG_GIANTS_FULL_ORDER",
         "MTG_BEASTS_FULL_ORDER",
+        "MTG_BEASTS_HERALD_ORDER",
         "MTG_GODS_FULL_ORDER",
         "MTG_GOBLIN_BUCKET_DISCARD",
         "MTG_KNIGHTS_BUCKET_DISCARD",
