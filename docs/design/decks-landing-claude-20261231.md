@@ -145,3 +145,20 @@ Planeswalkers agent: patch written (per-turn main 2 `MTG_PW_M2_RESTRICT`, round-
   (`docs/design/triple-triad-cost-20261231.md` on its branch).
 - Triple Triad's Stage 4 profile is still on its last two games; cost gate and quality A/B wait on it.
 - USER question (not blocking, default OFF): `MTG_ENUM_CHARGE`, 767 -> 299 s on 64 games (2026-12-20) for ~0.13 turns.
+
+## 23:20 UTC: smoke + regression reviewed (source `efda79b167`)
+
+- 929/929 jobs. Smoke: only the FiveColour rows move, plus the new Curses rows. Regression: 96 existing keys move, 21 games
+  slower and more faster; many of those baselines date from 12-21 / 12-27, so attribution runs against origin's own source
+  (`claude-land/bin/mtg-origin`, `slower/origin.json`). References 1,176: 0 drift, 0 broken; REQUIRE-BEAT 2/2.
+- Recovery (`claude-land/slower/ladder.out`): 18 of 21 at b80 or b320. Not recovered there: cyclone d3 s3003 gi1, fivecolour
+  d5 s2002 gi84 (d8 b0 running, `slower/d8.out`), and gods2hg d5 s1011 gi11 (still T6 at b320; d8 b0 owed; replay it as
+  seed 1012 --game-index 11, that job starts at index 10).
+- **OPEN engine bug, not from this branch:** cantrips d0 seed 2036 gi 34 wins T6 as the first game of a job and T7 as any
+  later game of the same job (games 33-34 are enough; 1 or 6 threads alike). The 12-31 00:26 PRIMARY binary does the same.
+  A game must not depend on its position in a job. Repro: `slower/dep4.py`.
+- Hinata d5 s3003 gi102: 1.5 h in the tier; 93 min on 12-26 against 1-6 min up to 12-22. Pre-existing slowdown, to look at.
+- Triple Triad `MTG_PAY_SUM_PRETEST`: reviewed, guards look sound; two of 25 games (seed 2002 gi13, gi23) moved units with the
+  same win turns, cause under test. Wide `_VERIFY` run owed before adoption.
+- Bucket bottoming: Donate, Buyback, Coin Flip and Recursion have discard rules but no `HasCleanupDiscardPolicy` opt-in; each
+  needs its empty-board check and that override before the A/B.
