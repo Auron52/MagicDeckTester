@@ -44140,7 +44140,12 @@ static int CycJunkPick(const GameState& s, int me, const CantripReadiness& r, in
     const CardDefinition* da = defs[static_cast<std::size_t>(a.i)];
     const CardDefinition* db = defs[static_cast<std::size_t>(b.i)];
     const bool ea = da != nullptr && CycIsEldrazi(*da), eb = db != nullptr && CycIsEldrazi(*db);
-    if (raw_tb && ea != eb) { a_more = (r.k == 0) ? ea : eb; }
+    // s10fix-cyclone item 3 (MTG_CYCLONE_PB_ELDRAZI_SECOND, DEFAULT OFF, the USER's call): the same go-off ORDER for one
+    // Eldrazi WITHOUT the amended keep priority. Set10 S10__MBurn__Cyclone__01 seq 41 / 73: no Cyclone in hand, the JUNK
+    // pair Emrakul + Toxic Deluge went back Emrakul on top (the "more useful on top" order) and the next draw took it,
+    // although the USER's rule quoted above puts it second. The TWO-Eldrazi branch below already runs in every arm.
+    static const bool s_eld_second = EnvOn("MTG_CYCLONE_PB_ELDRAZI_SECOND");
+    if ((raw_tb || s_eld_second) && ea != eb) { a_more = (r.k == 0) ? ea : eb; }
     // TWO ELDRAZI (PB_PLANS's JUNK itself, every arm; d3 gi92, ledger QP2): the same go-off rule. Going off this turn
     // (k = 0) the better one (Emrakul) is on top, where the walk meets it first; otherwise the LESSER one is on top and
     // Emrakul second -- the top card is redrawn next, and Emrakul is the card to keep in the library for the walk

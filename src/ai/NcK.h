@@ -989,6 +989,23 @@ inline int CostTieKey(int land_key, bool dropped, bool wasted, bool drop_on, boo
     return land_key * 8 + ((drop_on && dropped) ? 4 : 0) + ((waste_on && wasted) ? 2 : 0)
          + ((neg_on && negative) ? 1 : 0);
 }
+// THE DROPPING CANDIDATE IS NOT PLAYED (s10fix-cyclone item 2; set10 R14__Cyclone__Merfolk__00 seq 22-25,
+// S10__Stompy__Cyclone__00 seq 13; s9fix-vote2 item 3's recorded residual; MTG_NCK_DROPPING_NOT_PLAYED, DEFAULT ON, =0 =
+// the exact-tie order only, CostTieKey). `drops[i]` != 0: aggregated candidate i's ROOT plan dropped a declared cast
+// in its own apply (SearchLine::root_drops > 0; the root board is our own, the same on every world, so a cast its
+// mana cannot pay is unpayable on the real board too). Returns the positions to keep: every CLEAN candidate when at
+// least one exists (the idle pass always is), else all of them (nothing to prefer; the executor's drop re-solve stays
+// the backstop). Pure; unit-tested.
+inline std::vector<std::size_t> DroppingFilter(const std::vector<char>& drops)
+{
+    std::vector<std::size_t> keep;
+    for (std::size_t i = 0; i < drops.size(); ++i) { if (drops[i] == 0) { keep.push_back(i); } }
+    if (keep.empty())
+    {
+        for (std::size_t i = 0; i < drops.size(); ++i) { keep.push_back(i); }
+    }
+    return keep;
+}
 // Life spent for nothing by a root plan: its apply cost our life (`life_lost` > 0: a fetch, a paid shock, Street Wraith)
 // and did nothing with it -- no spell cast (`casts_made` == 0) and no declared action besides casts, the land and fetch
 // cracks (`other_actions` == 0). `casts_made` < 0 = not measured: never wasted (the old order).

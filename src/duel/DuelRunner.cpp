@@ -6212,6 +6212,35 @@ int BoundaryBest(const std::vector<BoundaryKey>& keys)
     return best;
 }
 
+int BoundaryBestOverSamples(const std::vector<std::vector<BoundaryKey>>& ks)
+{
+    if (ks.empty() || ks.front().empty()) { return 0; }
+    const std::size_t n = ks.front().size();
+    auto alive = [&](std::size_t c) { int a = 0; for (const auto& s : ks) { a += s[c].alive; } return a; };
+    auto won   = [&](std::size_t c) { long long w = 0; for (const auto& s : ks) { w += s[c].won; } return w; };
+    std::size_t best = 0;
+    for (std::size_t c = 1; c < n; ++c)
+    {
+        const int ac = alive(c), ab = alive(best);
+        if (ac != ab) { if (ac > ab) { best = c; } continue; }
+        const long long wc = won(c), wb = won(best);
+        if (wc != wb) { if (wc > wb) { best = c; } continue; }
+        int net = 0;   // samples where c is strictly better, minus samples where the incumbent is
+        for (const auto& s : ks)
+        {
+            if (BoundaryBetter(s[c], s[best]))      { ++net; }
+            else if (BoundaryBetter(s[best], s[c])) { --net; }
+        }
+        if (net > 0) { best = c; }
+    }
+    return static_cast<int>(best);
+}
+
+bool LibraryOrderKnown(const Library& lib)
+{
+    return (lib.KnownTopMask() != 0 && lib.size() > 0) || lib.BottomPlaced() > 0 || lib.KnownBottom() > 0;
+}
+
 int EotCrackTargetOf(std::size_t ci, std::size_t n_targets, bool hold_first)
 {
     if (hold_first) { return ci >= 1 && ci <= n_targets ? static_cast<int>(ci) - 1 : -1; }
@@ -6256,9 +6285,10 @@ template <class Apply>
 int SearchBoundary(const Side& X, const GameState& st, std::size_t n_cands, const Apply& apply, std::uint64_t seed,
                    long long abandon_units, int gi, long long& cpu_us,
                    const std::function<bool(GameState&)>& between = {}, std::string* keys = nullptr,
-                   const Forecast* fc = nullptr)
+                   const Forecast* fc = nullptr, std::vector<BoundaryKey>* all_keys = nullptr)
 {
     int best_i = 0;
+    if (all_keys != nullptr) { all_keys->assign(n_cands, BoundaryKey{}); }
     PooledThread f;
     f.Run([&]
     {
@@ -6324,6 +6354,7 @@ int SearchBoundary(const Side& X, const GameState& st, std::size_t n_cands, cons
                 *keys += buf;
             }
             const BoundaryKey key{ alive, won, sc, res };
+            if (all_keys != nullptr) { (*all_keys)[ci] = key; }
             if (!have || BoundaryBetter(key, best))
             {
                 have = true; best = key;
@@ -6351,6 +6382,33 @@ static bool EotHoldTiesOn()
     return on;
 }
 
+// THE CRACK THAT SHUFFLES AWAY WHAT WE KNOW (s10fix-cyclone item 1, set10 S10__MBurn__Cyclone__01 seq 92-94 and
+// S10__MBurn__EE__01 seq 92; MTG_DUEL_EOT_KNOWN_SAMPLES, DEFAULT ON, =0 = the single sample). SearchBoundary plays ONE
+// library sample shared by every candidate. HOLD keeps the positions we know (a Brainstorm put-back, Ponder's keep, a
+// Sterling Grove / Long-Term Plans placement: Library::KnownAt, kept by the known-respecting NC copy), so its sample is
+// that known order; a CRACK shuffles, so its sample is ONE random draw from the whole library. One draw cannot price
+// that loss: in the Cyclone game Brainstorm had left Ulamog on top and Emrakul second (a forced Cyclone walk into
+// Emrakul next turn), the crack's single sample happened to walk into an Emrakul too, its extra land saved one life on
+// the cycle, and the crack won `l-17` against hold's `l-18` -- the shuffle was scored as if it cost nothing. So while
+// our library order is known (LibraryOrderKnown) and the side is non-clairvoyant (`nc`, the copy that keeps known
+// positions), every candidate is scored on K library samples (the side's nc K, at most 8; common random numbers: all
+// candidates share each sample's key) and compared by BoundaryBestOverSamples. Hold still wins ties and every target
+// stays a searched candidate (no prune). With no known order the run is the single sample, byte-identical. Cost: K
+// times the playouts, only on the cracks that follow a known placement (each playout keeps its own abandon ceiling).
+// USER 2026-12-30 (held-up mana): "Essentially leaving it uncracked let's you replan" -- the crack is still searched
+// here; this only stops the evaluator calling the shuffle free.
+static bool EotKnownSamplesOn()
+{
+    static const bool on = EnvOn("MTG_DUEL_EOT_KNOWN_SAMPLES", true);   // DEFAULT ON; =0 = one sample (the old run)
+    return on;
+}
+static int EotKnownSamples(const Side& X, const GameState& st)
+{
+    if (!EotKnownSamplesOn() || !X.cfg->nc || st.players.empty()) { return 1; }
+    if (!LibraryOrderKnown(st.players[0].library)) { return 1; }
+    return std::max(1, std::min(X.cfg->nc_k, 8));
+}
+
 int SearchFetchCrack(const Side& X, const GameState& st, int num, const std::vector<std::string>& cands,
                      std::uint64_t seed, long long abandon_units, int gi, long long& cpu_us, std::string* keys)
 {
@@ -6362,7 +6420,45 @@ int SearchFetchCrack(const Side& X, const GameState& st, int num, const std::vec
         const int t = EotCrackTargetOf(ci, cands.size(), hold_first);
         if (t >= 0) { CrackHeldFetch(g, num, cands[static_cast<std::size_t>(t)]); }
     };
-    const int best = SearchBoundary(X, st, cands.size() + 1, apply, seed, abandon_units, gi, cpu_us, {}, keys);
+    // A KNOWN LIBRARY ORDER (s10fix-cyclone item 1; MTG_DUEL_EOT_KNOWN_SAMPLES): see EotKnownSamples.
+    const int samples = EotKnownSamples(X, st);
+    if (samples <= 1)
+    {
+        const int best = SearchBoundary(X, st, cands.size() + 1, apply, seed, abandon_units, gi, cpu_us, {}, keys);
+        return EotCrackPickOf(best, cands.size(), hold_first);
+    }
+    std::vector<std::vector<BoundaryKey>> ks(static_cast<std::size_t>(samples));
+    long long total_us = 0;
+    for (int k = 0; k < samples; ++k)
+    {
+        // Sample 0 is the single-sample run's own key (its keys are the ones logged); the others are re-keyed.
+        const std::uint64_t sk = k == 0 ? seed : nclib::Mix(seed, 0x454F544B4E00ull + static_cast<std::uint64_t>(k));
+        long long c = 0;
+        (void)SearchBoundary(X, st, cands.size() + 1, apply, sk, abandon_units, gi, c, {}, k == 0 ? keys : nullptr,
+                             nullptr, &ks[static_cast<std::size_t>(k)]);
+        total_us += c;
+    }
+    cpu_us = total_us;
+    const int best = BoundaryBestOverSamples(ks);
+    if (keys != nullptr)
+    {
+        // Log only: per candidate, samples alive / summed won / samples strictly better than candidate 0 (hold first).
+        char buf[96];
+        std::snprintf(buf, sizeof buf, " | known-order samples=%d pick=%d:", samples, best);
+        *keys += buf;
+        for (std::size_t c = 0; c < ks.front().size(); ++c)
+        {
+            int a = 0, b = 0, w = 0;
+            for (const auto& smp : ks)
+            {
+                a += smp[c].alive;
+                w += smp[c].won;
+                b += (c != 0 && BoundaryBetter(smp[c], smp[0])) ? 1 : 0;
+            }
+            std::snprintf(buf, sizeof buf, " %zu:a%d/w%d/gt0=%d", c, a, w, b);
+            *keys += buf;
+        }
+    }
     return EotCrackPickOf(best, cands.size(), hold_first);
 }
 
