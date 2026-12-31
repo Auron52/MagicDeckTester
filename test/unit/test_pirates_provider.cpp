@@ -445,6 +445,8 @@ TEST_CASE("Pirates routing: every deck in decks/ resolves exactly as before, Pir
         // Curses (2026-12-24): CursesProvider, routed FIRST on enchant_player (the five Curses) /
         // destroy_target_unenchanted (Brainspoil); without it the list would ride Generic.
         {"Curses", "Curses"},
+        // Planeswalkers (2026-12-24): PlaneswalkersProvider. Profiled 2026-12-31, so the folder count below includes it.
+        {"Planeswalkers", "Planeswalkers"},
     };
 
     namespace fs = std::filesystem;
