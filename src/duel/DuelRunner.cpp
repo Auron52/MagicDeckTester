@@ -5861,7 +5861,14 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
             if (l.left < 0 || !r.win_pool.Armed()) { return; }
             r.win_pool.Spend(l.spent);
             ++duelcost::t_win_leaves;
-            if (l.spent >= l.cap) { ++duelcost::t_win_cut; }
+            if (l.spent >= l.cap)
+            {
+                ++duelcost::t_win_cut;
+                // [budget-bind] (LOG ONLY): the leaf spent its whole share of the window's pool; the responder (Y) is the
+                // side whose decision the window serves.
+                duelspeed::BudgetBindLine(r.real != nullptr ? 1 - r.real->active_player_index : -1,
+                                          r.real != nullptr ? r.real->turn_number : 0, "window_leaf", r.job, l.cap, l.spent);
+            }
         }
     } wleaf_book{ r, wleaf };
     // The plies (FovForecastSchedule): the rest of X's turn, then Y, X, ..., Y (manifest "fov_window_turns" Y turns),
