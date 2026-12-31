@@ -5463,6 +5463,8 @@ constexpr int kWaveExile  = 15 * kStep;
 constexpr int kUnlisted   = 1000;
 int DraftPosition(const std::string& name);
 std::vector<int> DraftRungs(const std::string& name);
+// MTG_EE_CAST_V2 (heurarm EE_CAST_V2, DEFAULT OFF; prunes-ee task C): the V2 table (Presence 2, Idyllic Tutor 3) is read.
+bool CastV2On();
 }
 
 // The Enchanted Evening tutor prune's census and pick (USER rulings 15 / 16), exposed for the unit tests.

@@ -1256,6 +1256,8 @@ enum Slot : int
     DUEL_PERM_RANK,           // MTG_DUEL_PERM_RANK  prunes-deck item 9 (USER 2026-12-31): the shared permanent ranking (owner-declared tier over the role class) orders Terastodon's opposing targets and marks a declared T1+ permanent / combo-reach lands for its verdict (DuelProviders.cpp). LOSSY (the menu cap reads the order): DEFAULT OFF
     DUEL_MBURN_MUSTKILL,      // MTG_DUEL_MBURN_MUSTKILL  prunes-deck item 10 (USER 2026-12-31): Midrange Burn's fixed burn takes an opposing creature only on the must-kill list (Searing Blaze keeps every creature). LOSSY: DEFAULT OFF; the list is a USER question
     DUEL_MBURN_T1_MOUNTAIN,   // MTG_DUEL_MBURN_T1_MOUNTAIN  prunes-deck item 11 (USER 2026-12-31, the USER's own play rule): Midrange Burn's first land drop is a basic unless the hand needs the other colour. DEFAULT ON; =0 restores every land
+    EE_WAVE_WINDOWS,          // MTG_EE_WAVE_WINDOWS  prunes-ee task B (USER 2026-12-31 item 3; EnchantedEveningDuel::FadeExileCreatureTargets): on OUR OWN main phase an opposing Parallax Wave target is admitted only when it benefits other creatures (duel card roles: lord / cost reducer / team mana / others-ETB), could block our attack this turn (main 1), or is unclassified; every opponent-turn window and our own targets untouched. A LOSSY prune: DEFAULT OFF until a held-out A/B, a large-budget check and the USER agree; =1 -> on
+    EE_CAST_V2,               // MTG_EE_CAST_V2  prunes-ee task C (USER 2026-12-31 item 2: "I would like to see a full cast order for the deck, but yes we should play the presence first if we can."): the EE duel cast-order draft with Enchantress's Presence at position 2 (first castable, its range unchanged) and Idyllic Tutor at 3. Cast order is USER-owned: DEFAULT OFF until the USER approves the order; =1 -> on (needs the duel draft, ee_cast "draft")
     COUNT
 };
 
@@ -2456,6 +2458,8 @@ inline const char* Name(int slot)
         "MTG_DUEL_PERM_RANK",
         "MTG_DUEL_MBURN_MUSTKILL",
         "MTG_DUEL_MBURN_T1_MOUNTAIN",
+        "MTG_EE_WAVE_WINDOWS",
+        "MTG_EE_CAST_V2",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

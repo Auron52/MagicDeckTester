@@ -1,5 +1,6 @@
 #include "EnchantedEveningDuel.h"
 #include "EeHandEval.h"
+#include "CardRoles.h"
 #include "../HeuristicArm.h"
 #include "../ManaPayment.h"
 #include "../../core/EnvFlags.h"
@@ -1888,4 +1889,78 @@ bool EnchantedEveningDuel::BottomByProvider(const GameState& s, int count, std::
     for (int i : eehand::ShedOrder(ap.hand, {}, t))
     { if (!kept[static_cast<std::size_t>(i)]) { bottom.push_back(i); } }
     return static_cast<int>(bottom.size()) == count;
+}
+
+// ==== PARALLAX WAVE WINDOWS (prunes-ee task B; EnchantedEveningDuel.h) ================================================
+// USER 2026-12-31 item 3, on the proposal "use counters only in the opponent's combat, at the opponent's end step, on
+// EE's own Wave attack, or in response to removal of Wave; exile only creatures that matter" (verbatim): "That makes
+// sense for most creatures. The only case where you might wnat to remove earlier is say if the opponents creature
+// provides some benefit to other creatures via ETB or cost reductions. We should probably have all cards classified with
+// information on this to help with prune definitions. Otherwise this seems reasonable."
+// WHERE THE WINDOWS ALREADY HOLD. On the opponent's turn our Wave acts only through the WP10b response menu
+// (DuelResponseMenu above): begin combat (attack-trigger threats), after attackers (the creatures that pump the attack),
+// after blockers (our threatened blockers), in response to a spell (removal of our permanents; a pump / Aura on theirs),
+// the loop sweep, and the end step (WP9's sweep). The joint Wave + block search (Blocking.cpp) is their combat; the
+// after-blockers exile of blockers on our attack (OpponentResponses ActiveBlockExiles) is our Wave attack. So the
+// windows the USER named are already the only opponent-turn uses, and the remaining case is OUR OWN MAIN PHASE, where
+// TurnSolver offers one activation per admitted target at every plan step (FadeExileAdmittedTargets). This restricts
+// that menu:
+//   * opposing creature that BENEFITS OTHER CREATURES (duelroles::BenefitsOtherCreatures: lord / evasion grant, cost
+//     reduction for others, free deploy, team mana, an others-ETB watcher; IsLordPermanent catches a Phantasmal Image
+//     copying a lord): admitted in either main phase -- the USER's early-removal exception;
+//   * an opposing MANA creature (Llanowar Elves; team mana is above): admitted in either main phase -- mana denial for
+//     their next turn (a USER question: the USER's exception names ETB and cost-reduction benefits only);
+//   * main 1, an untapped opposing creature, while a creature of ours can attack this turn: admitted -- clearing a
+//     blocker before our attack is part of the Wave's own attack (an exile after blockers leaves the attacker blocked,
+//     CR 509.1h, so the pre-attack exile is the one that gets damage through);
+//   * a card the duel roles table does not classify: admitted (fail safe);
+//   * any other opposing creature: not admitted on our turn. It stays exilable in their combat, at their end step and
+//     in response to their spells, where the menu offers it; a temporary exile on our main phase would only bring it
+//     back (with its ETB again, duelroles etb_retrigger_helps_controller) when the Wave leaves.
+// Our own targets (the Wave's self-blink, an Opalescence-animated O-Ring / Grove) are untouched, so the loop key that
+// re-plans a main stays emitted while the loop is live (the Wave targets itself under Opalescence).
+bool EnchantedEveningDuel::WaveWindowsOn()
+{
+    static const bool env = EnvOn("MTG_EE_WAVE_WINDOWS", false);   // DEFAULT OFF (lossy; USER-owned adoption)
+    return heurarm::Flag(heurarm::EE_WAVE_WINDOWS, env);
+}
+
+bool EnchantedEveningDuel::WaveOwnTurnTargetAdmitted(const GameState& s, int controller, const Permanent& q)
+{
+    if (q.controller_index == controller) { return true; }   // our own targets: untouched
+    const duelroles::CardRole* r = duelroles::Find(q.card.m_name.str());
+    if (r == nullptr) { return true; }                       // unclassified: fail safe
+    if (duelroles::BenefitsOtherCreatures(*r)) { return true; }
+    // MANA DENIAL: a mana creature exiled on our main is missing for their whole next turn; at their end step it would
+    // be one turn later (R14__Stompy__EE__01 r5 seq 70: Elvish Mystic exiled while Worldly Tutor had just put a public
+    // Terastodon on top). Kept in the admitted class -- the less lossy reading of the USER's "benefit to other
+    // creatures ... cost reductions"; a USER question in logs/duel/prunes-ee.md.
+    if (r->Has(duelroles::kMana)) { return true; }
+    const CardDefinition* d = DefOf(q);
+    if (d != nullptr && IsLordPermanent(*d)) { return true; }   // a copy of a lord (Phantasmal Image)
+    if (s.phase == Phase::PreCombatMain && !q.tapped)
+    {
+        for (const Permanent& p : s.battlefield)
+        {
+            if (p.controller_index != controller || !CreatureNow(p) || p.tapped) { continue; }
+            if (!p.entered_this_turn || p.HasKeyword(Keyword::Haste)) { return true; }   // a possible blocker of our attack
+        }
+    }
+    return false;
+}
+
+std::vector<int> EnchantedEveningDuel::FadeExileCreatureTargets(const GameState& s, int controller, const Permanent& src,
+                                                                const std::vector<int>& legal) const
+{
+    std::vector<int> out = DuelBase<EnchantedEveningProvider>::FadeExileCreatureTargets(s, controller, src, legal);
+    if (!WaveWindowsOn() || HumanPlayActive() || DecisionUnpruned()) { return out; }
+    if (s.active_player_index != controller
+        || (s.phase != Phase::PreCombatMain && s.phase != Phase::PostCombatMain)) { return out; }
+    out.erase(std::remove_if(out.begin(), out.end(), [&](int ti)
+              {
+                  if (ti < 0 || ti >= static_cast<int>(s.battlefield.size())) { return false; }
+                  return !WaveOwnTurnTargetAdmitted(s, controller, s.battlefield[static_cast<std::size_t>(ti)]);
+              }),
+              out.end());
+    return out;
 }

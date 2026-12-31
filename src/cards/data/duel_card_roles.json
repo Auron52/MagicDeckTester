@@ -1,0 +1,391 @@
+{
+  "schema": 1,
+  "about": [
+    "DUEL CARD ROLES: prune-relevant classification of every card the duel provider layer reasons about (USER 2026-12-31,",
+    "item 3: 'We should probably have all cards classified with information on this to help with prune definitions.').",
+    "ONE reader: src/ai/duel/CardRoles.h (duelroles::Find). Judgement facts for PRUNES / ORDERS / RANKINGS only -- never",
+    "rules. Rules data stays in cards.json; nothing in the engine's rules reads this file. A card absent from this table is",
+    "UNCLASSIFIED: every consumer must treat that as 'unknown' and fail safe (do not prune on it).",
+    "Kept OUT of cards.json 'parameters' on purpose: (1) an unknown parameter key flips CardDatabase's fail-toward-false",
+    "reviewed lists (DuelAddInertFromJson, DuelCrossSideFromJson), which would silently change MTG_DUEL_FC_ADD_BLIND",
+    "folding and so play; (2) cards.json is rules data under the mtg-rules review and is copied into staged runs; (3) these",
+    "are per-CARD facts shared by every deck that runs or faces the card (USER 2026-12-30: 'doing it based on certain",
+    "cards may be even better'), so a per-deck file would duplicate them.",
+    "Sources: card facts from src/cards/data/cards.json (oracle_text + parameters), checked per card, never memory."
+  ],
+  "vocabulary": {
+    "roles": ["threat", "finisher", "lord", "mana", "draw_engine", "card_draw", "selection", "tutor", "removal", "counter",
+              "sweeper", "bounce", "protection", "lock", "combo", "burn", "land", "fetch", "ritual", "value_etb", "blocker",
+              "land_disruption", "cost_reducer", "planeswalker"],
+    "benefits_others": ["static_pt", "static_evasion", "etb_team_pump", "cost_reduction", "team_mana", "shroud_grant",
+                        "type_grant", "animate_others", "free_deploy", "extra_land_drop", "others_etb"],
+    "cost_reduction": ["none", "self", "others"],
+    "etb": ["none", "draw", "tokens", "team_pump", "destroy", "exile", "fight", "copy", "life_floor", "land_type",
+            "put_creatures", "choose_color", "free_cast"],
+    "dies": ["none", "tokens", "copy_token", "shuffle_into_library", "shuffle_graveyard"],
+    "evasion": ["flying", "trample", "haste", "deathtouch", "islandwalk", "swampwalk", "grants_islandwalk", "indestructible",
+                "protection_colored"],
+    "blocker": ["none", "chump", "fair", "good", "deathtouch"],
+    "pump": ["none", "self", "self_conditional", "team", "target"],
+    "mana_kind": ["none", "dork", "rock", "aura", "land", "fetch", "ritual", "planeswalker", "scaling_dork"],
+    "interaction.kind": ["destroy", "exile", "bounce", "damage", "fight", "minus", "counter", "edict", "land_type", "mill"],
+    "interaction.types": ["creature", "artifact", "enchantment", "land", "planeswalker", "player", "noncreature_permanent",
+                          "nonland_permanent", "permanent", "spell", "noncreature_spell"],
+    "interaction.timing": ["instant", "sorcery", "etb", "cast_trigger", "activated", "attack_trigger", "static", "trigger"],
+    "patterns": ["nonbasic_land", "controls_island", "forest_host_aura", "land_aura_host", "library_shuffle",
+                 "noncreature_spell_tapped_out", "expensive_spell", "enchantments", "artifacts", "noncreature_permanents",
+                 "creatures", "small_creatures", "attacks_into_deathtouch", "life_payment", "low_life", "library_size",
+                 "dies_when_targeted", "targeted_removal"],
+    "resists": ["shroud_others", "indestructible", "protection_colored", "uncounterable"],
+    "value": "0..3: intrinsic importance as a permanent on the battlefield, context-free (3 = wins or locks the game, 2 =",
+    "value_note": "core threat / engine, 1 = useful support, 0 = filler or not a permanent). Context belongs to the ranking."
+  },
+  "fields": {
+    "roles": "what the card is for (list from vocabulary.roles)",
+    "benefits_others": "what it gives OTHER permanents of its controller (lords, anthems, ETB team pumps, cost reduction, mana that scales with the team, others_etb = rewards OTHER creatures entering: Vaultborn Tyrant). The Parallax Wave early-exile exception reads this (USER item 3).",
+    "cost_reduction": "self = only its own cost; others = makes other spells cheaper / free",
+    "etb": "its enters-the-battlefield value",
+    "etb_retrigger_helps_controller": "true when a TEMPORARY exile (our Parallax Wave outside the loop, an O-Ring that later leaves) returning it gives its controller that ETB again -- so blinking it helps them (an opposing Silvergill Adept draws again; our own Oblivion Ring re-targets)",
+    "dies": "its dies / put-into-graveyard value; an exile dodges it",
+    "evasion": "combat keywords that make it hard to block / kill",
+    "blocker": "how good it is at blocking (none = cannot or will not matter)",
+    "pump": "combat pump it provides",
+    "mana": "mana it adds per activation (0 = none; scaling = per creature/Elf)",
+    "combo_with": "cards it combines with into a game-winning or game-locking line",
+    "lock_piece": "the controller's deck names it a lock / combo piece (DecisionProvider::IsLockOrComboPiece) or it is one by the combo_with rule",
+    "interaction": "removal / counter / disruption it performs: kind, targeted, mass, the permanent or spell types it hits, max targets, timing, temporary (the card comes back later), notes",
+    "punishes": "play patterns of the OTHER player it punishes (patterns vocabulary). A prune category that considers a line exposing pattern P reads the opponent's list / board for a card that punishes P.",
+    "exposes": "patterns this card exposes ITS CONTROLLER to (the symmetric side: Utopia Sprawl exposes forest_host_aura, fetches expose library_shuffle + life_payment, Steam Vents exposes nonbasic_land + controls_island)",
+    "resists": "protection it has or grants (shroud_others = Sterling Grove's grant to the controller's other enchantments)",
+    "value": "see vocabulary.value"
+  },
+  "cards": {
+    "Enchanted Evening": {
+      "roles": ["lock", "combo"], "benefits_others": ["type_grant"], "etb": "none", "value": 3,
+      "combo_with": ["Calming Verse", "Opalescence", "Parallax Wave"], "lock_piece": true,
+      "punishes": ["noncreature_permanents"],
+      "note": "All permanents (both sides) become enchantments: Calming Verse then destroys every opposing permanent; Force of Vigor / O-Ring can hit any of their permanents; with Opalescence every other non-Aura permanent is an MV-sized creature (lands 0/0)."
+    },
+    "Calming Verse": {
+      "roles": ["sweeper", "removal", "combo"], "etb": "none", "value": 0, "combo_with": ["Enchanted Evening"],
+      "interaction": [{"kind": "destroy", "targeted": false, "mass": true, "types": ["enchantment"], "timing": "sorcery",
+                       "note": "opponent's enchantments; then ours only if we control an untapped land. With Enchanted Evening out: every opposing permanent."}],
+      "punishes": ["enchantments"]
+    },
+    "Sterling Grove": {
+      "roles": ["protection", "tutor"], "benefits_others": ["shroud_grant"], "etb": "none", "value": 2,
+      "resists": ["shroud_others"], "punishes": ["targeted_removal"],
+      "interaction": [],
+      "note": "Other enchantments we control have shroud (our own Wave cannot target them either: the loop exiles the Grove first). {1}, sac: tutor an enchantment to the top."
+    },
+    "Utopia Sprawl": {
+      "roles": ["mana"], "etb": "choose_color", "mana": 1, "mana_kind": "aura", "value": 1,
+      "exposes": ["forest_host_aura", "land_aura_host"],
+      "note": "Enchant Forest: falls off if the host stops being a Forest (Spreading Seas, Tide Shaper's kicked ETB make it an Island)."
+    },
+    "Wild Growth": {
+      "roles": ["mana"], "etb": "none", "mana": 1, "mana_kind": "aura", "value": 1, "exposes": ["land_aura_host"],
+      "note": "Enchant land: survives a land-type change (still adds G); dies with its host land."
+    },
+    "Exploration": {
+      "roles": ["mana"], "benefits_others": ["extra_land_drop"], "etb": "none", "value": 1,
+      "note": "One extra land drop per turn; a pure controller-side engine."
+    },
+    "Enchantress's Presence": {
+      "roles": ["draw_engine"], "etb": "none", "value": 2,
+      "note": "Draw a card whenever we cast an enchantment spell (Auras included). Draws dodge counters (USER 12-30: Presence early vs counters)."
+    },
+    "Idyllic Tutor": {
+      "roles": ["tutor"], "etb": "none", "value": 0, "exposes": ["library_shuffle"]
+    },
+    "Opalescence": {
+      "roles": ["combo", "lock"], "benefits_others": ["animate_others"], "etb": "none", "value": 3,
+      "combo_with": ["Parallax Wave", "Enchanted Evening"], "lock_piece": true,
+      "note": "Other non-Aura enchantments are creatures with P/T = MV: animates our Wave (the loop) and Grove; the opponent's enchantments too (Cyclone, Call of the Wild, World War Hulk). Not itself a creature (one copy): the only combo piece the Wave cannot protect."
+    },
+    "Force of Vigor": {
+      "roles": ["removal"], "etb": "none", "value": 0,
+      "interaction": [{"kind": "destroy", "targeted": true, "mass": false, "types": ["artifact", "enchantment"], "max": 2,
+                       "timing": "instant", "note": "free off-turn by exiling a green card"}],
+      "punishes": ["artifacts", "enchantments"]
+    },
+    "Parallax Wave": {
+      "roles": ["removal", "lock", "combo", "protection"], "etb": "none", "value": 3,
+      "combo_with": ["Opalescence"], "lock_piece": true,
+      "interaction": [{"kind": "exile", "targeted": true, "mass": false, "types": ["creature"], "max": 5, "timing": "activated",
+                       "temporary": true, "note": "one fade counter each; the cards return when the Wave leaves (permanent exile in the Opalescence loop, where the Wave blinks itself first). Instant speed."}],
+      "punishes": ["creatures"]
+    },
+    "Oblivion Ring": {
+      "roles": ["removal"], "etb": "exile", "etb_retrigger_helps_controller": true, "value": 1,
+      "interaction": [{"kind": "exile", "targeted": true, "mass": false, "types": ["nonland_permanent"], "max": 1,
+                       "timing": "etb", "temporary": true, "note": "returns when O-Ring leaves; a blink (Opalescence + Wave) re-targets"}],
+      "punishes": ["noncreature_permanents", "creatures"]
+    },
+    "Forest": {"roles": ["land"], "mana": 1, "mana_kind": "land", "value": 0},
+    "Plains": {"roles": ["land"], "mana": 1, "mana_kind": "land", "value": 0},
+    "Island": {"roles": ["land"], "mana": 1, "mana_kind": "land", "value": 0, "exposes": ["controls_island"]},
+    "Mountain": {"roles": ["land"], "mana": 1, "mana_kind": "land", "value": 0},
+    "Temple Garden": {"roles": ["land"], "mana": 1, "mana_kind": "land", "value": 0, "exposes": ["nonbasic_land", "life_payment"],
+                      "note": "Forest Plains: a Utopia Sprawl host; pay 2 life or enter tapped"},
+    "Windswept Heath": {"roles": ["land", "fetch"], "mana": 0, "mana_kind": "fetch", "value": 0,
+                        "exposes": ["nonbasic_land", "library_shuffle", "life_payment"]},
+    "Wooded Foothills": {"roles": ["land", "fetch"], "mana": 0, "mana_kind": "fetch", "value": 0,
+                         "exposes": ["nonbasic_land", "library_shuffle", "life_payment"]},
+    "Scalding Tarn": {"roles": ["land", "fetch"], "mana": 0, "mana_kind": "fetch", "value": 0,
+                      "exposes": ["nonbasic_land", "library_shuffle", "life_payment"]},
+    "Sunpetal Grove": {"roles": ["land"], "mana": 1, "mana_kind": "land", "value": 0, "exposes": ["nonbasic_land"]},
+    "Botanical Sanctum": {"roles": ["land"], "mana": 1, "mana_kind": "land", "value": 0, "exposes": ["nonbasic_land"]},
+    "Unclaimed Territory": {"roles": ["land"], "mana": 1, "mana_kind": "land", "value": 0, "exposes": ["nonbasic_land"]},
+    "Secluded Courtyard": {"roles": ["land"], "mana": 1, "mana_kind": "land", "value": 0, "exposes": ["nonbasic_land"]},
+    "Waterlogged Grove": {"roles": ["land"], "mana": 1, "mana_kind": "land", "value": 0, "exposes": ["nonbasic_land", "life_payment"]},
+    "Steam Vents": {"roles": ["land"], "mana": 1, "mana_kind": "land", "value": 0,
+                    "exposes": ["nonbasic_land", "controls_island", "life_payment"]},
+    "Watery Grave": {"roles": ["land"], "mana": 1, "mana_kind": "land", "value": 0,
+                     "exposes": ["nonbasic_land", "controls_island", "life_payment"]},
+    "Blood Crypt": {"roles": ["land"], "mana": 1, "mana_kind": "land", "value": 0, "exposes": ["nonbasic_land", "life_payment"]},
+    "Cascade Bluffs": {"roles": ["land"], "mana": 1, "mana_kind": "land", "value": 0, "exposes": ["nonbasic_land"]},
+    "Myriad Landscape": {"roles": ["land", "fetch"], "mana": 1, "mana_kind": "fetch", "value": 0,
+                         "exposes": ["nonbasic_land", "library_shuffle"]},
+    "Xander's Lounge": {"roles": ["land"], "mana": 1, "mana_kind": "land", "value": 0, "exposes": ["nonbasic_land"]},
+    "Fiery Islet": {"roles": ["land"], "mana": 1, "mana_kind": "land", "value": 0, "exposes": ["nonbasic_land", "life_payment"]},
+
+    "Apex Altisaur": {
+      "roles": ["threat", "removal"], "etb": "fight", "etb_retrigger_helps_controller": true, "blocker": "good", "value": 2,
+      "interaction": [{"kind": "fight", "targeted": true, "mass": false, "types": ["creature"], "max": 1, "timing": "etb",
+                       "note": "then Enrage: fights again each time it is dealt damage (chains through small boards)"}],
+      "punishes": ["creatures", "small_creatures"]
+    },
+    "Call of the Wild": {
+      "roles": ["card_draw"], "etb": "none", "value": 1,
+      "note": "{2}{G}{G}: reveal top, put a creature onto the battlefield; an enchantment (Calming Verse / Force of Vigor / Opalescence animates it)"
+    },
+    "Craterhoof Behemoth": {
+      "roles": ["finisher"], "benefits_others": ["etb_team_pump", "static_evasion"], "etb": "team_pump",
+      "etb_retrigger_helps_controller": true, "evasion": ["haste"], "pump": "team", "blocker": "fair", "value": 3,
+      "note": "ETB: team +X/+X and trample (X = creatures we control). The pump is until end of turn: exiling it after the trigger resolves undoes nothing."
+    },
+    "Elderscale Wurm": {
+      "roles": ["threat"], "etb": "life_floor", "etb_retrigger_helps_controller": true, "evasion": ["trample"], "blocker": "good",
+      "value": 2, "note": "Life floor at 7 while on the battlefield"
+    },
+    "Elvish Archdruid": {
+      "roles": ["mana", "lord"], "benefits_others": ["static_pt", "team_mana"], "etb": "none", "mana": -1,
+      "mana_kind": "scaling_dork", "blocker": "chump", "value": 2, "note": "Other Elves +1/+1; G per Elf"
+    },
+    "Elvish Mystic": {"roles": ["mana"], "etb": "none", "mana": 1, "mana_kind": "dork", "blocker": "chump", "value": 1},
+    "Fyndhorn Elves": {"roles": ["mana"], "etb": "none", "mana": 1, "mana_kind": "dork", "blocker": "chump", "value": 1},
+    "Llanowar Elves": {"roles": ["mana"], "etb": "none", "mana": 1, "mana_kind": "dork", "blocker": "chump", "value": 1},
+    "Priest of Titania": {
+      "roles": ["mana"], "benefits_others": ["team_mana"], "etb": "none", "mana": -1, "mana_kind": "scaling_dork",
+      "blocker": "chump", "value": 2, "note": "G per Elf on the battlefield (both sides)"
+    },
+    "Hornet Queen": {
+      "roles": ["threat", "blocker", "value_etb"], "etb": "tokens", "etb_retrigger_helps_controller": true,
+      "evasion": ["flying", "deathtouch"], "blocker": "deathtouch", "value": 3,
+      "punishes": ["attacks_into_deathtouch"], "note": "ETB: four 1/1 flying deathtouch Insects"
+    },
+    "Natural Order": {"roles": ["tutor"], "etb": "none", "value": 0, "exposes": ["library_shuffle"],
+                      "note": "sac a green creature: green creature onto the battlefield"},
+    "Sol Ring": {"roles": ["mana"], "etb": "none", "mana": 2, "mana_kind": "rock", "value": 1},
+    "Terastodon": {
+      "roles": ["threat", "removal", "land_disruption"], "etb": "destroy", "etb_retrigger_helps_controller": true,
+      "blocker": "good", "value": 2,
+      "interaction": [{"kind": "destroy", "targeted": true, "mass": false, "types": ["noncreature_permanent"], "max": 3,
+                       "timing": "etb", "note": "each destroyed permanent's controller gets a 3/3 Elephant; lands included (USER 12-31: vs Cyclone, destroy lands so it cannot land Cyclone)"}],
+      "punishes": ["noncreature_permanents", "enchantments", "artifacts"]
+    },
+    "Turntimber Symbiosis": {"roles": ["tutor", "land"], "etb": "none", "mana": 1, "mana_kind": "land", "value": 0,
+                             "note": "MDFC: look at 7, put a creature onto the battlefield; back face a land"},
+    "Vaultborn Tyrant": {
+      "roles": ["threat", "value_etb"], "benefits_others": ["others_etb"], "etb": "draw", "etb_retrigger_helps_controller": true, "dies": "copy_token",
+      "evasion": ["trample"], "blocker": "good", "value": 2,
+      "note": "power-4+ creature enters: gain 3, draw; dies (nontoken): returns as a token copy -- exile dodges it"
+    },
+    "World War Hulk": {
+      "roles": ["cost_reducer"], "benefits_others": ["cost_reduction"], "cost_reduction": "others", "etb": "free_cast",
+      "pump": "target", "value": 1, "note": "Saga: I free R/G creature spell, II three +1/+1 counters, III double P/T + evasion"
+    },
+    "Ghalta, Stampede Tyrant": {
+      "roles": ["finisher"], "benefits_others": ["free_deploy"], "etb": "put_creatures", "etb_retrigger_helps_controller": true,
+      "evasion": ["trample"], "blocker": "good", "value": 3, "note": "ETB: put any number of creature cards from hand onto the battlefield"
+    },
+    "Worldly Tutor": {"roles": ["tutor"], "etb": "none", "value": 0, "exposes": ["library_shuffle"]},
+    "Worldspine Wurm": {
+      "roles": ["finisher"], "etb": "none", "dies": "tokens", "evasion": ["trample"], "blocker": "good", "value": 3,
+      "note": "dies: three 5/5 trample Wurms; exile dodges them"
+    },
+
+    "Lord of Atlantis": {
+      "roles": ["lord", "threat"], "benefits_others": ["static_pt", "static_evasion"], "etb": "none",
+      "evasion": ["grants_islandwalk"], "blocker": "chump", "value": 2, "punishes": ["controls_island"],
+      "note": "Other Merfolk (both sides) +1/+1 and islandwalk"
+    },
+    "Master of the Pearl Trident": {
+      "roles": ["lord", "threat"], "benefits_others": ["static_pt", "static_evasion"], "etb": "none",
+      "evasion": ["grants_islandwalk"], "blocker": "chump", "value": 2, "punishes": ["controls_island"],
+      "note": "Our other Merfolk +1/+1 and islandwalk"
+    },
+    "Vodalian Hexcatcher": {
+      "roles": ["lord", "counter"], "benefits_others": ["static_pt"], "etb": "none", "blocker": "chump", "value": 2,
+      "interaction": [{"kind": "counter", "targeted": true, "mass": false, "types": ["noncreature_spell"], "max": 1,
+                       "timing": "activated", "note": "sac a Merfolk; unless its controller pays {1} (soft). Flash."}],
+      "punishes": ["noncreature_spell_tapped_out"]
+    },
+    "Sink into Stupor": {
+      "roles": ["bounce", "counter", "land"], "etb": "none", "mana": 1, "mana_kind": "land", "value": 0,
+      "interaction": [{"kind": "bounce", "targeted": true, "mass": false, "types": ["spell", "nonland_permanent"], "max": 1,
+                       "timing": "instant", "note": "opponent's only; MDFC back face a land"}],
+      "punishes": ["expensive_spell", "noncreature_permanents"]
+    },
+    "Aether Vial": {
+      "roles": ["cost_reducer"], "benefits_others": ["free_deploy"], "cost_reduction": "others", "etb": "none", "value": 1,
+      "note": "deploys creatures at instant speed without casting (dodges counters)"
+    },
+    "Silvergill Adept": {
+      "roles": ["value_etb", "threat"], "etb": "draw", "etb_retrigger_helps_controller": true, "blocker": "chump", "value": 1
+    },
+    "Phantasmal Image": {
+      "roles": ["threat"], "etb": "copy", "etb_retrigger_helps_controller": true, "value": 1,
+      "exposes": ["dies_when_targeted"],
+      "note": "copies the best creature (a lord copy is a lord). Sacrificed when targeted: a targeted Wave / Bolt kills it for good (it never returns from a Wave)."
+    },
+    "Tide Shaper": {
+      "roles": ["threat", "land_disruption"], "etb": "land_type", "etb_retrigger_helps_controller": true,
+      "pump": "self_conditional", "blocker": "chump", "value": 1,
+      "interaction": [{"kind": "land_type", "targeted": true, "mass": false, "types": ["land"], "max": 1, "timing": "etb",
+                       "temporary": true, "note": "kicked: target land becomes an Island while Tide Shaper stays"}],
+      "punishes": ["forest_host_aura", "controls_island"]
+    },
+    "Cosi's Trickster": {
+      "roles": ["threat"], "etb": "none", "pump": "self_conditional", "blocker": "chump", "value": 1,
+      "punishes": ["library_shuffle"], "note": "+1/+1 counter whenever an opponent shuffles their library"
+    },
+    "Spreading Seas": {
+      "roles": ["land_disruption", "card_draw"], "etb": "draw", "value": 1,
+      "interaction": [{"kind": "land_type", "targeted": true, "mass": false, "types": ["land"], "max": 1, "timing": "etb",
+                       "note": "enchanted land is an Island: Utopia Sprawl on it falls off; gives our islandwalkers a way in"}],
+      "punishes": ["forest_host_aura", "controls_island"]
+    },
+    "Kumena's Speaker": {"roles": ["threat"], "etb": "none", "pump": "self_conditional", "blocker": "chump", "value": 1},
+    "Merfolk Mistbinder": {
+      "roles": ["lord", "threat"], "benefits_others": ["static_pt"], "etb": "none", "blocker": "fair", "value": 2,
+      "note": "Our other Merfolk +1/+1"
+    },
+
+    "Unpredictable Cyclone": {
+      "roles": ["combo", "lock"], "etb": "none", "value": 3, "combo_with": ["Emrakul, the Aeons Torn",
+      "Ulamog, the Ceaseless Hunger", "Ulamog, the Infinite Gyre", "Street Wraith", "Curator of Mysteries"], "lock_piece": true,
+      "note": "cycling another nonland card: exile until a shared type, cast it free (creature cycler -> an Eldrazi)"
+    },
+    "Emrakul, the Aeons Torn": {
+      "roles": ["finisher"], "etb": "none", "dies": "shuffle_graveyard", "evasion": ["flying", "protection_colored"],
+      "blocker": "good", "value": 3, "resists": ["uncounterable", "protection_colored"],
+      "interaction": [{"kind": "edict", "targeted": false, "mass": false, "types": ["permanent"], "max": 6,
+                       "timing": "attack_trigger", "note": "annihilator 6; the cast trigger takes an extra turn"}],
+      "punishes": ["noncreature_permanents", "creatures"]
+    },
+    "Ulamog, the Ceaseless Hunger": {
+      "roles": ["finisher", "removal"], "etb": "none", "evasion": ["indestructible"], "blocker": "good", "value": 3,
+      "resists": ["indestructible"],
+      "interaction": [{"kind": "exile", "targeted": true, "mass": false, "types": ["permanent"], "max": 2, "timing": "cast_trigger"},
+                      {"kind": "mill", "targeted": false, "mass": false, "types": ["player"], "max": 20, "timing": "attack_trigger",
+                       "note": "defending player exiles their top twenty"}],
+      "punishes": ["noncreature_permanents", "creatures", "library_size"]
+    },
+    "Ulamog, the Infinite Gyre": {
+      "roles": ["finisher", "removal"], "etb": "none", "dies": "shuffle_graveyard", "evasion": ["indestructible"],
+      "blocker": "good", "value": 3, "resists": ["indestructible"],
+      "interaction": [{"kind": "destroy", "targeted": true, "mass": false, "types": ["permanent"], "max": 1, "timing": "cast_trigger"},
+                      {"kind": "edict", "targeted": false, "mass": false, "types": ["permanent"], "max": 4, "timing": "attack_trigger",
+                       "note": "annihilator 4"}],
+      "punishes": ["noncreature_permanents", "creatures"]
+    },
+    "Brainstorm": {"roles": ["selection"], "etb": "none", "value": 0},
+    "Brainsurge": {"roles": ["selection"], "etb": "none", "value": 0},
+    "Ponder": {"roles": ["selection"], "etb": "none", "value": 0},
+    "Long-Term Plans": {"roles": ["tutor"], "etb": "none", "value": 0, "exposes": ["library_shuffle"]},
+    "Street Wraith": {"roles": ["combo"], "etb": "none", "evasion": ["swampwalk"], "blocker": "fair", "value": 0,
+                      "exposes": ["life_payment"], "combo_with": ["Unpredictable Cyclone"],
+                      "note": "a creature cycler: under Cyclone, cycling it finds an Eldrazi (pay 2 life)"},
+    "Curator of Mysteries": {"roles": ["threat", "combo"], "etb": "none", "evasion": ["flying"], "blocker": "good", "value": 1,
+                             "combo_with": ["Unpredictable Cyclone"], "note": "4/4 flyer; cycling {U} (a creature cycler under Cyclone)"},
+    "Remand": {
+      "roles": ["counter", "card_draw"], "etb": "none", "value": 0,
+      "interaction": [{"kind": "counter", "targeted": true, "mass": false, "types": ["spell"], "max": 1, "timing": "instant",
+                       "temporary": true, "note": "to its owner's hand (tempo; best against an expensive spell -- USER 12-31: 'Even better if it costs a lot because they can replay cheap spells'); draws a card"}],
+      "punishes": ["expensive_spell"]
+    },
+    "Toxic Deluge": {
+      "roles": ["sweeper"], "etb": "none", "value": 0,
+      "interaction": [{"kind": "minus", "targeted": false, "mass": true, "types": ["creature"], "timing": "sorcery",
+                       "note": "pay X life: all creatures -X/-X (an Opalescence board included)"}],
+      "punishes": ["creatures"]
+    },
+    "Seething Song": {"roles": ["ritual"], "etb": "none", "mana": 5, "mana_kind": "ritual", "value": 0},
+
+    "Lightning Bolt": {
+      "roles": ["burn", "removal"], "etb": "none", "value": 0,
+      "interaction": [{"kind": "damage", "targeted": true, "mass": false, "types": ["creature", "player", "planeswalker"], "max": 1,
+                       "amount": 3, "timing": "instant"}], "punishes": ["small_creatures", "low_life"]
+    },
+    "Chain Lightning": {
+      "roles": ["burn", "removal"], "etb": "none", "value": 0,
+      "interaction": [{"kind": "damage", "targeted": true, "mass": false, "types": ["creature", "player", "planeswalker"], "max": 1,
+                       "amount": 3, "timing": "sorcery"}], "punishes": ["small_creatures", "low_life"]
+    },
+    "Searing Blaze": {
+      "roles": ["burn", "removal"], "etb": "none", "value": 0,
+      "interaction": [{"kind": "damage", "targeted": true, "mass": false, "types": ["creature", "player"], "max": 2, "amount": 3,
+                       "timing": "instant", "note": "player AND one of their creatures (needs a creature target); 3 each with landfall, else 1"}],
+      "punishes": ["small_creatures", "low_life"]
+    },
+    "Rift Bolt": {
+      "roles": ["burn", "removal"], "etb": "none", "value": 0,
+      "interaction": [{"kind": "damage", "targeted": true, "mass": false, "types": ["creature", "player", "planeswalker"], "max": 1,
+                       "amount": 3, "timing": "sorcery", "note": "suspend 1 for {R}"}], "punishes": ["small_creatures", "low_life"]
+    },
+    "Skewer the Critics": {
+      "roles": ["burn", "removal"], "etb": "none", "value": 0,
+      "interaction": [{"kind": "damage", "targeted": true, "mass": false, "types": ["creature", "player", "planeswalker"], "max": 1,
+                       "amount": 3, "timing": "sorcery", "note": "spectacle {R}"}], "punishes": ["small_creatures", "low_life"]
+    },
+    "Monastery Swiftspear": {"roles": ["threat"], "etb": "none", "evasion": ["haste"], "pump": "self_conditional",
+                             "blocker": "chump", "value": 1, "note": "prowess"},
+    "Price of Progress": {
+      "roles": ["burn"], "etb": "none", "value": 0,
+      "interaction": [{"kind": "damage", "targeted": false, "mass": true, "types": ["player"], "timing": "instant",
+                       "note": "2 per nonbasic land, each player"}], "punishes": ["nonbasic_land", "low_life"]
+    },
+    "Fireblast": {
+      "roles": ["burn", "removal"], "etb": "none", "value": 0,
+      "interaction": [{"kind": "damage", "targeted": true, "mass": false, "types": ["creature", "player", "planeswalker"], "max": 1,
+                       "amount": 4, "timing": "instant", "note": "alt cost: sacrifice two Mountains"}], "punishes": ["low_life"]
+    },
+    "Chandra's Incinerator": {
+      "roles": ["threat", "removal"], "cost_reduction": "self", "etb": "none", "evasion": ["trample"], "blocker": "good",
+      "value": 2,
+      "interaction": [{"kind": "damage", "targeted": true, "mass": false, "types": ["creature", "planeswalker"], "max": 1,
+                       "timing": "trigger", "note": "whenever our source deals noncombat damage to the opponent, that much to their creature"}],
+      "punishes": ["small_creatures"]
+    },
+    "Chandra, Torch of Defiance": {
+      "roles": ["planeswalker", "removal", "card_draw", "mana"], "etb": "none", "mana": 2, "mana_kind": "planeswalker", "value": 2,
+      "interaction": [{"kind": "damage", "targeted": true, "mass": false, "types": ["creature"], "max": 1, "amount": 4,
+                       "timing": "activated", "note": "-3; +1 exiles the top (cast it or 2 to each opponent)"}],
+      "punishes": ["small_creatures", "low_life"]
+    },
+    "Magma Jet": {
+      "roles": ["burn", "removal", "selection"], "etb": "none", "value": 0,
+      "interaction": [{"kind": "damage", "targeted": true, "mass": false, "types": ["creature", "player", "planeswalker"], "max": 1,
+                       "amount": 2, "timing": "instant", "note": "scry 2"}], "punishes": ["small_creatures", "low_life"]
+    },
+    "Grim Lavamancer": {
+      "roles": ["threat", "removal"], "etb": "none", "blocker": "chump", "value": 1,
+      "interaction": [{"kind": "damage", "targeted": true, "mass": false, "types": ["creature", "player", "planeswalker"], "max": 1,
+                       "amount": 2, "timing": "activated", "note": "{R}, tap, exile two graveyard cards; repeatable"}],
+      "punishes": ["small_creatures", "low_life"]
+    },
+    "Light Up the Stage": {"roles": ["card_draw"], "etb": "none", "value": 0, "note": "spectacle {R}: play the top two until end of next turn"}
+  }
+}

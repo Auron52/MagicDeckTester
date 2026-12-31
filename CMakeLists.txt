@@ -198,6 +198,7 @@ add_library(mtg-core STATIC
     src/ai/duel/ElvesDuel.cpp
     src/ai/duel/EnchantedEveningDuel.cpp
     src/ai/duel/EeHandEval.cpp
+    src/ai/duel/CardRoles.cpp
     src/ai/duel/BucketKeep.cpp
     src/ai/duel/EquipmentDuel.cpp
     src/ai/duel/ExtraTurnsDuel.cpp
@@ -566,6 +567,7 @@ add_executable(mtg-test
     test/unit/test_s10fix_merfolk.cpp  # s10fix-merfolk: graveyard counters replay the forecast (MTG_DUEL_HOLD_GY_REPLAY), tax strikes
     test/unit/test_s10fix_counterhold.cpp  # s10fix-counterhold: held counters in the forecasts (leaf held counter, threat bar, Cyclone Remand rank)
     test/unit/test_prunes_deck.cpp  # prunes-deck: USER 12-31 items 7-11 (Vial windows, Stompy tutor shortlist, permanent ranking, Burn must-kill + T1 land)
+    test/unit/test_prunes_ee.cpp  # prunes-ee: the duel card-roles table, Parallax Wave own-turn windows, the EE cast-order V2 draft
     test/unit/test_w3_trig.cpp
     test/unit/test_duel_wp10d.cpp
     test/unit/test_counterspells_cards.cpp
