@@ -1413,6 +1413,10 @@
       }
       return { shape: 'pick', title, body, no: "Don't activate" };
     }
+    if ((m = src.match(/^Sanctum of Calm Waters \(draw (\d+) cards\?\)$/)))
+      return { shape: 'yesno', title: 'Sanctum of Calm Waters — your first main phase',
+               body: `Draw ${pl(+m[1], 'card')}, then discard a card? You choose the discard after seeing the new cards.`,
+               yes: `Yes — draw ${m[1]}`, no: 'No — draw nothing' };
     if (src === 'Burgeoning (opponent played a land)')
       return { shape: 'pick', title: 'Burgeoning — the opponent played a land',
                body: 'You may put a land card from your hand onto the battlefield.', no: 'Put nothing' };

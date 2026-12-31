@@ -812,7 +812,9 @@ static_assert(sizeof(Player) == 240,
 // 2088 -> 2112 (2026-12-28, Recursion/Flicker integration): `pending_ring_temptations` is a transient
 // 24-byte vector retained from Recursion. AtCleanBoundary rejects a nonempty queue, and TurnSolver's
 // BuildSimKeyBase folds each pending receipt before mid-resolution cache reuse.
-static_assert(sizeof(GameState) == 2112,
+// +8 bytes (2026-12-27, Shrines): `scripted_shrine_crossing` (int64), FUTURE-DETERMINING, folded in Build() value-gated and in
+// the TurnSolver keys. `deck_has_upkeep_shrines` / `deck_has_first_main_shrines` / `deck_has_enchantment_land` are DECK CONSTANTS in the bitfield.
+static_assert(sizeof(GameState) == 2120,
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
@@ -1362,6 +1364,8 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
     { fold(0x584C414E440000ull); fold(static_cast<std::uint64_t>(s.scripted_crossing_lands)); }
     if (s.scripted_endstep_blink >= 0)   // the end-step blinkers (Flicker), same class, value-gated
     { fold(0x45424C4E4B0000ull); fold(static_cast<std::uint64_t>(s.scripted_endstep_blink)); }
+    if (s.scripted_shrine_crossing >= 0)   // the Shrine crossing pin, same class, value-gated
+    { fold(0x534852494E450000ull); fold(static_cast<std::uint64_t>(s.scripted_shrine_crossing)); }
     if (s.deck_has_turn_gods)
     {
         fold(0x474F44530000ull + (s.keranos_first_own_draw_seen ? 1ull : 0ull));

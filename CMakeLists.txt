@@ -740,6 +740,8 @@ add_executable(mtg-test
     test/unit/test_mazes_end.cpp
     test/unit/test_mazes_end_i2.cpp
     test/unit/test_mazes_end_i3.cpp
+    test/unit/test_shrines.cpp
+    test/unit/test_shrines_rest.cpp
     test/unit/test_mazes_end_i4.cpp
     test/unit/test_mazes_end_p1d.cpp
     test/unit/test_mazes_end_summit_pay.cpp
@@ -797,6 +799,11 @@ add_executable(mtg-cantrips-test EXCLUDE_FROM_ALL
     test/unit/cantrips_main.cpp test/unit/test_cantrips.cpp test/unit/test_repeat_abort.cpp
     test/unit/test_bottom_via_discard.cpp)
 target_link_libraries(mtg-cantrips-test PRIVATE mtg-core doctest::doctest)
+
+# Focused Cipher tests: links only its own translation unit (the full mtg-test takes much longer to build).
+add_executable(mtg-cipher-test EXCLUDE_FROM_ALL
+    test/unit/cantrips_main.cpp test/unit/test_cipher.cpp)
+target_link_libraries(mtg-cipher-test PRIVATE mtg-core doctest::doctest)
 
 # The test target has a large PCH and each concurrent GCC frontend consumed
 # over 1 GiB in measured parallel builds on a 23 GiB host (2026-11-30).

@@ -442,6 +442,7 @@ TEST_CASE("Pirates routing: every deck in decks/ resolves exactly as before, Pir
         {"Flicker", "Flicker"},
         {"Recursion", "Recursion"},
         {"Grozoth", "Grozoth"},
+        {"Shrines", "Shrines"},   // onboarding 2026-12-27: ShrinesProvider (the per-Shrine triggers), above Sterling Grove's EnchantedEvening
     };
 
     namespace fs = std::filesystem;

@@ -143,6 +143,9 @@ deterministic game applying the prior `--choices`, then prints the next decision
   `actions` order (check it). To force an order the menu does not offer in one plan (e.g. a
   Krosan Verge activation before Last Stand), commit the first step's plan, then the rest in the
   next `main_ordinal` frame (Last Stand sweep 2026-12-26, seed 52007).
+  A big menu may carry `orders_folded`: each cast set is then listed in one cast order. Another order
+  is picked with the same index plus `--cast-order "<main_ordinal>:Card A|Card B"` (kept on every
+  later call).
 - Choose exactly ONE plan index, **append** it to the CSV, re-invoke with the FULL
   accumulated CSV (e.g. ``→`"2"`→`"2,0"`→`"2,0,1"`…). Never drop earlier choices.
 - **The plan index is each plan's `"index"` FIELD, never its position in the `plans`

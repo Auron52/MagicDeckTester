@@ -1,0 +1,39 @@
+{
+  "_comment": [
+    "Shrines (2026-12-27, part 1). Six Shrines including Sanctum of All: Stone Fangs triggers twice for 6 as main 1 begins."
+  ],
+  "deck": "decks/Shrines/Shrines.cod",
+  "on_the_play": true,
+  "active_life": 20,
+  "turn": 3,
+  "opponent_life": 12,
+  "resume_at": "main2",
+  "battlefield": [
+    {
+      "name": "Sanctum of All"
+    },
+    {
+      "name": "Sanctum of Stone Fangs"
+    },
+    {
+      "name": "Honden of Cleansing Fire"
+    },
+    {
+      "name": "Sanctum of Fruitful Harvest"
+    },
+    {
+      "name": "Sanctum of Tranquil Light"
+    },
+    {
+      "name": "Sanctum of Shattered Heights"
+    }
+  ],
+  "hand": [],
+  "library_filler": "Forest",
+  "library_size": 30,
+  "depth": 3,
+  "budget_ms": 0,
+  "max_turns": 6,
+  "expect_win_turn": 4,
+  "expect_opponent_life": 0
+}

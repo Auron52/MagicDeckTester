@@ -1,0 +1,46 @@
+{
+  "_comment": [
+    "Shrines (2026-12-27, review finding 1). The cast-dominance fold must keep {Stone Fangs} beside {Stone Fangs, Tranquil Light}: the {W} it leaves pays Shattered Heights after combat. Attack for 2, discard Infinite Rage; next turn Sanctum of All puts it back, it deals 4 in Paradox Haze's upkeep and Fangs drains 4: 10. Casting both reaches 9, discarding before combat 8."
+  ],
+  "deck": "decks/Shrines/Shrines.cod",
+  "on_the_play": true,
+  "active_life": 20,
+  "turn": 3,
+  "opponent_life": 10,
+  "resume_at": "main1",
+  "battlefield": [
+    {
+      "name": "Sanctum of All"
+    },
+    {
+      "name": "Sanctum of Shattered Heights"
+    },
+    {
+      "name": "Paradox Haze"
+    },
+    {
+      "name": "Ajani's Pridemate"
+    },
+    {
+      "name": "Plains"
+    },
+    {
+      "name": "Plains"
+    },
+    {
+      "name": "Swamp"
+    }
+  ],
+  "hand": [
+    "Sanctum of Stone Fangs",
+    "Sanctum of Tranquil Light",
+    "Honden of Infinite Rage"
+  ],
+  "library_filler": "Forest",
+  "library_size": 30,
+  "depth": 3,
+  "budget_ms": 0,
+  "max_turns": 7,
+  "expect_win_turn": 4,
+  "lands_played_this_turn": 1
+}

@@ -708,3 +708,36 @@ land, so a pre-game third land sits after the threat and two cantrips (the USER'
 order applies to land 1 in the general C rule as well, not only to the 3-card shapes; (4) BC applies to every
 consumer of `Retain` (in-game cleanup, Brainstorm put-back, look/take) as well as bottoming; (5) the Karoo floor
 covers a lone Karoo as well as two, at every kept size >= 3.
+
+### Sized A/B: Panglacial Ramp, Standard and 2HG (2026-12-28, FINAL; ADOPTED)
+
+160 paired mulligan games per arm and format, d5 b20, `MTG_CONFOUND_BOTTOM=3` for the confounded rows.
+
+| Format | Reading | Look-ahead | Buckets | Per mulligan game (se) | Per game | Slower / faster |
+|---|---|---|---|---|---|---|
+| Standard | confounded (the bar) | 6.306 | 6.094 | -0.212 (0.054) | -0.098 | 11 / 35 |
+| 2HG | confounded (the bar) | 6.081 | 5.931 | -0.150 (0.057) | -0.069 | 16 / 33 |
+| Standard | as dealt | 5.850 | 6.081 | +0.231 (0.039) | +0.106 | 32 / 0 |
+| 2HG | as dealt | 5.688 | 5.944 | +0.256 (0.038) | +0.118 | 38 / 0 |
+
+CPU per mulligan game: 138-149 s with look-ahead, 11-12 s with the buckets.
+
+## Shrines (USER 2026-12-28; ADOPTED)
+
+USER: *"We should try doing what the other agent has done for Cantrips and enabling the discard heuristic for mulligan bottoming."* The
+ladder is `docs/design/shrines/discard-buckets.md`. Test: up to 100 paired mulligan games each in Standard and 2HG, d5 b20, seeds from
+271430000, library reshuffled after the bottom in both arms. Bar: the USER's Panglacial ruling (no significant loss once the look-ahead is
+confounded).
+
+| Format | Paired mulligan games | Look-ahead | Buckets | Buckets - look-ahead (se) | Slower / faster |
+|---|---|---|---|---|---|
+| Standard, confounded | 49 | 6.878 | 6.679 (56 games) | -0.224 (0.098) | 6 / 16 |
+| 2HG, confounded | 53 | 6.811 | 6.709 (55 games) | -0.151 (0.091) | 7 / 14 |
+
+**No loss in either format, so the buckets are adopted.** Work per mulligan game: 621,000 against 32,000 units in Standard, 479,000 against
+30,000 in 2HG. CPU 1,296 s against 53 s, and 690 s against 30 s.
+
+Limits: the agent stopped the run after 3 h 53 min, at 322 of 600 jobs, because the look-ahead games would have needed about six more hours.
+Up to 12 long games were in flight and are missing, so the sample leans slightly towards quicker games. The look-ahead as dealt was not
+measured: expect ground truth to read slower from the lost peek, as for Panglacial Ramp (about +0.11 turns per game). The buckets as dealt
+play level with the confounded buckets (-0.056 (0.143) and -0.036 (0.147), confounded minus as dealt), as a policy without look-ahead should.

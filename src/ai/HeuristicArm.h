@@ -1382,6 +1382,26 @@ enum Slot : int
     CMC_BURN_ORDER,          // MTG_CMC_BURN_ORDER  CMC Burn: USER-approved nine-name order, including opaque Throes/Blast sets. DEFAULT ON after neutral 1000/500 paired check
     BURN_EIDOLON_LAST,       // MTG_BURN_EIDOLON_LAST  Burn: after an Eidolon cast, no further cast this turn. USER-approved 2026-12-29; default ON after 1000/500 paired check
     CG_CROP_ORDER,           // MTG_CG_CROP_ORDER  Creature Giving Q88-Q90: Scrying before Crop, Crop after watchers when payable, then a post-Crop continuation. DEFAULT ON after NC exact replay
+    SHRINES_CAST_DOMINANCE,   // MTG_SHRINES_CAST_DOMINANCE  Shrines: the plan-list cast / land dominance premise. Default ON
+    SHRINES_TRIGGER_PRUNE,    // MTG_SHRINES_TRIGGER_PRUNE  Shrines: Rage to the face, Sanctum of All's and Calm Waters' menus. Default ON
+    SHRINES_LEGEND_PRUNE,     // MTG_SHRINES_LEGEND_PRUNE  Shrines: no cast of a second copy of a legendary enchantment. Default ON
+    SHRINES_GROVE_TRAILING,   // MTG_SHRINES_GROVE_TRAILING  Shrines: Sterling Grove's lead twin (before the casts) is not offered. Default ON
+    SHRINES_EDGE_BOUND,       // MTG_SHRINES_EDGE_BOUND  Shrines: the damage bound that refutes a node under its cutoff (a proof; TurnSolver EdgeNoWin). Default ON
+    SHRINES_LADDER_ASPIRATION, // MTG_SHRINES_LADDER_ASPIRATION  Shrines: a rollout-ladder pass starts at the win turn already in hand (DecisionProvider::LadderAspiration). Default ON
+    HORIZON_CLASS_FOLD,       // MTG_HORIZON_CLASS_FOLD  the last turn's nested candidate loop scores one plan per HorizonPlanClass key (an identity). Default ON
+    INERT_LAST_MAIN,          // MTG_INERT_LAST_MAIN  a rollout's cutoff turn plays its main phase idle where the provider proves the main cannot change that round (MainInertThisRound; an identity). Default ON
+    AURA_LINE_BOUND,          // MTG_AURA_LINE_BOUND  refuse a land-Aura / Serra's Sanctum line no payment can make before walking it (a proof; TurnSolver AuraLineRefused). Default ON
+    CASTDOM_LAZY_PAY,         // MTG_CASTDOM_LAZY_PAY  the cast-dominance fold asks the payer only of a plan about to eliminate another (same surviving list). Default ON
+    CASTDOM_INDEX,            // MTG_CASTDOM_INDEX  the cast-dominance fold finds a plan's dominators by index instead of comparing all pairs (same surviving list). Default ON
+    GREEDY_VALUE_BOUND,       // MTG_GREEDY_VALUE_BOUND  the greedy solve's value bound under GreedyValueIsSum (an identity). Default ON
+    PANGLACIAL_BUCKET_DISCARD, // MTG_PANGLACIAL_BUCKET_DISCARD  Panglacial Ramp's cleanup-discard buckets (USER 2026-12-27). Default ON; =0 -> the generic highest-mana-value rule
+    PANGLACIAL_BUCKET_BOTTOM, // MTG_PANGLACIAL_BUCKET_BOTTOM: SHIP opt-in (USER 2026-12-27, docs/design/bucket-bottoming-test-lever.md): Panglacial Ramp with NO keep table bottoms by its own discard buckets instead of the clairvoyant rollouts. Default ON; =0 the rollouts
+    GROWING_LAND_ORDER,       // MTG_GROWING_LAND_ORDER  a plan Serra's Sanctum cannot pay in the rank order is cast in the nearest order that pays (TurnSolver GrowingLandOrder, apply site: executor and rollout). Default ON
+    SHRINES_BUCKET_DISCARD,   // MTG_SHRINES_BUCKET_DISCARD  Shrines' cleanup-discard buckets (agent draft 2026-12-27, the USER's to settle), also Calm Waters' discard order. Default ON; =0 -> the generic highest-mana-value rule
+    SHRINES_BUCKET_BOTTOM,    // MTG_SHRINES_BUCKET_BOTTOM: SHIP opt-in (USER 2026-12-28, docs/design/bucket-bottoming-test-lever.md): Shrines with NO keep table bottoms by its own discard buckets instead of the clairvoyant rollouts. Default ON; =0 the rollouts
+    AURA_BOUND_PAYERS,        // MTG_AURA_BOUND_PAYERS  asks the Aura bound from the filter and executor payers; expanded sites gave false refusals on Shrines. Default OFF pending mana fix
+    AURA_BOUND_ORDER,         // MTG_AURA_BOUND_ORDER  ...and knows the Auras resolve in some order: none is paid by the host of a later one (a proof; AuraLineProvablyShort). Default ON
+    ASEXEC_XMEMO,             // MTG_ASEXEC_XMEMO  the executor's payer answers an equal question once per game (AsExecutedCrossEnumMemo; an identity). Default ON
     COUNT
 };
 
@@ -2708,6 +2728,26 @@ inline const char* Name(int slot)
         "MTG_CMC_BURN_ORDER",
         "MTG_BURN_EIDOLON_LAST",
         "MTG_CG_CROP_ORDER",
+        "MTG_SHRINES_CAST_DOMINANCE",
+        "MTG_SHRINES_TRIGGER_PRUNE",
+        "MTG_SHRINES_LEGEND_PRUNE",
+        "MTG_SHRINES_GROVE_TRAILING",
+        "MTG_SHRINES_EDGE_BOUND",
+        "MTG_SHRINES_LADDER_ASPIRATION",
+        "MTG_HORIZON_CLASS_FOLD",
+        "MTG_INERT_LAST_MAIN",
+        "MTG_AURA_LINE_BOUND",
+        "MTG_CASTDOM_LAZY_PAY",
+        "MTG_CASTDOM_INDEX",
+        "MTG_GREEDY_VALUE_BOUND",
+        "MTG_PANGLACIAL_BUCKET_DISCARD",
+        "MTG_PANGLACIAL_BUCKET_BOTTOM",
+        "MTG_GROWING_LAND_ORDER",
+        "MTG_SHRINES_BUCKET_DISCARD",
+        "MTG_SHRINES_BUCKET_BOTTOM",
+        "MTG_AURA_BOUND_PAYERS",
+        "MTG_AURA_BOUND_ORDER",
+        "MTG_ASEXEC_XMEMO",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

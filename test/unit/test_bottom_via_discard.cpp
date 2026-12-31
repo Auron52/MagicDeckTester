@@ -576,3 +576,105 @@ TEST_CASE("MTG_CANTRIPS_KAROO_MULL: Karoo-only Cantrips hands are kept by the st
         CHECK(total > 0);
     }
 }
+
+TEST_CASE("Ship opt-in: Panglacial Ramp with no keep table bottoms via the USER's buckets; overrides restore rollouts")
+{
+    EnsureCardsBvd();
+    const Decklist deck = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath("decks/Panglacial Ramp/Panglacial Ramp.cod"));
+    MulliganProfile prof = LoadDeckProfile(ResolveHeuristicDefaultsPath("decks/Panglacial Ramp/Panglacial Ramp.profile.json"));
+    prof.exhaustive_keep.reset();   // the pre-keep-table route, whatever the deck ships later
+
+    // USER 2026-12-27: down to four cards with two normal lands and a Krosan Verge, keep them and Mirari's Wake.
+    {
+        const GameState s = FixedHandState(deck, 84001, { "Forest", "Temple Garden", "Krosan Verge", "Mirari's Wake",
+                                                          "Debt to the Deathless", "Panglacial Wurm", "Exploration" });
+        GameState after;
+        int trials = -1;
+        RunBottom(prof, s, 3, &trials, nullptr, &after);
+        CHECK(trials == 0);
+        std::vector<std::string> kept;
+        for (const Card& c : after.ActivePlayer().hand) { kept.push_back(c.m_name.str()); }
+        std::sort(kept.begin(), kept.end());
+        CHECK(kept == std::vector<std::string>{ "Forest", "Krosan Verge", "Mirari's Wake", "Temple Garden" });
+    }
+    const GameState s = OpeningState(deck, 84002);
+    REQUIRE(ResolveProvider(s).ShipsBucketBottoming(s));
+    int trials = -1;
+    CHECK(RunBottom(prof, s, 1, &trials) == SequentialCleanupPicks(s, prof, 1));
+    CHECK(trials == 0);
+    std::vector<int> roll;
+    { ArmScope arm{{heurarm::BOTTOM_VIA_DISCARD, 0}}; roll = RunBottom(prof, s, 1, &trials); }
+    CHECK(trials > 0);
+    { ArmScope arm{{heurarm::PANGLACIAL_BUCKET_BOTTOM, 0}}; CHECK(RunBottom(prof, s, 1, &trials) == roll); CHECK(trials > 0); }
+}
+
+// SHRINES (USER 2026-12-28: "enabling the discard heuristic for mulligan bottoming"). The opening hands are the worked
+// examples of the bucket draft: what is left after bottoming four of seven, and that hand order never matters.
+TEST_CASE("Ship opt-in: Shrines with no keep table bottoms via its buckets; the draft's worked hands; hand order is irrelevant")
+{
+    EnsureCardsBvd();
+    const Decklist deck = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath("decks/Shrines/Shrines.cod"));
+    MulliganProfile prof;
+    using V = std::vector<std::string>;
+    const char* kAll = "Sanctum of All"; const char* kFangs = "Sanctum of Stone Fangs"; const char* kFruit = "Sanctum of Fruitful Harvest";
+    const char* kRage = "Honden of Infinite Rage"; const char* kCalm = "Sanctum of Calm Waters"; const char* kLight = "Sanctum of Tranquil Light";
+    const std::vector<std::pair<V, V>> cases = {
+        { { "Temple Garden", "Verdant Catacombs", "Watery Grave", "Utopia Sprawl", kAll, kFangs, kFruit }, { "Verdant Catacombs", "Watery Grave", "Utopia Sprawl" } },
+        { { "Misty Rainforest", "Utopia Sprawl", "Wild Growth", "Sterling Grove", kFangs, kRage, kAll }, { "Misty Rainforest", "Utopia Sprawl", kFangs } },
+        { { "Temple Garden", "Swamp", kFangs, kRage, kCalm, "Paradox Haze", "Sterling Grove" }, { "Temple Garden", "Swamp", "Sterling Grove" } },
+        { { "Forest", "Island", "Overgrown Tomb", "Wooded Foothills", "Vivid Meadow", kAll, kRage }, { "Wooded Foothills", "Vivid Meadow", kAll } },
+        { { "Forest", "Mountain", "Plains", "Breeding Pool", "Windswept Heath", "Verdant Catacombs", "Honden of Cleansing Fire" }, { "Mountain", "Windswept Heath", "Verdant Catacombs" } },
+        { { "Island", "Mountain", "Sacred Foundry", "Utopia Sprawl", "Wild Growth", kAll, kFangs }, { "Island", "Sacred Foundry", kAll } },
+        { { "Island", "Swamp", "Plains", "Wild Growth", kFangs, kCalm, kLight }, { "Swamp", "Plains", kFangs } },
+        { { "Breeding Pool", "Stomping Ground", kAll, kAll, kAll, "Sterling Grove", "Paradox Haze" }, { "Breeding Pool", "Stomping Ground", "Sterling Grove" } },
+        { { "Overgrown Tomb", "Temple Garden", "Utopia Sprawl", "Utopia Sprawl", "Wild Growth", "Wild Growth", kFruit }, { "Overgrown Tomb", "Temple Garden", "Utopia Sprawl" } },
+        { { "Windswept Heath", "Swamp", "Breeding Pool", "Sphere of Safety", "Sphere of Safety", "Honden of Cleansing Fire", "Honden of Life's Web" }, { "Windswept Heath", "Swamp", "Breeding Pool" } },
+        { { "Serra's Sanctum", "Forest", "Wild Growth", "Sterling Grove", kLight, "Honden of Night's Reach", kFruit }, { "Serra's Sanctum", "Forest", "Wild Growth" } },
+        { { "Verdant Catacombs", "Misty Rainforest", "Plains", "Paradox Haze", "Paradox Haze", kCalm, "Sanctum of Shattered Heights" }, { "Verdant Catacombs", "Misty Rainforest", "Plains" } },
+        { { "Temple Garden", "Stomping Ground", "Plains", kFangs, kRage, "Wild Growth", kCalm }, { "Temple Garden", "Stomping Ground", "Wild Growth" } },
+        { { "Forest", "Utopia Sprawl", "Wild Growth", kLight, kFangs, "Honden of Life's Web", kFruit }, { "Forest", "Utopia Sprawl", kFangs } },
+    };
+    for (std::size_t k = 0; k < cases.size(); ++k)
+    {
+        V want = cases[k].second;
+        std::sort(want.begin(), want.end());
+        V hand = cases[k].first;
+        for (int turn = 0; turn < 7; ++turn, std::rotate(hand.begin(), hand.begin() + 1, hand.end()))
+        {
+            INFO("hand " << k + 1 << " rotation " << turn);
+            const GameState s = FixedHandState(deck, 85001, hand);
+            GameState after;
+            int trials = -1;
+            RunBottom(prof, s, 4, &trials, nullptr, &after);
+            CHECK(trials == 0);
+            V kept;
+            for (const Card& c : after.ActivePlayer().hand) { kept.push_back(c.m_name.str()); }
+            std::sort(kept.begin(), kept.end());
+            CHECK(kept == want);
+        }
+    }
+    // Every card of the hand is ranked, once, and the name order is the same for every order of the hand.
+    for (std::uint64_t seed = 85100; seed < 85400; ++seed)
+    {
+        GameState s = AIEngine::BottomPreGameState(OpeningState(deck, seed));
+        auto names = [&]
+        {
+            V out;
+            for (const int i : ResolveProvider(s).CleanupDiscardCandidates(s, nullptr))
+            { out.push_back(s.ActivePlayer().hand[static_cast<std::size_t>(i)].m_name.str()); }
+            return out;
+        };
+        const V first = names();
+        INFO("seed " << seed);
+        REQUIRE(first.size() == 7);
+        std::vector<Card>& h = s.ActivePlayer().hand;
+        for (int turn = 0; turn < 6; ++turn) { std::rotate(h.begin(), h.begin() + 1, h.end()); CHECK(names() == first); }
+        std::reverse(h.begin(), h.end());
+        CHECK(names() == first);
+    }
+    const GameState s = OpeningState(deck, 85002);
+    REQUIRE(ResolveProvider(s).ShipsBucketBottoming(s));
+    CHECK_FALSE(ResolveProvider(s).CleanupDiscardShedStable());
+    { ArmScope arm{{heurarm::SHRINES_BUCKET_BOTTOM, 0}}; CHECK_FALSE(ResolveProvider(s).ShipsBucketBottoming(s)); }
+    { ArmScope arm{{heurarm::SHRINES_BUCKET_DISCARD, 0}}; CHECK_FALSE(ResolveProvider(s).ShipsBucketBottoming(s)); }
+}

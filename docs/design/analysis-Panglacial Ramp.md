@@ -206,3 +206,59 @@ USER instruction: started 2026-12-24 ~23:25 UTC to use inference budget over the
   touches `src/`, which would force a full smoke by itself, so cherry-pick it into the next landing that changes `src/`.
 - **Known limits:** the AI never casts Farewell or Merciless Eviction, so simulation undervalues them; land entry order can occasionally decide
   the leftover colour; a shockland found on the opponent's turn enters tapped; a fetch cracked at the land drop logs no search event.
+
+## USER reference games vs the search (2026-12-27)
+Ten hand-played games (`references/Panglacial_Ramp`, s1..s10), same opening hands forced, d5 b20, no mulligan table. Strict viewer replay: 10 ok.
+
+| seed | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | mean |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| USER | 8 | 6 | 7 | 7 | 7 | 6 | 5 | 6 | 6 | 7 | 6.50 |
+| search | 7 | 6 | 7 | 6 | 6 | 5 | 5 | 6 | 6 | 6 | 6.00 |
+| blind search (`blind_salt` 0..9, mean of 10) | 7.1 | 6.0 | 7.0 | 7.0 | 6.6 | 6.9 | 5.0 | 6.1 | 6.3 | 6.5 | 6.45 |
+
+No shortfall. The search's 0.50-turn lead is almost all knowledge of the library order (0.45 of it goes when blinded). Clearest case: s6 T4,
+Debt to the Deathless instead of the USER's Panglacial Wurm, right only because a second Debt is the T5 draw; no blind sample wins on T5.
+
+## Cleanup-discard bucket policy (USER design 2026-12-27; built, on/off neutral)
+
+The USER's words are quoted at `panglacialshed` in DecisionProviders.cpp. Lever `MTG_PANGLACIAL_BUCKET_DISCARD`, default ON.
+Buckets: mana 4 (up to two two-land cards: Krosan Verge, Cultivate, Kodama's Reach; the rest lands by colour need); Debt 1, else a Wurm; Wake 1; Exploration 1, else Burgeoning.
+USER, later: once we have enough to reach five lands, the later mana goes below Debt and Wake, from the opening hand on too: mana is kept only until five lands are reached, a two-land card counting two
+(USER: "three lands + cultivate for example would go first and then Mirari's Wake and then Debt"), at most 4 cards, with 3 real lands among them.
+USER 2026-12-27: the order also decides mulligan BOTTOMS (the coming policy, `MTG_BOTTOM_VIA_DISCARD`, another session's branch wip/notrade-cantrips-20261222;
+docs/design/bucket-bottoming-test-lever.md there; it asks this hook once per bottomed card). It goes in before Panglacial's mulligan profile. Rulings: on four cards keep two lands + Krosan Verge + Wake;
+on five, Exploration over Debt or the fourth land; with a Cultivate, the lands that cast it come first ("You need to be able to use your acceleration").
+"I would rather keep 3 lands + cultivate over 2 lands, cultivate and exploration or 3 lands and exploration. But if one of the 3 were krosan verge I would keep the 3 + exploration likely." Then, replacing that last part: "3 lands + Cultivate is still
+probably better there than keeping the exploration since we don't have enough to use it with. So only in the 4 land + exploration would you drop a land to keep exploration."
+Ladder, most protected first: (1) Verge and lands to three real lands, or three lands + one Cultivate / Reach; (2) Wake; (3) a second two-land card while short of five lands; (4) Exploration, else Burgeoning, if three real lands are there, then lands to five;
+(5) Debt, else a Wurm; (6) Exploration, else Burgeoning, otherwise; (7) every further land and two-land card; (8) spare copies and the mass exile.
+USER 2026-12-27, last: "Extra lands and acceleration are also useful in the deck, particularly if you have extra space and exploration, but those would only go at the end. Certainly we want to keep land drops beyond five
+once we get later in the game as much as our hand allows this." So spare mana now outranks a second Debt or Wake (it was below them); one Debt and one Wake still outrank it.
+Details I filled in, told to the USER: a Wake / Exploration / Burgeoning in play fills its bucket; spare lands go by colour need, then in the order below; order inside the overflow:
+Farewell, Merciless Eviction, Panglacial Wurm, Burgeoning, Exploration, Debt to the Deathless, Mirari's Wake, Plains, Swamp, Godless Shrine, Forest, Indatha Triome, Overgrown Tomb, Temple Garden, Wooded Foothills, Verdant Catacombs, Windswept Heath, Krosan Verge, Kodama's Reach, Cultivate.
+Evidence for the old rule: 2 cleanup discards in 400 games, both optimal, so no measurable gain is expected.
+**On/off result (2026-12-28, 200 paired games, d5 b20, seeds 7001-7200, same bottoming in both arms):** 0 slower, 0 faster; 2 games changed play (7029, 7041).
+USER 2026-12-27, approving the buckets: "But otherwise your rule for the deck looks good. When the Cantrips (ideally or some other deck) change lands for using the discard heuristic let's pick it up and test out the same for Panglacial."
+Bar for the bottoming switch (USER, same day): "The goal is to show that it doesn't lose signficantly when the lookahead bottoming is confounded. If that is the case we can just adopt. Otherwise let me know and we can discuss where it is losing out."
+So: paired seeds, bucket bottoming against lookahead bottoming, both unconfounded and confounded (`MTG_CONFOUND_BOTTOM=3`) in one pooled batch, sized to resolve about 0.05 turns. No significant loss when confounded: adopt without asking. Otherwise report the losing games by mechanism.
+Trigger: `git grep -l MTG_BOTTOM_VIA_DISCARD origin/phase-1-2-deck-analyzer -- src` finds it (2026-12-27 12:20 UTC: not landed; built on origin/wip/bucket-bottom-20261227; plan in bucket-bottoming-test-lever.md on wip/notrade-cantrips-20261222).
+To do: build, unit case, paired on/off A/B (non-inferior), land with the next batch, before any keep-table generation.
+Status 2026-12-27: the buckets are built and all 11 Panglacial unit cases pass (Shrines chain 8, 6abbc212b). The paired on/off A/B has NOT run: 200 pairs, seeds 7001-7200, d5 b20, are in the
+pooled manifest build/scratch/shr/compare8.json of the shrines worktree and wait for its next binary (logs/shrines/integrator8-handoff.md).
+
+## Bottoming switch ADOPTED (2026-12-28)
+
+`MTG_PANGLACIAL_BUCKET_BOTTOM`, default ON: until a keep table exists, mulligan bottoms use the approved buckets. 1,280 games:
+160 paired mulligan games per arm and format, d5 b20 (`logs/shrines/pbot.out` in the shrines worktree; per game = x 0.46, the share that mulligan).
+
+| Format | Reading | Look-ahead | Buckets | Per mulligan game (se) | Per game | Slower / faster |
+|---|---|---|---|---|---|---|
+| Standard | confounded (the bar) | 6.306 | 6.094 | -0.212 (0.054) | -0.098 | 11 / 35 |
+| 2HG | confounded (the bar) | 6.081 | 5.931 | -0.150 (0.057) | -0.069 | 16 / 33 |
+| Standard | as dealt | 5.850 | 6.081 | +0.231 (0.039) | +0.106 | 32 / 0 |
+| 2HG | as dealt | 5.688 | 5.944 | +0.256 (0.038) | +0.118 | 38 / 0 |
+
+CPU per mulligan game: 138-149 s with look-ahead, 11-12 s with the buckets.
+
+The USER's bar (no significant loss once confounded) is met: the buckets are significantly faster. The as-dealt loss is the look-ahead
+bottomer knowing the coming draws, so ground truth will read about 0.11 turns slower at the switch; that is not worse bottoming.

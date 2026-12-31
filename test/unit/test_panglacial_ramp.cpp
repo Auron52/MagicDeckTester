@@ -16,8 +16,7 @@
 #include "core/EffectHandler.h"
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
-#include "core/LandSearch.h"
-#include "core/SpellEffects.h"
+#include "core/SpellEffects.h"   // brings LandSearch.h in after the spec it reads
 #include "deck/DeckLoader.h"
 
 #include <algorithm>
@@ -912,4 +911,112 @@ TEST_CASE("Panglacial Ramp: a shock land keeps the 2 life only when its mana can
         }
     }
     CHECK(saved);
+}
+
+// The USER's cleanup-discard buckets (2026-12-27; MTG_PANGLACIAL_BUCKET_DISCARD).
+TEST_CASE("Panglacial Ramp cleanup discard: four mana, one Debt, one Wake, one Exploration")
+{
+    auto shed = [](const std::vector<std::string>& perms, const std::vector<std::string>& hand)
+    {
+        GameState s = PrBoard(perms);
+        for (const std::string& n : hand) { PrHand(s, n); }
+        const std::vector<int> v = PrProv().CleanupDiscardCandidates(s, nullptr);
+        REQUIRE(v.size() == hand.size());
+        CHECK(std::set<int>(v.begin(), v.end()).size() == hand.size());
+        std::vector<std::string> out;
+        for (int i : v) { out.push_back(hand[static_cast<std::size_t>(i)]); }
+        return out;
+    };
+    const std::string wurm = "Panglacial Wurm", expl = "Exploration", burg = "Burgeoning", cult = "Cultivate";
+
+    // The USER's tightest hand keeps all seven; the eighth card goes, whichever it is.
+    const std::vector<std::string> seven = { cult, kVerge, kGarden, "Swamp", kDebt, kWake, expl };
+    for (const std::string& extra : { std::string("Farewell"), std::string("Merciless Eviction"), wurm, burg, expl,
+                                      std::string("Plains"), std::string("Kodama's Reach"), std::string(kDebt), std::string(kWake) })
+    {
+        CAPTURE(extra);
+        std::vector<std::string> h = seven; h.insert(h.begin() + 2, extra);
+        CHECK(shed({}, h).front() == extra);
+    }
+    // A Wake is no longer shed ahead of the mass exile or a spare Wurm (the generic rule shed it before Debt).
+    CHECK(shed({ "Forest" }, { kWake, "Farewell", wurm, wurm, kDebt, "Forest", "Plains", expl }).front() == "Farewell");
+    // No Debt: one Wurm is the finisher and the spare Wurm goes. No Exploration: Burgeoning holds its place.
+    CHECK(shed({}, { wurm, wurm, kWake, expl, cult, kGarden, "Swamp", "Forest" }).front() == wurm);
+    CHECK(shed({}, { burg, burg, kWake, kDebt, cult, kGarden, "Swamp", "Forest" }).front() == burg);
+    // Net of board: a Wake in play, then an Exploration in play, frees the hand's copy ahead of nothing it still needs.
+    CHECK(shed({ kWake }, { kWake, kWake, kDebt, expl, cult, kGarden, "Swamp", "Forest" }).front() == kWake);
+    CHECK(shed({ expl }, { expl, kWake, kDebt, cult, kVerge, kGarden, "Swamp", kDebt }).front() == expl);
+    // The two-land cards take two places, then lands by colour: the third search goes before the land the colours need.
+    {
+        const std::vector<std::string> o = shed({}, { cult, cult, cult, kGarden, kShrine, kDebt, kWake, expl });
+        CHECK(o.front() == cult);
+    }
+    // Colours: with green covered, the spare Forest goes and the only black source stays.
+    CHECK(shed({ "Forest", "Forest" }, { "Forest", "Plains", "Swamp", "Swamp", "Plains", kDebt, kWake, expl }).front() == "Forest");
+    // The USER's opening hand: three lands and a Cultivate reach five, then the Wake, then Debt; the fourth land goes first.
+    CHECK(shed({}, { "Forest", "Plains", "Swamp", kGarden, cult, kWake, kDebt, expl }).front() == "Plains");
+    {
+        const std::vector<std::string> o = shed({}, { "Forest", "Plains", "Swamp", cult, kWake, kDebt, expl });
+        CHECK(std::vector<std::string>(o.begin(), o.begin() + 3) == std::vector<std::string>{ kDebt, expl, kWake });
+    }
+    // Bottoming to any size reads the same order (USER: on four cards, two lands + the Verge + the Wake).
+    auto kept = [&](const std::vector<std::string>& hand, std::size_t n)
+    {
+        const std::vector<std::string> o = shed({}, hand);
+        return std::multiset<std::string>(o.end() - static_cast<std::ptrdiff_t>(n), o.end());
+    };
+    using Hand = std::multiset<std::string>;
+    const std::vector<std::string> opener = { kVerge, kGarden, "Swamp", kWake, kDebt, cult, expl };
+    CHECK(kept(opener, 6) == Hand{ kVerge, kGarden, "Swamp", kWake, expl, cult });
+    CHECK(kept(opener, 5) == Hand{ kVerge, kGarden, "Swamp", kWake, cult });
+    CHECK(kept({ kVerge, kGarden, "Swamp", kWake, kDebt, wurm, expl }, 5) == Hand{ kVerge, kGarden, "Swamp", kWake, expl });
+    CHECK(kept({ kGarden, "Swamp", "Forest", "Plains", kWake, expl, kDebt }, 5)
+          == Hand{ kGarden, "Swamp", "Forest", kWake, expl });                 // ...and over the fourth land
+    // USER: with a Verge as one of the four lands, Exploration still replaces a plain one.
+    CHECK(kept({ kVerge, kGarden, "Swamp", "Forest", expl, kDebt, wurm }, 4) == Hand{ kVerge, kGarden, "Swamp", expl });
+    // USER: three lands + Cultivate over two lands, Cultivate and Exploration, and over three lands and Exploration,
+    // a Verge among the three or not.
+    CHECK(kept({ kGarden, "Swamp", "Forest", cult, expl, kDebt, wurm }, 4) == Hand{ kGarden, "Swamp", "Forest", cult });
+    CHECK(kept({ kGarden, "Swamp", "Forest", cult, expl, kWake, kDebt }, 5) == Hand{ kGarden, "Swamp", "Forest", cult, kWake });
+    CHECK(kept({ kGarden, "Swamp", kVerge, cult, expl, kDebt, wurm }, 4) == Hand{ kGarden, "Swamp", kVerge, cult });
+    CHECK(kept({ kGarden, "Swamp", kWake, expl, kDebt, wurm, "Farewell" }, 4)
+          == Hand{ kGarden, "Swamp", kWake, kDebt });                          // two lands: Exploration has nothing to put
+    CHECK(kept(opener, 4) == Hand{ kVerge, kGarden, "Swamp", kWake });
+    CHECK(kept(opener, 3) == Hand{ kVerge, kGarden, "Swamp" });
+    CHECK(kept({ kVerge, kGarden, "Swamp", "Forest", "Plains", kWake, wurm }, 4) == Hand{ kVerge, kGarden, "Swamp", kWake });
+    CHECK(kept({ "Forest", "Plains", "Swamp", cult, kWake, kDebt, "Farewell" }, 5) == Hand{ "Forest", "Plains", "Swamp", cult, kWake });
+    // USER: four mana is acceptable when that is all the hand has (two lands and a Verge): none of it is shed.
+    CHECK(shed({}, { "Forest", kVerge, "Swamp", kWake, wurm, kDebt, expl, kWake }).front() == wurm);
+    // Three out and a Cultivate: five reached, so the second Debt and Wake go before either spare land (USER: keep land drops beyond five).
+    {
+        const std::vector<std::string> o = shed({ "Forest", "Forest", "Plains" },
+                                                { cult, "Swamp", "Forest", kDebt, kDebt, kWake, kWake, expl });
+        CHECK(std::vector<std::string>(o.begin(), o.begin() + 2) == std::vector<std::string>{ kDebt, kWake });
+    }
+    // Five lands out: spare copies go first, then land, then acceleration; one Debt and one Wake outlast them all.
+    {
+        const std::vector<std::string> o = shed({ "Forest", "Forest", "Plains", "Plains", "Swamp" },
+                                                { "Swamp", kDebt, kDebt, kWake, kWake, cult, "Forest", "Plains" });
+        CHECK(std::vector<std::string>(o.begin(), o.begin() + 6)
+              == std::vector<std::string>{ kDebt, kWake, "Plains", "Forest", "Swamp", cult });
+    }
+    // Three out: two more reach five; the second Debt goes before the third land.
+    CHECK(shed({ "Forest", "Forest", "Plains" }, { "Swamp", "Plains", "Forest", kDebt, kDebt, kWake, kWake, expl }).front() == kDebt);
+
+    // Every card of the list has its own place: any two different cards order the same way from either hand order.
+    const std::vector<std::string> all = { "Farewell", "Merciless Eviction", wurm, burg, expl, "Plains", "Swamp", kShrine,
+        "Forest", "Indatha Triome", "Overgrown Tomb", kGarden, "Wooded Foothills", "Verdant Catacombs", "Windswept Heath",
+        kVerge, "Kodama's Reach", cult, kDebt, kWake };
+    std::vector<std::string> back(all.rbegin(), all.rend());
+    CHECK(shed({}, all) == shed({}, back));
+
+    // The lever off is the generic rule.
+    {
+        const std::int8_t prev = heurarm::t_arm[heurarm::PANGLACIAL_BUCKET_DISCARD];
+        heurarm::t_arm[heurarm::PANGLACIAL_BUCKET_DISCARD] = 0;
+        GameState s = PrBoard({});
+        for (const std::string& n : seven) { PrHand(s, n); }
+        CHECK(PrProv().CleanupDiscardCandidates(s, nullptr) == PrGen().CleanupDiscardCandidates(s, nullptr));
+        heurarm::t_arm[heurarm::PANGLACIAL_BUCKET_DISCARD] = prev;
+    }
 }

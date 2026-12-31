@@ -122,6 +122,59 @@ TEST_CASE("Combat damage casts a copy of every encoded card; the cards stay enco
     CHECK(s.stack.empty());
 }
 
+TEST_CASE("Cipher: a fourth encoded Stolen Identity copy has its own searched target")
+{
+    GameState s = CiState();
+    const CipherProvider prov;
+    s.m_provider = &prov;
+    s.phase = Phase::PreCombatMain;
+    s.step = Step::MainPhase;
+    s.players[1].life = 1000; // Keep all four copy triggers live despite Tower damage.
+    const int host = CiPut(s, "Invisible Stalker");
+    CiPut(s, "Sentinel Tower");
+    CiPut(s, "Aetherflux Reservoir");
+    for (int i = 0; i < 4; ++i)
+    { REQUIRE(EncodeCipherCard(s, 0, CiDef("Stolen Identity"), CiCard("Stolen Identity"))); }
+    REQUIRE(s.cipher_links.size() == 4);
+    GameState default_line = s, chosen_line = s;
+
+    const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);
+    bool fourth_target_offered = false;
+    for (const TurnSolver::Plan& p : plans)
+    {
+        if (CombatDigRankAt(p.combat_dig_choice, 3) == 1)
+        { fourth_target_offered = true; break; }
+    }
+    CHECK(fourth_target_offered);
+
+    const int ranks[4] = { 0, 0, 0, 1 }; // Three Tower copies, then a Reservoir copy.
+    s.phase = Phase::Combat;
+    s.step = Step::CombatDamage;
+    s.scripted_combat_dig = CombatDigPackRanks(ranks, 4);
+    CHECK(CombatDigRankAt(s.scripted_combat_dig, 3) == 1);
+    FireCombatDamageCipher(s, 0, { host });
+    CHECK(CiCount(s, "Sentinel Tower") == 4);
+    CHECK(CiCount(s, "Aetherflux Reservoir") == 2);
+    CHECK(s.spells_cast_this_turn == 4);
+    CHECK(s.scripted_combat_dig == -1);
+
+    // With a later Last Thoughts copy, the fourth Reservoir is a same-combat win;
+    // the default fourth Tower is not. The newly offered rank changes a real outcome.
+    for (GameState* line : { &default_line, &chosen_line })
+    {
+        REQUIRE(EncodeCipherCard(*line, 0, CiDef("Last Thoughts"), CiCard("Last Thoughts")));
+        line->phase = Phase::Combat;
+        line->step = Step::CombatDamage;
+        line->players[0].life = 34;
+        line->players[1].life = 60;
+    }
+    chosen_line.scripted_combat_dig = CombatDigPackRanks(ranks, 4);
+    FireCombatDamageCipher(default_line, 0, { host });
+    FireCombatDamageCipher(chosen_line, 0, { host });
+    CHECK(default_line.players[1].life > 0);
+    CHECK(chosen_line.players[1].life <= 0);
+}
+
 TEST_CASE("Hidden Strings untaps two lands; Hands of Binding needs an opposing creature")
 {
     GameState s = CiState();
