@@ -1,5 +1,6 @@
 #include "MerfolkDuel.h"
 #include "../../core/SpellEffects.h"
+#include "DeckPrunes.h"
 // Merfolk duel overrides (see MerfolkDuel.h). The out-of-line DuelName() anchors the class's vtable in this file.
 
 const char* MerfolkDuel::DuelName() const { return "MerfolkDuel"; }
@@ -189,4 +190,38 @@ void MerfolkDuel::IslandizeHostOrder(const GameState& s, int controller, std::ve
         if (land_numbers != before) { duelprov::ThreatCensus("MER4", "islandize"); }
     }
     IslandizeNoOpLast(s, controller, land_numbers);   // s9fix-rules item 6 (DuelBase.h): after MER4, a stable partition
+}
+
+// ==== prunes-deck item 7: AETHER VIAL WINDOWS BY PURPOSE (duel/DeckPrunes.h; MTG_DUEL_VIAL_WINDOWS, DEFAULT OFF) ========
+bool MerfolkDuel::RestrictsCollectedActions() const
+{
+    return deckprune::VialWindowsOn() || DuelBase<MerfolkProvider>::RestrictsCollectedActions();
+}
+
+bool MerfolkDuel::CollectedActionAllowed(const GameState& s, const Action& a, bool is_pre_combat) const
+{
+    if (!DuelBase<MerfolkProvider>::CollectedActionAllowed(s, a, is_pre_combat)) { return false; }
+    // The searched enumerations only: the playout (g_search_candidate_enum false) models no instant window, so a put held
+    // for the opponent's end step would never land there; its main-phase put is the nearest stand-in.
+    if (!deckprune::VialWindowsOn() || a.kind != Action::Kind::ActivateVial || !g_search_candidate_enum) { return true; }
+    const CardDefinition* d = a.def != nullptr ? a.def : CardDatabase::Instance().Lookup(a.card_name.str());
+    if (d == nullptr) { return true; }
+    return deckprune::VialMainPutAllowed(s, s.active_player_index, *d, is_pre_combat);
+}
+
+void MerfolkDuel::DuelResponseMenu(const duelresp::MenuCtx& c, std::vector<duelresp::Option>& out) const
+{
+    DuelBase<MerfolkProvider>::DuelResponseMenu(c, out);
+    if (!deckprune::VialWindowsOn() || c.human || c.window != duelhook::Window::EndStep) { return; }
+    out.erase(std::remove_if(out.begin(), out.end(), [](const duelresp::Option& o)
+    {
+        std::string put, face;
+        bool decline = false;
+        if (!deckprune::ParseVialPutLabel(o.label, put, face, decline)) { return false; }
+        const CardDefinition* pd = CardDatabase::Instance().Lookup(put);
+        if (pd == nullptr) { return false; }
+        const CardDefinition* fd = face.empty() ? nullptr : CardDatabase::Instance().Lookup(face);
+        if (!face.empty() && fd == nullptr) { return false; }   // an unknown face: keep (never prune on doubt)
+        return !deckprune::VialEndStepPutAllowed(*pd, fd, decline);
+    }), out.end());
 }

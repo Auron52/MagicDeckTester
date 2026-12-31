@@ -14,6 +14,11 @@ public:
     const char* DuelName() const override;
     // The tutor contenders read the opponent profile, and a mulligan's bottoming plays them out.
     std::string DuelMulliganKey() const override;
+    // prunes-deck item 8 (USER 2026-12-31; duel/DeckPrunes.h StompyTutorShortlist; MTG_DUEL_STOMPY_TUTOR_SHORTLIST,
+    // DEFAULT OFF): the deck's contender list, then the situational shortlist (Craterhoof when lethal, Hornet Queen vs
+    // flyers / on defence, Apex Altisaur vs significant creature value, Terastodon vs key noncreature permanents or a
+    // combo within land reach); at least two targets kept; human play and the unpruned gate untouched.
+    std::vector<std::string> TutorCandidates(const GameState& s, int controller, const CardParams& pp) const override;
 
 protected:
     bool TutorOffersRefillBody() const override;

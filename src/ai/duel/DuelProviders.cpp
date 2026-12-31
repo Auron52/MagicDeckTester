@@ -1,4 +1,5 @@
 #include "DuelProviders.h"
+#include "DeckPrunes.h"
 #include "AccomplishedAlchemistDuel.h"
 #include "AngelsDuel.h"
 #include "AntiLifegainDuel.h"
@@ -1402,11 +1403,16 @@ int TeraOwnVictimClass(const GameState& s, int controller, const Permanent& q)
 
 void TeraOpposingOrder(const GameState& s, int controller, const OpponentProfile& opp, std::vector<int>& reps)
 {
-    std::stable_sort(reps.begin(), reps.end(), [&](int a, int b)
+    // prunes-deck item 9 (MTG_DUEL_PERM_RANK, DEFAULT OFF): the shared permanent ranking -- the OWNER's declared threat
+    // tier above this order's role classes (deckprune::PermanentRankKey), e.g. Merfolk's charged Aether Vial (T1) over
+    // a Spreading Seas, EE's live-combo Opalescence first.
+    const bool rank = deckprune::PermRankOn();
+    auto key = [&](int i)
     {
-        return TeraOrderScore(s, controller, opp, s.battlefield[static_cast<std::size_t>(a)])
-             > TeraOrderScore(s, controller, opp, s.battlefield[static_cast<std::size_t>(b)]);
-    });
+        const long long c = TeraOrderScore(s, controller, opp, s.battlefield[static_cast<std::size_t>(i)]);
+        return rank ? deckprune::PermanentRankKey(s, i, opp, c) : c;
+    };
+    std::stable_sort(reps.begin(), reps.end(), [&](int a, int b) { return key(a) > key(b); });
 }
 
 bool TeraMenuPrune(const GameState& s, int controller, const CardDefinition& def, const OpponentProfile& opp,
@@ -1435,6 +1441,7 @@ bool TeraMenuPrune(const GameState& s, int controller, const CardDefinition& def
     // (<= 3: the hand is stranded), the opposing lands are UNCERTAIN (0: searched), never collapsed out. This only
     // admits lines; the search decides whether the Elephants it hands over cost more than the stranded hand.
     const bool fast_land_margin = fast && (desperate || opp_lands <= 3);
+    const bool combo_reach = deckprune::PermRankOn() && deckprune::ComboWithinLandReach(s, controller, opp);
     verdict.assign(reps.size(), 0);
     for (std::size_t i = 0; i < reps.size(); ++i)
     {
@@ -1458,6 +1465,15 @@ bool TeraMenuPrune(const GameState& s, int controller, const CardDefinition& def
             {
                 if (h.card.m_number == q.aura_attached_to && TeraOppTargetLegal(s, controller, h)) { v = -1; break; }
             }
+        }
+        // prunes-deck item 9 (MTG_DUEL_PERM_RANK, DEFAULT OFF): a nonland permanent its OWNER declares T1 or above is
+        // clearly worth an Elephant (as a lock piece is); and while the opponent's combo piece is within land reach
+        // (deckprune::ComboWithinLandReach, USER 12-31: "you might even consider it against Cyclone destroying their
+        // lands so they cannot land Cyclone at all") a land is never collapsed OUT: it becomes searched (0).
+        if (deckprune::PermRankOn())
+        {
+            if (!q.card.IsLand() && deckprune::OwnerDeclaresKeyThreat(s, reps[i], opp)) { v = 1; }
+            if (q.card.IsLand() && v < 0 && combo_reach) { v = 0; }
         }
         verdict[i] = v;
     }

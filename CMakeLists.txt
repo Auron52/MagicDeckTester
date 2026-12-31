@@ -565,6 +565,7 @@ add_executable(mtg-test
     test/unit/test_s9fix_eecyc.cpp  # s9fix-eecyc: lookahead attack mill (Ulamog vs our library), Apply's reply carries the sender's leaves
     test/unit/test_s10fix_merfolk.cpp  # s10fix-merfolk: graveyard counters replay the forecast (MTG_DUEL_HOLD_GY_REPLAY), tax strikes
     test/unit/test_s10fix_counterhold.cpp  # s10fix-counterhold: held counters in the forecasts (leaf held counter, threat bar, Cyclone Remand rank)
+    test/unit/test_prunes_deck.cpp  # prunes-deck: USER 12-31 items 7-11 (Vial windows, Stompy tutor shortlist, permanent ranking, Burn must-kill + T1 land)
     test/unit/test_w3_trig.cpp
     test/unit/test_duel_wp10d.cpp
     test/unit/test_counterspells_cards.cpp

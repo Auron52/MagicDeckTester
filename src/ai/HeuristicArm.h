@@ -1251,6 +1251,11 @@ enum Slot : int
     DUEL_DELUGE_PRESSURE,     // MTG_DUEL_DELUGE_PRESSURE  prunes-cyc item 2: the Deluge power read (CycloneDuel::ReadDelugePower) also counts opposing creature POWER against a life-pressure opponent (OpponentProfile::pressures_life): LIVE from 1, TOP from 3. Raises only. A provider ORDER (USER-owned): DEFAULT OFF. Read on the deciding side's thread
     CYCLONE_KEEP_LAST_CYCLONE,// MTG_CYCLONE_KEEP_LAST_CYCLONE  prunes-cyc item 3 (USER 2026-12-31 prune item 6: "It shouldn't be cycled for a card if we have none, though."): the only Unpredictable Cyclone in hand is not a cycle source while no Cyclone of ours is on the battlefield (CycloneDropLastCycloneCycle, SearchedCycleSources). A lossy provider prune: DEFAULT OFF until its A/B and the USER's call. Goldfish and duel alike; never in human play
     DUEL_INSTANT_WINDOWS,     // MTG_DUEL_INSTANT_WINDOWS  prunes-cyc item 4 (USER 2026-12-31 prune item 12): the shared instant-window category (ai/duel/InstantWindows.h), Cyclone the first user: own-turn main-phase instant draws / cycles the opponent's end step can take are restricted away unless win-now (go-off this turn; a creature cycle under Cyclone with a decent chance at an extra-turn Eldrazi), a land-drop dig, floating mana, or no end-step route. A lossy provider prune: DEFAULT OFF until its A/B and the USER's call
+    DUEL_VIAL_WINDOWS,        // MTG_DUEL_VIAL_WINDOWS  prunes-deck item 7 (USER 2026-12-31): Aether Vial puts by purpose (duel/DeckPrunes.h; Merfolk opts in) -- an ETB creature in our main, a lord / combat creature in either attack phase (or the opponent's end step), the rest at the opponent's end step. LOSSY: DEFAULT OFF until its A/B, a large-budget check and the USER's agreement
+    DUEL_STOMPY_TUTOR_SHORTLIST, // MTG_DUEL_STOMPY_TUTOR_SHORTLIST  prunes-deck item 8 (USER 2026-12-31): Natural Order / Worldly Tutor situational shortlist over the deck's contender list (duel/DeckPrunes.h StompyTutorShortlist). LOSSY: DEFAULT OFF
+    DUEL_PERM_RANK,           // MTG_DUEL_PERM_RANK  prunes-deck item 9 (USER 2026-12-31): the shared permanent ranking (owner-declared tier over the role class) orders Terastodon's opposing targets and marks a declared T1+ permanent / combo-reach lands for its verdict (DuelProviders.cpp). LOSSY (the menu cap reads the order): DEFAULT OFF
+    DUEL_MBURN_MUSTKILL,      // MTG_DUEL_MBURN_MUSTKILL  prunes-deck item 10 (USER 2026-12-31): Midrange Burn's fixed burn takes an opposing creature only on the must-kill list (Searing Blaze keeps every creature). LOSSY: DEFAULT OFF; the list is a USER question
+    DUEL_MBURN_T1_MOUNTAIN,   // MTG_DUEL_MBURN_T1_MOUNTAIN  prunes-deck item 11 (USER 2026-12-31, the USER's own play rule): Midrange Burn's first land drop is a basic unless the hand needs the other colour. DEFAULT ON; =0 restores every land
     COUNT
 };
 
@@ -2446,6 +2451,11 @@ inline const char* Name(int slot)
         "MTG_DUEL_DELUGE_PRESSURE",
         "MTG_CYCLONE_KEEP_LAST_CYCLONE",
         "MTG_DUEL_INSTANT_WINDOWS",
+        "MTG_DUEL_VIAL_WINDOWS",
+        "MTG_DUEL_STOMPY_TUTOR_SHORTLIST",
+        "MTG_DUEL_PERM_RANK",
+        "MTG_DUEL_MBURN_MUSTKILL",
+        "MTG_DUEL_MBURN_T1_MOUNTAIN",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
