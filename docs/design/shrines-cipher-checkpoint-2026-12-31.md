@@ -43,10 +43,23 @@ The gate is wall time (USER 2026-12-27 / 12-28), so 0.715x is a real failure; th
 - 24 fresh d3 b10 games (seeds 7100+g) with both verifiers on: `[edge-bound]` 47,954 checked, UNSOUND=0; `[castdom-verify]`
   2,203,181 answers and 183,917 folds checked, ANSWER_MISMATCH=0, FOLD_MISMATCH=0; chain_extra=68 (a count, not an error).
 
+## cost30: not passed (stopped 2026-12-31 ~13:45 UTC), and why
+- Release, source `5feb890f7d`: Shrines 129.2 s/game against Hinata's ~177-183, so 0.71-0.73x with one Hinata game unfinished.
+  Stopped by the agent: only an outlier of 3.3 h in that game could have reached 0.65x. Raw output: `build/scratch/claude/gate30_raw/`.
+- The same 50 Shrines games took 43 s/game without Hinata, at identical units. Cause: the shared plan-cache pool
+  (`plancache`, 619 MB on this 10.9 GB / 12-thread box) was held by Hinata's games. Shrines needs ~13 MB a game, got nothing,
+  and re-derived its continuation lists on every visit. Direct test: a 64 KB pool takes seed 2015 from 4.3 s to 27.5 s and
+  seed 2023 from 9.0 s to 31.4 s, same digests and units; a 50 MB pool does not bind.
+- Fix (`d9eaac6098`): each worker owns a floor of the pool and only holdings beyond it compete (`MTG_PLAN_POOL_FLOOR`, default ON;
+  `membudget::PoolAdmits`), and the pool is sized from what tier 1 really reserves (`MTG_PLAN_CACHE_TIER1`, default ON:
+  619 MB -> 1,134 MB here; a 23.5 GB / 32-worker box and big-RAM boxes keep their size). Wall-only: no unit or digest moved.
+- Unit tests on it: `mtg-cipher-test` 13/13, `mtg-shrines-test` 260/260 (4 new, `test_plan_pool_floor.cpp`).
+- Mixed check (`mix.json`: the 50 games beside six heavy Hinata games): 49 games 2,008 s, against ~4,700 s for the same games in
+  cost30 and 1,694 s alone; pool peak 1,085 of 1,134 MB. Seed 2006 gi 4 was still running when this was written.
+
 ## Running
-`build/scratch/claude/gate30.sh` (log `gate30.log`, pid `gate30.pid`, holds `build/.heavy.lock`, started 10:33 UTC):
-`suite_gate.py --cost decks/Shrines` on Release (`MTG_PGO=0`; cost29 was a PGO binary) -> `logs/shrines/cost30.log`, then the
-`mtg-cipher-test` and `mtg-shrines-test` builds and runs on the same source.
+`build/scratch/claude/gate31.sh` (log `gate31.log`, pid `gate31.pid`, holds `build/.heavy.lock`): the official gate on Release
+-> `logs/shrines/cost31.log`, then `test/scenarios.sh` -> `scen31.log`.
 
 ## Next
 1. Read the gate. If still over 0.65x, re-profile 2006 gi 4 (`prof3.sh`, `phase.py`, `callers.py` in the same folder).
