@@ -78,6 +78,19 @@ Treefolk: leave as-is.
 | Maze's End | 7 | 9 | tied within noise; two games still slower at d8 b1000 |
 | Worldfire | 30 | 73 | LOSES. The engine searched both tutor-before-draw and draw-before-tutor; the reviewed rank fixes one. Four of the seven completed d8 b0 pairs stay slower. Prototype: `MTG_WORLDFIRE_TUTOR_FIRST=N` (tutors first when N or more pieces are missing). A USER decision once measured. |
 
+### Findings from the slower games (2026-12-31, 16:15 UTC)
+
+- **Mill passes.** Its one unrecovered game (std 964) is shuffle luck: Visions draws Tasha's only after exactly one fetch shuffle.
+- **Walls** std 397 and 2HG 21 share one mechanism. With a ready Battlement on turn 3, the other defenders have to be
+  cast before the new Battlements: lands pay Omens or Denial, whose entry raises the ready Battlement's output, which
+  pays the new Battlements. PROPOSED exception, only when the reviewed order cannot pay (not approved).
+- **Maze's End** 2HG 364: the winning line casts Archdruid's Charm before Sylvan Scrying. PROPOSED exception (not approved).
+- Both proposals are measured with `MTG_ORDER_PROPOSALS=1` (default 0 = the reviewed orders).
+- **Worldfire** is not mainly tutor timing: net turns over 1,000 standard games are +42 for the reviewed order, +40 with
+  tutors first when two pieces are missing, +30 with tutors always first. Leaving draws and tutors unordered
+  (`OrderOpaqueCastsByRank` off) recovers 28 of the 38 stubborn losses. Whether that choice is skill or a look at the
+  shuffled library is being measured with `MTG_NC_SEARCH=1`.
+
 ## Next
 
 1. Holdout per deck (1,000 standard / 500 2HG), then every slower game at d5 b200, d8 b1000 and d8 b0.
