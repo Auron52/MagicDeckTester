@@ -56,7 +56,5 @@ private:
     Pool* m_prev;
     long long m_posted0;
 };
-// The per-vote line (MTG_DUEL_DCOST=1, LOG ONLY).
-void LogVote(const Pool& pool, int k);
 }  // namespace cfpf
 }  // namespace duel
