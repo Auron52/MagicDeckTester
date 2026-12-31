@@ -30648,6 +30648,41 @@ inline bool PermanentBecomesTarget(GameState& state, int target_number)
 {
     return SacrificeTargetedImageCopy(state, target_number);
 }
+// S10FIX-RULES item 4 (CR 406): the active player's staged cards -- exiled cards it may play until a turn
+// (Player::staged_cards between the executor's passes, or still flagged in hand on the human path) -- whose last playable
+// turn is at or before `last_turn` lose that permission and stay in EXILE as plain exiled cards (no staged flag, no
+// expiry marker: m_staged_expiry doubles as the exile-link marker range, so it must read 0). Returns how many moved.
+inline int ExileExpiredStagedCards(GameState& state, int last_turn)
+{
+    Player& ap = state.ActivePlayer();
+    int moved = 0;
+    auto to_exile = [&](Card c)
+    {
+        c.m_is_staged = false;
+        c.m_impulse_no_land = false;
+        c.m_staged_expiry = 0;
+        state.exile.push_back(std::move(c));
+        ++moved;
+    };
+    std::vector<StagedCard> keep;
+    for (StagedCard& sc : ap.staged_cards)
+    {
+        if (sc.expiry_turn <= last_turn) { to_exile(sc.card); }
+        else { keep.push_back(std::move(sc)); }
+    }
+    if (moved > 0) { ap.staged_cards = std::move(keep); }
+    for (std::size_t i = 0; i < ap.hand.size(); )
+    {
+        if (ap.hand[i].m_is_staged && ap.hand[i].m_staged_expiry <= last_turn)
+        {
+            to_exile(ap.hand[i]);
+            ap.hand.erase(ap.hand.begin() + static_cast<std::ptrdiff_t>(i));
+            continue;
+        }
+        ++i;
+    }
+    return moved;
+}
 // S10FIX-RULES item 3: would PermanentBecomesTarget(state, target_number) do anything now (a Phantasmal Image copy's
 // "becomes the target" sacrifice)? The duel exchange queues only such triggers on its stack (ExObj::trig).
 inline bool TargetTriggerPending(const GameState& state, int target_number)

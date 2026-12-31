@@ -3528,6 +3528,9 @@ bool AIEngine::WantsSecondMainReentry(const GameState& state) const
 void MergeStagedIntoHand(GameState& state)
 {
     Player& ap = state.ActivePlayer();
+    // S10FIX-RULES item 4: an expired staged card stays in EXILE (CR 406). The real turn's cleanup already moved it
+    // there (ExileExpiredStagedCards); this is the backstop for a path that skipped a cleanup. Never dropped.
+    (void)ExileExpiredStagedCards(state, state.TurnSeq() - 1);
     std::vector<StagedCard> snap = ap.staged_cards;
     ap.staged_cards.clear();
     for (StagedCard& sc : snap)
