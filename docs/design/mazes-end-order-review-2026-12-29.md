@@ -153,3 +153,26 @@ funding permutations as the main source of the reviewed order's 15–16%
 work increase. The temporary switch was discarded. Future cost work
 should examine the land-position axis while preserving the reviewed
 Summit-before-Gate preference and its named funding cases.
+
+## Plain-Guildgate land-position trial, 2026-12-31
+
+A second default-OFF cost-isolation trial omitted the land-first clone
+when a plain Guildgate, a selected Guild Summit cast, and a checked
+payable position after the last counted Amulet/Summit cast were present.
+The same 300 standard / 150 2HG paired seeds found one earlier standard
+win (game 119), no later wins, and no changed 2HG win turn. Only five
+standard and three 2HG play digests changed. Standard work fell from
+10,661,708 to 10,641,866 units (0.19%); 2HG work fell from 5,619,155
+to 5,601,050 (0.32%). CPU was 377,878 → 376,293 ms standard and
+261,357 → 263,255 ms 2HG. The small work reduction cannot resolve
+the reviewed order's roughly 15–16% work increase.
+
+The proposed dominance rule was also too broad to prove. When an
+existing Guild Summit is on the battlefield, playing the Gate first
+draws a card *before* casting another selected Summit. That earlier
+draw can open a different continuation, so a later Gate is not
+unconditionally at least as good. A payable check for the selected
+casts does not compare those draw timings. The trial source was
+removed; the complete reviewed order remains default OFF. Artifacts:
+`/workspaces/MagicDeckTester/build/scratch/reviewed-maze-current/guildgate-dominance-pilot-20261231.json`,
+the corresponding `.out`, and `guildgate-dominance-pilot-20261231-logs/`.
