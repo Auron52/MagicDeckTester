@@ -457,3 +457,89 @@ TEST_CASE("duel-speed P6: the re-score's overrun base applies only inside its sc
     }
     CHECK(duelspeed::OverrunBase(b) == 72000);
 }
+
+// duel-speed: MTG_NCK_VOTE_POOL (src/duel/DuelSpeed.h duelspeed::VotePool / VoteSearchScope / CapPriced). Off, or at an
+// unlimited budget, the pool is unarmed and every decision root keeps its own priced ceiling (byte-identical); armed, each
+// vote search is cut at its fair share and the vote's priced work is bounded by the pool plus one floor per search.
+TEST_CASE("duel-speed vote pool: unarmed off and at an unlimited budget, and then inert")
+{
+    const duelspeed::VotePool off = duelspeed::VotePool::Make(false, 18000, 8, 0, 25, 25000);
+    CHECK(!off.Armed());
+    const duelspeed::VotePool unl = duelspeed::VotePool::Make(true, 0, 8, 0, 25, 25000);   // unlimited budget
+    CHECK(!unl.Armed());
+    CHECK(unl.Share(10) == 0);
+    CHECK(unl.CanPay(1000000));
+    CHECK(unl.Remaining() == LLONG_MAX);
+    // Outside a vote search (and inside one whose pool is unarmed) a root's own ceiling is untouched.
+    CHECK(duelspeed::t_vote_pr_end == 0);
+    CHECK(duelspeed::CapPriced(0) == 0);
+    CHECK(duelspeed::CapPriced(12345) == 12345);
+    duelspeed::VotePool u2 = unl;
+    {
+        duelspeed::VoteSearchScope s(u2, 3);
+        CHECK(duelspeed::t_vote_pr_end == 0);
+        CHECK(duelspeed::CapPriced(0) == 0);
+        CHECK(duelspeed::CapPriced(777) == 777);
+        workctr::t_priced += 1000000000LL;   // any amount of work: nothing booked, nothing cut
+        CHECK(!s.Cut());
+    }
+    CHECK(u2.spent == 0);
+}
+
+TEST_CASE("duel-speed vote pool: each search is cut at its fair share; the vote is bounded by the pool plus a floor each")
+{
+    // 18,000 units x 25,000 ns = one decision budget of 0.45 s priced; MULT 0 = 4 x K = 32 budgets; floor 25 %.
+    duelspeed::VotePool p = duelspeed::VotePool::Make(true, 18000, 8, 0, 25, 25000);
+    REQUIRE(p.Armed());
+    CHECK(p.unit == 18000LL * 25000LL);
+    CHECK(p.total == 32LL * p.unit);
+    CHECK(p.floor == p.unit / 4);
+    CHECK(p.Share(16) == p.total / 16);
+    // 60 searches that would each spend 5 decision budgets (more than the whole pool / 60).
+    const long long want = 5 * p.unit;
+    long long sum = 0;
+    const int n = 60;
+    for (int i = 0; i < n; ++i)
+    {
+        duelspeed::VoteSearchScope s(p, n - i);
+        const long long cap = duelspeed::CapPriced(0);   // what a root armed now would get
+        CHECK(cap > 0);
+        CHECK(cap <= std::max(p.floor, p.Remaining() / (n - i)));
+        CHECK(duelspeed::CapPriced(cap / 2) == cap / 2);  // a tighter own ceiling is kept
+        const long long spend = std::min(want, cap);      // the priced trip stops the search at its cap
+        workctr::t_priced += spend;
+        sum += spend;
+        CHECK(s.Cut() == (spend >= cap));
+    }
+    CHECK(duelspeed::t_vote_pr_end == 0);
+    CHECK(sum == p.spent);
+    CHECK(sum <= p.total + static_cast<long long>(n) * p.floor);
+    CHECK(!p.CanPay(1));
+    // A larger budget gives every search proportionally more (a re-price, never a cut at the top of the range).
+    const duelspeed::VotePool big = duelspeed::VotePool::Make(true, 180000, 8, 0, 25, 25000);
+    CHECK(big.Share(16) == 10 * duelspeed::VotePool::Make(true, 18000, 8, 0, 25, 25000).Share(16));
+}
+
+TEST_CASE("duel-speed vote pool: a nested search never loosens the enclosing cut")
+{
+    duelspeed::VotePool p = duelspeed::VotePool::Make(true, 18000, 8, 2, 25, 25000);   // 2 budgets
+    duelspeed::VoteSearchScope outer(p, 4);   // share: 0.5 budget
+    const long long end_outer = duelspeed::t_vote_pr_end;
+    {
+        duelspeed::VoteSearchScope inner(p, 1);   // would be 2 budgets alone
+        CHECK(duelspeed::t_vote_pr_end == end_outer);
+    }
+    CHECK(duelspeed::t_vote_pr_end == end_outer);
+}
+
+TEST_CASE("duel-speed: the forecast pool's debit moves only an armed pool")
+{
+    const long long prev = duel::FcastPoolSwap(-1);
+    duel::FcastPoolDebit(300);
+    CHECK(duel::FcastPoolSwap(1000) == -1);   // unarmed: nothing debited
+    duel::FcastPoolDebit(300);                 // MTG_FCAST_CPU_PRICE off: x1
+    duel::FcastPoolDebit(0);
+    CHECK(duel::FcastPoolSwap(100) == 700);
+    duel::FcastPoolDebit(300);
+    CHECK(duel::FcastPoolSwap(prev) == 0);    // never below zero
+}

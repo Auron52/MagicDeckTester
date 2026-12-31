@@ -274,6 +274,11 @@ long long FcastAffordCharge(SearchBudget* budget, long long units)
     if (t_fc_pool >= 0) { t_fc_pool = std::max(0LL, t_fc_pool - priced); }   // MTG_FCAST_POOL: the decision's allowance
     return priced;
 }
+void FcastPoolDebit(long long units)
+{
+    if (t_fc_pool < 0 || units <= 0) { return; }   // unarmed (off, unlimited, no real decision): nothing
+    t_fc_pool = std::max(0LL, t_fc_pool - FcastPriceUnits(units));
+}
 // duel-speed P1 (DuelSpeed.h DuelBlockPriceOn). DEFAULT OFF; env only for now.
 bool DuelBlockPriceOn()
 {
@@ -671,5 +676,27 @@ void ApplyForecastHandEdits(GameState& st, const std::vector<ForecastRemoval>& r
 bool duelcost::TraceOn()
 {
     static const bool v = EnvOn("MTG_DUEL_DCOST");   // DEFAULT OFF (log only)
+    return v;
+}
+
+// duel-speed: THE NC-K VOTE'S POOL's switches (DuelSpeed.h duelspeed::VotePool). Env only for now.
+bool duelspeed::VotePoolOn()
+{
+    static const bool env = EnvOn("MTG_NCK_VOTE_POOL");   // DEFAULT OFF (a re-price: A/B + the USER's call)
+    return env;
+}
+int duelspeed::VotePoolMult()
+{
+    static const int v = EnvInt("MTG_NCK_VOTE_POOL_MULT", 0);   // value-carrying: decision budgets; 0 = 4 x K
+    return v;
+}
+int duelspeed::VotePoolFloorPct()
+{
+    static const int v = EnvInt("MTG_NCK_VOTE_POOL_FLOOR_PCT", 25);   // value-carrying: % of one decision budget
+    return v;
+}
+long long duelspeed::VotePoolRefNs()
+{
+    static const long long v = EnvInt("MTG_DECISION_PRICED_REF_NS", 25000);   // the priced ceiling's own reference
     return v;
 }

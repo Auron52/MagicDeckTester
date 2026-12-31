@@ -145981,7 +145981,9 @@ TurnSolver::SearchLine TurnSolver::FullSearchLineHybrid(const GameState& state, 
                                 ? budget->Limit() * s_dw_x_fs : 0);
     // The PRICED ceiling (MTG_DECISION_PRICED_X, default 0 = off; DecisionWorkMeter.h): same root, same
     // trip path, but in real-cost currency, so a decision whose work the unit misses is bounded too.
-    decisionwork::PricedScope _dwp_fs(fs_decision_root ? DecisionPricedLimitFor(state, budget->Limit()) : 0);
+    // duel-speed (MTG_NCK_VOTE_POOL, DEFAULT OFF; duel/DuelSpeed.h CapPriced): inside an NC-K vote search the ceiling is
+    // also capped at that search's share of the vote's pool. Outside one (and whenever the lever is off) it is unchanged.
+    decisionwork::PricedScope _dwp_fs(fs_decision_root ? duelspeed::CapPriced(DecisionPricedLimitFor(state, budget->Limit())) : 0);
     pricedbudget::Scope _pb_fs(fs_decision_root);   // MTG_PRICED_BUDGET: bill this decision only its own work
     // PER-DECISION WORK CENSUS (MTG_TURN_CENSUS; TurnCensus.h). Hung on the SAME root predicate as
     // the work ceiling above, deliberately: the ceiling's root is the definition of "one real
@@ -148981,7 +148983,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                             && g_cs_solver_nest == 1 && g_rollout_nest == 0 && g_fsline_nest == 0;
     decisionwork::Scope _dws((decision_root && s_decision_work_x > 0)
                              ? budget->Limit() * s_decision_work_x : 0);
-    decisionwork::PricedScope _dwp(decision_root ? DecisionPricedLimitFor(state, budget->Limit()) : 0);   // see the hybrid root's twin
+    decisionwork::PricedScope _dwp(decision_root ? duelspeed::CapPriced(DecisionPricedLimitFor(state, budget->Limit())) : 0);   // see the hybrid root's twin (and its MTG_NCK_VOTE_POOL cap)
     pricedbudget::Scope _pb(decision_root);   // MTG_PRICED_BUDGET (see the hybrid root's twin)
     // PER-DECISION WORK CENSUS -- see the twin in FullSearchLineHybrid. root=1 is this host.
     if (decision_root && turncensus::On()) { turncensus::t_board = CensusBoardDesc(state); }
