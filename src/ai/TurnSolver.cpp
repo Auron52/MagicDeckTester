@@ -15341,7 +15341,8 @@ static bool PaySumBoardAudited(const GameState& state)
         const bool mine = p.controller_index == state.active_player_index;
         if (d == nullptr) { if (mine && p.card.IsLand()) { return false; } continue; }   // a token body
         if (d->pay_sum_audited) { continue; }
-        if (mine || !p.card.IsLand() || d->params.land_tap_bonus > 0 || d->params.is_land_aura
+        // (the definition's type: an opponent's dealt card is a name-only placeholder with no types of its own)
+        if (mine || !d->card.IsLand() || d->params.land_tap_bonus > 0 || d->params.is_land_aura
             || d->params.hinata_cost_reducer) { return false; }
     }
     return true;

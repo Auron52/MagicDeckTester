@@ -1962,6 +1962,11 @@ std::uint64_t SnapHash(const GameState& s)
                    | (static_cast<std::uint64_t>(p.controller_index & 3) << 1));
         h = Mix(h, (static_cast<std::uint64_t>(static_cast<std::uint32_t>(p.storage_counters)) << 32)
                    | static_cast<std::uint32_t>(p.charge_counters));
+        // Which land an Aura is on and its colour, and the hand below: an enumeration's boards differ mostly there, and
+        // without them hundreds of unequal boards shared a bucket, each told apart by a whole-board compare.
+        h = Mix(h, (static_cast<std::uint64_t>(static_cast<std::uint32_t>(p.aura_attached_to)) << 8)
+                   | static_cast<std::uint8_t>(p.chosen_color));
+        h = Mix(h, p.card.m_name_hash);
     }
     int v[11];
     for (const ManaPool* p : { &s.floating_mana, &s.floating_creature_mana, &s.floating_bigspell_mana })
@@ -1972,6 +1977,7 @@ std::uint64_t SnapHash(const GameState& s)
         h = Mix(h, (static_cast<std::uint64_t>(static_cast<std::uint32_t>(pl.life)) << 32)
                    | static_cast<std::uint32_t>(pl.energy_counters));
         h = Mix(h, (pl.hand.size() << 20) ^ pl.graveyard.size());
+        for (const Card& c : pl.hand) { h = Mix(h, static_cast<std::uint32_t>(c.m_number)); }
     }
     return Mix(h, static_cast<std::uint64_t>(s.active_player_index) | (static_cast<std::uint64_t>(s.turn_number) << 8));
 }
