@@ -2024,3 +2024,26 @@ Agents running: s10fix-exec, duel-memo, speed4 (panel R), parworlds. K A/B 10t n
 Next: when all 10 reviews are in, group fixes into agents on top of int13i (exec re-search; channel life/removal order;
 forecast opponent-turn under-statement; hold-vs-deploy Hexcatcher; vote2 item 3/5), and put USER questions with numbers:
 LIFE_TIE, suspend valuation, vote key 2, Ponder fork, forecast settings, prunes list.
+
+## Status 2026-12-31 ~14:30Z (pre-compact)
+- Fix branches DONE (not built; inference + syntax-only): wip/s10fix-cyclone, wip/s10fix-merfolk, wip/s10fix-rules,
+  wip/s10fix-forecast, wip/s10fix-nowin, wip/s10fix-cyc2 (fetch rule + Ponder hint; supersedes the EOT sample evaluator),
+  wip/s10fix-counterhold, wip/duel-memo (static-stat memo, byte-identical, -45% CPU on Stompy-Merfolk; default ON).
+  Still running: s10fix-exec (executor re-search).
+- Speed: wip/duel-speed2 (levers, refit prices; speed6 agent running identity + panel for W0 / window pool / bind log),
+  wip/duel-parworlds (parworlds2 agent: speculative world 0, parallel completeness, unit test shrink),
+  wip/duel-prunes (sound folds: bind log, one-decl block fold, ADD_CF trunc, Wave twin fold; verification chain
+  build/scratch/duel-prunes/chain_all.sh pid 857480 -> chain1.done; then a fresh agent from its handoff.md).
+- Memory spike agent (wip/duel-memspike) running, incl. a general memory inventory (USER direction).
+- Prune agents running: prunes-deck (Vial, Stompy tutors, permanent ranking, Burn targets, Mountain T1),
+  vote-adaptive (super-majority, completeness-when-close, adaptive K 8->12/16), prunes-ee (card classification table,
+  Wave windows, full EE cast order draft, draw re-solve reuse, item-1 explanation), prunes-cyc (Remand top threat,
+  1v1 put-back buckets, last-Cyclone, shared instant-window category).
+- USER rulings 12-31: in docs/design/duel-heuristic-prunes.md (three new sections) and logs/duel/set10-review/FIX-BRIEF.md.
+- K A/B: 569/600, waiter wait_kab.sh. Watcher claude-watch3.sh.
+- NEXT: when s10fix-exec is back, integrate all fix branches + memo + LIFE_TIE default ON into int13j on int13i; build,
+  unit, repros; A/B the default-OFF levers; set11 review (incl. the 6 unfinished EE games) once the memory fix is in.
+- Open USER questions: forecast agent Q1-3 (attack hold-back vs crack-back, disruption-aware forecast, opponent block
+  model); nowin Q A-C (survival before win turn on equal wins, horizon clock key, Rift Bolt self-target prune);
+  fetch life threshold; counterhold threat list (Presence?); elf card_scores unification; snapshot-resume for ADD_CF;
+  plan-cache per-thread share; block estimate board-vs-life.
