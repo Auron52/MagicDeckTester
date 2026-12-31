@@ -1126,6 +1126,9 @@ def _ShedCensus(deck_path: Path, profile_path: Path, scratch: Path,
     manifest = {"jobs": [{
         "name": f"{deck_path.stem}_shedcensus", "deck": str(deck_path),
         "profile": str(profile_path), "games": games, "seed": 930000, "depth": 3,
+        # Same budget as the evidence run. Without it the job is UNLIMITED: Planeswalkers held the
+        # box for 1h42m on this 40-game count (one game reached 41.6M units).
+        "budget_ms": 10,
         "ignore_play_profile": True, "weight": 0}]}
     err = _RunBatch(manifest, scratch / "shed_census", threads=0,
                     extra_env={"MTG_SHED_STATS": "1"})

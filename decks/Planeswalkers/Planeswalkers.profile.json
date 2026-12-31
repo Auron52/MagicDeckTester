@@ -1,0 +1,124 @@
+{
+  "card_scores": {
+    "Ajani Vengeant": [
+      -0.036761595939658775
+    ],
+    "Birds of Paradise": [
+      0.508557567450584,
+      -0.20797440315038163
+    ],
+    "Chandra Nalaar": [
+      -0.07004243801815768
+    ],
+    "Doubling Season": [
+      0.05187074829932037,
+      -0.11944777911164461
+    ],
+    "Elspeth, Sun's Champion": [
+      -0.06453634085213
+    ],
+    "Forest": [
+      0.4056853449096547,
+      -0.08775585810873388
+    ],
+    "Garruk, Primal Hunter": [
+      0.00988680663190955
+    ],
+    "Gideon, Ally of Zendikar": [
+      0.5939348673993194
+    ],
+    "Interplanar Beacon": [
+      0.05697981432586641,
+      0.06603107344632786
+    ],
+    "Island": [
+      -0.10033602400525687
+    ],
+    "Jace, the Mind Sculptor": [
+      -0.5451151635820626
+    ],
+    "Karn Liberated": [
+      -0.1214969241285031
+    ],
+    "Kaya, Orzhov Usurper": [
+      -0.47051119697806065
+    ],
+    "Liliana of the Veil": [
+      -0.45222222222222275
+    ],
+    "Mountain": [
+      -0.08930425752855697
+    ],
+    "Narset, Parter of Veils": [
+      -0.3073377581120944
+    ],
+    "Nicol Bolas, Planeswalker": [
+      0.05421637186343009
+    ],
+    "Nissa, Voice of Zendikar": [
+      0.40857682013838303
+    ],
+    "Oath of Liliana": [
+      0.03977883096366508
+    ],
+    "Oath of Nissa": [
+      -0.03372499442254728,
+      -0.05661114003123391
+    ],
+    "Oko, Thief of Crowns": [
+      0.3762499910778656
+    ],
+    "Plains": [
+      -0.11863154784517338
+    ],
+    "Ral Zarek": [
+      -0.00340483486550891
+    ],
+    "Reflecting Pool": [
+      0.2855346160430905,
+      -0.12685680332739224
+    ],
+    "Selesnya Sanctuary": [
+      0.13394988066825775
+    ],
+    "Sorin, Grim Nemesis": [
+      -0.014267495616132386
+    ],
+    "Swamp": [
+      -0.11533291011613578
+    ],
+    "Teferi, Time Raveler": [
+      -0.29062397192674627
+    ],
+    "Vivid Crag": [
+      0.24243840555518492
+    ],
+    "Vivid Creek": [
+      0.11504570768696887
+    ],
+    "Vivid Grove": [
+      -0.07055649803932429
+    ],
+    "Vivid Marsh": [
+      -0.02234905261539577
+    ],
+    "Vivid Meadow": [
+      0.01042126970098689
+    ],
+    "Vraska the Unseen": [
+      -0.05303497382705302
+    ]
+  },
+  "hand_score_threshold": -1e+18,
+  "mulligan": {
+    "bottom_order": "count_first",
+    "curve_check": "two_drop",
+    "max_lands": 5,
+    "min_color_sources": {},
+    "min_lands": 1,
+    "min_playable": 0,
+    "required_pieces": [],
+    "stop_at": 4
+  },
+  "version": 1
+}

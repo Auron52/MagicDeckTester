@@ -67,3 +67,12 @@ Tree: `.claude/worktrees/triple-land-scry-lazy-20261231-codex`, branch
    Policy already written, so measure and opt in: Donate, Buyback, Coin Flip, Recursion. Draft awaiting USER review: Last
    Stand. Drafts awaiting USER review: Panglacial Ramp, Flicker, Grozoth (`discard-bucket-drafts-panglacial-flicker-grozoth.md`, 2 questions each). Not started: Firebreathing, Cipher,
    Green Stompy, Modern Auras. Gods is as slow (85-140 s/game in smoke) but spends 0% on bottoming.
+
+## 18:55 UTC: Planeswalkers profile done, Triple Triad running
+
+- Planeswalkers Stage 4 finished (rc 0); `Planeswalkers.profile.json` is copied here and committed.
+- The run then spent 1h42m in the discard stage's shed census. That 40-game count had no `budget_ms`, so it searched
+  without a limit. Fixed in `scripts/analyze_deck.py` (`_ShedCensus` now uses 10 ms, like the evidence run); the batch
+  was stopped by hand, so the log's discard verdict reads ERROR. The count is being re-run at 10 ms in the small-job
+  lane: `build/scratch/claude-land/census/pw.{out,err}`.
+- Triple Triad's profile started 18:49:40 UTC with the same fix applied in its checkout. Cost gate, then quality A/B, follow.
