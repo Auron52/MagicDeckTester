@@ -111,3 +111,9 @@ One pooled batch with Hinata, `mtg-5`, 12 threads (`claude-land/cost2/`), before
 - Triple Triad: two of the 1,000 card-score games have been running for well over an hour; its gate runs when they end.
 - Smoke + regression running on the current source (`claude-land/both.log`, `MTG_PGO=0`, cap 13).
 - Landing plan: Curses with suite rows; Planeswalkers and Triple Triad as playable decks without rows until under the bar.
+
+**20:55 UTC.** Memory squeeze, no kills: the regression tier started compiling its unit target at `-j32` while the
+Planeswalkers agent was building at `-j6` (22 of 23 GB used, 5 GB swapped, recovered within a minute). Run a tier with
+`MTG_BUILD_JOBS=6` while any other build may be active. Triple Triad's last two card-score games are still running (89 MB,
+two cores): both sit in the upkeep-response menu (`CollectUpkeepResponses` / `CollectActions`). Their seed was random and
+not logged, so rerun with `--analyzer-seed` if this profile has to be repeated.
