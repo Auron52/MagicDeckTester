@@ -29,7 +29,7 @@ The gate is wall time (USER 2026-12-27 / 12-28), so 0.715x is a real failure; th
 - Baseline, 50 gated d5 b20 games, merged source before the two cuts below (`build/scratch/claude/shr50_int1.out`, binary
   `mtg.int1`): 65.8 CPU s/game (unit tests compiled alongside), 47,468 units/game. Seed 2006 gi 4 is 30%, seed 3007 gi 4 13%;
   eight games are about 80%.
-- Two cuts written, UNVERIFIED until the run below finishes (`src/ai/TurnSolver.cpp`):
+- Two cuts, verified below (`src/ai/TurnSolver.cpp`):
   1. `MTG_CASTDOM_CHAIN` (default ON): in `CastDominanceFold`, a plan already dropped by a payable plan needs no payer question
      of its own (dominance is transitive). Seed 2013 gi 11 asked 826,154; the fold was 44% of that game.
   2. `FanEdgeStop`: `BoundaryChooseByRollout` and `BoundaryChooseCrossingLandsByRollout` stop after the first crossing when
@@ -37,17 +37,21 @@ The gate is wall time (USER 2026-12-27 / 12-28), so 0.715x is a real failure; th
 - Seen, not touched: `linepay` is about 33% of seed 3026 gi 23. Shared payment code; the USER leaves it to the mana agent unless
   it is a regression, and nothing shows that it is.
 
+## Result of the two cuts (2026-12-31 10:32 UTC, source `65f3225c22`, binary `mtg.int2`)
+- 50 gated d5 b20 games: 65.8 -> 43.0 CPU s/game, 47,468 -> 47,452 units/game, average win turn 6.640 both ways, no win turn
+  and no play digest moved. The "before" run shared the box with a compile, so the real gain is smaller, estimated ~20%.
+- 24 fresh d3 b10 games (seeds 7100+g) with both verifiers on: `[edge-bound]` 47,954 checked, UNSOUND=0; `[castdom-verify]`
+  2,203,181 answers and 183,917 folds checked, ANSWER_MISMATCH=0, FOLD_MISMATCH=0; chain_extra=68 (a count, not an error).
+
 ## Running
-`build/scratch/claude/b2.sh` (pid in `b2.pid`, log `b2.log`, holds `build/.heavy.lock`): build -> `mtg.int2` -> the same 50
-games (`shr50_int2.out`) -> 24 d3 b10 games with `MTG_EDGE_BOUND_VERIFY=1 MTG_CASTDOM_VERIFY=1` (`ver_int2.err`).
-Compare: `python3 build/scratch/claude/cmp.py build/scratch/claude/shr50_int1.out build/scratch/claude/shr50_int2.out`.
-Required: UNSOUND=0, FOLD_MISMATCH=0, ANSWER_MISMATCH=0; look at every moved win turn; `chain_extra` is a count, not an error.
+`build/scratch/claude/gate30.sh` (log `gate30.log`, pid `gate30.pid`, holds `build/.heavy.lock`, started 10:33 UTC):
+`suite_gate.py --cost decks/Shrines` on Release (`MTG_PGO=0`; cost29 was a PGO binary) -> `logs/shrines/cost30.log`, then the
+`mtg-cipher-test` and `mtg-shrines-test` builds and runs on the same source.
 
 ## Next
-1. Read that run. If still dear, re-profile 2006 gi 4 (`prof3.sh`, `phase.py`, `callers.py` in the same folder).
-2. Commit, then `suite_gate.py --cost decks/Shrines` (one pooled run with Hinata, wall gate; `MTG_PGO=0`). Never switch
-   currency to pass, and never touch play settings, mulligan policy or the accepted cast order.
+1. Read the gate. If still over 0.65x, re-profile 2006 gi 4 (`prof3.sh`, `phase.py`, `callers.py` in the same folder).
+2. Never switch currency to pass, and never touch play settings, mulligan policy or the accepted cast order.
 3. After a pass: scenarios, the larger tie-break sample (the quick one was NO SIGN), smoke + regression GT, `verify_deck.py`,
    then the push queue (join, rebase, land), carrying the Cipher fix. Full overnight GT is the periodic run's.
 4. Panglacial Ramp: GT after bucket bottoming, `mullgen.sh run 'decks/Panglacial Ramp' fast`, then `valueleaf.sh run`.
-5. Cipher: no mulligan profile or value leaf (USER). Its ledger still says a fourth copy takes the first target: update it.
+5. Cipher: no mulligan profile or value leaf (USER). Its ledger is updated for the fourth copy.
