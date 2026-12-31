@@ -52,6 +52,24 @@ replay and classification before adoption. The paired run overlapped a
 one-core full unit test, so wall/CPU ratios are only directional.
 Artifacts: `/workspaces/MagicDeckTester/build/scratch/phantom/isolated-ab-20261231-{report.txt,out,err}`.
 
+The five-deck light oracle census (40 games each, seed 7310001) found
+PHANTOM 6,309 off to 5,167 on, a reduction of 1,142 (18.1%). ENUM-GAP
+stayed 45. ORACLE-GAP rose 42 to 49, all seven additional flags in
+Beasts, where the fold arm reaches different board states; APPLY-DROP-ORDER
+rose 10 to 17 in changed Cyclone lines. No new class appeared. The
+per-arm oracle command returns 1 when it reports existing flags; both
+completed all 200 games and the comparison script returned 0.
+Artifacts: `/workspaces/MagicDeckTester/build/scratch/phantom/isolated-cmp-light.txt`
+and `isolated-census-light-{off,on}.log`.
+
+The five held-out slower games were paired at depth 8, budget 0 on this
+binary. Beasts 139 and Worldfire 49, 57, and 141 recover their off-arm
+turns. Worldfire 166 remains off turn three versus on turn four, as on the
+earlier guarded branch. That branch's paired non-clairvoyant depth-8 replay
+was turn five in both arms; a fresh pair on this isolated source is running
+to determine whether the same clairvoyance exception applies here.
+Artifacts: `/workspaces/MagicDeckTester/build/scratch/phantom/isolated-replay-20261231.{json,out,err}`.
+
 Before landing: build the current source, run the focused and full gates,
 compare all slower games to the pre-fold shared branch at depth 8 with no
 budget, audit the oracle census, and rebase/revalidate if the shared head
