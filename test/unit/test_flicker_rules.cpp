@@ -25,6 +25,8 @@
 
 #include <algorithm>
 #include <stdexcept>
+#include <functional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -93,8 +95,6 @@ GameState BaseState()
     return s;
 }
 
-struct StopThrown : std::runtime_error { using std::runtime_error::runtime_error; };
-
 }   // namespace
 
 // ---- 12a -------------------------------------------------------------------------------------------------------
@@ -147,39 +147,126 @@ TEST_CASE("Flicker 12a: a soulbond pair and an Athreos coin mark do not survive 
     CHECK(FindFr(s, 21)->counters.empty());
 }
 
-TEST_CASE("Flicker 12a: blinking an Aura card is a hard stop (CR 303.4f host choice not modelled)")
+namespace
+{
+// Forest 60 (tapped, carries Wild Growth 70), Forest 61 (untapped), Island 62 (untapped), Felidar Guardian 30.
+GameState AuraBoardFr(const char* aura)
+{
+    GameState s = BaseState();
+    PutFr(s, "Forest", 60);
+    FindFr(s, 60)->tapped = true;
+    PutFr(s, "Forest", 61);
+    PutFr(s, "Island", 62);
+    PutFr(s, aura, 70);
+    FindFr(s, 70)->aura_attached_to = 60;
+    return s;
+}
+int EnterFelidarFr(GameState& s, int kx)
+{
+    const int slot = PutFr(s, "Felidar Guardian", 30);
+    FireOwnEtbTriggers(s, 0, slot, std::string(), kx);
+    return slot;
+}
+}   // namespace
+
+TEST_CASE("Blinked Aura: it returns attached to the searched host, every legal host reachable (CR 303.4f)")
+{
+    EnsureCardsFr();
+    std::set<int> hosts;
+    for (int r = 0; r < 6; ++r)
+    {
+        GameState s = AuraBoardFr("Wild Growth");
+        EnterFelidarFr(s, 70 + kBlinkedAuraRankStride * r);
+        REQUIRE(FindFr(s, 70) != nullptr);
+        CHECK(FindFr(s, 70)->entered_this_turn);
+        hosts.insert(FindFr(s, 70)->aura_attached_to);
+        if (r == 0) { CHECK(FindFr(s, 70)->aura_attached_to != 60); }   // the front is an untapped land
+    }
+    CHECK(hosts == std::set<int>{ 60, 61, 62 });
+}
+
+TEST_CASE("Blinked Aura: Utopia Sprawl returns on a Forest only, with every colour reachable")
+{
+    EnsureCardsFr();
+    std::set<std::pair<int, int>> got;
+    for (int r = 0; r < 12; ++r)
+    {
+        GameState s = AuraBoardFr("Utopia Sprawl");
+        FindFr(s, 70)->chosen_color = static_cast<int8_t>(Color::Green);
+        EnterFelidarFr(s, 70 + kBlinkedAuraRankStride * r);
+        REQUIRE(FindFr(s, 70) != nullptr);
+        got.insert({ FindFr(s, 70)->aura_attached_to, static_cast<int>(FindFr(s, 70)->chosen_color) });
+    }
+    CHECK(got.size() == 10u);   // two Forests x five colours, never the Island
+    for (const auto& g : got) { CHECK(g.first != 62); CHECK(g.second >= 0); CHECK(g.second < 5); }
+}
+
+TEST_CASE("Blinked Aura: with no legal host it stays in exile")
 {
     EnsureCardsFr();
     GameState s = BaseState();
-    PutFr(s, "Felidar Guardian", 30);
-    PutFr(s, "Birds of Paradise", 31);
-    PutFr(s, "Ethereal Armor", 32);
-    FindFr(s, 32)->aura_attached_to = 31;
-    auto* prev = g_blinked_aura_stop_hook;
-    g_blinked_aura_stop_hook = [](const std::string& m) { throw StopThrown(m); };
-    CHECK_THROWS_AS(ApplyBlink(s, 0, 30, 32, false, /*permanents_ok=*/true), StopThrown);
-    g_blinked_aura_stop_hook = prev;
+    PutFr(s, "Utopia Sprawl", 70);
+    PutFr(s, "Island", 62);
+    ApplyBlink(s, 0, -1, 70, false, /*permanents_ok=*/true);
+    CHECK(FindFr(s, 70) == nullptr);
+    CHECK(InZone(s.exile, 70));
+    CHECK_FALSE(InZone(s.players[0].graveyard, 70));
 }
 
-TEST_CASE("Flicker 12a: an opponent's Aura does not trip our permanent-blinker deck gate")
+TEST_CASE("Blinked Aura: Venser's delayed return searches the host at the end step, wide choices included")
+{
+    EnsureCardsFr();
+    // Every rank 0..n-1 of a choice wider than one ETB digit is reached exactly once by the digits the probe reports.
+    for (int n = 1; n <= 40; ++n)
+    {
+        std::set<int> ranks;
+        std::function<void(std::vector<int>)> walk = [&](std::vector<int> digits)
+        {
+            GameState s = BaseState();
+            EndStepChoiceCtx ctx;
+            ctx.pin = 0;
+            for (std::size_t e = 0; e < digits.size(); ++e)
+            { ctx.pin |= std::int64_t{ digits[e] } << EndStepPinShift(kEndStepPinSlots - 1 - static_cast<int>(e)); }
+            EndStepBlinkProbe probe;
+            EndStepChoiceCtx* const pc = t_endstep_choice_ctx;
+            EndStepBlinkProbe* const pp = t_endstep_blink_probe;
+            t_endstep_choice_ctx = &ctx;
+            t_endstep_blink_probe = &probe;
+            const int r = EndStepWideChoiceRank(s, n);
+            t_endstep_choice_ctx = pc;
+            t_endstep_blink_probe = pp;
+            if (static_cast<int>(digits.size()) == ctx.etb_next) { CHECK(ranks.insert(r).second); return; }
+            const int width = probe.size[kEndStepPinSlots - 1 - static_cast<int>(digits.size())];
+            for (int d = 0; d < width; ++d) { std::vector<int> x = digits; x.push_back(d); walk(x); }
+        };
+        walk({});
+        CHECK(static_cast<int>(ranks.size()) == n);
+        CHECK(*ranks.rbegin() == n - 1);
+    }
+
+    std::set<int> hosts;
+    for (int d = 0; d < 3; ++d)
+    {
+        GameState s = AuraBoardFr("Wild Growth");
+        REQUIRE(ExileOwnPermanentUntilEndStep(s, 0, 70, "Venser, the Sojourner"));
+        CHECK(FindFr(s, 70) == nullptr);
+        s.scripted_endstep_blink = std::int64_t{ d } << EndStepPinShift(kEndStepPinSlots - 1);
+        PerformEndStepBlinks(s, SnapshotEndStepBlinks(s));
+        REQUIRE(FindFr(s, 70) != nullptr);
+        hosts.insert(FindFr(s, 70)->aura_attached_to);
+    }
+    CHECK(hosts == std::set<int>{ 60, 61, 62 });
+}
+
+TEST_CASE("Blinked Aura: a deck holding a permanent blinker and an Aura is accepted, and the end-step choice is armed")
 {
     EnsureCardsFr();
     Decklist own;
-    own.mainboard.push_back(CardFr("Felidar Guardian", 1));
+    own.mainboard.push_back(CardFr("Venser, the Sojourner", 1));
+    own.mainboard.push_back(CardFr("Wild Growth", 2));
     GameState s;
-    s.game_seed = 1003;
-    s.triad_rules_observable = true;
-    s.players[1].library.push_back(CardFr("Rancor", 800));
-
-    auto* prev = g_blinked_aura_stop_hook;
-    g_blinked_aura_stop_hook = [](const std::string& m) { throw StopThrown(m); };
-    CHECK_NOTHROW(GoldFishRunner::StampReachableOpponentRules(s, own));
-
-    // The guard still refuses the same pair when both cards belong to our own deck.
-    own.mainboard.push_back(CardFr("Rancor", 2));
-    GameState own_state;
-    CHECK_THROWS_AS(GoldFishRunner::StampDeckTraits(own_state, own), StopThrown);
-    g_blinked_aura_stop_hook = prev;
+    GoldFishRunner::StampDeckTraits(s, own);
+    CHECK(s.deck_has_endstep_blink);
 }
 
 TEST_CASE("Flicker 12a: a bounced coin-marked creature loses its mark and its soulbond partner")

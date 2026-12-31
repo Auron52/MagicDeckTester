@@ -1744,6 +1744,19 @@ inline void CreateClueTokens(GameState& state, int controller, int n);       // 
 // etb_kx sentinel: "PUT entry with no searched destroy-K axis -- pick heuristically at
 // resolution" (full rationale at kEtbKxHeuristic's consumers near HeuristicEtbDestroyK).
 constexpr int kEtbKxHeuristic = -2;
+// A blinked Aura's searched (host, colour) rank, packed above the target number ("A BLINKED AURA'S RETURN", below).
+constexpr int kBlinkedAuraRankStride = 1 << 20;   // above every card-number band (Card.h: at most 300000)
+constexpr int kBlinkedAuraMaxRanks   = 2047;      // what an int holds above the stride
+inline int BlinkPinTarget(int x) { return x > 0 ? x % kBlinkedAuraRankStride : x; }
+inline int BlinkPinRank(int x)   { return x > 0 ? x / kBlinkedAuraRankStride : 0; }
+// The Felidar cast's searched rank, live only around its own ApplyBlink (0 = the front).
+inline thread_local int t_blinked_aura_rank = 0;
+struct BlinkedAuraRankScope
+{
+    int prev;
+    explicit BlinkedAuraRankScope(int r) : prev(t_blinked_aura_rank) { t_blinked_aura_rank = r; }
+    ~BlinkedAuraRankScope() { t_blinked_aura_rank = prev; }
+};
 extern thread_local int g_scripted_tutor_choice;   // defined below (ScriptedTutor)
 
 // TUTOR-PIN READ WITNESS (MTG_BP_TUTOR_PIN_ALIAS, src/ai/TurnSolver.cpp BpEnumEntryFor). Counts the reads
@@ -19702,6 +19715,8 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
                 }
             }
         }
+        const BlinkedAuraRankScope aura_rank(BlinkPinRank(tgt));   // a blinked Aura's searched (host, colour)
+        tgt = BlinkPinTarget(tgt);
         if (tgt > 0 && tgt != self_num)
         {
             ApplyBlink(state, controller, self_num, tgt,
@@ -47277,32 +47292,123 @@ inline bool CanApplyBlink(const GameState& state, int controller, int source_id,
     return src_ok && tgt_ok;
 }
 
-// THE BLINKED-AURA HARD STOP (Flicker item 12a; USER 2026-12-20: "there is no way we can just keep running without
-// addressing the problem"). An Aura CARD that returns to the battlefield other than by resolving as a spell enters
-// attached to an object its owner chooses as it enters, or stays in exile if nothing is legal (CR 303.4f). That host
-// is a decision the search would have to branch on (a new searched axis on Felidar Guardian's blink and on Venser's
-// delayed return), and no list holds both a permanent-blinker and an Aura, so the engine STOPS instead of returning
-// an unattached Aura (which the orphan sweep would then put into the graveyard -- a wrong result). Called on the
-// exile half of a blink and of Venser's +2, before anything moves. GoldFishRunner's BlinkedAuraDeckGate refuses such a
-// deck before a game is played and analyze_deck.py --coverage-only reports it as a gap. `g_blinked_aura_stop_hook` is
-// for unit tests only: it must THROW (doctest has no death tests); if it returns, the stop still aborts.
-inline void (*g_blinked_aura_stop_hook)(const std::string&) = nullptr;
-[[noreturn]] inline void BlinkedAuraHardStop(const GameState& state, const std::string& card)
+// ==== A BLINKED AURA'S RETURN (CR 303.4f) ==============================================================================
+// An Aura CARD that returns to the battlefield other than by resolving as a spell enters attached to an object its
+// owner chooses AS IT ENTERS (not targeted: shroud and hexproof do not matter), or stays in exile when nothing is
+// legal. Utopia Sprawl also chooses its colour as it enters, so one OPTION is a (host, colour) pair. Until 2026-12-31
+// this was a hard stop ("no owned list holds a permanent-blinker and an Aura"); Triple Triad reached it by playing an
+// opponent's Felidar Guardian / Venser beside its own land Auras. The choice is SEARCHED:
+//   * Felidar Guardian's cast: Action::chosen_x packs target number + kBlinkedAuraRankStride * rank (the
+//     kAuraSwapRankStride shape), rank into this list as it stands AT RESOLUTION, clamped (duplicate-not-whiff);
+//   * Venser's delayed return: the end step's ETB-choice ordinals (EndStepEtbChoiceRank), searched at the crossing;
+//   * a PUT Felidar / a playout beyond the horizon: the front;
+//   * HUMAN PLAY: the attach_host board click over every legal host of either player, then the colour prompt.
+// ORDER: a land Aura's untapped hosts first, then the highest mana yield; a creature Aura in battlefield order; the
+// provider's EtbChosenColor first among the colours. HOSTS: our own (an Aura that may enchant an opponent's land also
+// lists theirs; so does any Aura with no legal host of ours -- the owner must choose one if one exists). An Aura of ours
+// on the passive opponent's permanent is not offered to the search (it does nothing for us there); a human sees it.
+inline bool ReturnsAsAura(const CardDefinition& d) { return d.params.is_aura && !d.params.aura_is_bestow_face; }
+struct BlinkedAuraOption { int host = 0; int color = -1; };
+inline std::string RemovalSelfTargetFoldKey(const GameState& s, const Permanent& p);   // defined below
+// The host's identity class: everything RemovalSelfTargetFoldKey reads plus the locked colours of what is attached.
+inline std::string BlinkedAuraHostKey(const GameState& s, const Permanent& h)
 {
-    const std::string msg = "[blink] HARD STOP: " + card + " -- an Aura card is being exiled to return to the battlefield"
-        " (a blink or Venser's +2); its host is its owner's choice as it enters (CR 303.4f), which the engine does not"
-        " model (seed=" + std::to_string(static_cast<unsigned long long>(state.game_seed)) + " T"
-        + std::to_string(state.turn_number) + "). Implement the host choice; see docs/design/analysis-Flicker.md,"
-        " Approved deferrals, item 12a.";
-    if (g_blinked_aura_stop_hook != nullptr) { g_blinked_aura_stop_hook(msg); }
-    std::fprintf(stderr, "%s\n", msg.c_str());
-    std::fflush(stderr);
-    std::abort();
+    std::string k = std::to_string(h.controller_index) + "#" + RemovalSelfTargetFoldKey(s, h);
+    std::vector<int> cols;
+    for (const Permanent& a : s.battlefield)
+    { if (a.aura_attached_to == h.card.m_number && a.aura_attached_to != 0) { cols.push_back(a.chosen_color); } }
+    std::sort(cols.begin(), cols.end());
+    for (int c : cols) { k += "|col" + std::to_string(c); }
+    return k;
 }
-inline void BlinkedAuraGuard(const GameState& state, const Card& raw)
+inline std::vector<int> BlinkedAuraHosts(const GameState& s, int controller, const CardDefinition& d, bool human)
 {
-    const CardDefinition* d = CardDatabase::Instance().LookupCached(raw);
-    if (d != nullptr && d->params.is_aura) { BlinkedAuraHardStop(state, raw.m_name.str()); }
+    std::vector<int> out;
+    auto gather = [&](bool own_only)
+    {
+        for (const Permanent& p : s.battlefield)
+        {
+            if (own_only && p.controller_index != controller) { continue; }
+            if (AuraCouldEnchant(s, d.params, p)) { out.push_back(p.card.m_number); }
+        }
+    };
+    gather(!human && !d.params.land_aura_can_target_opponent);
+    if (out.empty()) { gather(false); }
+    return out;
+}
+// `fold`: drop a host identical to an earlier one (sound: the resolution-time list). The enumerator counts unfolded.
+inline std::vector<BlinkedAuraOption> BlinkedAuraReturnOptions(const GameState& s, int controller,
+                                                               const CardDefinition& d, bool fold)
+{
+    struct Host { int num; int rank; };
+    std::vector<Host> hosts;
+    std::vector<std::string> seen;
+    for (int num : BlinkedAuraHosts(s, controller, d, false))
+    {
+        for (const Permanent& p : s.battlefield)
+        {
+            if (p.card.m_number != num) { continue; }
+            if (fold)
+            {
+                std::string k = BlinkedAuraHostKey(s, p);
+                if (std::find(seen.begin(), seen.end(), k) != seen.end()) { break; }
+                seen.push_back(std::move(k));
+            }
+            int r = 0;
+            if (d.params.is_land_aura)
+            {
+                const CardDefinition* hd = CardDatabase::Instance().LookupCached(p.card);
+                r = (p.tapped ? 0 : 1000) + (hd != nullptr ? PermanentManaYield(s, p, *hd) : 0);
+            }
+            hosts.push_back({ num, r });
+            break;
+        }
+    }
+    std::stable_sort(hosts.begin(), hosts.end(), [](const Host& a, const Host& b) { return a.rank > b.rank; });
+    std::vector<int> cols;
+    if (EtbColorChoiceIsNonSource(d.params))
+    {
+        for (int c : ResolveProvider(s).EtbChoiceCandidates(s, controller, d)) { cols.push_back(c - 1); }
+        const int front = ResolveProvider(s).EtbChosenColor(s, controller, d);
+        const auto it = std::find(cols.begin(), cols.end(), front);
+        if (it != cols.end()) { std::rotate(cols.begin(), it, it + 1); }
+    }
+    if (cols.empty()) { cols.push_back(-1); }
+    std::vector<BlinkedAuraOption> out;
+    for (const Host& h : hosts) { for (int c : cols) { out.push_back({ h.num, c }); } }
+    return out;
+}
+inline int EndStepWideChoiceRank(const GameState& s, int n);   // defined with the end-step pin
+inline bool AtEndStepChoice();                                 // ditto
+// Choose for a returning Aura. False = no legal host: the card stays in exile.
+inline bool ChooseBlinkedAuraReturn(const GameState& s, int controller, const CardDefinition& d, BlinkedAuraOption& out)
+{
+    const std::vector<BlinkedAuraOption> opts = BlinkedAuraReturnOptions(s, controller, d, /*fold=*/true);
+    if (opts.empty()) { return false; }
+    const int n = static_cast<int>(opts.size());
+    const int r = AtEndStepChoice() ? EndStepWideChoiceRank(s, n) : std::min(t_blinked_aura_rank, n - 1);
+    out = opts[static_cast<std::size_t>(r)];
+    if (g_play_attach_host_chooser != nullptr && !g_tap_speculating)
+    {
+        out.color = -1;   // the colour prompt asks as it enters (FireOwnEtbTriggers)
+        const std::vector<int> legal = BlinkedAuraHosts(s, controller, d, true);
+        std::vector<int> idx;
+        int heur = 0;
+        for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+        {
+            const int num = s.battlefield[static_cast<std::size_t>(i)].card.m_number;
+            if (std::find(legal.begin(), legal.end(), num) == legal.end()) { continue; }
+            if (num == out.host) { heur = static_cast<int>(idx.size()); }
+            idx.push_back(i);
+        }
+        if (idx.size() > 1)
+        {
+            const int c = (*g_play_attach_host_chooser)(s, controller, d.card.m_name.str() + " (returns: enchant)", idx, heur);
+            if (c >= 0 && c < static_cast<int>(idx.size()))
+            { out.host = s.battlefield[static_cast<std::size_t>(idx[static_cast<std::size_t>(c)])].card.m_number; }
+        }
+    }
+    return true;
 }
 
 // THE RETURN HALF of every exile-and-return (Flicker int#3 split it out of ApplyBlinkFiltered unchanged): put `raw`
@@ -47330,6 +47436,27 @@ inline void ReturnExiledCardToBattlefield(GameState& state, const Card& raw, int
     perm.owner_index       = owner;
     perm.entered_this_turn = true;    // a new object: summoning sick again
     perm.tapped            = returns_tapped;
+    const bool aura = d != nullptr && ReturnsAsAura(*d);
+    if (aura)
+    {
+        BlinkedAuraOption pick;
+        if (!ChooseBlinkedAuraReturn(state, controller, *d, pick)) { state.exile.push_back(raw); return; }
+        perm.aura_attached_to = pick.host;   // attached before any enter watcher reads it
+        perm.chosen_color     = static_cast<int8_t>(pick.color);
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            for (const Permanent& h : state.battlefield)
+            {
+                if (h.card.m_number != pick.host) { continue; }
+                EmitPlayEvent(state.turn_number, "ability", raw.m_name.str() + " returns attached to " + h.card.m_name.str()
+                              + (pick.color >= 0 ? std::string(" (") + ColorName(static_cast<Color>(pick.color)) + ")"
+                                                 : std::string()));
+                break;
+            }
+        }
+    }
+    // A returning "enchant player" card (a Curse): its owner chooses the player, and only the other side is ever right.
+    if (d != nullptr && d->params.enchant_player) { SetCurseEnchantedPlayer(perm, controller == 0 ? 1 : 0); }
     if (d != nullptr && d->params.loyalty_start > 0)
     {
         // A planeswalker returns with its starting loyalty (CR 306.5b), the EnterBattlefield shape.
@@ -47338,6 +47465,7 @@ inline void ReturnExiledCardToBattlefield(GameState& state, const Card& raw, int
     }
     state.battlefield.push_back(perm);   // may reallocate -- no Permanent& into battlefield survives
     const int slot = static_cast<int>(state.battlefield.size()) - 1;
+    if (aura) { ResolveAuraEnterTapHost(state, slot, /*respond_window=*/false); }
     {
         // A flicker's ETB pays the optional counter only if the provider allows it
         // (DecisionProvider::PaysEtbCounterOnFlicker); a declining payer outranks the searched pin.
@@ -47378,8 +47506,7 @@ inline void ReturnExiledCardToBattlefield(GameState& state, const Card& raw, int
 //     into the graveyard (CR 303.4d / 704.5m, swept before this returns), a soulbond pair breaks, an Athreos coin
 //     mark goes (ResolveAthreosExile: the card is not in exile when Athreos's trigger would resolve, so nothing
 //     returns twice). Counters, damage, tapped-ness and every per-object flag reset with the fresh Permanent.
-//   * blinking an AURA CARD is a HARD STOP (BlinkedAuraHardStop): the returning Aura's host is its owner's choice
-//     (CR 303.4f), a searched decision nothing models; GoldFishRunner refuses a deck that can reach it.
+//   * a blinked AURA CARD returns attached to a host its owner chooses (CR 303.4f; ChooseBlinkedAuraReturn above).
 inline bool ApplyBlinkFiltered(GameState& state, int controller, int source_id, int target_id,
                                bool returns_tapped, BlinkFilter filter)
 {
@@ -47395,7 +47522,6 @@ inline bool ApplyBlinkFiltered(GameState& state, int controller, int source_id, 
     const Permanent leaving = state.battlefield[idx];
     const Card    raw   = leaving.card;
     const int     owner = leaving.owner_index;
-    if (!leaving.is_token) { BlinkedAuraGuard(state, raw); }
     if (leaving.controller_index == state.active_player_index)
     { state.permanent_left_under_control_this_turn = true; }
     state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(idx));
@@ -47523,7 +47649,6 @@ inline bool ExileOwnPermanentUntilEndStep(GameState& state, int controller, int 
                       + (leaving.is_token ? std::string(" (a token: it ceases to exist)")
                                           : std::string(" -- it returns at the beginning of the next end step")));
     }
-    if (!leaving.is_token) { BlinkedAuraGuard(state, raw); }   // it would return at the end step (CR 303.4f)
     state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(idx));
     DetachFromLeaving(state, raw.m_number);
     FireLeavesBattlefieldTriggers(state, leaving.controller_index, raw);
@@ -48226,6 +48351,18 @@ inline int EndStepEtbChoiceRank(const GameState& s, int width)
     const bool overflow = e >= kEndStepEtbMaxOrdinals || EndStepPinShift(ordinal) < kEndStepBlinkPinBits * c.blink_ordinals;
     const std::int64_t pin = (c.pin >= 0 && (c.pin & kEndStepEtbUncovered) != 0) ? std::int64_t{-1} : c.pin;
     return EndStepBlinkRank(s, pin, overflow ? kEndStepPinSlots : ordinal, width, false, overflow);
+}
+inline bool AtEndStepChoice() { return t_endstep_choice_ctx != nullptr; }
+// One end-step choice of `n` options, however wide: an ETB ordinal holds kEndStepEtbPinBits, so a wider choice is taken
+// as several digits, most significant first, each of the width the earlier digits leave (every rank 0..n-1 exactly once).
+inline int EndStepWideChoiceRank(const GameState& s, int n)
+{
+    constexpr int kBase = kEndStepEtbPinMask + 1;
+    int unit = 1, r = 0;
+    while (unit * kBase < n) { unit *= kBase; }
+    for (; unit >= 1; unit /= kBase)
+    { r += unit * EndStepEtbChoiceRank(s, std::min(kBase, (n - 1 - r) / unit + 1)); }
+    return r;
 }
 // The ETB-choice drain (Brinelin's queue, which Aether Channeler's records share), run after each end-step return /
 // blink so the choice resolves INSIDE the end step (defined with ReturnPermanentToOwnersHand).

@@ -124,9 +124,7 @@ public:
     // MUST call it too, or deck-gated machinery silently reads defaults -- the --scenario
     // harness missed uses_second_main for months, so the main-phase filter never fired in any
     // scenario fixture and a "both arms find the kill" proof was vacuous for the filtered arm.
-    // The reachable-opponent rules probe supplies a temporary union of both decks. Its Aura/blinker
-    // check must use the owned deck only: an opponent's Aura is not a legal target for our Felidar/Venser.
-    static void StampDeckTraits(GameState& state, const Decklist& deck, bool check_owned_blinked_aura = true);
+    static void StampDeckTraits(GameState& state, const Decklist& deck);
     // Setup-only expansion of rules presence/readers from the actually dealt
     // foreign hand/library pools. Never restamp an in-progress search state.
     static void StampReachableOpponentRules(GameState& state, const Decklist& own_deck);

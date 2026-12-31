@@ -34382,7 +34382,7 @@ static int AppendFungibleActivationClasses(const GameState& state, const std::ve
             named = o.enchant_target == src_num || o.sac_victim_id == src_num || o.attach_equip_id == src_num
                  || (o.sac_source_id == src_num && o.kind != Action::Kind::CastFromHand)
                  || (o.def != nullptr && (o.def->params.soulbond || o.def->params.etb_blink_permanent)
-                     && o.chosen_x == src_num);
+                     && BlinkPinTarget(o.chosen_x) == src_num);
         }
         if (named) { continue; }
         std::uint64_t h = HandCardContentHash(src->card);
@@ -34484,7 +34484,7 @@ static void AppendLandAuraHostPrefix(const GameState& state, const std::vector<A
         for (int n : { a.enchant_target, a.sac_victim_id, a.sac_source_id, a.attach_equip_id })
         { if (n > 0) { named.push_back(n); } }
         if (a.def != nullptr && (a.def->params.soulbond || a.def->params.etb_blink_permanent) && a.chosen_x > 0)
-        { named.push_back(a.chosen_x); }
+        { named.push_back(BlinkPinTarget(a.chosen_x)); }
         if (a.kind == Action::Kind::CastFromHand && a.def != nullptr && a.def->params.is_aura && a.enchant_target > 0)
         { named.push_back(a.enchant_target); }
     }
@@ -58873,11 +58873,42 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 key += t.tapped ? "|t" : "|u";
                 key += t.entered_this_turn ? "|s" : "|r";
                 key += "|" + t.counters.KeyFragment();
+                // A blink strips what is attached (its Auras die), so a decorated permanent is its own class.
+                if (EndStepBlinkHasAttachments(state, t)) { key += "|att#" + std::to_string(t.card.m_number); }
+                // AN AURA (CR 303.4f): which host it LEAVES and which it returns to both matter, so the target class
+                // carries the current host, and one variant per (host, colour) rank of the return is emitted. Ranks
+                // read the resolution-time list, so the count allows for every host on the board unfolded (paying for
+                // this spell can split a class) plus one that arrives first: this creature, or a land drop.
+                const CardDefinition* td = t.def_absent ? nullptr : CardDatabase::Instance().LookupCached(t.card);
+                int aura_ranks = 1;
+                if (td != nullptr && !t.is_token && ReturnsAsAura(*td))
+                {
+                    key += "|col" + std::to_string(static_cast<int>(t.chosen_color));
+                    for (const Permanent& h : state.battlefield)
+                    {
+                        if (h.card.m_number == t.aura_attached_to && t.aura_attached_to != 0)
+                        { key += "|on:" + BlinkedAuraHostKey(state, h); break; }
+                    }
+                    const int hosts = static_cast<int>(BlinkedAuraHosts(state, state.active_player_index, *td, false).size());
+                    const int all   = static_cast<int>(BlinkedAuraReturnOptions(state, state.active_player_index, *td, false).size());
+                    bool arrives = !td->params.is_land_aura;
+                    for (const Card& hc : state.players[state.active_player_index].hand)
+                    { const CardDefinition* hd = CardDatabase::Instance().LookupCached(hc);
+                      if (hd != nullptr && hd->card.IsLand()) { arrives = true; break; } }
+                    aura_ranks = std::max(1, std::min(kBlinkedAuraMaxRanks,
+                                                      all + (arrives && hosts > 0 ? all / hosts : 0)));
+                }
                 if (std::find(seen_fk.begin(), seen_fk.end(), key) != seen_fk.end()) { continue; }
                 seen_fk.push_back(std::move(key));
                 Action v   = a;
                 v.chosen_x = t.card.m_number;
                 v.eval     = a.eval + (t.tapped ? 2 : 1);   // untapping something is the point
+                for (int rk = 1; rk < aura_ranks; ++rk)
+                {
+                    Action w = v;
+                    w.chosen_x = t.card.m_number + kBlinkedAuraRankStride * rk;
+                    actions.push_back(std::move(w));
+                }
                 actions.push_back(std::move(v));
             }
             continue;
@@ -128010,25 +128041,27 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             { if (ab.effect == "blink_own_permanent_until_end_step") { return true; } }
             return false;
         };
-        bool chooser_bf = false, returner_bf = n_bf > 0, exiled_chooser = false;
+        // A Venser-exiled AURA's host is the same kind of end-step choice (CR 303.4f); only a Venser can exile one.
+        bool chooser_bf = false, returner_bf = n_bf > 0, exiled_chooser = false, aura_bf = false, venser_bf = false;
         for (const Permanent& q : state.battlefield)
         {
             if (q.controller_index != me || q.def_absent) { continue; }
             const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
             if (d == nullptr) { continue; }
             if (d->params.etb_choose_one) { chooser_bf = true; }
-            if (venser_like(*d)) { returner_bf = true; }
+            if (venser_like(*d)) { returner_bf = true; venser_bf = true; }
+            if (ReturnsAsAura(*d)) { aura_bf = true; }
         }
         for (const auto& r : state.exiled_until_end_step)
         {
             if (r.controller != me) { continue; }
             const CardDefinition* d = CardDatabase::Instance().LookupCached(r.card);
-            if (d != nullptr && d->params.etb_choose_one) { exiled_chooser = true; }
+            if (d != nullptr && (d->params.etb_choose_one || ReturnsAsAura(*d))) { exiled_chooser = true; }
         }
         auto etb_may = [&](const TurnSolver::Plan& p) -> bool
         {
             if (exiled_chooser) { return true; }
-            bool chooser = chooser_bf, returner = returner_bf;
+            bool chooser = chooser_bf, returner = returner_bf, aura = aura_bf, venser = venser_bf;
             for (const Action& a : p.actions)
             {
                 if (a.kind != Action::Kind::CastFromHand && a.kind != Action::Kind::CastFromGraveyard) { continue; }
@@ -128036,8 +128069,10 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 if (d == nullptr) { continue; }
                 if (d->params.etb_choose_one) { chooser = true; }
                 if (d->params.endstep_blink_target != 0 || venser_like(*d)) { returner = true; }
+                if (ReturnsAsAura(*d)) { aura = true; }
+                if (venser_like(*d)) { venser = true; }
             }
-            return chooser && returner;
+            return (chooser && returner) || (aura && venser);
         };
         std::vector<char> plan_etb(all.size(), 0);
         for (std::size_t i = 0; i < all.size(); ++i)
@@ -154620,7 +154655,7 @@ static bool EndStepBlinkUncoveredPending(const GameState& state)
     {
         if (r.controller != me) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(r.card);
-        if (d != nullptr && d->params.etb_choose_one) { return true; }
+        if (d != nullptr && (d->params.etb_choose_one || ReturnsAsAura(*d))) { return true; }
     }
     return false;
 }

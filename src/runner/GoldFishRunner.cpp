@@ -1915,39 +1915,7 @@ static void EnterDoublerDeckGate(const GameState& state, const Decklist& deck)
     }
 }
 
-// THE BLINKED-AURA HARD STOP, deck half (Flicker item 12a; see BlinkedAuraHardStop, SpellEffects.h). A deck whose game
-// can hold a PERMANENT blinker (Felidar Guardian's etb_blink_permanent, Venser, the Sojourner's +2) and an Aura card is
-// refused before a game is played: blinking the Aura would need its owner's host choice as it returns (CR 303.4f),
-// which is not modelled. The creature / artifact blinkers (Displacer, Emiel, the end-step blinkers) cannot target an
-// Aura. Same card set as EnterDoublerDeckGate (main deck + the sideboard a game can reach).
-static void BlinkedAuraDeckGate(const GameState& state, const Decklist& deck)
-{
-    std::vector<const Card*> cards;
-    for (const Card& c : deck.mainboard) { cards.push_back(&c); }
-    const bool wish = GoldFishRunner::DeckWishesFromSideboard(deck);
-    const bool kaheera = !deck.sideboard.empty() && KaheeraCompanionEligible(deck.mainboard);
-    for (const Card& c : deck.sideboard)
-    { if (wish || (kaheera && c.m_name == "Kaheera, the Orphanguard")) { cards.push_back(&c); } }
-    const Card* blinker = nullptr;
-    const Card* aura = nullptr;
-    for (const Card* c : cards)
-    {
-        const CardDefinition* d = CardDatabase::Instance().LookupCached(*c);
-        if (d == nullptr) { continue; }
-        bool blinks = d->params.etb_blink_permanent;
-        for (const auto& ab : d->params.loyalty_abilities)
-        { if (ab.effect == "blink_own_permanent_until_end_step") { blinks = true; } }
-        if (blinks && blinker == nullptr) { blinker = c; }
-        if (d->params.is_aura && aura == nullptr) { aura = c; }
-    }
-    if (blinker != nullptr && aura != nullptr)
-    {
-        BlinkedAuraHardStop(state, aura->m_name.str() + " (this deck also holds " + blinker->m_name.str()
-                            + ", which can blink a permanent of ours)");
-    }
-}
-
-void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck, bool check_owned_blinked_aura)
+void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
 {
     // Shuffle-variance instrument (see GameState::shuffle_salt): an independent salt lets the SAME
     // game_seed be replayed with different shuffle realisations. Default 0 -> SaltSeed identity ->
@@ -2669,7 +2637,7 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck, boo
         bool endstep_reanimate = false;
         // End-step blinkers and the creature-exiled watcher (Flicker 2026-12-18).
         bool endstep_blink = false, exile_watcher = false;
-        bool venser_return = false, etb_choose = false;   // the end-step return route of a searched enter choice
+        bool venser_return = false, etb_choose = false, aura_card = false;   // the end-step return route of a searched enter choice
         // Sterling Grove's shroud grant (GameState::deck_has_enchantment_shroud): the param the walk tests.
         bool ench_shroud = false;
         // Tectonic Giant's modal attack trigger: the Tectonic axis's cast route (GameState::deck_has_attack_modal).
@@ -2857,6 +2825,7 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck, boo
                 // even with no blinker in the deck; an enter choice it carries (Aether Channeler) is searched by the end
                 // step's ETB ordinals, so the stamp must open them. Both kinds present -> the stamp (Flicker int#4).
                 if (d->params.etb_choose_one) { etb_choose = true; }
+                if (ReturnsAsAura(*d)) { aura_card = true; }   // its host is chosen as it returns (CR 303.4f)
                 for (const auto& ab : d->params.loyalty_abilities)
                 { if (ab.effect == "blink_own_permanent_until_end_step") { venser_return = true; } }
                 if (d->params.creature_exiled_self_counters > 0) { exile_watcher = true; }
@@ -3064,7 +3033,7 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck, boo
         // Same reasoning, no lever: a clear bit proves no end-step reanimator can exist, so the end-step
         // Grace walk (both worlds) and the plan axis's consumer scan are dead code for that deck.
         state.deck_has_endstep_reanimate   = garth || endstep_reanimate;
-        state.deck_has_endstep_blink       = garth || endstep_blink || (venser_return && etb_choose);
+        state.deck_has_endstep_blink       = garth || endstep_blink || (venser_return && (etb_choose || aura_card));
         state.deck_has_exile_watcher       = garth || exile_watcher;
         // Same reasoning, no lever: a clear bit proves no Sterling Grove can exist, so the shroud grant's
         // board walk (EnchantmentShroudFromGrant) finds nothing for that deck.
@@ -3143,7 +3112,6 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck, boo
         // Exact, no lever: a clear bit proves EnterTriggerCount is 1 for every entrant (no doubler can exist).
         state.deck_has_enter_trigger_doubler = garth || enter_trigger_doubler;
         EnterDoublerDeckGate(state, deck);
-        if (check_owned_blinked_aura) { BlinkedAuraDeckGate(state, deck); }
         // Its own lever (MTG_ENTER_WATCHER_GATE), not MTG_ETB_WATCHER_GATES: this one is worth a
         // slot of its own because it is the largest of the family and must be measurable alone --
         // sharing the lever above would have made its control arm turn off six gates at once.
@@ -3437,10 +3405,7 @@ void GoldFishRunner::StampReachableOpponentRules(GameState& state, const Decklis
     } preserve;
     GameState rules;
     rules.game_seed = state.game_seed;
-    // The union includes opponent Auras for the rules-presence scan. Felidar Guardian targets a
-    // permanent we control; Venser targets one we own. The owned-deck gate already ran in SetupGame,
-    // and applying it to this cross-owner union produces a false hard stop in 2HG.
-    StampDeckTraits(rules, reachable, /*check_owned_blinked_aura=*/false);
+    StampDeckTraits(rules, reachable);
 
     // Presence/readers are monotone across the actually dealt reachable pool.
     // Own-deck provider, dependency policy, Vial ceiling, phase classification,

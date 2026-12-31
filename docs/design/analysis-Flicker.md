@@ -2540,6 +2540,11 @@ Every item is IMPLEMENTED; one sub-case is a hard stop (12a, a blinked Aura card
   bounce (`ReturnPermanentToOwnersHand`: Aether Channeler, Reflector Mage, Sea) use the same helper (the soulbond link
   was missing there too) and the bounce clears the coin mark (`ClearAthreosMark`). Counters, damage, tapped-ness and
   every per-object flag were already reset (the return builds a fresh `Permanent`; checked: `ReturnExiledCardToBattlefield`).
+  **SUPERSEDED 2026-12-31: a blinked Aura is modelled, the hard stop is gone.** Triple Triad reached it (a Triad-played
+  opponent's Felidar Guardian beside our own Utopia Sprawl; its Stage 4 aborted). The returning Aura's host, and Utopia
+  Sprawl's colour, are searched: `ChooseBlinkedAuraReturn` (SpellEffects.h), as a rank packed into Felidar's `chosen_x`, or
+  the end step's ETB-choice digits for Venser. With no legal host the card stays in exile. The deck gate and the
+  coverage gap went with it. History of the old stop:
   **Hard stop (fallback, with its reason):** blinking an AURA CARD (Felidar Guardian's "another target permanent", Venser's
   +2) would need the owner's host choice as it returns (CR 303.4f, or it stays in exile) -- a new SEARCHED axis on two
   cards, and no owned list holds a permanent-blinker and an Aura. `BlinkedAuraHardStop` aborts with a named error the moment

@@ -348,6 +348,15 @@
     "toughness": null,
     "type_line": "Artifact Land"
   },
+  "Ancient Stirrings": {
+    "cmc": 1.0,
+    "keywords": [],
+    "mana_cost": "{G}",
+    "oracle_text": "Look at the top five cards of your library. You may reveal a colorless card from among them and put it into your hand. Then put the rest on the bottom of your library in any order.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
+  },
   "Ancient Tomb": {
     "cmc": 0.0,
     "keywords": [],
@@ -692,6 +701,15 @@
     "toughness": null,
     "type_line": "Land — Gate"
   },
+  "Azusa, Lost but Seeking": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{2}{G}",
+    "oracle_text": "You may play two additional lands on each of your turns.",
+    "power": "1",
+    "toughness": "2",
+    "type_line": "Legendary Creature — Human Monk"
+  },
   "Balan, Wandering Knight": {
     "cmc": 4.0,
     "keywords": [
@@ -892,6 +910,17 @@
     "power": null,
     "toughness": null,
     "type_line": "Land"
+  },
+  "Blazing Archon": {
+    "cmc": 9.0,
+    "keywords": [
+      "Flying"
+    ],
+    "mana_cost": "{6}{W}{W}{W}",
+    "oracle_text": "Flying\nCreatures can't attack you.",
+    "power": "5",
+    "toughness": "6",
+    "type_line": "Creature — Archon"
   },
   "Blighted Steppe": {
     "cmc": 0.0,
@@ -4424,6 +4453,18 @@
     "toughness": null,
     "type_line": "Land"
   },
+  "Grozoth": {
+    "cmc": 9.0,
+    "keywords": [
+      "Defender",
+      "Transmute"
+    ],
+    "mana_cost": "{6}{U}{U}{U}",
+    "oracle_text": "Defender (This creature can't attack.)\nWhen this creature enters, you may search your library for any number of cards that have mana value 9, reveal them, put them into your hand, then shuffle.\n{4}: This creature loses defender until end of turn.\nTransmute {1}{U}{U} ({1}{U}{U}, Discard this card: Search your library for a card with the same mana value as this card, reveal it, put it into your hand, then shuffle. Transmute only as a sorcery.)",
+    "power": "9",
+    "toughness": "9",
+    "type_line": "Creature — Leviathan"
+  },
   "Gruul Guildgate": {
     "cmc": 0.0,
     "keywords": [],
@@ -6373,6 +6414,15 @@
     "toughness": null,
     "type_line": "Enchantment"
   },
+  "Mana Reflection": {
+    "cmc": 6.0,
+    "keywords": [],
+    "mana_cost": "{4}{G}{G}",
+    "oracle_text": "If you tap a permanent for mana, it produces twice as much of that mana instead.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Enchantment"
+  },
   "Manabarbs": {
     "cmc": 4.0,
     "keywords": [],
@@ -6921,6 +6971,15 @@
     "toughness": "4",
     "type_line": "Creature — Fungus"
   },
+  "Myojin of Life's Web": {
+    "cmc": 9.0,
+    "keywords": [],
+    "mana_cost": "{6}{G}{G}{G}",
+    "oracle_text": "Myojin of Life's Web enters with a divinity counter on it if you cast it from your hand.\nMyojin of Life's Web has indestructible as long as it has a divinity counter on it.\nRemove a divinity counter from Myojin of Life's Web: Put any number of creature cards from your hand onto the battlefield.",
+    "power": "8",
+    "toughness": "8",
+    "type_line": "Legendary Creature — Spirit"
+  },
   "Myriad Landscape": {
     "cmc": 0.0,
     "keywords": [],
@@ -7143,6 +7202,17 @@
     "power": "10",
     "toughness": "2",
     "type_line": "Creature — Elemental Warrior"
+  },
+  "Nullstone Gargoyle": {
+    "cmc": 9.0,
+    "keywords": [
+      "Flying"
+    ],
+    "mana_cost": "{9}",
+    "oracle_text": "Flying\nWhenever the first noncreature spell of a turn is cast, counter that spell.",
+    "power": "4",
+    "toughness": "5",
+    "type_line": "Artifact Creature — Gargoyle"
   },
   "Nykthos Paragon": {
     "cmc": 6.0,
@@ -10721,6 +10791,15 @@
     "toughness": "6",
     "type_line": "Creature — Leviathan"
   },
+  "Trinket Mage": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{2}{U}",
+    "oracle_text": "When this creature enters, you may search your library for an artifact card with mana value 1 or less, reveal that card, put it into your hand, then shuffle.",
+    "power": "2",
+    "toughness": "2",
+    "type_line": "Creature — Human Wizard"
+  },
   "Triple Triad": {
     "cmc": 6.0,
     "keywords": [],
@@ -11239,6 +11318,15 @@
     "power": "2",
     "toughness": "2",
     "type_line": "Creature — Spirit Cleric"
+  },
+  "Void Winnower": {
+    "cmc": 9.0,
+    "keywords": [],
+    "mana_cost": "{9}",
+    "oracle_text": "Your opponents can't cast spells with even mana values. (Zero is even.)\nYour opponents can't block with creatures with even mana values.",
+    "power": "11",
+    "toughness": "9",
+    "type_line": "Creature — Eldrazi"
   },
   "Voldaren Estate": {
     "cmc": 0.0,

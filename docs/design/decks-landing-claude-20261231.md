@@ -40,11 +40,17 @@ Tree: `.claude/worktrees/triple-land-scry-lazy-20261231-codex`, branch
   training batch past a 17 GB cap (2026-12-31 13:30 UTC). ~80% of Grozoth's time is mulligan bottoming. Until it has a
   keep table, either train on named decks or cap that job. This landing trains on five named decks.
 
-## Running
+## Running (2026-12-31 15:00 UTC)
 
-`build/scratch/claude-land/pgo-profiles.sh`: PGO build, then the three Stage 4 profiles; markers in `prof/*.rc`.
-`build/scratch/claude-land/cost/run.sh` waits on the box lock and runs the pooled cost gate after them (`cost/done`, `cost/gate-*.txt`).
-Scenarios on the fixed binary: 935 / 935 (`scen4/`).
+- PGO build done (src `3ef809c271`). Curses profile done (43 min, rc 0; one real discard in its games).
+- Planeswalkers profile: relaunched from its own checkout `.claude/worktrees/pw-profile-run-20261231-claude` (its own
+  copy of the binaries) by `claude-land/pw-prof.sh`. The first run fell to ONE busy core: held workers' jemalloc arenas keep
+  their freed pages, so RSS never dropped below the admission line. `MALLOC_CONF=background_thread:true,dirty_decay_ms:1000`
+  fixes it from the environment. Now the default in `scripts/analyze_deck.py`.
+- Triple Triad profile: aborted after 68 s on the blinked-Aura hard stop (a stolen Felidar Guardian blinking our Utopia
+  Sprawl). Now modelled (`ChooseBlinkedAuraReturn`). Rerun queued behind PW from its own checkout
+  `.claude/worktrees/triple-profile-run-20261231-claude` by `claude-land/triple-prof.sh`.
+- The cost gate (`cost/run.sh`) must be relaunched once all three profiles exist, on a binary with the Aura fix.
 
 ## Next, in order
 
