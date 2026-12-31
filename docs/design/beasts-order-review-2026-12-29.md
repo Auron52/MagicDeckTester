@@ -142,9 +142,14 @@ This is a concrete counterexample to the ordinary pair preference and
 needs a specific user-reviewed amendment before default adoption.
 
 The 2HG slower games have distinct causes. Game 194 diverges on turn
-two: the reviewed arm plays a fetchland while the control keeps it, so
-the turn-three draw changes. Its turn-five/turn-six comparison is not a
-same-selected-cast order test. Game 286 is a direct one. Both arms have
+two: both arms cast Wild Growth, but the reviewed arm first plays
+Wooded Foothills and fetches a Forest while the control holds the
+Foothills for turn three. The control then draws Gruul Turf on turn
+three; the earlier fetch shuffle instead gives the reviewed arm Urza's
+Incubator. The control's turn-five Bellower win depends on that
+different draw path. This is a land-selection/future-draw divergence,
+not a same-selected-cast permutation test; a non-clairvoyant replay has
+not completed. Game 286 is a direct one. Both arms have
 the same cards, draws, and selected casts through turn five. The old arm
 casts Kaheera then Garruk's Packleader and wins on turn five; the
 reviewed arm casts Packleader then Kaheera and leaves the opponent at
@@ -168,6 +173,30 @@ ordinary Kaheera after a selected Herald, so Herald receives two
 counters from Kaheera's cast. With a resident Herald, it moves Kaheera
 before a selected Packleader, so the mana-value-five trigger sees the
 extra counters. It preserves the user-approved early Kaheera slot for
-the Packleader/Warchief draw interaction. This prototype still needs a
-Release build, targeted replays, paired measurements, and user review;
-it is not an approved order amendment.
+the Packleader/Warchief draw interaction. The Release build passed.
+Six targeted same-seed replays confirmed that the flag-off source matches
+the reviewed arm: standard game 822 is turn five, 2HG game 194 is turn
+six, and 2HG game 286 is turn six. With the prototype on, standard game
+822 returns to turn four and 2HG game 286 returns to turn five; 2HG
+game 194 remains turn six because its earlier fetch/draw divergence is
+not one of these cast-pair issues. The 2HG game 286 trace shows the exact
+Kaheera → Packleader swap; Herald has four counters when Packleader is
+cast instead of two, and the opponent dies on the ensuing attack.
+The complete 1,000 standard / 500 2HG same-seed gate found two faster
+games and no slower game in each format against the reviewed full-order
+arm. Standard games 24 and 822 both return from turn five to four;
+2HG games 19 and 286 return from turn six to five. Play digests change
+in 32 standard and 31 2HG games. Standard work falls from 22,771,871
+to 22,610,411 units and CPU from 950,954 to 919,982 ms. 2HG work
+falls from 16,265,008 to 16,195,152 units, while CPU changes from
+748,228 to 755,738 ms (about 1% more).
+
+Compared with the current generic order, the prototype is three faster
+and zero slower in standard; in 2HG it is two faster and one slower.
+The sole 2HG slower game is 194, the turn-two fetch/draw divergence
+described above. At depth eight with no time budget and the play
+profile ignored, the prototype holds Wooded Foothills on turn two,
+draws Gruul Turf on turn three, and wins on turn five. The generic arm
+also wins on turn five in that replay. User review of the two Herald
+pair exceptions is pending, so this is not yet an approved order
+amendment.
