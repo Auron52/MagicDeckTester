@@ -3438,6 +3438,7 @@ TEST_CASE("Forbidden Orchard: tap it, then Blasphemous Act for {2}{R} -- offered
 
 TEST_CASE("Forbidden Orchard: IsOrchardPreCastTap names an Orchard BankManaTap only")
 {
+    EnsureCardsRfx();   // may be the first case to run in its shard (scripts/unit_par.sh)
     Action orchard;
     orchard.kind = Action::Kind::BankManaTap;
     orchard.card_name = "Forbidden Orchard";
