@@ -1,4 +1,4 @@
-# Regression ground truth -- commit 8d6bfe3d8  date 2026-12-31
+# Regression ground truth -- commit 6a15f319c8  date 2026-12-31
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # accepted-with-regressions (overnight, 2026-12-05): Beasts exhaustive keep adoption (fast K=23): ~6000 changed games attributed to mulligan count / bottom choice / bottom order; 19 same-hand games (smoke 1, regression 1, overnight 17) all reproduce their old play with lookahead bottoming (MTG_EXHAUSTIVE_BOTTOM=0), i.e. bottoming-method residue; searched slower/faster smoke 6/4, regression 17/13, overnight 288/276; paired keep A/B -0.077t 4/4 seeds and confounded bottoming A/B -0.025t 7/7
 # accepted-with-regressions (overnight, 2026-12-05): Beasts play setting d5/b30 (USER 2026-12-05; sparse ladder; play rows re-tuned 20->30 in all tiers): searched slower 0 / faster 19 (smoke 1, regression 3, overnight 15), 60 play changes; held-out b30 vs b20 std -0.0055 t/g (44/0) at 1.34x units, 2HG -0.0085 (17/0) at 1.47x. Overnight d3 s5005/s7007: 3 same-turn digest changes reproduce with the old sidecar on this binary = upstream engine (storage-lands/Worldfire commits), not b30
@@ -354,7 +354,7 @@ greenstompy_smoke_d5_s1001=5.1333/fc690b393f8b9dde
 recursion_smoke_d0_s1001=8.6180/ca2023a8c7dba472
 recursion_smoke_d3_s1001=6.0800/435d53e68684f3e6
 recursion_smoke_d5_s1001=5.8400/e666fadf4346a9fe
-grozoth_smoke_d0_s1001=7.4480/4ed835ade6069fef
+grozoth_smoke_d0_s1001=7.4260/bd51da8ce7c4f994
 grozoth_smoke_d3_s1001=5.5000/0f01c70c8741a085
 grozoth_smoke_d5_s1001=5.3333/ffb787ac520212f8
 grozoth_smoke_d5_s1004=5.5000/db490a4775790e78

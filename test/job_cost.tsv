@@ -961,7 +961,7 @@ greenstompy_regression_d5_s3003	58606
 greenstompy_smoke_d0_s1001	1
 greenstompy_smoke_d3_s1001	17390
 greenstompy_smoke_d5_s1001	31686
-grozoth2hg_smoke_d3_s1001	527529
+grozoth2hg_smoke_d3_s1001	580704
 grozoth_overnight_d0_s10010	1
 grozoth_overnight_d0_s4004	1
 grozoth_overnight_d0_s6006	1
@@ -976,9 +976,9 @@ grozoth_regression_d3_s2002	108470
 grozoth_regression_d5_s2002	117732
 grozoth_regression_d5_s3003	546453
 grozoth_smoke_d0_s1001	1
-grozoth_smoke_d3_s1001	401167
-grozoth_smoke_d5_s1001	364891
-grozoth_smoke_d5_s1004	84844
+grozoth_smoke_d3_s1001	409513
+grozoth_smoke_d5_s1001	375233
+grozoth_smoke_d5_s1004	80232
 hinata2hg_overnight_d5_s4004	78731
 hinata2hg_overnight_d5_s5005	48360
 hinata2hg_overnight_d5_s6006	89601
