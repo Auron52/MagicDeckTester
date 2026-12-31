@@ -269,6 +269,12 @@ public:
     // as it is (the land drop still open, the idle pass offered). Always false off a duel side's real turn. Bounded:
     // see AIEngine::m_unexec_keys.
     bool DropReSolveRequested() const { return m_drop_resolve; }
+    // THE BREAKPOINT RE-SOLVE AS A PHASE RE-SEARCH (set10 review, s10fix-exec): on a blind duel side's REAL turn
+    // (m_window_resolve_live, depth > 0, blindsearch::NoReplay) a breakpoint of the plan being applied (a draw, a tutor
+    // to hand, a put) is not re-solved inline on ONE sampled view any more; TakeTurn stops the plan there and GameEngine
+    // re-enters the phase, whose search is the same K-sample decision the phase opened with (the NC-K vote in main 1).
+    // Always false off a blind duel side's real turn.
+    bool BpReSolveRequested() const { return m_bp_resolve; }
     // HAND-BACK sentinel (--choices-then-auto): the external chooser returns this instead of a plan
     // index to say "the scripted picks are exhausted -- the SEARCH plays from here". TakeTurn then
     // uninstalls the chooser and falls through to its ordinary autonomous path for THIS main phase
@@ -462,6 +468,8 @@ private:
     bool                     m_window_resolve_live = false;
     // DropReSolveRequested(): reset at TakeTurn entry, set at its exit (see TakeTurn's "THE DROP RE-SOLVE").
     bool                     m_drop_resolve        = false;
+    // BpReSolveRequested(): reset at TakeTurn entry, set by resolve_draw_breakpoint on a blind duel side's real turn.
+    bool                     m_bp_resolve          = false;
     // The root keys (nck::RootKey, root = nullptr) of plans the executor could not make ANY progress with on the real
     // state stamped m_unexec_stamp: every declared cast was dropped and nothing else changed the board. The re-solve's
     // full-line search excludes them at its root (nck::RootFilter), so it cannot re-pick the identical unexecutable

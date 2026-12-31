@@ -1850,7 +1850,13 @@ void GameEngine::MainPhase(GameState& state, bool is_pre_combat)
     // above was overwritten by the unknown-draw count, which is how the request used to be lost. Bounded like the window
     // re-solve below; each request follows progress on the real board or excludes one more root plan (AIEngine.h).
     if (m_ai.DropReSolveRequested() && !duelhook::TurnOver()) { may_draw_spells = true; }
+    // THE BREAKPOINT RE-SOLVE AS A PHASE RE-SEARCH (AIEngine::BpReSolveRequested; set10 review, s10fix-exec): a blind duel
+    // side's plan reached a breakpoint (a draw, a tutor, a put) and stopped there; the phase is searched afresh on the
+    // post-breakpoint board. Each request follows a cast of ours that resolved and moved a card out of the library or
+    // onto the battlefield, so the bound below (library + hand + 8 at the phase's start) is exhaustive for the phase.
+    if (m_ai.BpReSolveRequested() && !duelhook::TurnOver()) { may_draw_spells = true; }
     const int window_reentries = static_cast<int>(state.ActivePlayer().hand.size()) + 8;
+    const int bp_reentries = static_cast<int>(state.ActivePlayer().library.size() + state.ActivePlayer().hand.size()) + 8;
 
     // Give the AI a second opportunity to cast those newly drawn spells.
     // Each NC re-entry requires an unknown draw from this finite library, so this bound is
@@ -1864,7 +1870,8 @@ void GameEngine::MainPhase(GameState& state, bool is_pre_combat)
     const int seed_reentries = static_cast<int>(state.ActivePlayer().library.size()) + 1;
     for (int pass = 0;
          may_draw_spells && (pass < draw_reentries || (m_ai.SeedReSolveRequested() && pass < seed_reentries)
-                             || ((m_ai.WindowReSolveRequested() || m_ai.DropReSolveRequested()) && pass < window_reentries));
+                             || ((m_ai.WindowReSolveRequested() || m_ai.DropReSolveRequested()) && pass < window_reentries)
+                             || (m_ai.BpReSolveRequested() && pass < bp_reentries));
          ++pass)
     {
         if (nc_redraw && OpponentHasLost(state)) { break; }
@@ -1878,6 +1885,7 @@ void GameEngine::MainPhase(GameState& state, bool is_pre_combat)
         if (nc_redraw) { may_draw_spells = (human_pass ? nc_unknown_draws - pass_draws_seen : nc_unknown_draws) > 0; }
         if (m_ai.WindowReSolveRequested() && !duelhook::TurnOver()) { may_draw_spells = true; }   // as above
         if (m_ai.DropReSolveRequested() && !duelhook::TurnOver()) { may_draw_spells = true; }     // as above
+        if (m_ai.BpReSolveRequested() && !duelhook::TurnOver()) { may_draw_spells = true; }       // as above
     }
 
     // M2 FIXPOINT (MTG_M2_FIXPOINT; see AIEngine::HasCommittedPhasePlan and

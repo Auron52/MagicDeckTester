@@ -149439,8 +149439,13 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
         }
     }
 
+    // MTG_SWL_NOCOMMIT_TRACE (diagnostic, print-only, default off): why a budgeted root committed no pass.
+    int nc_dbg_sub = -1, nc_dbg_died = 0;
+    bool nc_dbg_abort = false, nc_dbg_p0_over = false;
+    long long nc_dbg_done = 0, nc_dbg_n = 0;
     for (int sub_depth = 0; sub_depth <= depth - 1; ++sub_depth)
     {
+        nc_dbg_sub = sub_depth; nc_dbg_died = 0;
         // Kill-only: a deeper pass would re-run the identical this-turn tests (no rollout reads its
         // sub_depth), so pass 0 is the answer.
         if (ko && sub_depth > 0 && !ko_rolled) { break; }
@@ -150301,7 +150306,14 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             // rescue (nothing a void game commits is read). Always false unless a ceiling or cap is armed.
             if (gamework::Abandoned()) { void_cut = true; break; }
             // --- Overrun guard: finish if almost done, else abort + roll back ---
-            if (gate && budget->Exhausted() && candidates_done > 0)
+            // NEVER PASS 0 (set10 review, S10__Stompy__Cyclone__00 seq 70; logs/duel/s10fix-exec.md). Rolling back pass 0
+            // leaves no completed pass, and the root then played best_plan's initial value, candidates.front() -- the
+            // enumeration's busiest plan by STATIC value, a candidate no pass ranked: a greedy pick inside the search
+            // window. Pass 0 (one greedy rollout per candidate) is the ranking every later pass falls back to, so it
+            // always completes, as the pass ceiling above already never arms it. A later pass still aborts and commits
+            // the last completed one.
+            if (gate && budget->Exhausted() && candidates_done > 0 && sub_depth == 0) { nc_dbg_p0_over = true; }
+            if (gate && sub_depth > 0 && budget->Exhausted() && candidates_done > 0)
             {
                 ++g_fs_trunc_events;
                 long long pass_used       = budget->Used() - used_before;
@@ -151304,7 +151316,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                 // sample on which it LOSES (value 0), not an unmeasured one; record it as a death now.
                 if (wp_on) { wp_pass.push_back(nck::WpCand{ plan, max_turns + 1, leafeval::kOppDeathBase - std::clamp(copy.turn_number, 0, 1000) }); }
                 swl_root_died = swl_root_died || swl_filter_here;
-                ++candidates_done;
+                ++candidates_done; ++nc_dbg_died;
                 continue;
             }
             // EOT dominance. Placed AFTER this turn's win checks above, so a candidate that WINS
@@ -152018,6 +152030,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             }
         }
 
+        if (pass_aborted) { nc_dbg_abort = true; nc_dbg_done = candidates_done; nc_dbg_n = static_cast<long long>(n_cands); }
         if (pass_aborted)
         {
             if (trace_this)
@@ -152122,6 +152135,19 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                 if (pick == candidates.size()) { pick = first_alive; }   // none clean: the own-death rule alone
                 if (pick < candidates.size() && pick != 0) { best_plan = candidates[pick]; }
             }
+        }
+    }
+
+    {
+        static const bool s_nc_trace = EnvOn("MTG_SWL_NOCOMMIT_TRACE");
+        if (s_nc_trace && enforce_budget && (!any_pass_committed || nc_dbg_p0_over))
+        {
+            std::fprintf(stderr, "[swl-nocommit] T%d pre=%d depth=%d cands=%zu committed=%d p0_overran=%d last_pass=%d aborted=%d "
+                         "done=%lld/%lld died=%d used=%lld limit=%lld front={%s} pick={%s}\n",
+                         state.turn_number, is_pre_combat ? 1 : 0, depth, candidates.size(), any_pass_committed ? 1 : 0,
+                         nc_dbg_p0_over ? 1 : 0, nc_dbg_sub, nc_dbg_abort ? 1 : 0,
+                         nc_dbg_done, nc_dbg_n, nc_dbg_died, budget ? budget->Used() : -1LL, budget ? budget->Limit() : -1LL,
+                         PlanDesc(candidates.front()).c_str(), PlanDesc(best_plan).c_str());
         }
     }
 
