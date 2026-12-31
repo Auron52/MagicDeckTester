@@ -3192,6 +3192,10 @@ public:
     // their content as well. After it, a game's play AND units are a pure function of the game, the
     // same as it gets alone in a fresh process. See docs/design/batch-run-to-run-nondeterminism.md.
     static void ClearPerGameCaches();
+    // duel-parworlds: the plan-cache pool admits per thread against BudgetBytes / share (first call wins; TurnSolver.cpp
+    // plancache "THE PER-THREAD VIEW"). PlanPoolPerThread: admission is thread-independent (the view is on, or the pool is unbounded).
+    static void SetPlanPoolPerThreadShare(int share);
+    static bool PlanPoolPerThread();
     // Diagnostic: the breakpoint-continuation caches only (MTG_AA_ROUTE_APPLY_CLEARBP).
     static void ClearBreakpointCachesForDiagnostic();
 

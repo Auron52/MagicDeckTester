@@ -11449,6 +11449,12 @@ static int RunClaudeDuel(const Decklist& deck, const MulliganProfile& profile, c
 #endif
         std::cerr << "[duel-human] parallel worlds: " << n << " lanes (MTG_DUEL_PAR_WORLDS to override)\n";
     }
+    if (parworlds::Mode())
+    {
+        // The plan-cache pool's per-thread view (TurnSolver.cpp plancache "THE PER-THREAD VIEW"): a share of the budget
+        // per lane, the same on the sequential reference and the lanes.
+        TurnSolver::SetPlanPoolPerThreadShare(std::max(parworlds::kPlanShare, std::max(dc.a.nc_k, dc.b.nc_k)));
+    }
     const bool split = DuelViewerSplit();
     std::cerr << "[duel-human] route=" << (split ? "split (opponent server child)" : "in-process") << "\n";
     duel::DuelResult r;

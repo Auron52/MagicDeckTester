@@ -8057,6 +8057,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 t_opp_real_hand = y_real_hand_on ? &y_real_hand : nullptr;   // W3-LDF (RealHandScope)
                 // duel-parworlds (DuelParWorlds.h; MTG_DUEL_PAR_WORLDS, DEFAULT 0 = sequential): the lane hooks and the
                 // main forecasts' parallel prefetch, for this real turn only.
+                if (parworlds::Mode()) { TurnSolver::SetPlanPoolPerThreadShare(parworlds::kPlanShare); }   // first set wins
                 parworlds::t_hooks = (nck::t_k > 1 && parworlds::Threads() > 1) ? ParWorldsHooks() : nullptr;
                 ParWorldsPrefetch pw_prefetch(nck_ctx.f, parworlds::t_hooks != nullptr ? nck::t_k : 1);
                 // DUEL HIDDEN HAND H2 (logs/duel/duel-hiddenhand.md): joint sample 0's opponent hand is forecast 0's dealt hand.

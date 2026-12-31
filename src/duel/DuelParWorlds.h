@@ -29,6 +29,7 @@
 #include <cstdlib>
 #include <condition_variable>
 #include <cstdint>
+#include <cstdio>
 #include <deque>
 #include <exception>
 #include <functional>
@@ -48,6 +49,44 @@ inline int EnvThreads()
 }
 inline std::atomic<int> g_default_threads{ 0 };
 inline thread_local int t_threads = -1;
+// The parallel-worlds MODE: the lever is set (any value >= 1, the sequential reference =1 included) or the human
+// route's default is. It switches the plan-cache pool to its per-thread view on both arms (TurnSolver.cpp plancache
+// "THE PER-THREAD VIEW"), so the sequential reference and the lanes admit alike. Process-wide (first set wins).
+inline bool Mode()
+{
+    return EnvThreads() >= 1 || g_default_threads.load(std::memory_order_relaxed) > 0;
+}
+// THE SEQUENTIAL-LEVER HOOK. A lever whose per-search allowance depends on what the EARLIER searches of the vote spent is
+// sequential by construction and must keep the vote on one thread. MTG_NCK_VOTE_POOL (wip/duel-speed2 b96e206d60: each
+// vote search cut at its fair share of what is left) is one: when it lands, return VotePoolOn() here unless its
+// fixed-allotment variant is selected (each search's allowance fixed up front from K and the decision budget), which
+// can run on the lanes -- provided its per-search state (duelspeed::t_vote_* / t_vote_pr_end) is set inside the lane
+// task from the world's own allotment, not carried across worlds. Until then nothing sets it.
+inline bool SequentialLeverOn() { return false; }
+// Votes that could have run on lanes, and why the sequential ones did not (bit i of the gate's cause mask, AIEngine.cpp).
+// Printed once at exit when any vote was offered lanes. LOG ONLY.
+struct Stats
+{
+    std::atomic<long long> votes{ 0 }, parallel{ 0 };
+    std::atomic<long long> cause[7] = {};
+    static Stats& Get() { static Stats s; return s; }
+    void Note(unsigned why)
+    {
+        votes.fetch_add(1, std::memory_order_relaxed);
+        if (why == 0) { parallel.fetch_add(1, std::memory_order_relaxed); }
+        for (int i = 0; i < 7; ++i) { if ((why >> i) & 1u) { cause[i].fetch_add(1, std::memory_order_relaxed); } }
+    }
+    ~Stats()
+    {
+        if (votes.load() == 0) { return; }
+        std::fprintf(stderr, "[parworlds] votes=%lld parallel=%lld sequential: traces=%lld fcast_pool=%lld work_ceiling=%lld "
+                     "deadline=%lld turn_pool=%lld admission=%lld seq_lever=%lld\n", votes.load(), parallel.load(),
+                     cause[0].load(), cause[1].load(), cause[2].load(), cause[3].load(), cause[4].load(), cause[5].load(),
+                     cause[6].load());
+    }
+};
+// The view's share of the plan-cache budget per thread in a batch / test (the human route sets max(8, K) first).
+inline constexpr int kPlanShare = 8;
 inline int Threads()
 {
     if (t_threads >= 0) { return t_threads; }
