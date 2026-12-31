@@ -123,6 +123,11 @@ inline std::string SpellsKeyText(const TurnSolver::Plan& p, const GameState& roo
     }
     std::sort(toks.begin(), toks.end());
     std::string k = !p.land_decided ? "Ld" : p.land_to_play.empty() ? "L0" : "L1";
+    // s11fix-burn item 4 (nck::ExpiringLandTieOn, MTG_EXPIRING_LAND_TIE): a drop of a staged land that expires this turn
+    // is not the same play on another mana base as a drop from hand -- it keeps the hand land for a later turn, where the
+    // hand drop loses the staged card. Keyed apart, the hand drop is never the expiring drop's "cheaper twin"
+    // (S11__MBurn__EE__01 seq 52: the LUtS-exiled Fiery Islet expired while a Mountain from hand was played).
+    if (nck::ExpiringLandTieOn() && nck::ExpiringLandDrop(p, root)) { k += "x"; }
     auto tok = [&k](const char* t, long long v) { k += " #"; k += t; k += std::to_string(v); };
     auto list = [&k](const char* t, const std::vector<int>& v)
     {

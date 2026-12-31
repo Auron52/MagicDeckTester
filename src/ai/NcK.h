@@ -1264,9 +1264,64 @@ inline std::vector<std::string> SpareInstantReducedKeys(const TurnSolver::Plan& 
     }
     return out;
 }
-// The `instant` mask SpareInstantReducedKeys reads: action a is a hand cast of an INSTANT (its definition's type line).
-// The vote's own reading (AIEngine NC-K cost block), shared so every site counts the same casts.
-inline std::vector<char> InstantCastMask(const TurnSolver::Plan& p)
+// A HELD INSTANT DOES NOT KEEP A MODE THAT EXISTS ONLY NOW (s11fix-burn item 1; MTG_SPARE_INSTANT_NOWMODE, DEFAULT ON, =0
+// the old mask). The spare-instant order's premise is "an instant held keeps every option casting it now had". That is
+// false for an instant whose resolution reads the LAND-ENTRY condition (params.landfall_damage -- Searing Blaze 3+3
+// instead of 1+1; params.cast_lifegain_landfall -- Rest for the Weary): the condition is a this-turn bit on the CASTER
+// (EffectHandler ResolveDirectDamage / SpellEffects LandEnteredUnderControlThisTurn), set only by a land entering under
+// our control, i.e. on our own turn after a land drop (a fetch crack on the opponent's turn is the one other route, and
+// a held card still loses this turn's bit at our untap). S11__MBurn__Merfolk__00 seq 31-32 (r3 main 2): `spells[Searing
+// Blaze, Skewer]` (landfall Blaze 3 face + Silvergill, then spectacle Skewer for {R}) and `spells[Skewer]` (full cost)
+// read the same phantom "win T5", and the SWL spare order played Skewer alone; seq 47-48 (r4): the vote's cost bit and
+// main 2's spare order both preferred land-only / <pass> over a landfall Blaze on a Mistbinder lord. Such a cast is not
+// spare when the landfall mode is live at it: the root already has a land entered for the caster, or the plan itself
+// plays a land (its decided drop, an undecided heuristic drop, or a PlayLand action before the cast). The cast then
+// simply takes no spare bit: the tie falls to the next key exactly as before the tiefix, nothing is removed. A
+// landfall reader cast with no land in view (`land=(defer)`, or a window on the opponent's turn) stays spare: held, it
+// really does keep its options (it can wait for the land). Per-card fact from card params, no card names. Pure on the
+// plan and root; unit-tested (test_s11fix_burn.cpp).
+inline bool SpareInstantNowModeOn()
+{
+    static const bool on = EnvOn("MTG_SPARE_INSTANT_NOWMODE", true);   // DEFAULT ON; =0 restores the plain instant mask
+    return on;
+}
+// The card's resolution reads "a land entered under your control this turn" (the shared params the KarooEntryObserver
+// and HandReadsLandEnteredThisTurn read).
+inline bool ReadsLandEntryThisTurn(const CardDefinition& d)
+{
+    return d.params.landfall_damage > 0 || d.params.cast_lifegain_landfall > 0;
+}
+// The caster's land-entry bit at `s` (SpellEffects LandEnteredUnderControlThisTurn's body, kept here so NcK.h stays off
+// SpellEffects.h; keep the two in lockstep).
+inline bool LandEnteredForThisTurn(const GameState& s, int who)
+{
+    if (who < 0 || static_cast<std::size_t>(who) >= s.players.size()) { return false; }
+    const Player& pl = s.players[static_cast<std::size_t>(who)];
+    if (pl.lands_played_this_turn > 0 || pl.land_entered_this_turn) { return true; }
+    for (const Permanent& perm : s.battlefield)
+    {
+        if (perm.controller_index == who && perm.entered_this_turn && perm.card.IsLand()) { return true; }
+    }
+    return false;
+}
+// Is a landfall-reading cast at plan position `a` made with its land-entry mode live? `root` = the root state (the
+// active player is the plan's caster: every root these keys are made at is the side's own main phase); null = the plan
+// alone decides.
+inline bool LandfallModeLiveAt(const TurnSolver::Plan& p, std::size_t a, const GameState* root)
+{
+    if (root != nullptr && LandEnteredForThisTurn(*root, root->active_player_index)) { return true; }
+    if (!p.land_decided) { return true; }                    // the heuristic drop: a land may enter first (conservative)
+    if (!p.land_to_play.empty()) { return true; }            // the plan's own drop, made before its casts
+    for (std::size_t b = 0; b < a && b < p.actions.size(); ++b)
+    {
+        if (p.actions[b].kind == Action::Kind::PlayLand) { return true; }
+    }
+    return false;
+}
+// The `instant` mask SpareInstantReducedKeys reads: action a is a hand cast of an INSTANT (its definition's type line)
+// that a later window could replay with the same options (see the now-only rule above). The vote's own reading (AIEngine
+// NC-K cost block), shared so every site counts the same casts.
+inline std::vector<char> InstantCastMask(const TurnSolver::Plan& p, const GameState* root = nullptr)
 {
     std::vector<char> inst(p.actions.size(), 0);
     for (std::size_t a = 0; a < p.actions.size(); ++a)
@@ -1274,15 +1329,128 @@ inline std::vector<char> InstantCastMask(const TurnSolver::Plan& p)
         const Action& act = p.actions[a];
         const CardDefinition* cd = act.kind == Action::Kind::CastFromHand ? ActionCastDef(act) : nullptr;
         inst[a] = (cd != nullptr && cd->card.IsInstant()) ? 1 : 0;
+        if (inst[a] != 0 && SpareInstantNowModeOn() && ReadsLandEntryThisTurn(*cd) && LandfallModeLiveAt(p, a, root))
+        { inst[a] = 0; }
     }
     return inst;
 }
-// `p`'s spare-instant reduced keys (SpareInstantReducedKeys over InstantCastMask); empty when it casts no instant.
+// ---- TWO MORE "THE OTHER PLAN KEEPS MORE" RELATIONS ON THE SAME KEYS (s11fix-burn items 3 and 4) -------------------------
+// The spare-instant order says: between two plans the search scored EXACTLY equal, the one that keeps a card the other
+// spent for nothing measured ranks first. Its reduced keys (above) are "the plan without one of its instant casts". Two
+// more plan pairs have the same shape, and SpareInstantKeysOf below appends their keys, so the three sites that read it
+// (the vote's cost bit, FSLineWin's pass-root hold and tie, SolveWithLookahead's root order) order them with no new
+// machinery. ORDER among exact ties only: nothing is removed, the idle pass and every plan are still scored, and a
+// difference on any measured key still decides. Each needs the root state (no key without it).
+//
+// (3) AN UNNEEDED MDFC LAND FACE (MTG_SPARE_MDFC_LAND_TIE, DEFAULT ON, =0 off). A plan that plays a modal double-faced
+// card's LAND face (Sink into Stupor as Soporific Springs) yields to the same plan with the drop deferred, when the land
+// is not needed: we already control at least max(2, the highest mana value among the nonland cards in hand) lands (the
+// rule opresp::SacDrawLandSurplus uses for a Horizon land's draw). Held, the card keeps its spell face AND its land face
+// (it can still be played as a land on a later turn); played, the spell is gone. S11__Merfolk__MBurn__01 seq 110 (r9):
+// on 4 lands with Sink (3) and Phantasmal Image (2) in hand, every world's FSLineWin found "Springs + Image" win T10
+// first and ended the pass ("2 opts"), so "keep Sink + Image" was never scored: the only answer to a Chandra became a
+// 4th nonbasic land in front of two Price of Progress.
+//
+// (4) AN EXPIRING LAND LEFT TO EXPIRE (MTG_EXPIRING_LAND_TIE, DEFAULT ON, =0 off). A plan that drops a land from HAND
+// while a staged land that expires at the end of this turn (Light Up the Stage's exile, m_staged_expiry <= TurnSeq) is
+// playable yields to the same plan dropping the expiring land instead. The two drops make the same mana this turn (that
+// is what the exact tie measured); played, the expiring card leaves the hand card for a later turn, while the hand drop
+// loses the staged card for good. S11__MBurn__EE__01 seq 52 (r5): {Mountain} and {Fiery Islet} (LUtS-exiled, last turn)
+// read T6 on the same 7 worlds and the Mountain won on candidate order; the Islet expired. (LifeTwin's SpellsKeyText
+// marks an expiring drop for the same reason, so the Islet line is not "the Mountain line with life spent".)
+inline bool SpareMdfcLandOn()
+{
+    static const bool on = EnvOn("MTG_SPARE_MDFC_LAND_TIE", true);   // DEFAULT ON; =0 off
+    return on;
+}
+inline bool ExpiringLandTieOn()
+{
+    static const bool on = EnvOn("MTG_EXPIRING_LAND_TIE", true);   // DEFAULT ON; =0 off (here and in LifeTwin's key)
+    return on;
+}
+// A hand card that is a staged land expiring at the end of this turn (a land it may play: not an impulse no-land copy).
+inline bool ExpiringStagedLand(const Card& c, const GameState& root)
+{
+    if (!c.m_is_staged || c.m_impulse_no_land || c.m_staged_expiry > root.TurnSeq()) { return false; }
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+    return d != nullptr ? d->card.IsLand() : c.IsLand();
+}
+// The plan's drop plays an expiring staged land (PlayLandByName takes the staged copy of a name first).
+inline bool ExpiringLandDrop(const TurnSolver::Plan& p, const GameState& root)
+{
+    if (!p.land_decided || p.land_to_play.empty() || p.land_from_top || p.land_from_gy) { return false; }
+    const Player& pl = root.players[static_cast<std::size_t>(root.active_player_index)];
+    for (const Card& c : pl.hand)
+    {
+        if (c.m_name.str() == p.land_to_play && ExpiringStagedLand(c, root)) { return true; }
+    }
+    return false;
+}
+// `p` with its land drop replaced: `land` empty = the drop deferred. Every land sub-decision is cleared (a key with a
+// leftover axis simply matches nothing: no order, the old behaviour).
+inline TurnSolver::Plan WithLandDrop(const TurnSolver::Plan& p, const std::string& land)
+{
+    TurnSolver::Plan q = p;
+    q.land_decided = true;
+    q.land_to_play = land;
+    q.land_face.clear();
+    q.fetch_target.clear();
+    q.rad_mode = -1;
+    q.land_from_top = false;
+    q.land_from_gy = false;
+    q.early_ondemand_crack = -1;
+    if (land.empty()) { q.land_slot = 0; q.landfall_target_choice = -1; }
+    return q;
+}
+// (3)'s land need: lands we control at `root` >= max(2, highest MV among nonland hand cards).
+inline bool MdfcLandSurplus(const GameState& root)
+{
+    const int me = root.active_player_index;
+    int lands = 0, mv = 0;
+    for (const Permanent& q : root.battlefield) { if (q.controller_index == me && q.card.IsLand()) { ++lands; } }
+    for (const Card& c : root.players[static_cast<std::size_t>(me)].hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr || d->card.IsLand()) { continue; }
+        mv = std::max(mv, d->card.m_mana_cost.ManaValue());
+    }
+    return lands >= std::max(2, mv);
+}
+// The keys of the plans `p` yields to under (3) and (4). Pure on the plan and root; unit-tested.
+inline std::vector<std::string> LandYieldKeys(const TurnSolver::Plan& p, const GameState* root)
+{
+    std::vector<std::string> out;
+    if (root == nullptr || !p.land_decided || p.land_to_play.empty() || p.land_from_top || p.land_from_gy) { return out; }
+    if (SpareMdfcLandOn() && !p.land_face.empty())
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(p.land_to_play);
+        if (d != nullptr && !d->card.IsLand() && !d->params.mdfc_back_name.empty() && MdfcLandSurplus(*root))
+        { out.push_back(RootKey(WithLandDrop(p, std::string()), root)); }
+    }
+    if (ExpiringLandTieOn() && !ExpiringLandDrop(p, *root))
+    {
+        const Player& pl = root->players[static_cast<std::size_t>(root->active_player_index)];
+        for (const Card& c : pl.hand)
+        {
+            if (!ExpiringStagedLand(c, *root) || c.m_name.str() == p.land_to_play) { continue; }
+            std::string k = RootKey(WithLandDrop(p, c.m_name.str()), root);
+            if (std::find(out.begin(), out.end(), k) == out.end()) { out.push_back(std::move(k)); }
+        }
+    }
+    return out;
+}
+// `p`'s spare-instant reduced keys (SpareInstantReducedKeys over InstantCastMask), plus the land-yield keys (3) and (4);
+// empty when none applies.
 inline std::vector<std::string> SpareInstantKeysOf(const TurnSolver::Plan& p, const GameState* root = nullptr)
 {
-    const std::vector<char> inst = InstantCastMask(p);
-    if (std::find(inst.begin(), inst.end(), char{ 1 }) == inst.end()) { return {}; }
-    return SpareInstantReducedKeys(p, inst, root);
+    const std::vector<char> inst = InstantCastMask(p, root);
+    std::vector<std::string> out;
+    if (std::find(inst.begin(), inst.end(), char{ 1 }) != inst.end()) { out = SpareInstantReducedKeys(p, inst, root); }
+    for (std::string& k : LandYieldKeys(p, root))
+    {
+        if (std::find(out.begin(), out.end(), k) == out.end()) { out.push_back(std::move(k)); }
+    }
+    return out;
 }
 
 // THE SPARE-INSTANT ORDER AT A SINGLE SEARCH'S ROOT (logs/duel/tiefix.md). The vote's spare-instant bit above runs only

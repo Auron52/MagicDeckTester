@@ -559,6 +559,7 @@ add_executable(mtg-test
     test/unit/test_prunes_cyc.cpp  # prunes-cyc: Remand top threat, duel put-back buckets, last Cyclone, instant windows
     test/unit/test_s10fix_cyc2.cpp  # s10fix-cyc2: the end-of-turn fetch rule (USER 12-31) and the Ponder one-sample hint
     test/unit/test_tiefix_spare.cpp  # tiefix: the spare-instant exact-tie order at FSLineWin's pass root and SolveWithLookahead's root
+    test/unit/test_s11fix_burn.cpp  # s11fix-burn: landfall Blaze not spare, Horizon-land surplus, MDFC land / expiring land yield keys
     test/unit/test_s10fix_nowin.cpp  # s10fix-nowin: the no-win survival order (MTG_NCK_NOWIN_SURVIVAL) and the committed-future-damage tie (MTG_NCK_FUTURE_DMG_TIE)
     test/unit/test_vote_adaptive.cpp  # vote-adaptive: super-majority, completeness gate, adaptive futures (NcK.h)
     test/unit/test_s11fix_vote.cpp  # s11fix-vote: no-win tops, idle yields + hold hints, alive lambda, early land-drop prune
