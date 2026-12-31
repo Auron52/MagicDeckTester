@@ -4315,6 +4315,9 @@ struct LinePayAuditGuard
     }
 };
 
+// duel-speed: MTG_FCAST_POOL (duel/DuelLandForecast.cpp; declared here so DuelSpeed.h -- included by TurnSolver.cpp -- need
+// not change for a WIP lever; move to DuelSpeed.h at integration).
+namespace duel { long long FcastPoolSwap(long long units); bool FcastPoolOn(); int FcastPoolMult(); }
 // duel-speed: this thread's CPU in us for the [duel-dcost] line (LOG ONLY; 0 on Windows, as DuelRunner.cpp's own clock).
 static long long DcostThreadCpuUs()
 {
@@ -4384,6 +4387,24 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                          duelcost::t_afford_paid_units - a0[1]);
         }
     } _dcost(this, &state, is_pre_combat_main, m_in_rollout);
+    // duel-speed: THE DECISION'S FORECAST POOL (MTG_FCAST_POOL, DEFAULT OFF; duel/DuelLandForecast.cpp FcastPoolSwap): one
+    // allowance for the counterfactual games every search of this real NC-K decision plays, MTG_FCAST_POOL_MULT (0 = K)
+    // x the decision budget. Armed only on a duel side's real decision with a finite budget: inert at an unlimited one.
+    struct FcPoolScope
+    {
+        bool armed = false;
+        long long prev = -1;
+        FcPoolScope(const AIEngine* a, bool in_rollout)
+        {
+            if (!duel::FcastPoolOn() || in_rollout || nck::t_k <= 1) { return; }
+            const SearchBudget b = a->DecisionBudget();
+            if (b.Unlimited()) { return; }
+            const int mult = duel::FcastPoolMult() > 0 ? duel::FcastPoolMult() : nck::t_k;
+            prev = duel::FcastPoolSwap(b.Limit() * mult);
+            armed = true;
+        }
+        ~FcPoolScope() { if (armed) { duel::FcastPoolSwap(prev); } }
+    } _fc_pool(this, m_in_rollout);
     // MANA COMPLETENESS ORACLE (MTG_MANA_ORACLE, default OFF; ManaOracle.h): audit this REAL decision
     // before anything moves -- on copies, under a RevealLogPause, so play itself is untouched.
     if (manaoracle::On() && g_real_resolution && !m_in_rollout && !HumanPlayActive())

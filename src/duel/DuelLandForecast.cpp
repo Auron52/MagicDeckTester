@@ -225,6 +225,32 @@ bool FcastAffordOn()
     static const bool env = EnvOn("MTG_FCAST_AFFORD");   // DEFAULT OFF (a re-price: A/B + the USER's call)
     return env;
 }
+// duel-speed: THE DECISION'S FORECAST POOL (MTG_FCAST_POOL, DEFAULT OFF; armed by AIEngine::TakeTurn through FcastPoolSwap).
+// MTG_FCAST_AFFORD alone bounds each SEARCH: a search admits a game while its own remaining budget covers the estimate. But
+// one NC-K decision runs ~K + cells + re-scores + round searches, each on a fresh copy of the decision budget, so each
+// admitted about one game and the decision's total was unbounded (panel D__EE__Stompy__01__bundle T3: 99 addition games,
+// 100 s of forecast CPU, 10.4M units paid against a 90,000-unit budget). With the pool armed, a real duel decision also
+// holds ONE allowance for the counterfactual games all of its searches play -- MTG_FCAST_POOL_MULT (default: the side's K)
+// x its decision budget, in priced units -- and a game is admitted only when the pool still covers its estimate; the game
+// played is debited from it. Unarmed (-1: no real duel decision on this thread, or an unlimited budget): no pool. A
+// RE-PRICE: inert at an unlimited budget (never armed there), and a larger budget admits proportionally more games.
+namespace { thread_local long long t_fc_pool = -1; }
+long long FcastPoolSwap(long long units)
+{
+    const long long prev = t_fc_pool;
+    t_fc_pool = units;
+    return prev;
+}
+bool FcastPoolOn()
+{
+    static const bool env = EnvOn("MTG_FCAST_POOL");   // DEFAULT OFF (a re-price: A/B + the USER's call)
+    return env;
+}
+int FcastPoolMult()
+{
+    static const int v = EnvInt("MTG_FCAST_POOL_MULT", 0);   // value-carrying; 0 = the side's K
+    return v;
+}
 bool FcastAffordAdmits(const SearchBudget* budget, bool played, long long est_units)
 {
     if (budget == nullptr || budget->Unlimited()) { return true; }   // unlimited (or no decision frame): inert
@@ -233,7 +259,8 @@ bool FcastAffordAdmits(const SearchBudget* budget, bool played, long long est_un
     TurnSolver::NoteChargingSubsearch();
     ++budgetbind::t_reads;
     if (played || est_units <= 0) { return true; }   // a played game reads free; no estimate (hand-built forecast): admit
-    const bool ok = budget->Limit() - budget->Used() >= FcastPriceUnits(est_units);
+    const long long price = FcastPriceUnits(est_units);
+    const bool ok = budget->Limit() - budget->Used() >= price && (t_fc_pool < 0 || t_fc_pool >= price);
     if (!ok) { ++duelcost::t_afford_refused; }
     return ok;
 }
@@ -244,6 +271,7 @@ long long FcastAffordCharge(SearchBudget* budget, long long units)
     const long long priced = FcastPriceUnits(units);
     TurnSolver::ChargeReactReplayUnits(budget, priced);
     duelcost::t_afford_paid_units += priced;
+    if (t_fc_pool >= 0) { t_fc_pool = std::max(0LL, t_fc_pool - priced); }   // MTG_FCAST_POOL: the decision's allowance
     return priced;
 }
 // duel-speed P1 (DuelSpeed.h DuelBlockPriceOn). DEFAULT OFF; env only for now.
