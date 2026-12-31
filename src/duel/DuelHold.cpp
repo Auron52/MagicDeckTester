@@ -230,6 +230,11 @@ GameState Walk::MirrorActive()
         q.controller_index = 0;
         q.owner_index = 0;
         q.card.m_number = OwnerNumber(p.card.m_number);
+        // S11FIX-LETHAL item 1: its links name permanents in `s_`'s numbering; here every number is the other side's
+        // (CrossNumber), or a kicked Tide Shaper / Spreading Seas on our land names no land and islandwalk lapses.
+        if (q.islandize_target != 0) { q.islandize_target = CrossNumber(q.islandize_target); }
+        if (q.aura_attached_to != 0) { q.aura_attached_to = CrossNumber(q.aura_attached_to); }
+        if (q.equipped_to != 0) { q.equipped_to = CrossNumber(q.equipped_to); }
         t.battlefield.push_back(std::move(q));
     }
     (void)Project(t, Snapshot(s_));

@@ -97,6 +97,7 @@
 #include "../../core/GameState.h"
 #include "../../core/OpponentDiscard.h"   // oppdiscard::IsOpponentDiscardCard (hand_disruption)
 #include "../../core/SpellEffects.h"
+#include "../Blocking.h"
 #include "../../core/SubtypeRegistry.h"
 #include "../../deck/DeckLoader.h"
 #include <algorithm>
@@ -1391,14 +1392,55 @@ long long TeraOrderScore(const GameState& s, int controller, const OpponentProfi
 }
 }  // namespace
 
+// S11FIX-LETHAL item 3: the land walks the opponent's creatures have against `controller` NOW (EvasionOf reads a lord's
+// grant, a projection's included): bit 1 islandwalk, 2 swampwalk, 4 mountainwalk.
+static int OpposingLandwalkMask(const GameState& s, int controller)
+{
+    int mask = 0;
+    for (const Permanent& a : s.battlefield)
+    {
+        if (a.controller_index == controller || !(a.card.IsCreature() || a.is_animated)) { continue; }
+        const std::uint16_t ev = ctrlblock::EvasionOf(s, a);
+        if ((ev & CardParams::kEvIslandwalk) != 0 || a.card.HasKeyword(Keyword::Islandwalk)) { mask |= 1; }
+        if (a.card.HasKeyword(Keyword::Swampwalk)) { mask |= 2; }
+        if ((ev & CardParams::kEvMountainwalk) != 0) { mask |= 4; }
+    }
+    return mask;
+}
+static bool TeraLandwalkEnablerIn(const GameState& s, int controller, const Permanent& q, int mask)
+{
+    if (mask == 0 || q.controller_index != controller || !q.card.IsLand() || q.is_animated) { return false; }
+    if ((mask & 1) != 0 && (CardHasSubtype(q.card, "Island") || LandTypeChangedToIsland(s, q))) { return true; }
+    if ((mask & 2) != 0 && CardHasSubtype(q.card, "Swamp")) { return true; }
+    if ((mask & 4) != 0 && CardHasSubtype(q.card, "Mountain")) { return true; }
+    return false;
+}
+
+bool TeraLandwalkEnabler(const GameState& s, int controller, const Permanent& q)
+{
+    if (q.controller_index != controller || !q.card.IsLand()) { return false; }
+    return TeraLandwalkEnablerIn(s, controller, q, OpposingLandwalkMask(s, controller));
+}
+
 int TeraOwnVictimClass(const GameState& s, int controller, const Permanent& q)
 {
     const int base = DefaultEtbDestroyVictimClass(s, controller, q);
-    if (base < 0 || !q.card.IsLand()) { return base; }
+    if (base < 0) { return base; }
+    int cls = base;
     // Plain one-mana Forests remain the cheapest victims. A land that produces
     // extra mana, fixes colours, or carries an Aura stays with the valuable lands.
-    if (TeraYield(s, q) > 1 || TeraLandBreadth(q) > 1 || TeraAuraHosted(s, q)) { return 2; }
-    return base;
+    if (q.card.IsLand() && (TeraYield(s, q) > 1 || TeraLandBreadth(q) > 1 || TeraAuraHosted(s, q))) { cls = 2; }
+    // S11FIX-LETHAL item 3 (USER item 9: "we need a good ranking here of the opponents and our permanents"): an own land
+    // whose type lets the opponent's creatures walk past every blocker -- the Turntimber a kicked Tide Shaper made an
+    // Island under lord-granted islandwalk (S11__Merfolk__Stompy__01 seq 39-40) -- is eaten FIRST (class 0); every
+    // other victim moves one class back (up to kEtbVictimClassMax). Only while such a land and such a walker exist, so
+    // every other board keeps its classes exactly. An order: the own count K stays the searched axis (K = 0 included).
+    const int mask = OpposingLandwalkMask(s, controller);
+    if (mask == 0) { return cls; }
+    bool any = false;
+    for (const Permanent& l : s.battlefield) { if (TeraLandwalkEnablerIn(s, controller, l, mask)) { any = true; break; } }
+    if (!any) { return cls; }
+    return TeraLandwalkEnablerIn(s, controller, q, mask) ? 0 : cls + 1;
 }
 
 void TeraOpposingOrder(const GameState& s, int controller, const OpponentProfile& opp, std::vector<int>& reps)
@@ -1520,6 +1562,22 @@ bool TeraMenuPrune(const GameState& s, int controller, const CardDefinition& def
         ++own_kmin;
     }
     own_kmax = desperate ? own_cap : own_kmin;
+    // S11FIX-LETHAL item 3: own victims at the front of the order that turn OFF an opposing landwalk (TeraOwnVictimClass
+    // ranks them first) are searched whatever their mana: losing one land to make every walker blockable again is
+    // exactly the defensive line (S11__Merfolk__Stompy__01: Terastodon on our islandized Turntimber). K = 0 stays.
+    {
+        const int mask = OpposingLandwalkMask(s, controller);
+        int walk = 0;
+        for (int num : victims)
+        {
+            bool enabler = false;
+            for (const Permanent& q : s.battlefield)
+            { if (q.card.m_number == num) { enabler = TeraLandwalkEnablerIn(s, controller, q, mask); break; } }
+            if (!enabler) { break; }
+            ++walk;
+        }
+        own_kmax = std::max(own_kmax, std::min(walk, own_cap));
+    }
     // An otherwise costly own target can still be worth an Elephant if the new 3/3
     // makes the next attack lethal. Keep that margin in the search instead of
     // declaring the permanent too important from its mana yield alone. This is

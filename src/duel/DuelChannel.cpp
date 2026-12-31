@@ -4639,6 +4639,43 @@ bool LaSwitchPrevOn()
 // public board baked as player 1. Our projections get a second offset so their numbers cannot collide with the
 // opponent's (both are kProjBase + n). `my_creatures` (if set) receives our card numbers of every creature we put in.
 constexpr int kLaMirror = 100000;
+// S11FIX-LETHAL item 1 (logs/duel/s11fix-lethal.md; S11__Merfolk__Stompy__01 seq 39-40): a permanent's LINK to a land
+// or host (islandize_target, aura_attached_to, equipped_to) must name that permanent's number IN THE MIRROR. The mirror
+// renumbers our side (Snapshot's CrossNumber, then + kMirror) but copies the forecast side's permanents with their numbers
+// in `s`; their links kept OUR numbering in `s` and our projections' links kept the receiving-side numbering Snapshot
+// writes. So a kicked Tide Shaper's islandize_target (our Turntimber #50) named no land of the mirror, our land was no
+// Island there, islandwalk lapsed (Blocking.cpp DefenderHasLandType -> LandTypeChangedToIsland), and the lookahead let
+// Ghalta / Terastodon block every lord-pumped islandwalker: the forecast's lethal Master turn (`[duel-dev] round=3 by=B
+// turns=1`) read as survival in all 8 worlds. A Spreading Seas on our land lost its Island the same way. A model
+// correction (a rules fact the combat reads), no lever.
+void LaMirrorRelink(const GameState& s, GameState& t, const PublicView& mine)
+{
+    // An `s` number -> its number in `t`: the forecast side's (controller 1 in s) is unchanged, ours is
+    // CrossNumber(n) + kLaMirror. A number on no battlefield of `s` stays (a dangling link stays dangling).
+    auto to_t = [&](int x) -> int
+    {
+        const int si = FindBf(s, x);
+        if (si < 0 || s.battlefield[static_cast<std::size_t>(si)].controller_index == 1) { return x; }
+        return CrossNumber(x) + kLaMirror;
+    };
+    for (Permanent& q : t.battlefield)
+    {
+        if (q.card.m_number >= kProjBase + kLaMirror || q.controller_index != 0) { continue; }   // the forecast side's copies
+        if (q.islandize_target != 0) { q.islandize_target = to_t(q.islandize_target); }
+        if (q.aura_attached_to != 0) { q.aura_attached_to = to_t(q.aura_attached_to); }
+        if (q.equipped_to != 0) { q.equipped_to = to_t(q.equipped_to); }
+    }
+    // Our projections: Snapshot wrote each link in the receiving side's numbering (CrossNumber of the `s` number).
+    for (const PubPerm& pp : mine.perms)
+    {
+        const int ti = FindBf(t, pp.perm.card.m_number);
+        if (ti < 0) { continue; }
+        Permanent& q = t.battlefield[static_cast<std::size_t>(ti)];
+        if (q.islandize_target != 0) { q.islandize_target = to_t(CrossNumber(q.islandize_target)); }
+        if (q.aura_attached_to != 0) { q.aura_attached_to = to_t(CrossNumber(q.aura_attached_to)); }
+        if (q.equipped_to != 0) { q.equipped_to = to_t(CrossNumber(q.equipped_to)); }
+    }
+}
 GameState LaCombatMirror(const GameState& s, std::vector<int>* my_creatures)
 {
     constexpr int kMirror = kLaMirror;
@@ -4660,6 +4697,7 @@ GameState LaCombatMirror(const GameState& s, std::vector<int>* my_creatures)
     PublicView mine = Snapshot(s);
     for (PubPerm& pp : mine.perms) { pp.perm.card.m_number += kMirror; }
     Project(t, mine);
+    LaMirrorRelink(s, t, mine);
     // WP5d. Which of ours are creatures is read AFTER Project's type-statics refresh: Snapshot sends a type-statics
     // side's permanents with their PRINTED types, so an Opalescence-animated enchantment of ours -- every creature
     // Enchanted Evening has -- is no creature in `mine` until `t` re-applies the Opalescence. Read before it, our

@@ -169,7 +169,11 @@ int RegisteredDuelClasses();
 // nonbasic lands; then basics. Untapped before tapped within a tier. An order only.
 void TeraOpposingOrder(const GameState& s, int controller, const OpponentProfile& opp, std::vector<int>& reps);
 // Duel own-land order: keep a boosted or flexible land until the cheaper land victims are exhausted.
+// S11FIX-LETHAL item 3: an own land whose land type lets an opposing creature landwalk past every blocker (an Island --
+// printed or made one, LandTypeChangedToIsland -- under opposing islandwalk; a Swamp / Mountain under swampwalk /
+// mountainwalk) is ranked first, ahead of the Forests, while one exists (every other victim moves one class back).
 int TeraOwnVictimClass(const GameState& s, int controller, const Permanent& q);
+bool TeraLandwalkEnabler(const GameState& s, int controller, const Permanent& q);
 // TeraMenuPrune: the USER-suggested "is each target worth more or less than an Elephant" rule (2026-12-20; "A lot of
 // the time you know exactly what to hit, but we can search the cases that are less obvious"). Fills `verdict`
 // (+1 clearly hit, 0 uncertain, -1 clearly not) per opposing class and the own count range. Behind
