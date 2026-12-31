@@ -2055,3 +2055,8 @@ LIFE_TIE, suspend valuation, vote key 2, Ponder fork, forecast settings, prunes 
 - Each record lists its USER questions (logs/duel/prunes-{cyc,deck,ee}.md in their worktrees); relayed to USER in chat.
 - Still running: s10fix-exec, speed6 (panel pair), parworlds2 (panel chain), memspike (replay queued), vote-adaptive; duel-prunes chain (b98aev9w9), K A/B waiter, watcher (bfv2jx9po).
 - NEXT unchanged: on s10fix-exec -> int13j = int13i + all s10fix-* + memo + LIFE_TIE ON + prunes-{cyc,deck,ee}; build, unit (incl. test_prunes_*), repros; A/B OFF levers.
+
+## K A/B final (2026-12-31 15:53Z; build/scratch/duel/int/kab, EE as side A vs 4 decks, 200 paired deals, d? b20/turn100, old int binary)
+- EE wins K8/K12/K16 = 81/78/83 of 200. Per opp [8,12,16]: Cyclone 40/34/36, MBurn 13/12/12, Merfolk 12/17/14, Stompy 16/15/21.
+- Discordant pairs 8v16: 12 vs 14 -> no detectable K effect. Cost (vote-adaptive est.): x1.52 at K12, x2.07 at K16.
+- Speed6 done (wip/duel-speed2 bd59b48f83: OUTCOME_POOL + budget-bind lines); speed7 done (wip/duel-speed7 59a313aed5: CHOOSER_STOP + OUTCOME_DUP_FOLD ON sound; CHOOSER_BUCKETS, WINDOW_SACDRAW_SURPLUS, W0_SHARES OFF; proposed pools 96/6/288/256). s10fix-exec done (ef3b3268c3, bd7d16fff3) -> int13j integrator running.
