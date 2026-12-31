@@ -1831,6 +1831,19 @@ bool C3CounterOffered(CtrKind k, const CardDefinition* counter, const SpellFacts
     return CounterTargetLegal(counter, f) && CounterResolvesForExtras(*counter);
 }
 
+// S10FIX-RULES item 3 (S10__Merfolk__MBurn__00 seq 52-54): the one-per-name sacrifice fold's KEY. Same-name creatures
+// are interchangeable as a cost only when they are the same kind of object: a Phantasmal Image copy is sacrificed the
+// moment anything targets it (it is not its original), and a creature the answered spell TARGETS (`targeted`, card
+// numbers) is the one that spell would hit. Merfolk's real Hexcatcher and its targeted Image-Hexcatcher folded into one
+// option, so the doomed Image could never be the cost and the real Hexcatcher was spent.
+std::string SacFoldKey(const Permanent& p, const std::vector<int>& targeted)
+{
+    std::string k = p.card.m_name.str();
+    if (!p.copy_printed_name.empty()) { k += "|copy:" + p.copy_printed_name.str(); }
+    if (std::find(targeted.begin(), targeted.end(), p.card.m_number) != targeted.end()) { k += "|targeted"; }
+    return k;
+}
+
 // Our creatures a sacrifice may take (THE PRUNES: one per name, a tapped one first), `pred` on the card; `gone` /
 // `unusable` as in Unusable / Gone (a projection that left X's battlefield is not ours to sacrifice; one tapped there
 // counts as tapped). Card numbers.
@@ -1848,8 +1861,9 @@ std::vector<int> SacCandidates(const GameState& own, const std::vector<int>& unu
             if (p.controller_index != 0 || in(gone, p.card.m_number) || !pred(p.card)) { continue; }
             const bool spent = p.tapped || in(unusable, p.card.m_number);
             if ((pass == 0) != spent) { continue; }
-            if (std::find(names.begin(), names.end(), p.card.m_name.str()) != names.end()) { continue; }
-            names.push_back(p.card.m_name.str());
+            const std::string key = SacFoldKey(p, {});   // S10FIX-RULES item 3: an Image copy is not its original
+            if (std::find(names.begin(), names.end(), key) != names.end()) { continue; }
+            names.push_back(key);
             out.push_back(p.card.m_number);
         }
     }
@@ -2671,8 +2685,9 @@ void AnswerOptions(const duelresp::CounterCtx& c, std::vector<Option>& out)
                 {
                     if (p.controller_index != 0 || !IsMerfolk(p.card) || (pass == 0) != p.tapped) { continue; }
                     if (in(sacs, p.card.m_number)) { continue; }
-                    if (std::find(seen.begin(), seen.end(), p.card.m_name.str()) != seen.end()) { continue; }
-                    seen.push_back(p.card.m_name.str());
+                    const std::string key = SacFoldKey(p, c.answering->target_numbers);
+                    if (std::find(seen.begin(), seen.end(), key) != seen.end()) { continue; }
+                    seen.push_back(key);
                     sacs.push_back(p.card.m_number);
                 }
             }
@@ -2714,8 +2729,9 @@ void AnswerOptions(const duelresp::CounterCtx& c, std::vector<Option>& out)
                         {
                             if (p.controller_index != 0 || !IsMerfolk(p.card) || (pass == 0) != p.tapped) { continue; }
                             if (in(sacs, p.card.m_number)) { continue; }
-                            if (std::find(seen.begin(), seen.end(), p.card.m_name.str()) != seen.end()) { continue; }
-                            seen.push_back(p.card.m_name.str());
+                            const std::string key = SacFoldKey(p, c.answering->target_numbers);
+                            if (std::find(seen.begin(), seen.end(), key) != seen.end()) { continue; }
+                            seen.push_back(key);
                             sacs.push_back(p.card.m_number);
                         }
                     }

@@ -30648,6 +30648,19 @@ inline bool PermanentBecomesTarget(GameState& state, int target_number)
 {
     return SacrificeTargetedImageCopy(state, target_number);
 }
+// S10FIX-RULES item 3: would PermanentBecomesTarget(state, target_number) do anything now (a Phantasmal Image copy's
+// "becomes the target" sacrifice)? The duel exchange queues only such triggers on its stack (ExObj::trig).
+inline bool TargetTriggerPending(const GameState& state, int target_number)
+{
+    for (const Permanent& q : state.battlefield)
+    {
+        if (q.card.m_number != target_number) { continue; }
+        if (q.copy_printed_name.empty()) { return false; }
+        const CardDefinition* pd = CardDatabase::Instance().Lookup(q.copy_printed_name);
+        return pd != nullptr && pd->params.enter_as_copy_of_creature;
+    }
+    return false;
+}
 // PermanentBecomesTarget for targets chosen together and addressed by battlefield INDEX (-1 = not a permanent target):
 // every trigger resolves before the effect, then each surviving target is re-found by card number (a sacrifice shifts
 // the indices after it) and a departed one becomes -1. Returns true iff any target left.
