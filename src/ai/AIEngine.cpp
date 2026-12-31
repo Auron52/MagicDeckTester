@@ -6420,7 +6420,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                     {
                                         const TurnSolver::Plan& sp = cline[i].phases.front().plan;
                                         skeys.push_back(nck::RootKey(sp, &tv));
-                                        fewer.push_back(nck::SpareInstantReducedKeys(sp, nck::InstantCastMask(sp), &tv));
+                                        fewer.push_back(nck::SpareInstantKeysOf(sp, &tv));
                                     }
                                     const std::vector<int> sb = nck::SpareInstantBits(agg_vals, skeys, fewer);
                                     for (std::size_t i = 0; i < cost.size() && i < sb.size(); ++i)
