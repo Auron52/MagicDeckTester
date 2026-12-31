@@ -3580,6 +3580,11 @@ class FirebreathingProvider : public DeckProvider
 {
 public:
     const char* Name() const override { return "Firebreathing"; }
+    int CastOrderRank(const GameState& s, const CardDefinition& def) const override;
+    int CastOrderActionRank(const GameState& s, const Action& a, int rank) const override;
+    bool CastOrderTotalByName() const override;
+    bool OrderOpaqueCastsByRank() const override;
+    int LandDropCastOrderRank() const override;
     bool UpkeepManaSourceSearched(const GameState& s, const Permanent& source) const override;
     bool UpkeepFirebreathSearched(const GameState& s, const Permanent& source) const override;
     CertStance Certificate() const override

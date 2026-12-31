@@ -1382,6 +1382,7 @@ enum Slot : int
     CMC_BURN_ORDER,          // MTG_CMC_BURN_ORDER  CMC Burn: USER-approved nine-name order, including opaque Throes/Blast sets. DEFAULT ON after neutral 1000/500 paired check
     BURN_EIDOLON_LAST,       // MTG_BURN_EIDOLON_LAST  Burn: after an Eidolon cast, no further cast this turn. USER-approved 2026-12-29; default ON after 1000/500 paired check
     CG_CROP_ORDER,           // MTG_CG_CROP_ORDER  Creature Giving Q88-Q90: Scrying before Crop, Crop after watchers when payable, then a post-Crop continuation. DEFAULT ON after NC exact replay
+    FIREBREATHING_FULL_ORDER, // MTG_FIREBREATHING_FULL_ORDER USER-approved Firebreathing cast order, including Akroma's face-down slot. DEFAULT OFF pending paired validation
     COUNT
 };
 
@@ -2708,6 +2709,7 @@ inline const char* Name(int slot)
         "MTG_CMC_BURN_ORDER",
         "MTG_BURN_EIDOLON_LAST",
         "MTG_CG_CROP_ORDER",
+        "MTG_FIREBREATHING_FULL_ORDER",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

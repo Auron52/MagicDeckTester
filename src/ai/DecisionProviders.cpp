@@ -49,6 +49,37 @@
 #include "CastOrderPin.h"           // the Elves engine trial pins its forced order (castorderpin::Scope)
 #include "BoardIdentity.h"          // BoardHash: the Elves engine pay check's / the coin route's per-board memo
 
+static bool FirebreathingFullOrderOn()
+{
+    static const bool on = EnvOn("MTG_FIREBREATHING_FULL_ORDER"); // DEFAULT OFF pending paired validation
+    return heurarm::Flag(heurarm::FIREBREATHING_FULL_ORDER, on);
+}
+
+int FirebreathingProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
+{
+    if (!FirebreathingFullOrderOn()) { return DeckProvider::CastOrderRank(s, def); }
+    static constexpr std::array<const char*, 12> order = {
+        "Extraplanar Lens", "Braid of Fire", "Wayfarer's Bauble", "Pyroclasm",
+        "Skyship Stalker", "Moltensteel Dragon", "Inferno Titan",
+        "Inferno of the Star Mounts", "Akroma, Angel of Fury", "Temur Battle Rage",
+        "Lightning Bolt", "Comet Storm"
+    };
+    for (std::size_t i = 0; i < order.size(); ++i)
+    { if (def.card.m_name == order[i]) { return 100 + static_cast<int>(i < 4 ? i + 1 : i + 2); } }
+    return 300 + DeckProvider::CastOrderRank(s, def);
+}
+
+int FirebreathingProvider::CastOrderActionRank(const GameState&, const Action& a, int rank) const
+{
+    if (FirebreathingFullOrderOn() && a.card_name == "Akroma, Angel of Fury" && a.face_down != 0)
+    { return 105; }
+    return rank;
+}
+
+bool FirebreathingProvider::CastOrderTotalByName() const { return FirebreathingFullOrderOn(); }
+bool FirebreathingProvider::OrderOpaqueCastsByRank() const { return FirebreathingFullOrderOn(); }
+int FirebreathingProvider::LandDropCastOrderRank() const { return FirebreathingFullOrderOn() ? 0 : -1; }
+
 bool FirebreathingProvider::UpkeepManaSourceSearched(const GameState& s, const Permanent& source) const
 {
     static const bool payer_owned = EnvOn("MTG_FB_UPKEEP_SNOW_CANON", true); // DEFAULT ON; =0 restores every tap source
