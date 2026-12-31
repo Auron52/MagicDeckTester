@@ -4443,6 +4443,22 @@ bool LaAttackMillOn()
     static const bool env = EnvOn("MTG_DUEL_LA_ATTACK_MILL", true);
     return env;
 }
+// S10FIX FORECAST item 1 (logs/duel/s10fix-forecast.md; MTG_DUEL_LA_PRECOMBAT_BOARD, DEFAULT ON: a model correction of
+// the other side's notional turn; =0 = the int13i lookahead): the forecast turn's combat view is its board AS IT ATTACKED,
+// and every permanent it cast or put before combat is on the battlefield during that combat. Only the ones that ATTACKED
+// (haste) used to be added before the notional combat; the rest came in at the end of the turn. So a lord cast in main 1
+// (Lord of Atlantis, Merfolk Mistbinder, a Vial put) was absent from the combat whose damage its static pumps -- a live
+// twin's bonus is taken out of the attackers' baked P/T (Snapshot's LiveLordPT) and re-applied only while the projected
+// lord is present -- and the forecast's lethal attack (R14__EE__Merfolk__02 seq 40-44: 4 attackers + Lord = 15 against
+// EE's 14; S10__Stompy__Merfolk__00 seq 83-84: a drawn lord at 2 life) hit for its unpumped damage in every world. Now
+// every new permanent of the combat view enters before the combat; one that did not attack in the forecast cannot attack
+// in ours (summoning sick, or held), and none of them comes back at the turn's end once the combat or our reaction removed
+// it (an attacker our Wave parked, a lord our reaction killed: before this the end view re-added both).
+bool LaPrecombatBoardOn()
+{
+    static const bool env = EnvOn("MTG_DUEL_LA_PRECOMBAT_BOARD", true);
+    return env;
+}
 // THE MIRRORED SCRATCH STATE of the forecast side's notional combat (moved out of LookaheadOpponentCombatImpl unchanged,
 // so the hold-back above can read the board as it declares): the opponent's projections as player 0 (the attacker), our
 // public board baked as player 1. Our projections get a second offset so their numbers cannot collide with the
@@ -4763,10 +4779,15 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
     // (no forecast turn, no attacker: the early return below); 0 = played.
     auto one_turn = [&](const ForecastTurn* tf, const std::vector<int>* tprev, bool main) -> int
     {
+        // S10FIX FORECAST item 1 (LaPrecombatBoardOn): what the combat view added before the combat, and of those the ones
+        // that did not attack in the forecast (they stay out of our notional declaration).
+        const bool precombat = LaPrecombatBoardOn();
+        std::vector<int> pre_added, la_sick;
+        const auto sick = [&la_sick](int num) { return std::find(la_sick.begin(), la_sick.end(), num) != la_sick.end(); };
         if (tf != nullptr)
         {
             // Its non-combat damage (burn), then its board as it attacked: pumps on what is there, and what it cast and
-            // attacked with (haste) added.
+            // attacked with (haste) added -- with the S10FIX lever, everything it cast or put before combat.
             const int burn = (main && rx.saved_burn > 0) ? std::max(0, tf->burn - rx.saved_burn) : tf->burn;
             if (burn > 0)
             {
@@ -4782,7 +4803,16 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
             {
                 const std::vector<int>& atk_n = tf->attackers;
                 cfg.dev_added += DevelopTo(s, tf->combat, *tprev, [&](int num)
-                    { return std::find(atk_n.begin(), atk_n.end(), num) != atk_n.end() && !struck(num); });
+                    {
+                        const bool attacked = std::find(atk_n.begin(), atk_n.end(), num) != atk_n.end();
+                        if (struck(num) || !(attacked || precombat)) { return false; }
+                        if (precombat)
+                        {
+                            pre_added.push_back(num);
+                            if (!attacked) { la_sick.push_back(num); }
+                        }
+                        return true;
+                    });
             }
         }
         // ALWAYS-SWEEP IN THE LOOKAHEAD (USER 2026-12-11 Q2: "Always sweep makes sense for any opponent creatures."; the
@@ -4809,7 +4839,7 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
         bool any_attacker = false;
         for (const Permanent& p : s.battlefield)
         {
-            if (p.controller_index != 1) { continue; }
+            if (p.controller_index != 1 || sick(p.card.m_number)) { continue; }   // S10FIX: a non-attacker of the view
             if (CreatureNow(p) && !p.card.HasKeyword(Keyword::Defender) && CombatPowerOf(p, s) > 0) { any_attacker = true; }
         }
         // s8fix-leaf item 1 (MTG_DUEL_LA_OPP_HOLDBACK, DEFAULT ON; S8__Merfolk__EE__02 seq 38): ITS ATTACK IS ITS OWN TEAM
@@ -4830,7 +4860,12 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
         if (any_attacker && cfg.blocks != Blocks::None && LaOppHoldBackOn())
         {
             const GameState t0 = LaCombatMirror(s, nullptr);
-            const std::vector<int> cand = LaMirrorAttackers(t0);
+            std::vector<int> cand = LaMirrorAttackers(t0);
+            if (!la_sick.empty())   // S10FIX FORECAST item 1: a non-attacker of the view is no candidate
+            {
+                cand.erase(std::remove_if(cand.begin(), cand.end(), [&](int i)
+                           { return sick(t0.battlefield[static_cast<std::size_t>(i)].card.m_number); }), cand.end());
+            }
             la_held = ctrlblock::TeamHeldAmong(t0, 0, cand, {});
             la_all_held = !cand.empty() && la_held.size() >= cand.size();
             if (la_tr && !la_held.empty())
@@ -4863,6 +4898,11 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
                               const int n = t.battlefield[static_cast<std::size_t>(i)].card.m_number;
                               return std::find(la_held.begin(), la_held.end(), n) != la_held.end();
                           }), atk.end());
+            }
+            if (!la_sick.empty())   // S10FIX FORECAST item 1: on the board for its statics, not in the attack
+            {
+                atk.erase(std::remove_if(atk.begin(), atk.end(), [&](int i)
+                          { return sick(t.battlefield[static_cast<std::size_t>(i)].card.m_number); }), atk.end());
             }
             ++cfg.calls;
             // S9FIX-EECYC item 1 (LookaheadAttackMill; MTG_DUEL_LA_ATTACK_MILL, DEFAULT ON): its attackers' "whenever this
@@ -4987,7 +5027,10 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
             apply_hits(tf, main, /*after_combat=*/true);   // HOLD-TIE FIX (above)
             // Its board at the end of its turn: pumps worn off, counters kept, and what it cast after combat (or did not
             // attack with) added as it stood.
-            cfg.dev_added += DevelopTo(s, tf->end, *tprev, [&struck](int num) { return !struck(num); });
+            // S10FIX FORECAST item 1: what the combat view already put in and the combat or our reaction removed (died,
+            // parked by our Wave) stays gone; FindBf already skips what is still here.
+            cfg.dev_added += DevelopTo(s, tf->end, *tprev, [&struck, &pre_added](int num)
+                { return !struck(num) && std::find(pre_added.begin(), pre_added.end(), num) == pre_added.end(); });
         }
         return 0;
     };
