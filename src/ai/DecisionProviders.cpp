@@ -98360,6 +98360,11 @@ bool PlaneswalkersProvider::NestedRoundWinStop() const
     static const bool on = EnvOn("MTG_PW_ROUND_WIN_STOP", true);   // DEFAULT ON (exact win turn); =0 the old order of work
     return heurarm::Flag(heurarm::PW_ROUND_WIN_STOP, on);
 }
+int PlaneswalkersProvider::PlanListPricePer() const
+{
+    static const int per = std::max(0, EnvInt("MTG_PW_PLAN_PRICE_PER", 0));   // 0 = no price
+    return heurarm::Int(heurarm::PW_PLAN_PRICE_PER, per);
+}
 namespace pwm2
 {
 enum class Reads { Nothing, Board, Entrant, LibraryTop, Everything };

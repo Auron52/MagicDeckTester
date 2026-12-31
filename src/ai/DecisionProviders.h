@@ -6073,6 +6073,9 @@ public:
     // rollout win on a LATER turn of the same round, after which the rest of a list of up to ~35,000 plans was still
     // applied. MTG_PW_ROUND_WIN_STOP, DEFAULT ON; =0 the old order of work.
     bool NestedRoundWinStop() const override;
+    // THE PLAN-LIST PRICE (the Shades / Recursion shape, DecisionProvider::PlanListPricePer): MTG_PW_PLAN_PRICE_PER, one
+    // unit per this many materialised plans, 0 = no price. A RE-PRICING only: inert at an unlimited budget.
+    int PlanListPricePer() const override;
 };
 // MTG_PW_M2_RESTRICT's ONE reader (env default ON + the heurarm slot), shared by the provider's per-turn main 2 AND
 // GoldFishRunner::DeckUsesSecondMain: a flag that reached only the runner would DELETE the main-2 lines.

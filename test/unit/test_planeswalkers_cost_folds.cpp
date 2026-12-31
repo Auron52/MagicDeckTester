@@ -1152,3 +1152,38 @@ TEST_CASE("Planeswalkers round-win stop: ON by default, =0 is the old order of w
     arm.Set(heurarm::PW_ROUND_WIN_STOP, 0);
     CHECK_FALSE(FProv().NestedRoundWinStop());
 }
+
+TEST_CASE("Greedy loyalty dominance: the horizon walk drops options and returns the same plan")
+{
+    HumanPlaySuppress autonomous;
+    long long dropped = 0;
+    for (int variant = 0; variant < 3; ++variant)
+    {
+        CAPTURE(variant);
+        GameState s = WithProv(FBase());
+        s.players[0].lands_played_this_turn = 1;
+        FLands(s, "Mountain", 2, 1); FLands(s, "Forest", 2, 3); FLands(s, "Plains", 2, 5); FLands(s, "Island", 2, 7);
+        FPutWalker(s, "Ral Zarek", 20, 4);
+        FPutWalker(s, "Oko, Thief of Crowns", 21, 4);
+        FPutWalker(s, "Nissa, Voice of Zendikar", 22, 3);
+        if (variant >= 1) { FPutBody(s, kOpp + 1, 1, 2, 2); FPutBody(s, kOpp + 2, 1, 4, 4); }
+        if (variant == 2) { FBirds(s, 31); s.players[1].life = 3; }
+        s.players[0].hand = {FCard("Ajani Vengeant", 40), FCard("Gideon, Ally of Zendikar", 41)};
+        PwArm arm;
+        arm.Set(heurarm::GREEDY_LOYALTY_DOM, 1);
+        const long long d0 = GreedyFoldTestCount(2);
+        const TurnSolver::Plan folded = TurnSolver::Solve(s, true, TurnSolver::GreedyPermit(TurnSolver::GreedySite::HorizonLeaf, 0));
+        dropped += GreedyFoldTestCount(2) - d0;
+        arm.Set(heurarm::GREEDY_LOYALTY_DOM, 0);
+        const TurnSolver::Plan full = TurnSolver::Solve(s, true, TurnSolver::GreedyPermit(TurnSolver::GreedySite::HorizonLeaf, 0));
+        CHECK(folded.value == full.value);
+        REQUIRE(folded.actions.size() == full.actions.size());
+        for (std::size_t i = 0; i < folded.actions.size(); ++i)
+        {
+            CHECK(folded.actions[i].sac_source_id == full.actions[i].sac_source_id);
+            CHECK(folded.actions[i].loyalty_ability == full.actions[i].loyalty_ability);
+            CHECK(folded.actions[i].enchant_target == full.actions[i].enchant_target);
+        }
+    }
+    CHECK(dropped > 0);
+}

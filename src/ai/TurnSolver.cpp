@@ -77327,7 +77327,7 @@ static bool GreedyUntapKDomOn()
 namespace untapkdom
 {
 inline std::atomic<long long> g_calls{0}, g_dropped{0}, g_kept{0};
-inline thread_local long long t_dropped[2] = { 0, 0 };   // GreedyFoldTestCount
+inline thread_local long long t_dropped[3] = { 0, 0, 0 };   // GreedyFoldTestCount
 struct Dumper
 {
     ~Dumper()
@@ -77339,7 +77339,7 @@ struct Dumper
 };
 inline Dumper g_dumper;
 }
-long long GreedyFoldTestCount(int which) { return (which == 0 || which == 1) ? untapkdom::t_dropped[which] : 0; }
+long long GreedyFoldTestCount(int which) { return (which >= 0 && which <= 2) ? untapkdom::t_dropped[which] : 0; }
 // Everything consider() can read off an untap action EXCEPT the count and its eval: two variants with the
 // same key are the same bill, the same source / target / shape, the same damage and power terms.
 static std::uint64_t UntapKDomKey(const Action& a)
@@ -77601,6 +77601,65 @@ static int DropGreedyTutorTargetTies(const std::vector<Action>& cands, std::vect
             kept.push_back(j);
         }
         if (kept.size() != gp.size()) { gp.assign(kept.begin(), kept.end()); }
+    }
+    return dropped;
+}
+
+// ---- GREEDY LOYALTY DOMINANCE (MTG_GREEDY_LOYALTY_DOM; DEFAULT ON, =0 walks every option) ----------------------------
+// Planeswalkers 2026-12-31. The untap-count dominance above, for a planeswalker's one group: an on-board activation is
+// emitted as one option per (ability, target, X, pin), a walker CAST as one per activation it carries. In the GREEDY walk
+// (the horizon playout / d0 runner, outside every search window) consider() reads none of the fields that tell those
+// options apart: it sums cost / eval / damage / power, and its feasibility tests read the bill and the source. Two options of
+// ONE group with the same UntapKDomKey (every field it does read) therefore get identical verdicts in every subset, and
+// the higher eval wins every comparison the lower could win (rank_value IS total_eval with no learned d0 model, the
+// caller's gate); an equal eval goes to the lower index, except that index 31 (the mask's sign bit) beats every other
+// (CanonSubsetMaskLess). The dropped options could never be the walk's choice. An option aimed at one of OUR OWN permanents
+// keeps its target in the key (the attack projection may read an own target). Groups only: `cands` and every mask bit are
+// untouched, so the walk returns what it returned before; MTG_GREEDY_FOLD_VERIFY=1 re-runs each walk unfolded and compares.
+// EnumeratePlans (the searched walk) keeps every option. 5-6 walkers of 5-15 options each made this walk most of a
+// Planeswalkers rollout.
+static bool GreedyLoyaltyDomOn()
+{
+    if (t_greedy_fold_force_off) { return false; }
+    static const bool env = EnvOn("MTG_GREEDY_LOYALTY_DOM", true);
+    return heurarm::Flag(heurarm::GREEDY_LOYALTY_DOM, env);
+}
+static int DropGreedyDominatedLoyalty(const GameState& state, const std::vector<Action>& cands,
+                                      std::vector<std::vector<int>>& groups)
+{
+    int dropped = 0;
+    struct Rep { std::uint64_t key; std::size_t pos; };
+    static thread_local std::vector<Rep> reps;
+    static thread_local std::vector<int> kept;
+    const auto own_target = [&](int id) -> bool
+    {
+        if (id <= 0) { return false; }
+        for (const Permanent& p : state.battlefield)
+        { if (p.card.m_number == id) { return p.controller_index == state.active_player_index; } }
+        return true;   // not on the battlefield: unknown, so it stays in the key
+    };
+    for (std::vector<int>& gp : groups)
+    {
+        if (gp.size() < 2) { continue; }
+        reps.clear();
+        kept.clear();
+        const int before = dropped;
+        for (int j : gp)
+        {
+            const Action& a = cands[static_cast<std::size_t>(j)];
+            const bool walker = a.kind == Action::Kind::ActivateLoyalty
+                || (a.kind == Action::Kind::CastFromHand && a.def != nullptr && a.def->params.loyalty_start > 0);
+            if (!walker) { kept.push_back(j); continue; }
+            std::uint64_t k = UntapKDomKey(a);
+            if (own_target(a.enchant_target)) { FoldMix(k, 0x0E7Aull + static_cast<std::uint64_t>(a.enchant_target)); }
+            const auto it = std::find_if(reps.begin(), reps.end(), [&](const Rep& r) { return r.key == k; });
+            if (it == reps.end()) { reps.push_back({ k, kept.size() }); kept.push_back(j); continue; }
+            int& rep = kept[it->pos];
+            const int re = cands[static_cast<std::size_t>(rep)].eval;
+            if (a.eval > re || (a.eval == re && (j == 31 || (rep != 31 && j < rep)))) { rep = j; }
+            ++dropped;
+        }
+        if (dropped != before) { std::sort(kept.begin(), kept.end()); gp.assign(kept.begin(), kept.end()); }
     }
     return dropped;
 }
@@ -81646,6 +81705,10 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
             tutortie::g_dropped.fetch_add(dropped, std::memory_order_relaxed);
         }
     }
+
+    // GREEDY LOYALTY DOMINANCE (see DropGreedyDominatedLoyalty): same placement and gates as the untap fold above.
+    if (ev == nullptr && GreedyLoyaltyDomOn() && !HumanPlayActive())
+    { untapkdom::t_dropped[2] += DropGreedyDominatedLoyalty(state, cands, groups); }
 
     // GREEDY CREATURE-AURA HOST COLLAPSE (see CollapseGreedyCreatureAuraHosts): the re-pointing at
     // materialize_best picks the host; the walk only needs one representative per Aura slot.
