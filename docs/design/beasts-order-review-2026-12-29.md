@@ -3,8 +3,7 @@
 **Status (2026-12-31):** Full order USER approved with Urza's Incubator
 immediately after Utopia Sprawl. The default-off implementation remains
 under validation: the two slower paired games disappear under
-non-clairvoyant play, but rank ordering inside draw-opaque cast sets still
-needs a separate trial. This covers the current main deck's seventeen distinct nonland
+non-clairvoyant play. This covers the current main deck's seventeen distinct nonland
 names and nine land names. The existing Kaheera/Packleader exception and
 payable-order rescue remain binding.
 
@@ -82,9 +81,26 @@ on knowing the post-shuffle future; neither survives this
 non-clairvoyant check. The paired gate's remaining net gain is real in
 the clairvoyant goldfish measurement, but those two losses do not show
 a better sequence of the same selected casts.
+The trace makes the distinction concrete: in standard 993 both
+non-clairvoyant arms choose Wooded Foothills → Utopia Sprawl on turn one
+and Forest → Utopia Sprawl on turn two. The clairvoyant baseline's
+turn-one Forest, which led to the earlier win, is not chosen. In 2HG
+487 the non-clairvoyant baseline still starts with Forest, but chooses
+Utopia Sprawl instead of the clairvoyant baseline's Wild Growth; both
+non-clairvoyant arms finish on turn six.
 
 The provider currently does not opt `OrderOpaqueCastsByRank` in. The
 search therefore keeps plan order when a selected cast set contains a
 draw or reveal breakpoint, even though the static report lists the
-approved ranks. An opt-in must be measured before calling this a fully
-applied order. The full order stays default off until that gate finishes.
+approved ranks. A separate paired trial forced opaque rank ordering in
+the reviewed arm: all 1,000 standard and 500 2HG games were byte-identical
+to the reviewed arm without it, including each game's play digest and
+work units. Artifacts are in `beasts-opaque-games/` under the batch path
+above. No measured case calls for the extra hook.
+
+One implementation detail remains before default adoption: the early
+Kaheera rank currently tests for Packleader on board and Warchief in
+hand, while the approved condition says Warchief **can follow**. A
+Warchief in hand that cannot join the selected line should not promote
+Kaheera. Check that distinction in the selected-action order rather
+than weakening the reviewed condition to hand presence.
