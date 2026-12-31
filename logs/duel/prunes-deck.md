@@ -2,7 +2,7 @@
 
 Branch `wip/prunes-deck` off `origin/wip/ctl-int13i` (240fc0995b). Inference only: no build, no unit-test run, no replay.
 The changed translation units were syntax-checked with `g++ -fsyntax-only` (`logs/duel/prunes-deck-syntax.sh`, flags from
-int13i-heldup's compile_commands.json). The parent's combined build (int13j) runs `test/unit/test_prunes_deck.cpp`.
+int13i-heldup's compile_commands.json): MerfolkDuel, StompyDuel, MidrangeBurnDuel, DuelProviders, SpellEffects and test_prunes_deck all pass with 0 errors and 0 warnings. The parent's combined build (int13j) runs `test/unit/test_prunes_deck.cpp`.
 
 Every rule is a PROVIDER restriction or order. The engine stays heuristic-free. The search still branches over what
 remains, and nothing touches "do nothing" or human play (each call site checks HumanPlayActive / MenuCtx::human / the
