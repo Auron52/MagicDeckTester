@@ -126658,6 +126658,7 @@ void TurnSolver::ClearPerGameCaches()
     treereuse::ClearGame();   // MTG_TREE_REUSE_PROBE (diagnostic; empty when off)
     GameLineCacheClear();     // MTG_GAME_LINE_CACHE (empty when off)
     tier1::BeginGame();       // the tier-1 ledger's per-game peak restarts here (core/Tier1Ledger.h)
+    duelspeed::NotePricedReset();   // bank t_priced into the monotone clock first (duel/DuelSpeed.h; read by no play)
     workctr::BeginGame();     // per-game work counters (core/WorkCounters.h)
 }
 
