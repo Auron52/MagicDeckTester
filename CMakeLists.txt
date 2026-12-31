@@ -862,6 +862,9 @@ add_executable(mtg-test-recursion EXCLUDE_FROM_ALL
     test/unit/test_playout_bp_resolve.cpp
 )
 target_link_libraries(mtg-test-recursion PRIVATE mtg-core doctest::doctest_with_main)
+# The Beasts card and order cases compile as one file for the reviewed-order iteration loop.
+add_executable(mtg-test-beasts EXCLUDE_FROM_ALL test/unit/test_beasts_cards.cpp)
+target_link_libraries(mtg-test-beasts PRIVATE mtg-core doctest::doctest_with_main)
 # A narrow Karoo / Amulet unit target for quick iteration (Grozoth G1, 2026-12-25): the shared Karoo suites plus the
 # Amulet-engine scenarios, without the full unit target's ~430 TUs. Every file here is also in mtg-test.
 # G2 (same day) adds the deck's new cards (test_grozoth_cards.cpp); G3 the provider (test_grozoth_provider.cpp).
@@ -897,6 +900,7 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang)$")
     target_compile_options(mtg-regression-test PRIVATE $<$<CONFIG:Release>:-O1>)
     target_compile_options(mtg-test-karoo PRIVATE $<$<CONFIG:Release>:-O1>)
     target_compile_options(mtg-test-g14 PRIVATE $<$<CONFIG:Release>:-O1>)
+    target_compile_options(mtg-test-beasts PRIVATE $<$<CONFIG:Release>:-O1>)
 endif()
 # Precompiled header for the unit tests ONLY (the engine binaries are untouched, so codegen and determinism
 # are too). Nearly every test TU includes the same heavy engine headers; parsing them once instead of ~150

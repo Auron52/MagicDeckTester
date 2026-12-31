@@ -12640,15 +12640,9 @@ int BeastsProvider::CastOrderRank(const GameState& s, const CardDefinition& def)
             "Woodland Bellower", "Cragplate Baloth", "Garruk, Primal Hunter", "Craterhoof Behemoth"
         };
         int pos = ReviewedCardPosition(def.card.m_name, order);
-        if (def.card.m_name == "Kaheera, the Orphanguard")
-        {
-            bool watcher = false, warchief_in_hand = false;
-            for (const Permanent& p : s.battlefield)
-            { watcher |= p.controller_index == s.active_player_index && p.card.m_name == "Garruk's Packleader"; }
-            for (const Card& c : s.ActivePlayer().hand)
-            { warchief_in_hand |= c.m_name == "Krosan Warchief"; }
-            pos = watcher && warchief_in_hand ? 4 : 7;
-        }
+        // The early slot depends on a Warchief in the SELECTED line, not merely in hand.
+        // ArrangeCastOrder promotes Kaheera only when that line pays with her first.
+        if (def.card.m_name == "Kaheera, the Orphanguard") { pos = 7; }
         return pos ? 100 + pos : 300 + DeckProvider::CastOrderRank(s, def);
     }
     // With Packleader already watching, Kaheera first makes a later Warchief
@@ -12666,7 +12660,36 @@ int BeastsProvider::CastOrderRank(const GameState& s, const CardDefinition& def)
     return DeckProvider::CastOrderRank(s, def);
 }
 
+void BeastsProvider::ArrangeCastOrder(const GameState& s, const std::vector<Action>& actions,
+                                      std::vector<int>& order) const
+{
+    if (!BeastsFullOrderOn() || order.size() < 2) { return; }
+    auto is_cast = [&](int idx, const char* name)
+    {
+        const Action& a = actions[static_cast<std::size_t>(idx)];
+        return a.kind == Action::Kind::CastFromHand && a.card_name == name;
+    };
+    const auto ka = std::find_if(order.begin(), order.end(), [&](int idx)
+    { return is_cast(idx, "Kaheera, the Orphanguard"); });
+    const auto wa = std::find_if(order.begin(), order.end(), [&](int idx)
+    { return is_cast(idx, "Krosan Warchief"); });
+    if (ka == order.end() || wa == order.end() || ka < wa) { return; }
+    const bool packleader_watching = std::any_of(s.battlefield.begin(), s.battlefield.end(), [&](const Permanent& p)
+    { return p.controller_index == s.active_player_index && !p.def_absent && p.card.m_name == "Garruk's Packleader"; });
+    if (!packleader_watching) { return; }
+    std::vector<int> trial = order;
+    const int ka_idx = *ka;
+    trial.erase(trial.begin() + (ka - order.begin()));
+    trial.insert(trial.begin() + (wa - order.begin()), ka_idx);
+    // "Warchief can follow" is a payment condition on this selected line.
+    // The shared whole-turn prepay and sequential payer cover the two apply paths.
+    if (TurnSolver::OrderPrepaysWholeTurn(s, actions, trial)
+        || TurnSolver::OrderPaysSequentially(s, actions, trial))
+    { order.swap(trial); }
+}
+
 bool BeastsProvider::CastOrderTotalByName() const { return BeastsFullOrderOn(); }
+bool BeastsProvider::OrderOpaqueCastsByRank() const { return BeastsFullOrderOn(); }
 int BeastsProvider::LandDropCastOrderRank() const { return BeastsFullOrderOn() ? 0 : -1; }
 
 std::vector<int> BeastsProvider::EtbDigCandidates(const GameState& s, int controller,

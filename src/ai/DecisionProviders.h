@@ -804,7 +804,10 @@ class BeastsProvider : public DeckProvider
 public:
     const char* Name() const override { return "Beasts"; }
     int CastOrderRank(const GameState& s, const CardDefinition& def) const override;
+    void ArrangeCastOrder(const GameState& s, const std::vector<Action>& actions,
+                          std::vector<int>& order) const override;
     bool CastOrderTotalByName() const override;
+    bool OrderOpaqueCastsByRank() const override;
     int LandDropCastOrderRank() const override;
     std::vector<int> EtbChoiceCandidates(const GameState& s, int controller,
         const CardDefinition& def) const override;

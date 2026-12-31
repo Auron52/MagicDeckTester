@@ -2,8 +2,9 @@
 
 **Status (2026-12-31):** Full order USER approved with Urza's Incubator
 immediately after Utopia Sprawl. The default-off implementation remains
-under validation: the two slower paired games disappear under
-non-clairvoyant play. This covers the current main deck's seventeen distinct nonland
+under validation. The previously observed two slower paired games disappear
+under non-clairvoyant play; a disjoint paired sample after the selected-action
+Kaheera correction has no slower games. This covers the current main deck's seventeen distinct nonland
 names and nine land names. The existing Kaheera/Packleader exception and
 payable-order rescue remain binding.
 
@@ -98,9 +99,26 @@ to the reviewed arm without it, including each game's play digest and
 work units. Artifacts are in `beasts-opaque-games/` under the batch path
 above. No measured case calls for the extra hook.
 
-One implementation detail remains before default adoption: the early
-Kaheera rank currently tests for Packleader on board and Warchief in
-hand, while the approved condition says Warchief **can follow**. A
-Warchief in hand that cannot join the selected line should not promote
-Kaheera. Check that distinction in the selected-action order rather
-than weakening the reviewed condition to hand presence.
+## Selected-action correction, 2026-12-31
+
+The early Kaheera rank previously tested for Packleader on board and
+Warchief **in hand**. The revised provider keeps Kaheera in her ordinary
+slot until the selected cast order contains both her and Warchief. With
+Packleader already on the battlefield, it moves Kaheera just before
+Warchief only if the shared whole-turn prepay or sequential payer can
+pay the resulting selected line. An unaffordable Warchief, a Warchief
+left in hand, or no Packleader leaves the ordinary position. The
+reviewed rank now also binds in draw/reveal sets through
+`OrderOpaqueCastsByRank`; the earlier 1,500-pair opaque-only trial was
+play-identical to the reviewed arm.
+
+On a disjoint same-binary play check (standard 300 pairs at seed
+15190001, 2HG 150 pairs at seed 15290001), the corrected reviewed arm
+won three standard games one turn earlier and no game later. 2HG had
+no win-turn changes. Standard work units were 7,201,782 → 7,190,918
+and CPU ms 280,815 → 275,038; 2HG work was 5,425,172 → 5,422,949
+and CPU ms 277,352 → 277,197. Play digests changed in 48 standard
+and 29 2HG games. The focused Beasts test target passed its selected-line
+case (56 assertions); the broader paired and full regression gates are
+still pending. Artifacts:
+`/workspaces/MagicDeckTester/build/scratch/reviewed-beasts-final-20261231/`.

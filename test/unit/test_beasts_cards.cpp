@@ -12,6 +12,7 @@
 #include "ai/AIEngine.h"
 #include "ai/DecisionProviders.h"
 #include "ai/Dominance.h"
+#include "ai/HeuristicArm.h"
 #include "ai/ManaPayment.h"
 #include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
@@ -3219,4 +3220,52 @@ TEST_CASE("Payability: {Utopia Sprawl -> Stomping Ground, Garruk's Harbinger} ne
         CHECK(both == (credit == 1));
     }
     ManaCacheClearPerGame();
+}
+
+TEST_CASE("Beasts reviewed order promotes Kaheera only for a payable selected Warchief")
+{
+    BeastsProvider provider;
+    const std::int8_t saved = heurarm::t_arm[heurarm::BEASTS_FULL_ORDER];
+    heurarm::t_arm[heurarm::BEASTS_FULL_ORDER] = 1;
+    GameState s = BeState();
+    s.m_provider = &provider;
+    BeAdd(s, "Garruk's Packleader", 10);
+    for (int i = 0; i < 8; ++i) { BeAdd(s, "Forest", 20 + i); }
+    s.players[0].hand.push_back(BeZone("Krosan Warchief", 40));
+    s.players[0].hand.push_back(BeZone("Kaheera, the Orphanguard", 41));
+    CHECK(provider.OrderOpaqueCastsByRank());
+    auto cast = [](const char* name)
+    {
+        Action a;
+        a.kind = Action::Kind::CastFromHand;
+        a.card_name = name;
+        a.def = &BeDef(name);
+        a.cost = a.def->card.m_mana_cost;
+        return a;
+    };
+    const std::vector<Action> actions{ cast("Krosan Warchief"), cast("Kaheera, the Orphanguard") };
+    CHECK(provider.CastOrderRank(s, BeDef("Kaheera, the Orphanguard")) == 107);
+    std::vector<int> selected{ 0, 1 };
+    provider.ArrangeCastOrder(s, actions, selected);
+    CHECK(selected == std::vector<int>{ 1, 0 });
+    std::vector<int> without_warchief{ 1 };
+    provider.ArrangeCastOrder(s, actions, without_warchief);
+    CHECK(without_warchief == std::vector<int>{ 1 });
+    GameState short_board = s;
+    for (std::size_t i = 1; i < short_board.battlefield.size(); ++i)
+    { if (i > 2) { short_board.battlefield[i].tapped = true; } }
+    std::vector<int> unaffordable{ 0, 1 };
+    provider.ArrangeCastOrder(short_board, actions, unaffordable);
+    CHECK(unaffordable == std::vector<int>{ 0, 1 });
+    GameState no_watcher = s;
+    no_watcher.battlefield.erase(no_watcher.battlefield.begin());
+    std::vector<int> no_draw{ 0, 1 };
+    provider.ArrangeCastOrder(no_watcher, actions, no_draw);
+    CHECK(no_draw == std::vector<int>{ 0, 1 });
+    heurarm::t_arm[heurarm::BEASTS_FULL_ORDER] = 0;
+    CHECK_FALSE(provider.OrderOpaqueCastsByRank());
+    std::vector<int> disabled{ 0, 1 };
+    provider.ArrangeCastOrder(s, actions, disabled);
+    CHECK(disabled == std::vector<int>{ 0, 1 });
+    heurarm::t_arm[heurarm::BEASTS_FULL_ORDER] = saved;
 }
