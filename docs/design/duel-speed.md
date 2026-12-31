@@ -248,3 +248,103 @@ decision pools. It is bounded only per leaf search, by the priced ceiling X.
 The bound this machinery gives per decision, single-threaded: about (X + 4K) budgets of own priced work (~300 s at batch
 settings), plus main forecasts and windows. Being "not notably slower than a human" needs that brought to seconds of wall.
 That means the parallel K worlds (/K wall), plus a smaller X or pool for the duel, plus cheaper main forecasts.
+
+## duel-speed5/6 (2026-12-31, branch `wip/duel-speed2`, commits f53ca64f58 + cafb9982b6)
+
+New levers, all DEFAULT OFF, all inert at an unlimited budget (never armed there), all deterministic (fixed-mode shares,
+priced counter only, no clock read affects play):
+
+- `MTG_NCK_VOTE_POOL_W0`: world 0's search draws from the vote's pool as one more search of the first phase (2K searches).
+- `MTG_DUEL_WINDOW_POOL` (+ `_MULT`, default 32 window budgets): one priced pool per response window. Each leaf (forecast game)
+  gets a fixed share. A leaf past its share still searches every decision, at a floor of one decision budget.
+- `MTG_DUEL_OUTCOME_POOL` (+ `_MULT`, 0 = 4K): one fixed-mode pool per call of the K-sample resolution choosers
+  (`BlindChooseOutcome` with MTG_DUEL_OUTCOME_K, `BlindChooseDrawSpell` with MTG_DUEL_CHOOSER_K), shared by their n x K
+  `BlindValueFrom` searches. Every option is still valued on every sample.
+- `MTG_DUEL_PRTRACE` (diagnostic): `[duel-pr]` per armed priced-ceiling root, `[duel-prv]` per vote search.
+- `[budget-bind] side=.. turn=.. what=.. job=.. cap_ms=.. spent_ms=..` (log only; same shape as the budget-bind branch):
+  printed whenever a search is cut at its share. what = `vote_search` | `vote_w0` | `outcome_k` | `drawspell_k` | `window_leaf`.
+
+### Root cause, task 1: world 0 does NOT overshoot its ceiling; the decision is 1 + 7 + 16 roots
+
+PRTRACE on panel R's worst decision (Cyclone__EE__00, side A, T1 pre=1, 460.7 s priced, 377 s own CPU; `diag_cyc`, R's env):
+
+| part | roots | priced | CPU |
+|---|---|---|---|
+| world 0 (`FullSearchLineHybrid`, fs root) | 1 | 225.0 s = exactly its ceiling (100 x 90,000 units x 25 us) | 139 s |
+| the vote (the proposal was the only candidate: `cands=1`) | 7, all cut at 4.8 s | 33.7 s | 48 s |
+| **after the vote: 16 more fs decision roots, each with a FRESH 225 s ceiling** | 16 | ~200 s | ~207 s |
+
+The 16 roots = a 2-option resolution choice x K = 8 samples. While the committed line executes, a scry / look / draw-spell
+resolution calls the K-sample chooser (AIEngine.cpp `BlindChooseOutcome` / `BlindChooseDrawSpell`). It values each option on
+each sample with `BlindValueFrom`, a full executor search under a fresh `DecisionBudget()`. Each such search runs at
+`g_cs_solver_nest == 0`, so it is an outermost decision root (TurnSolver.cpp `fs_decision_root`) and arms its own full priced
+ceiling. No pool covers it. Hypotheses (a) a nested root re-arming and (c) a t_priced reset inside world 0 are both refuted:
+nested=0 and reset_banked=0 on every root of both diag jobs. The `[duel]` digests of both diag jobs equal panel R's.
+Fix: `MTG_DUEL_OUTCOME_POOL` (above).
+
+### Root cause, task 3: no switch cost; the excess CPU is inside the tripped pass
+
+- World switches: the decision's vote_cpu minus the sum of its `[duel-prv]` search CPU is <= 0.2 s for every decision
+  (e.g. 48.0 vs 47.8 s, 51.5 vs 51.4 s, 67.5 vs 67.4 s). So `InstallNcKSample`'s `ClearPerGameCaches` costs almost nothing.
+  The world-switch hypothesis is refuted.
+- Inside the searches: in the P17 ledger, the ABORTED last pass (the one the trip cut) has CPU / priced 1.04 (Cyclone) and
+  1.43 (EE vs MBurn). Completed last passes run 0.62-0.68. So the work a cut search does right before and while it unwinds
+  is priced at roughly half the rate of completed passes. Deck pricing adds to this: Cyclone's plain ladder passes (P) run
+  1.3-1.4 everywhere. This is a calibration gap concentrated in tripped passes, not a blind spot at one site. Nothing was
+  fixed for it (a charge change would move play everywhere the ceiling binds).
+- Trip latency (new finding): 1 of 120 vote searches in `diag_cyc` (EE, T1, a single hybrid pass H1) spent 16.2 s priced
+  against a 4.8 s cap before the trip unwound it. That is 11.4 of the job's 13.6 s total over-cap. EE vs MBurn's total
+  over-cap was 3.9 s. The pass's `Overrun()` polls are coarser than its leaves there. Not chased further.
+
+### Identity
+
+- Levers off, `mtg.c0cb4f` vs the new binary, MBurn__Stompy__02 r1, only MTG_DUEL_DCOST=1: a=cf225676ca2db28e
+  b=5308b6670fe5f801 on both. **Identical.**
+- The diag binary (f53ca64f58) with panel R's env: Cyclone__EE__00 c179bb14a0e83e35 / ec79077c60b2630c and EE__MBurn__02
+  70fc482b1f593aad / f6b3692a07688daf, both equal to panel R's.
+
+### Panel S (5 panel R repros, batch settings, refit default prices, 1 thread per arm, both arms side by side)
+
+S0 = panel R's bundle (FCAST_AFFORD, FCAST_CPU_PRICE, BLOCK_PRICE, COMPLETENESS_PRICE, RESCORE_BASE_CEIL, FCAST_POOL,
+VOTE_POOL, VOTE_POOL_FIXED, COMBAT_PRICED) at the refit default prices. S = S0 + VOTE_POOL_W0 + WINDOW_POOL + OUTCOME_POOL.
+CPU s, game / worst decision / p50 decision (decision = one `[duel-dcost]` line, own + forecasts).
+`build/scratch/duel-speed6/table.py`:
+
+| repro | R (old prices) | S0 | **S** | S digest vs S0 |
+|---|---|---|---|---|
+| Cyclone__EE__00 r2 | 881 / 348 / 128 | 835 / 326 / 132 | **778 / 232 / 159** | moved |
+| EE__MBurn__02 r1 | 134 / 85 / 67 | 80 / 56 / 40 | **88 / 55 / 44** | same |
+| EE__Stompy__01 r4 | 450 / 96 / 62 | 519 / 113 / 66 | **504 / 107 / 67** | same |
+| MBurn__Stompy__02 r1 | 35 / 26 / 17 | 22 / 17 / 11 | **22 / 17 / 11** | same |
+| Stompy__Merfolk__00 r2 | 137 / 57 / 33 | 196 / 44 / 27 | **174 / 44 / 28** | same |
+| total game CPU | 1,637 | 1,652 | **1,566** | |
+
+- The targeted decision: Cyclone side A round 1 went from **324 s** (S0: own 308 s, priced 420 s) to **96 s** (S: own 80 s).
+  Play moved in Cyclone only. The other four repros kept their S0 digests.
+- S's worst decision is now another one: Cyclone side B round 2, **232 s = own 49 s + main forecasts 183 s**. The main
+  forecasts (K = 8 up-front forecast games of the other side) are outside every pool. They are now the biggest single cost,
+  and the USER has ruled out cutting their number or length.
+- Windows: Stompy__Merfolk round 2 went from 83.6 s (S0) to 61.5 s (S). The pool was 72 s priced, 69 s spent, 10 of 16
+  leaves cut, and play was unchanged. Cyclone's window in S (on its moved line) took 60.9 s: 77.6 of 72 s priced spent, 14 of
+  16 leaves cut. A cut leaf overshoots its 4.5 s share (up to 7.5 s) because of the one-budget-per-decision floor.
+
+How often the pools bind at their default sizes (USER 2026-12-31: a budget should be "relatively permissive"):
+
+| pool | binds in S |
+|---|---|
+| vote (4K = 32 budgets = 72 s priced) | 15 of 21 decisions cut at least one search; 122 of 794 searches cut |
+| world 0 under the vote pool | 7 of 21 decisions (cap 4.5 s, one share of 2K) |
+| outcome / draw-spell chooser (4K) | 11 searches cut, in Cyclone only (drawspell_k; outcome_k never bound) |
+| window (32 window budgets) | 2 of 2 windows; 24 of 32 leaves cut |
+
+At these sizes the pools are NOT a permissive backstop. They bind on most decisions. Under W0, world 0 gets the same 4.5 s
+share as any world, against 225 s from its own ceiling. A permissive setting would be a much larger MULT, or W0 as a larger
+first-phase share. Sizing is the USER's call. The `[budget-bind]` lines give the cut cases as prune candidates.
+
+### What the data says for the speed target (USER 2026-12-31: median ~5 s, 10 s OK, never over a minute)
+
+Single-threaded at batch settings, S's p50 decision is 11-159 s and its worst 232 s. The remaining big costs, in order:
+(1) the main forecasts, up to 183 s per decision, unpriced and outside every pool: parallelise them (K independent games,
+/8 wall) or prune inside them; (2) the K world searches: parallel worlds (fixed-mode shares already make this
+order-independent); (3) windows at ~60 s: prunes on the leaf set (16 leaves for a one-option menu); (4) the chooser's n x K
+searches: pooled now, and a prune candidate (2 options x 8 samples, for a scry).
