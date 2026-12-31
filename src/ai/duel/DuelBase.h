@@ -17,6 +17,7 @@
 #include "../ManaPayment.h"            // W3-HOLD: EffectiveSpellCostFor (PaymentHoldUp)
 #include "../../cards/CardDatabase.h"  // W3-HOLD
 #include "../../core/DuelHooks.h"
+#include "../../core/GameLogger.h"     // s11fix-vote: HumanPlayActive (duelland::EarlyLandForced)
 #include "DuelProviders.h"
 #include "ColourNeed.h"
 #include "LifeDanger.h"
@@ -106,6 +107,85 @@ inline void ThreatCensus(const char* rule, const char* site)
 }
 }  // namespace duelprov
 
+// s11fix-vote item 3b -- THE EARLY LAND-DROP PRUNE (USER 2026-12-31: "I think we probably want two answers for the
+// no-land-drop. Both a way that would fix it with the search and a heuristic prune that forces it to play a land early.";
+// "Essentially, we want the search to be better first and then to prune even the possibility that this could happen.";
+// "there should be three thresholds. Something like a number of lands you should always play up to, a number of lands you
+// would ideally like to play but would search if they have something that can punish you and finally the point at which
+// it is probably unnecessary to play so we can hold more freely."). The search side is the vote's no-win tops + the
+// idle-yields rule (NcK.h); this is the guard.
+// THE RULE, with L = our lands on the battlefield, the deck's thresholds {always, ideal} (DuelBase::EarlyLandThresholds;
+// the third threshold, "hold freely", is L >= ideal), on our own main phase with no land played this turn and a land card
+// in hand:
+//   L <  always          -> the plans that END THE PHASE WITHOUT THE LAND DROP are pruned (forced);
+//   always <= L < ideal  -> forced, unless the opponent's decklist holds a LAND-DROP PUNISHER (LandDropPunisher: a card
+//                           my land drop now would feed or trigger) -> searched as before;
+//   L >= ideal           -> searched as before (holding is free).
+// Pruned = the no-land cast plans (DecisionProvider::NoLandPlanDominated) and the no-land idle pass (LandDropBeforeIdlePass;
+// a host keeps the pass when its list has no land-drop plan). "Play the land, do nothing more" (the land-only plan) is still
+// offered, so the phase can end with nothing further; WHICH land (fetch / shock / basic, target, pay) stays searched.
+// EXCEPTIONS (encoded): human play and the unpruned audit; the LANDFALL HOLD -- the hand holds a landfall-boosted burn spell
+// (Searing Blaze) and this is its only land (holdhint::kLandfallHold). Considered and NOT encoded (a strong player still
+// makes the drop below the thresholds): a fetch held for landfall (played uncracked it keeps the landfall; the 12-31 crack
+// rule is unchanged), a land kept as Brainstorm / Ponder put-back fodder, Cyclone's Long-Term Plans land counts (LTP puts a
+// land on top; a drop made now does not change that).
+// DEFAULT OFF (it removes lines): MTG_DUEL_EARLY_LAND (heurarm DUEL_EARLY_LAND). Generic thresholds (a deck without its
+// own): MTG_DUEL_LAND_ALWAYS (2), MTG_DUEL_LAND_IDEAL (3).
+namespace duelland
+{
+struct Thresholds
+{
+    int always = 2;   // below: always make the drop
+    int ideal = 3;    // below (and >= always): make it unless a punisher; at/above: hold freely
+};
+inline Thresholds DefaultThresholds()
+{
+    static const Thresholds t{ std::max(0, EnvInt("MTG_DUEL_LAND_ALWAYS", 2)), std::max(0, EnvInt("MTG_DUEL_LAND_IDEAL", 3)) };
+    return t;
+}
+inline bool EarlyLandOn()
+{
+    static const bool env = EnvOn("MTG_DUEL_EARLY_LAND");   // DEFAULT OFF until its A/B and the USER's call
+    return heurarm::Flag(heurarm::DUEL_EARLY_LAND, env);
+}
+// The punisher verdict of one opposing card for "my land drop now".
+enum class Punish : int { None = 0, Unknown = 1, Punishes = 2 };
+// The default hook: the cards known to read the OTHER player's land drops / land count, with no specific logic yet ->
+// Unknown (= search). USER: "For really complex cases we might put in our own heuristic logic" (Land Tax: could the drop
+// bring it online; Burgeoning: did they use their drop / add cards; Archive Trap: are we fetching, have we fetched before).
+// None of these is in the small set (EE, Stompy, Merfolk, Cyclone, Midrange Burn). Spreading Seas and Price of Progress
+// punish WHICH land, not playing one: not punishers here.
+inline Punish DefaultPunisher(std::string_view opp_card)
+{
+    if (opp_card == "Land Tax" || opp_card == "Burgeoning" || opp_card == "Archive Trap") { return Punish::Unknown; }
+    return Punish::None;
+}
+// THE PREMISE (no flag): 0 = not applicable (drop made, no land in hand, the landfall hold, L >= ideal), 1 = forced (L <
+// always, or below ideal with no punisher), 2 = searched because of a punisher (always <= L < ideal).
+inline int Premise(const GameState& s, const Thresholds& t, bool punisher)
+{
+    const int me = s.active_player_index;
+    const Player& ap = s.players[static_cast<std::size_t>(me)];
+    if (ap.lands_played_this_turn > 0) { return 0; }
+    const CardDatabase& db = CardDatabase::Instance();
+    int lands = 0;
+    bool landfall_burn = false;
+    for (const Card& c : ap.hand)
+    {
+        const CardDefinition* d = db.LookupCached(c);
+        if (d == nullptr) { continue; }
+        lands += d->card.IsLand() ? 1 : 0;
+        landfall_burn = landfall_burn || d->card.m_name == "Searing Blaze";   // holdhint::LandfallBoosted
+    }
+    if (lands == 0 || (landfall_burn && lands == 1)) { return 0; }
+    int L = 0;
+    for (const Permanent& p : s.battlefield) { if (p.controller_index == me && p.card.IsLand()) { ++L; } }
+    if (L < t.always) { return 1; }
+    if (L < t.ideal) { return punisher ? 2 : 1; }
+    return 0;
+}
+}  // namespace duelland
+
 // duelresp::Responder (DuelResponse.h, WP10a): the response menus of the generalised windows, empty here; a deck's
 // <Deck>Duel class overrides them (10b Enchanted Evening, 10c the opponents). The driver reaches them by dynamic_cast.
 template <class Base>
@@ -136,6 +216,28 @@ public:
     // s10fix-cyc2 item 1: the USER's end-of-opponent's-turn fetch rule (DuelProviders.h EotFetchHoldOf), every deck.
     int DuelEotFetchHold(const GameState& s, int controller) const override
     { return duelprov::EotFetchHoldOf(s, controller, m_opp, *this); }
+    // s11fix-vote item 3b: THE EARLY LAND-DROP PRUNE (duelland, above; MTG_DUEL_EARLY_LAND, DEFAULT OFF until its A/B and the
+    // USER's call), every duel deck, composed with the deck's own land-drop prune arms (the goldfish provider's and, for
+    // Enchanted Evening, EnchantedEveningDuel's P1 / P2, which call EarlyLandForced first).
+    bool NoLandPlanDominated(const GameState& s) const override { return EarlyLandForced(s) || Base::NoLandPlanDominated(s); }
+    bool LandDropBeforeIdlePass(const GameState& s) const override { return EarlyLandForced(s) || Base::LandDropBeforeIdlePass(s); }
+    bool EarlyLandForced(const GameState& s) const
+    {
+        if (!duelland::EarlyLandOn() || HumanPlayActive() || DecisionUnpruned()) { return false; }
+        return duelland::Premise(s, EarlyLandThresholds(s), OpponentPunishesLandDrop(s)) == 1;
+    }
+    // The deck's land thresholds (per deck in its <Deck>Duel class; generic default MTG_DUEL_LAND_ALWAYS / _IDEAL).
+    virtual duelland::Thresholds EarlyLandThresholds(const GameState&) const { return duelland::DefaultThresholds(); }
+    // THE PUNISHER HOOK, per opposing card: does my land drop now feed or trigger it? Default duelland::DefaultPunisher
+    // (unknown punisher -> search). A deck class may answer with real logic for a card it knows.
+    virtual duelland::Punish LandDropPunisher(const GameState&, std::string_view opp_card) const
+    { return duelland::DefaultPunisher(opp_card); }
+    bool OpponentPunishesLandDrop(const GameState& s) const
+    {
+        for (const auto& e : m_opp.decklist)
+        { if (e.second > 0 && LandDropPunisher(s, e.first) != duelland::Punish::None) { return true; } }
+        return false;
+    }
     // WP21: the USER's fetch ruling (DuelProviders.h RuledFetchPrune), both sides, every deck.
     // DUEL-FETCH (MTG_DUEL_FETCH_DEFER, default off) rides inside it (DuelProviders.h DuelFetchDeferBasic).
     // COLOUR NEED (MTG_DUEL_COLOUR_NEED, default off; ColourNeed.h) replaces it when on: ORDER + RESTRICT by need vs

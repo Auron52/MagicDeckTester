@@ -1474,4 +1474,179 @@ inline bool HasContender(const std::vector<std::vector<int>>& values, const std:
     }
     return false;
 }
+
+// ==== s11fix-vote (logs/duel/s11fix-vote.md) ===========================================================================
+// ITEM 1 -- THE NO-WIN WORLDS' TOP PROPOSALS (MTG_NCK_NOWIN_TOPS, heurarm NCK_NOWIN_TOPS, DEFAULT ON: completeness, it
+// adds candidates and removes none). When at least one world's own search wins, the vote's candidates were only the
+// winning proposals, the idle pass and their land-only twins: a world whose search found no win contributed nothing, so
+// one noisy winning world decided alone (S11__Cyclone__Stompy__00 seq 12: world 0 won T6 with `land=(defer)` on a d1
+// rollout, worlds 1-7 found no win and ranked the land first; no vote ran and the pass was played) or the stabilising
+// line was never scored (S11__MBurn__EE__01 seq 47: 7 of 8 worlds' first option was Foothills + Parallax Wave on
+// Lavamancer; only the one winning world's Opalescence was scored). Now each no-win world's TOP root option -- the first
+// option its last pass scored, i.e. FSLineWin's own order, which an equal (no-)win never displaces -- joins the
+// candidates with its land-only twin and is scored on every world like any proposal (deduped: on set11, at most ONE new
+// key per decision). The capture is a thread-local the vote arms around each world's own search (RootTopScope); the
+// full-line search offers the first 'p' option of every outermost pass root (RootTopOffer), the last pass's wins.
+inline bool NowinTopsOn()
+{
+    static const bool env = EnvOn("MTG_NCK_NOWIN_TOPS", true);   // DEFAULT ON (completeness)
+    return heurarm::Flag(heurarm::NCK_NOWIN_TOPS, env);
+}
+struct RootTopCapture
+{
+    TurnSolver::Plan plan;     // the last pass root's first scored option
+    int n = 0;                 // passes that offered one (0 = none captured)
+    bool pass_taken = false;   // this pass already offered its first option
+};
+inline thread_local RootTopCapture* t_root_top = nullptr;
+struct RootTopScope
+{
+    RootTopCapture* prev;
+    explicit RootTopScope(RootTopCapture* c) : prev(t_root_top)
+    {
+        if (c != nullptr) { c->n = 0; c->pass_taken = false; }
+        t_root_top = c;
+    }
+    ~RootTopScope() { t_root_top = prev; }
+    RootTopScope(const RootTopScope&) = delete;
+    RootTopScope& operator=(const RootTopScope&) = delete;
+};
+inline void RootTopPassStart() { if (t_root_top != nullptr) { t_root_top->pass_taken = false; } }
+inline void RootTopOffer(const TurnSolver::Plan& p)
+{
+    if (t_root_top == nullptr || t_root_top->pass_taken) { return; }
+    t_root_top->plan = p;
+    t_root_top->pass_taken = true;
+    ++t_root_top->n;
+}
+
+// ITEM 3a -- THE IDLE PASS YIELDS TO AN EQUAL PLAY (MTG_NCK_IDLE_YIELDS, heurarm NCK_IDLE_YIELDS, DEFAULT ON, USER-ruled
+// 2026-12-31: "do nothing should usually lose out. The only cases where that is not the case is if we are holding things
+// up to block the opponent, (i.e. counters) the cards played are genuinely useless or worse or we have consistent
+// direction from futures that this is the right play."). Applied after Pick, when Pick chose the idle pass: a play that
+// wins EXACTLY as many worlds is played instead unless (i) a hold hint holds for it (duel/HoldHints.h), (ii) it is
+// useless or worse (its exact-tie cost key is non-zero: a dropped cast, life spent for nothing, a net-negative cast, a
+// spare instant), or (iii) the worlds consistently favour the pass (IdleConsistent). Among several such plays the best by
+// the vote's own aggregate (Better) wins, the lower index on an exact tie. ORDER among equal-wins candidates only: every
+// candidate is scored, the pass stays scored on every world and is still played whenever a reason holds.
+inline bool IdleYieldsOn()
+{
+    static const bool env = EnvOn("MTG_NCK_IDLE_YIELDS", true);   // DEFAULT ON (USER-ruled 2026-12-31)
+    return heurarm::Flag(heurarm::NCK_IDLE_YIELDS, env);
+}
+// ...and its escalation (MTG_NCK_ADAPT_SUSPECT, DEFAULT OFF): while such a rival exists, the adaptive futures add worlds.
+inline bool AdaptSuspectOn()
+{
+    static const bool env = EnvOn("MTG_NCK_ADAPT_SUSPECT");   // DEFAULT OFF until its A/B
+    return heurarm::Flag(heurarm::NCK_ADAPT_SUSPECT, env);
+}
+// CONSISTENT DIRECTION FROM THE FUTURES for the idle pass over a play: per world, the pass is BETTER when it wins and the
+// play does not or wins later, or -- both no-win, survival measured for both (`isurv`/`psurv`, `now` >= 0) -- the pass is
+// alive after the forecast turn and the play is not; the play is better symmetrically. Consistent = the pass better in at
+// least 2 worlds and the play better in none. A summed-win-turn edge built from far cells (S11__Cyclone__Stompy__01 seq 4:
+// land T4/T14/T9 against pass T7/T5/T8 -- the land better in world 3) is NOT consistent.
+inline bool IdleConsistent(const std::vector<int>& idle, const std::vector<int>& play, int max_turns,
+                           const std::vector<int>& isurv = {}, const std::vector<int>& psurv = {}, int now = -1)
+{
+    int ib = 0, pb = 0;
+    for (std::size_t k = 0; k < idle.size() && k < play.size(); ++k)
+    {
+        const int iv = idle[k], pv = play[k];
+        if (iv < 0 || pv < 0) { continue; }
+        const bool iw = iv <= max_turns, pw = pv <= max_turns;
+        if (iw || pw)
+        {
+            if (iw && (!pw || iv < pv)) { ++ib; }
+            else if (pw && (!iw || pv < iv)) { ++pb; }
+            continue;
+        }
+        if (now < 0 || k >= isurv.size() || k >= psurv.size()) { continue; }
+        const bool ia = isurv[k] > now, pa = psurv[k] > now;
+        if (ia && !pa) { ++ib; }
+        else if (pa && !ia) { ++pb; }
+    }
+    return ib >= 2 && pb == 0;
+}
+// The play the idle pass at `lead` yields to, or -1. `is_pass[c]`: candidate c is the idle pass; `hold[c]`: a hold hint
+// holds for c; `useless[c]`: c's cost key is non-zero. `surv` (per candidate, may be empty) / `now` feed IdleConsistent.
+inline int IdleRival(const std::vector<std::vector<int>>& values, int lead, const std::vector<char>& keep,
+                     const std::vector<char>& is_pass, const std::vector<unsigned>& hold, const std::vector<char>& useless,
+                     int max_turns, const std::vector<std::vector<int>>& surv = {}, int now = -1)
+{
+    constexpr double eps = 1e-9;
+    if (lead < 0 || static_cast<std::size_t>(lead) >= values.size()) { return -1; }
+    const std::size_t L = static_cast<std::size_t>(lead);
+    if (L >= is_pass.size() || is_pass[L] == 0) { return -1; }
+    static const std::vector<int> kNone;
+    const Agg la = Aggregate(values[L], max_turns);
+    int best = -1;
+    Agg ba;
+    for (std::size_t c = 0; c < values.size(); ++c)
+    {
+        if (c == L || (c < keep.size() && keep[c] == 0) || (c < is_pass.size() && is_pass[c] != 0)) { continue; }
+        if ((c < hold.size() && hold[c] != 0) || (c < useless.size() && useless[c] != 0)) { continue; }
+        bool absent = false;
+        for (int v : values[c]) { absent = absent || v < 0; }
+        if (absent) { continue; }
+        const Agg a = Aggregate(values[c], max_turns);
+        if (std::abs(a.wins - la.wins) > eps) { continue; }
+        if (IdleConsistent(values[L], values[c], max_turns, L < surv.size() ? surv[L] : kNone, c < surv.size() ? surv[c] : kNone,
+                           now))
+        { continue; }
+        if (best < 0 || Better(a, ba)) { best = static_cast<int>(c); ba = a; }
+    }
+    return best;
+}
+// The vote's current leader by Aggregate / Better among the kept candidates (HasContender's leader).
+inline int Leader(const std::vector<std::vector<int>>& values, const std::vector<char>& keep, int max_turns)
+{
+    int lead = -1;
+    Agg la;
+    for (std::size_t c = 0; c < values.size() && c < keep.size(); ++c)
+    {
+        if (keep[c] == 0) { continue; }
+        const Agg a = Aggregate(values[c], max_turns);
+        if (lead < 0 || Better(a, la)) { lead = static_cast<int>(c); la = a; }
+    }
+    return lead;
+}
+
+// ITEM 2 -- SURVIVAL AGAINST A LONE WIN (MTG_NCK_ALIVE_LAMBDA, heurarm NCK_ALIVE_LAMBDA, DEFAULT OFF: a USER design
+// decision). USER 2026-12-31: "Even if none find the win the longer you can survive the better chance you have of turning
+// things around. We should try to stabilize by clearing their board, removing their combo etc." The first key becomes
+// wins + lambda x alive, alive = no-win worlds in which the candidate is alive after the opponent's forecast turn
+// (Agg::alive, measured by the DR survival search). lambda = MTG_NCK_ALIVE_LAMBDA_PM / 1000 (default 500: two worlds
+// alive where the rival dies outweigh one world won). Everything after the first key is Pick's order.
+inline bool AliveLambdaOn()
+{
+    static const bool env = EnvOn("MTG_NCK_ALIVE_LAMBDA");   // DEFAULT OFF
+    return heurarm::Flag(heurarm::NCK_ALIVE_LAMBDA, env);
+}
+inline double AliveLambda() { static const double v = std::max(0, EnvInt("MTG_NCK_ALIVE_LAMBDA_PM", 500)) / 1000.0; return v; }
+// The candidates that could overtake (or be overtaken by) the leader under the lambda score: wins + lambda x (no-win
+// worlds) >= the leader's wins. Survival is measured only for these (its cost: one decision budget per no-win cell).
+inline bool AliveLambdaReach(const Agg& a, const Agg& lead, int k, double lambda)
+{
+    return a.wins + lambda * (static_cast<double>(k) - a.wins) + 1e-9 >= lead.wins;
+}
+// The index with the best wins + lambda x alive; equal scores fall to Pick's order over those candidates (`order`: Pick's
+// ranking, best first). -1 when values is empty.
+inline int PickAliveLambda(const std::vector<std::vector<int>>& values, int max_turns, const std::vector<std::vector<int>>& surv,
+                           int now, double lambda, const std::vector<int>& order)
+{
+    constexpr double eps = 1e-9;
+    static const std::vector<int> kNone;
+    int best = -1;
+    double bs = 0.0;
+    for (int c : order)
+    {
+        const std::size_t cc = static_cast<std::size_t>(c);
+        if (cc >= values.size()) { continue; }
+        const Agg a = Aggregate(values[cc], max_turns, {}, cc < surv.size() ? surv[cc] : kNone, now);
+        const double sc = a.wins + lambda * a.alive;
+        if (best < 0 || sc > bs + eps) { best = c; bs = sc; }
+    }
+    return best;
+}
+
 }   // namespace nck

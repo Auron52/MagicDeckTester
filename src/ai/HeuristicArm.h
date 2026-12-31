@@ -1261,6 +1261,11 @@ enum Slot : int
     DUEL_MBURN_T1_MOUNTAIN,   // MTG_DUEL_MBURN_T1_MOUNTAIN  prunes-deck item 11 (USER 2026-12-31, the USER's own play rule): Midrange Burn's first land drop is a basic unless the hand needs the other colour. DEFAULT ON; =0 restores every land
     EE_WAVE_WINDOWS,          // MTG_EE_WAVE_WINDOWS  prunes-ee task B (USER 2026-12-31 item 3; EnchantedEveningDuel::FadeExileCreatureTargets): on OUR OWN main phase an opposing Parallax Wave target is admitted only when it benefits other creatures (duel card roles: lord / cost reducer / team mana / others-ETB), could block our attack this turn (main 1), or is unclassified; every opponent-turn window and our own targets untouched. A LOSSY prune: DEFAULT OFF until a held-out A/B, a large-budget check and the USER agree; =1 -> on
     EE_CAST_V2,               // MTG_EE_CAST_V2  prunes-ee task C (USER 2026-12-31 item 2: "I would like to see a full cast order for the deck, but yes we should play the presence first if we can."): the EE duel cast-order draft with Enchantress's Presence at position 2 (first castable, its range unchanged) and Idyllic Tutor at 3. Cast order is USER-owned: DEFAULT OFF until the USER approves the order; =1 -> on (needs the duel draft, ee_cast "draft")
+    NCK_NOWIN_TOPS,           // MTG_NCK_NOWIN_TOPS  s11fix-vote item 1 (completeness): when at least one world's own search wins, each NO-WIN world's top root option (the first option its last pass scored: FSLineWin's own order) joins the NC-K vote's candidates with its land-only twin, scored on every world; deduped. Adds candidates, removes nothing. DEFAULT ON; =0 -> winning proposals + idle pass + their twins only
+    NCK_IDLE_YIELDS,          // MTG_NCK_IDLE_YIELDS  s11fix-vote item 3a (USER 2026-12-31: "do nothing should usually lose out"): when the vote's pick is the idle pass and a play wins exactly as many worlds, the play is played unless a hold hint holds (nck::HoldHints), the play is useless or worse (its cost key), or the worlds consistently favour the pass (nck::IdleConsistent). ORDER among equal-wins candidates only. DEFAULT ON (USER-ruled); =0 -> the old order
+    NCK_ADAPT_SUSPECT,        // MTG_NCK_ADAPT_SUSPECT  s11fix-vote item 3a(b) (USER 2026-12-31: "try additional futures to corroborate or refute"): a second trigger of the adaptive futures -- while the vote's leader is the idle pass over an equal-wins play with no hold hint and no consistent evidence, add MTG_NCK_ADAPT_STEP worlds (deterministic world indexing) up to the cap. DEFAULT OFF until its A/B
+    DUEL_EARLY_LAND,          // MTG_DUEL_EARLY_LAND  s11fix-vote item 3b (USER 2026-12-31: "a heuristic prune that forces it to play a land early"): on a duel side's own main phase in its first MTG_DUEL_EARLY_LAND_TURNS (3) turns, with its land drop open and a land in hand, the plans that end the phase without the land drop (no-land casts and the no-land idle pass) are not offered while a land-drop plan is; "play the land, do nothing more" stays (duelland::EarlyLandForced, exceptions there). DEFAULT OFF until its A/B and the USER's call
+    NCK_ALIVE_LAMBDA,         // MTG_NCK_ALIVE_LAMBDA  s11fix-vote item 2 (a USER design decision): the vote's first key becomes wins + lambda x (no-win worlds alive after the forecast turn), lambda = MTG_NCK_ALIVE_LAMBDA_PM / 1000 (default 500); alive measured only for candidates that could overtake the leader under it. DEFAULT OFF
     COUNT
 };
 
@@ -2466,6 +2471,11 @@ inline const char* Name(int slot)
         "MTG_DUEL_MBURN_T1_MOUNTAIN",
         "MTG_EE_WAVE_WINDOWS",
         "MTG_EE_CAST_V2",
+        "MTG_NCK_NOWIN_TOPS",
+        "MTG_NCK_IDLE_YIELDS",
+        "MTG_NCK_ADAPT_SUSPECT",
+        "MTG_DUEL_EARLY_LAND",
+        "MTG_NCK_ALIVE_LAMBDA",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

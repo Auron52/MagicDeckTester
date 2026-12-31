@@ -12,6 +12,9 @@ class StompyDuel final : public DuelBase<StompyProvider>
 public:
     using DuelBase<StompyProvider>::DuelBase;
     const char* DuelName() const override;
+    // s11fix-vote item 3b: the early land-drop prune's thresholds (DuelBase.h duelland; a USER question until adopted):
+    // always make the drop below 2 lands, below 3 unless a land-drop punisher, hold freely from 3 (a 1-2 drop elf curve whose mana comes from elves (Priest of Titania); Natural Order at 4 is reached through dorks).
+    duelland::Thresholds EarlyLandThresholds(const GameState&) const override { return { 2, 3 }; }
     // The tutor contenders read the opponent profile, and a mulligan's bottoming plays them out.
     std::string DuelMulliganKey() const override;
     // prunes-deck item 8 (USER 2026-12-31; duel/DeckPrunes.h StompyTutorShortlist; MTG_DUEL_STOMPY_TUTOR_SHORTLIST,

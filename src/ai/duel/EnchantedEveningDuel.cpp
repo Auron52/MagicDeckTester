@@ -1629,12 +1629,14 @@ int EnchantedEveningDuel::LandDropPruneReason(const GameState& s) const
 
 bool EnchantedEveningDuel::NoLandPlanDominated(const GameState& s) const
 {
+    if (EarlyLandForced(s)) { return true; }   // s11fix-vote item 3b (DuelBase.h)
     if (!LandDropArmP1() && !LandDropArmP2()) { return false; }
     return LandDropPruneReason(s) == 1;
 }
 
 bool EnchantedEveningDuel::LandDropBeforeIdlePass(const GameState& s) const
 {
+    if (EarlyLandForced(s)) { return true; }   // s11fix-vote item 3b (DuelBase.h)
     if (!LandDropArmP2()) { return false; }
     return LandDropPruneReason(s) == 1;
 }

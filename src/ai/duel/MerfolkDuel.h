@@ -10,6 +10,9 @@ class MerfolkDuel final : public DuelBase<MerfolkProvider>
 public:
     using DuelBase<MerfolkProvider>::DuelBase;
     const char* DuelName() const override;
+    // s11fix-vote item 3b: the early land-drop prune's thresholds (DuelBase.h duelland; a USER question until adopted):
+    // always make the drop below 2 lands, below 3 unless a land-drop punisher, hold freely from 3 (a 1-3 mana curve with Aether Vial; lords at 2-3).
+    duelland::Thresholds EarlyLandThresholds(const GameState&) const override { return { 2, 3 }; }
     std::vector<int> KickedIslandizeTargets(const GameState& s, int controller) const override;
     // E1 / MER1 + MER2 (docs/design/duel-threat-tiers-draft.md section 3): this deck's OWN threat tiers, read by the
     // opponent (DuelBase, MTG_DUEL_THREAT_ORDER; MER2's islandwalk lift behind MTG_DUEL_MER2).

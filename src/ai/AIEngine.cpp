@@ -52,6 +52,7 @@
 #include <stdexcept>
 #include <chrono>   // MTG_DECISION_PROGRESS wall timing (diagnostic only)
 #include <optional>
+#include "duel/HoldHints.h"   // s11fix-vote item 3a: the hold hints (nck::IdleRival)
 
 // ---- LIVE PER-DECISION PROGRESS (MTG_DECISION_PROGRESS; DIAGNOSTIC, DEFAULT OFF) -------------
 //
@@ -5564,6 +5565,11 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     std::optional<nck::FilterScope> _unexec_f;
                     if (exec_unpaid_is_drop && !m_unexec_keys.empty()) { _unexec_f.emplace(false, m_unexec_keys, nullptr); }
                     nck::t_fit_depth = 0;   // MTG_NCK_COMMON_FIDELITY's record of this search's FIT rollout depth (NcK.h)
+                    // s11fix-vote item 1 (NcK.h RootTopCapture): world 0's top root option, for the vote's no-win candidates.
+                    const bool nw_tops_on = nck::t_k > 1 && !m_in_rollout && nck::NowinTopsOn();
+                    nck::RootTopCapture top0;
+                    std::optional<nck::RootTopScope> _rt0;
+                    if (nw_tops_on) { _rt0.emplace(&top0); }
                     TurnSolver::SearchLine line = TurnSolver::FullSearchLineHybrid(
                         blindsearch::View(state, _bsv, is_pre_combat_main ? 0x46531ull : 0x46532ull),
                         m_lookahead_depth, m_max_turns, m_search_post_combat,
@@ -5579,6 +5585,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         // Per-deck FROZEN cost-per-leaf R for the predicted walk (determinism). <=0 => 120 prior.
                         vp_here ? m_profile.value_play.escalation_r : -1.0,
                         /*allow_chain_tape=*/!m_in_rollout);
+                    _rt0.reset();
                     const int line_fdepth = nck::t_fit_depth;   // sample 0's own FIT rollout depth (0 = none / unknown)
                     // K JOINT SAMPLES PER DECISION (NcK.h, docs/design/duel-nc.md section 7; nck::t_k, set by the duel
                     // runner for a non-clairvoyant side's real turn; 1 = the line above, byte-identical). Each sample k
@@ -5601,7 +5608,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         // The worlds of this decision. Grows only under MTG_NCK_ADAPT_K (the adaptive futures, after stage 2
                         // below: worlds K, K+1, ... are added, never removed); otherwise fixed at the side's K.
                         int K = s_nck;
-                        const int k_cap = nck::AdaptKOn() ? nck::AdaptCap(K) : K;   // vote-adaptive: the most worlds it may reach
+                        const int k_cap = (nck::AdaptKOn() || nck::AdaptSuspectOn()) ? nck::AdaptCap(K) : K;   // vote-adaptive: the most worlds it may reach
                         // THE REPLAY LABELS (RootTrace.h FdSolve::label / note; LOG ONLY): only while the duel replay arms t_fd_sink.
                         const bool fd_rec = roottrace::t_fd_sink != nullptr;
                         if (fd_rec && roottrace::t_fd_sink->size() > fd_n0)
@@ -5629,6 +5636,20 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         };
                         // FIT rollout depth behind each sample's own line (NcK.h t_fit_depth; sample 0 = the K = 1 search above).
                         std::vector<int> own_fdepth(1, line_fdepth);
+                        // s11fix-vote item 1: each world's top root option (tops[k].n == 0: none captured).
+                        std::vector<nck::RootTopCapture> tops;
+                        tops.reserve(static_cast<std::size_t>(k_cap));
+                        tops.push_back(top0);
+                        auto run_top = [&](const GameState& v, int depth, int* out_depth) -> TurnSolver::SearchLine
+                        {
+                            nck::RootTopCapture tc;
+                            std::optional<nck::RootTopScope> sc;
+                            if (nw_tops_on) { sc.emplace(&tc); }
+                            TurnSolver::SearchLine r = run(v, depth, out_depth);
+                            sc.reset();
+                            tops.push_back(std::move(tc));
+                            return r;
+                        };
                         for (int k = 1; k < K; ++k)
                         {
                             nck::InstallSample(k);
@@ -5639,7 +5660,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             views.push_back(std::move(kv));
                             int kd = m_lookahead_depth;
                             if (fd_rec) { roottrace::t_fd_label = "NC-K world " + std::to_string(k) + ": its own search's proposal"; }
-                            lines.push_back(run(views.back(), m_lookahead_depth, &kd));
+                            lines.push_back(run_top(views.back(), m_lookahead_depth, &kd));
                             depths.push_back(kd);
                             own_fdepth.push_back(nck::t_fit_depth);
                         }
@@ -5673,6 +5694,29 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         // MTG_NCK_COMPLETENESS_PRICE's meter (log + pricing only): units and count of the restricted scoring searches.
                         long long cell_units = 0, n_cells = 0;
                         const int n_prop = static_cast<int>(cand.size());
+                        // s11fix-vote item 1 (NcK.h NowinTopsOn, DEFAULT ON): with at least one winning proposal, each NO-WIN
+                        // world's top root option joins the candidates (deduped), its line the plan alone (LandTwinLine's
+                        // shape: played only if it wins nowhere and is picked). Worlds k_from..K-1; returns the count added.
+                        std::vector<TurnSolver::Plan> nw_top_plans;   // for their land-only twins (below)
+                        std::vector<int> nw_top_world;
+                        auto add_nw_tops = [&](int k_from) -> int
+                        {
+                            if (!nw_tops_on || n_prop < 1) { return 0; }
+                            int added = 0;
+                            for (int k = k_from; k < K && static_cast<std::size_t>(k) < tops.size(); ++k)
+                            {
+                                const std::size_t kk = static_cast<std::size_t>(k);
+                                if (own[kk] != "<none>" || tops[kk].n == 0) { continue; }
+                                const std::string tk = nck::RootKey(tops[kk].plan, &views[kk]);
+                                if (tk == "<none>" || !add_cand(tk)) { continue; }
+                                prop_lines.emplace(tk, nck::LandTwinLine(tops[kk].plan, is_pre_combat_main, m_max_turns));
+                                nw_top_plans.push_back(tops[kk].plan);
+                                nw_top_world.push_back(k);
+                                ++added;
+                            }
+                            return added;
+                        };
+                        const int n_nwtop = add_nw_tops(0);
                         TurnSolver::SearchLine chosen = line;
                         int chosen_depth = searched_depth;
                         // ONE proposal that is NOT sample 0's answer (sample 0's own search found no line, "<none>"): it
@@ -5692,7 +5736,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         // dissenter whose own line is past max_turns. Set7-10: 28 of 3,696 decisions; the vote kept the
                         // majority plan in 24 and played a plan winning the same worlds in the other 4.
                         int smaj_k = -1;
-                        if ((n_prop > 1 || lone) && nck::SuperMajOn())
+                        if ((n_prop > 1 || lone) && n_nwtop == 0 && nck::SuperMajOn())
                         {
                             std::vector<int> own_wt;
                             for (const TurnSolver::SearchLine& ol : lines) { own_wt.push_back(ol.win_turn); }
@@ -5706,7 +5750,9 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             && ResolveProvider(views[0]).LandDropBeforeIdlePass(views[0]);
                         std::string fd_vote;   // the vote's table (replay note; built only while t_fd_sink is armed)
                         int adapt_steps = 0, n_cgate = 0;   // vote-adaptive (log only): worlds escalations, gated rounds
-                        if ((n_prop > 1 || lone) && smaj_k < 0)
+                        int n_suspect = 0, n_yield = 0, n_lambda = 0;   // s11fix-vote (log only): suspect escalations, idle yields, lambda changes
+                        const bool vote_on = (n_prop > 1 || lone || n_nwtop > 0) && smaj_k < 0;
+                        if (vote_on)
                         {
                             if (!pass_yields) { add_cand("<pass>"); }
                             // THE LAND-ONLY TWINS (nck::LandOnlyTwin; MTG_NCK_LAND_TWIN, DEFAULT ON; logs/duel/s7fix-ce.md
@@ -5721,9 +5767,24 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                 if (add_cand(tk))
                                 { prop_lines.emplace(tk, nck::LandTwinLine(twin, is_pre_combat_main, m_max_turns)); }
                             };
+                            // ...and the no-win tops' land-only twins (s11fix-vote item 1).
+                            std::size_t nw_twinned = 0;
+                            auto add_nw_twins = [&]()
+                            {
+                                for (; nw_twinned < nw_top_plans.size(); ++nw_twinned)
+                                {
+                                    TurnSolver::Plan twin;
+                                    if (!nck::LandOnlyTwin(nw_top_plans[nw_twinned], twin)) { continue; }
+                                    const int k = nw_top_world[nw_twinned];
+                                    const std::string tk = nck::RootKey(twin, &views[static_cast<std::size_t>(k)]);
+                                    if (add_cand(tk))
+                                    { prop_lines.emplace(tk, nck::LandTwinLine(twin, is_pre_combat_main, m_max_turns)); }
+                                }
+                            };
                             if (nck::LandTwinOn())
                             {
                                 for (int k = 0; k < K; ++k) { add_land_twin(k); }
+                                add_nw_twins();
                             }
                             // values[c][k]: candidate c's win turn on sample k; lines_ck holds a playable line for c.
                             std::vector<std::vector<int>> values;
@@ -5965,7 +6026,32 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             // fewer than K worlds; inert where no rival is close.
                             if (k_cap > K)
                             {
-                                while (K < k_cap && nck::HasContender(values, kept(), m_max_turns, nck::AdaptMargin()))
+                                // s11fix-vote item 3a(b) (MTG_NCK_ADAPT_SUSPECT, DEFAULT OFF): the second trigger -- the leader is
+                                // the idle pass and a play wins as many worlds with no hold hint, no cost flag and no consistent
+                                // evidence for the pass (nck::IdleRival on the stage-2 values): add worlds to corroborate or refute.
+                                auto suspect = [&]() -> bool
+                                {
+                                    if (!nck::AdaptSuspectOn()) { return false; }
+                                    const std::vector<char> kp = kept();
+                                    const int ld = nck::Leader(values, kp, m_max_turns);
+                                    if (ld < 0 || cand[static_cast<std::size_t>(ld)] != "<pass>") { return false; }
+                                    std::vector<char> isp(cand.size(), 0);
+                                    std::vector<unsigned> hold(cand.size(), 0);
+                                    const duelprov::OpponentProfile* opp = ResolveProvider(views[0]).DuelOpponent();
+                                    for (std::size_t c = 0; c < cand.size(); ++c)
+                                    {
+                                        isp[c] = cand[c] == "<pass>" ? 1 : 0;
+                                        if (c < cline.size() && !cline[c].phases.empty())
+                                        { hold[c] = holdhint::For(views[0], cline[c].phases.front().plan, opp); }
+                                        else if (auto it = prop_lines.find(cand[c]); it != prop_lines.end() && !it->second.phases.empty())
+                                        { hold[c] = holdhint::For(views[0], it->second.phases.front().plan, opp); }
+                                    }
+                                    const bool r = nck::IdleRival(values, ld, kp, isp, hold, {}, m_max_turns) >= 0;
+                                    if (r) { ++n_suspect; }
+                                    return r;
+                                };
+                                while (K < k_cap && ((nck::AdaptKOn() && nck::HasContender(values, kept(), m_max_turns, nck::AdaptMargin()))
+                                                     || suspect()))
                                 {
                                     const int k_old = K;
                                     const int k_new = std::min(k_cap, K + nck::AdaptStep());
@@ -5983,7 +6069,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                             roottrace::t_fd_label = "NC-K world " + std::to_string(k)
                                                                   + " (adaptive futures): its own search's proposal";
                                         }
-                                        lines.push_back(run(views.back(), m_lookahead_depth, &kd));
+                                        lines.push_back(run_top(views.back(), m_lookahead_depth, &kd));
                                         depths.push_back(kd);
                                         own_fdepth.push_back(nck::t_fit_depth);
                                         own.push_back(nck::RootKey(lines.back(), &views.back()));
@@ -5995,7 +6081,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                     }
                                     K = k_new;
                                     for (int k = k_old; k < K; ++k) { add_cand(own[static_cast<std::size_t>(k)]); }
-                                    if (nck::LandTwinOn()) { for (int k = k_old; k < K; ++k) { add_land_twin(k); } }
+                                    (void)add_nw_tops(k_old);   // s11fix-vote item 1: the new worlds' no-win tops
+                                    if (nck::LandTwinOn()) { for (int k = k_old; k < K; ++k) { add_land_twin(k); } add_nw_twins(); }
                                     const std::size_t nk = static_cast<std::size_t>(K);
                                     for (std::size_t c = 0; c < values.size(); ++c)
                                     {
@@ -6517,7 +6604,103 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             // MTG_NCK_NOWIN_SURVIVAL (s10fix-nowin item 1, DEFAULT ON): the DR key compares the count of no-win samples
                             // alive after the opponent's forecast turn first (nck::Agg::alive), then the summed death turn.
                             const int sv_now = nck::NowinSurvivalOn() ? state.turn_number : -1;
-                            const int best = nck::Pick(agg_vals, m_max_turns, {}, tie, surv, cost, dmg, sv_now);
+                            int best = nck::Pick(agg_vals, m_max_turns, {}, tie, surv, cost, dmg, sv_now);
+                            // s11fix-vote ITEM 2 (NcK.h AliveLambdaOn, MTG_NCK_ALIVE_LAMBDA, DEFAULT OFF; a USER design decision):
+                            // the first key becomes wins + lambda x (no-win worlds alive after the forecast turn). Survival is
+                            // measured (the DR restricted SolveWithLookahead, one decision budget per cell, charged to `extra`)
+                            // only for the candidates that could reach the leader's wins under it; the rest keep Pick's order.
+                            if (nck::AliveLambdaOn() && best >= 0 && agg_idx.size() > 1)
+                            {
+                                const double lam = nck::AliveLambda();
+                                std::vector<int> order;   // Pick's ranking, best first (repeated Pick over the rest)
+                                {
+                                    std::vector<std::size_t> rest(agg_vals.size());
+                                    for (std::size_t i = 0; i < rest.size(); ++i) { rest[i] = i; }
+                                    while (!rest.empty())
+                                    {
+                                        std::vector<std::vector<int>> rv, rs;
+                                        std::vector<int> rt, rc, rd;
+                                        for (std::size_t i : rest)
+                                        {
+                                            rv.push_back(agg_vals[i]);
+                                            rs.push_back(i < surv.size() ? surv[i] : std::vector<int>{});
+                                            rt.push_back(i < tie.size() ? tie[i] : 0);
+                                            rc.push_back(i < cost.size() ? cost[i] : 0);
+                                            rd.push_back(i < dmg.size() ? dmg[i] : 0);
+                                        }
+                                        const int b = nck::Pick(rv, m_max_turns, {}, rt, rs, rc, rd, sv_now);
+                                        if (b < 0) { break; }
+                                        order.push_back(static_cast<int>(rest[static_cast<std::size_t>(b)]));
+                                        rest.erase(rest.begin() + b);
+                                    }
+                                }
+                                const nck::Agg la = nck::Aggregate(agg_vals[static_cast<std::size_t>(best)], m_max_turns);
+                                if (surv.size() < agg_vals.size()) { surv.resize(agg_vals.size()); }
+                                for (std::size_t i = 0; i < agg_vals.size(); ++i)
+                                {
+                                    const nck::Agg a = nck::Aggregate(agg_vals[i], m_max_turns);
+                                    if (!nck::AliveLambdaReach(a, la, K, lam)) { continue; }
+                                    const bool fresh = surv[i].empty();
+                                    if (fresh) { surv[i].assign(static_cast<std::size_t>(K), m_max_turns + 1); }
+                                    for (int k = 0; k < K && fresh; ++k)
+                                    {
+                                        const std::size_t kk = static_cast<std::size_t>(k);
+                                        if (agg_vals[i][kk] <= m_max_turns) { continue; }
+                                        nck::InstallSample(k);
+                                        nck::SwlFilterScope _sf({ cand[agg_idx[i]] }, &views[kk]);
+                                        SearchBudget db = DecisionBudget();
+                                        int dw = m_max_turns + 1, dsub = 0;
+                                        (void)TurnSolver::SolveWithLookahead(views[kk], is_pre_combat_main, m_lookahead_depth,
+                                                                             m_max_turns, &db, true, m_search_post_combat,
+                                                                             nullptr, &dw, &dsub);
+                                        extra += db.Used();
+                                        surv[i][kk] = dw <= m_max_turns ? m_max_turns + 1
+                                                    : nck::SurvivalTurn(TurnSolver::LastCommittedTieBreak(), m_max_turns);
+                                        ++drm;
+                                    }
+                                }
+                                nck::InstallSample(0);
+                                const int lb = nck::PickAliveLambda(agg_vals, m_max_turns, surv, state.turn_number, lam, order);
+                                if (lb >= 0 && lb != best) { best = lb; ++n_lambda; }
+                            }
+                            // s11fix-vote ITEM 3a (NcK.h IdleYieldsOn, MTG_NCK_IDLE_YIELDS, DEFAULT ON, USER-ruled): the idle pass
+                            // yields to a play winning exactly as many worlds unless a hold hint holds (duel/HoldHints.h), the
+                            // play is useless or worse (its cost key), or the worlds consistently favour the pass. In MAIN 1 only a
+                            // LAND-ONLY play qualifies: a cast that the pass defers is the 1v1 timing rule's (USER X-1: main 1
+                            // only when it affects combat), and the vote cannot tell combat relevance here.
+                            if (nck::IdleYieldsOn() && best >= 0 && cand[agg_idx[static_cast<std::size_t>(best)]] == "<pass>")
+                            {
+                                const std::size_t n = agg_idx.size();
+                                std::vector<char> isp(n, 0), keep(n, 1), excl(n, 0);
+                                std::vector<unsigned> hold(n, 0);
+                                const duelprov::OpponentProfile* opp = ResolveProvider(views[0]).DuelOpponent();
+                                for (std::size_t i = 0; i < n; ++i)
+                                {
+                                    const TurnSolver::Plan& tp = cline[agg_idx[i]].phases.front().plan;
+                                    isp[i] = cand[agg_idx[i]] == "<pass>" ? 1 : 0;
+                                    hold[i] = holdhint::For(views[0], tp, opp);
+                                    bool land_only = tp.land_decided && !tp.land_to_play.empty();
+                                    for (const Action& a : tp.actions)
+                                    {
+                                        if (a.kind == Action::Kind::PlayLand || TurnSolver::IsLandSearchActivation(a)) { continue; }
+                                        land_only = false;
+                                    }
+                                    excl[i] = ((i < cost.size() && cost[i] != 0) || (is_pre_combat_main && !land_only)) ? 1 : 0;
+                                }
+                                const int r = nck::IdleRival(agg_vals, best, keep, isp, hold, excl, m_max_turns, surv,
+                                                             nck::NowinSurvivalOn() ? state.turn_number : -1);
+                                if (r >= 0)
+                                {
+                                    if (s_fd_trace || s_nck_trace)
+                                    {
+                                        std::fprintf(stderr, "[nc-k]   idle yields: pass cand %zu -> cand %zu {%s}\n",
+                                                     agg_idx[static_cast<std::size_t>(best)], agg_idx[static_cast<std::size_t>(r)],
+                                                     cand[agg_idx[static_cast<std::size_t>(r)]].c_str());
+                                    }
+                                    best = r;
+                                    ++n_yield;
+                                }
+                            }
                             // landtie: the land / cost / committed-damage keys changed the pick; drtie: the death turn did.
                             landtie = ((!tie.empty() || !cost.empty() || !dmg.empty())
                                        && best != nck::Pick(agg_vals, m_max_turns, {}, {}, surv, {}, {}, sv_now)) ? 1 : 0;
@@ -6577,12 +6760,14 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         int agree0 = 0;
                         for (const std::string& o : own) { agree0 += (o == own[0]) ? 1 : 0; }
                         std::fprintf(stderr, "[nc-k] seed=%llu T%d pre=%d K=%d agree0=%d proposed=%d cands=%zu rounds=%d dropped=%d "
-                                     "pick=%d changed=%d extra_units=%lld nowin=%d landtie=%d drtie=%d drm=%d fid=%d lone=%d bound=%d rescored=%d job=%s\n",
+                                     "pick=%d changed=%d extra_units=%lld nowin=%d landtie=%d drtie=%d drm=%d fid=%d lone=%d bound=%d rescored=%d "
+                                     "nwtop=%d yield=%d lambda=%d job=%s\n",
                                      static_cast<unsigned long long>(state.game_seed), state.turn_number,
                                      is_pre_combat_main ? 1 : 0, K, agree0, n_prop, cand.size(), rounds, dropped, picked,
-                                     ((n_prop > 1 || lone) && cand[static_cast<std::size_t>(picked)] != own[0]) ? 1 : 0, extra, nowin, landtie,
+                                     (vote_on && cand[static_cast<std::size_t>(picked)] != own[0]) ? 1 : 0, extra, nowin, landtie,
                                      drtie, drm, fid,
-                                     lone ? 1 : 0, n_bound, n_rescored, heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-");
+                                     lone ? 1 : 0, n_bound, n_rescored, n_nwtop, n_yield, n_lambda,
+                                     heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-");
                         // The replay's record of the vote (RootTrace.h FdSolve::note; LOG ONLY, armed only by the duel replay): which plan
                         // was played and why, so the per-world searches above read as inputs to this decision, not as the decision.
                         if (fd_rec)
@@ -6594,7 +6779,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             fn.budgeted = true;
                             fn.label = "NC-K vote";
                             fn.win = chosen.win_turn;
-                            const bool voted = (n_prop > 1 || lone) && smaj_k < 0;
+                            const bool voted = vote_on;
                             fn.chosen = voted ? cand[static_cast<std::size_t>(picked)]
                                       : smaj_k >= 0 ? own[static_cast<std::size_t>(smaj_k)] : own[0];
                             if (voted)
@@ -6621,11 +6806,11 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         }
                         // vote-adaptive (log only, printed only while one of its levers is on): the worlds the decision
                         // ended with, the escalations, the super-majority world and the completeness rounds the gate stopped.
-                        if (nck::AdaptKOn() || nck::SuperMajOn() || nck::CompleteGateOn())
+                        if (nck::AdaptKOn() || nck::SuperMajOn() || nck::CompleteGateOn() || nck::AdaptSuspectOn())
                         {
-                            std::fprintf(stderr, "[nc-k]   adapt seed=%llu T%d k0=%d K=%d steps=%d smaj=%d cgate=%d job=%s\n",
+                            std::fprintf(stderr, "[nc-k]   adapt seed=%llu T%d k0=%d K=%d steps=%d smaj=%d cgate=%d suspect=%d job=%s\n",
                                          static_cast<unsigned long long>(state.game_seed), state.turn_number, s_nck, K,
-                                         adapt_steps, smaj_k, n_cgate,
+                                         adapt_steps, smaj_k, n_cgate, n_suspect,
                                          heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-");
                         }
                         line = std::move(chosen);

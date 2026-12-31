@@ -139001,6 +139001,8 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                                         int cutoff, bool second_main, TranspositionTable* tt,
                                         FSLineCache* lc, SearchBudget* budget)
 {
+    // s11fix-vote item 1 (NcK.h RootTopCapture): an outermost pass root opens a new pass for the vote's top-option capture.
+    if (nck::t_root_top != nullptr && g_fsline_nest == 0 && g_rollout_nest == 0) { nck::RootTopPassStart(); }
     if (fdtrace::t_cur == nullptr || fdtrace::t_pass >= 0 || g_fsline_nest != 0 || g_rollout_nest != 0)
     { return FSLineWinBody(state, depth, max_turns, cutoff, second_main, tt, lc, budget); }
     roottrace::FdPass ps;
@@ -141987,6 +141989,7 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
         if (tie_scan_here) { tie_scan.emplace_back(tail.win_turn, PlanActionKeys(p)); }
         if (bp_root && FsRootDumpTurn() == state.turn_number) { FsDumpPlan("tail", p, tail.win_turn); }
         FDTRACE_OPT(p, tail.win_turn, best.win_turn, 'p');
+        if (bp_root && g_rollout_nest == 0) { nck::RootTopOffer(p); }   // s11fix-vote item 1: the pass's first scored option
         // MTG_LIFE_TWIN_TRACE (print only): an equal in-horizon win at the pass root, and the twin records it was read
         // against.
         if (life_tie_root && tail.win_turn == best.win_turn && tail.win_turn <= max_turns && lifetwin::TraceOn())
