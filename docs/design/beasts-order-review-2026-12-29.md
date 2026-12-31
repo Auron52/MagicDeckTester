@@ -98,9 +98,9 @@ to the reviewed arm without it, including each game's play digest and
 work units. Artifacts are in `beasts-opaque-games/` under the batch path
 above. No measured case calls for the extra hook.
 
-One implementation detail remains before default adoption: the early
-Kaheera rank currently tests for Packleader on board and Warchief in
-hand, while the approved condition says Warchief **can follow**. A
-Warchief in hand that cannot join the selected line should not promote
-Kaheera. Check that distinction in the selected-action order rather
-than weakening the reviewed condition to hand presence.
+A focused follow-up corrects the special Kaheera slot for the selected
+line: when Packleader is watching and Warchief is in hand but **not
+selected**, Kaheera returns to ordinary position seven. When both are
+selected, the payable-order walk retains the reviewed Warchief-first
+rescue if Kaheera-first cannot pay the pair. The follow-up still needs
+its paired gate before default adoption.
