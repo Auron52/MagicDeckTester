@@ -1,4 +1,5 @@
-// The complete cast orders the USER reviewed on 2026-12-31 for Kithkin, Merfolk, Minotaur, Zombies, Bruna and Walls.
+// The complete cast orders the USER reviewed on 2026-12-31 for Kithkin, Merfolk, Minotaur, Zombies, Bruna, Walls,
+// Worldfire, Mill and Maze's End.
 // The USER's answers, verbatim: docs/design/reviewed-orders-checkpoint-2026-12-31.md.
 //
 // Every card has its own position (USER: "Each should be on its own line so we don't break ties in a completely
@@ -32,7 +33,7 @@ constexpr int RankAt(int position) { return 100 + 2 * position; }
 
 template <std::size_t N>
 int ReviewedRank(const GameState& s, const CardDefinition& def, const std::array<const char*, N>& order,
-                 const DecisionProvider& prov)
+                 const DeckProvider& prov)
 {
     const int pos = ReviewedCardPosition(def.card.m_name.str(), order);
     return pos ? RankAt(pos) : 300 + prov.DeckProvider::CastOrderRank(s, def);
@@ -416,4 +417,119 @@ void WallsProvider::ArrangeCastOrder(const GameState& s, const std::vector<Actio
         return false;
     };
     if (!fund(zenith)) { fund(arcades); }
+}
+
+// ---- Worldfire -----------------------------------------------------------------------------------------------------
+static bool WorldfireFullOrderOn()
+{
+    static const bool on = EnvOn("MTG_WORLDFIRE_FULL_ORDER"); // DEFAULT OFF pending paired validation
+    return heurarm::Flag(heurarm::WORLDFIRE_FULL_ORDER, on);
+}
+
+// Position 7 (Mystical Tutor) and 8 (Personal Tutor), after the draws, when this turn is not the go-off turn.
+static constexpr int kWorldfireLateTutors = 6;
+
+int WorldfireProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
+{
+    if (!WorldfireFullOrderOn()) { return DeckProvider::CastOrderRank(s, def); }
+    static constexpr std::array<const char*, 14> order = {
+        "Mystical Tutor",
+        "Personal Tutor",
+        "Brainstorm",
+        "Ponder",
+        "Preordain",
+        "Overmaster",
+        "Mystical Tutor (setting up next turn)",
+        "Personal Tutor (setting up next turn)",
+        "Seething Song",
+        "Irencrag Feat",
+        "Worldfire",
+        "Rift Bolt",
+        "Keldon Halberdier",
+        "Memory Lapse"
+    };
+    // USER: "a line going off this turn would prefer to draw the tutored card immediately"; "if drawing to set up next
+    // turn you very well might want to ponder on a clean top 3". The go-off turn is the keep order's own projection.
+    const int pos = ReviewedCardPosition(def.card.m_name.str(), order);
+    if ((pos == 1 || pos == 2) && WorldfireKeepRank::Of(s, s.active_player_index, nullptr, false).t_star != 0)
+    { return RankAt(kWorldfireLateTutors + pos); }
+    return ReviewedRank(s, def, order, *this);
+}
+int WorldfireProvider::CastOrderRankLatest(const GameState& s, const CardDefinition& def) const
+{
+    // A tutor stays castable after a draw spell even when its preferred slot is before it.
+    if (WorldfireFullOrderOn() && def.card.m_name == "Mystical Tutor") { return RankAt(kWorldfireLateTutors + 1); }
+    if (WorldfireFullOrderOn() && def.card.m_name == "Personal Tutor") { return RankAt(kWorldfireLateTutors + 2); }
+    return CastOrderRank(s, def);
+}
+bool WorldfireProvider::CastOrderTotalByName() const { return WorldfireFullOrderOn(); }
+bool WorldfireProvider::OrderOpaqueCastsByRank() const { return WorldfireFullOrderOn(); }
+
+// ---- Mill ----------------------------------------------------------------------------------------------------------
+// The land drop goes after a Crab that is payable without it: the search's own land position (Plan::land_slot) covers
+// that, so no fixed land rank is declared.
+static bool MillFullOrderOn()
+{
+    static const bool on = EnvOn("MTG_MILL_FULL_ORDER"); // DEFAULT OFF pending paired validation
+    return heurarm::Flag(heurarm::MILL_FULL_ORDER, on);
+}
+
+int MillProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
+{
+    if (!MillFullOrderOn()) { return DeckProvider::CastOrderRank(s, def); }
+    static constexpr std::array<const char*, 11> order = {
+        "Ruin Crab",
+        "Hedron Crab",
+        "Glimpse the Unthinkable",
+        "Fractured Sanity",
+        "Archive Trap",
+        "Visions of Beyond",
+        "Surgical Extraction",
+        "Tasha's Hideous Laughter",
+        "Fatal Push",
+        "Drown in the Loch",
+        "Counterspell"
+    };
+    return ReviewedRank(s, def, order, *this);
+}
+bool MillProvider::CastOrderTotalByName() const { return MillFullOrderOn(); }
+bool MillProvider::OrderOpaqueCastsByRank() const { return MillFullOrderOn(); }
+
+// ---- Maze's End ----------------------------------------------------------------------------------------------------
+// The land drop's place (after Guild Summit when Summit is payable without it) is the search's, as for Mill.
+static bool MazesEndFullOrderOn()
+{
+    static const bool on = EnvOn("MTG_MAZES_END_FULL_ORDER"); // DEFAULT OFF: the USER's measured trial
+    return heurarm::Flag(heurarm::MAZES_END_FULL_ORDER, on);
+}
+
+int MazesEndProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
+{
+    if (!MazesEndFullOrderOn()) { return DeckProvider::CastOrderRank(s, def); }
+    static constexpr std::array<const char*, 8> order = {
+        "Amulet of Vigor",
+        "Guild Summit",
+        "Exploration",
+        "Sylvan Scrying",
+        "Archdruid's Charm",
+        "Burgeoning",
+        "Manabond",
+        "Gates Ablaze"
+    };
+    return ReviewedRank(s, def, order, *this);
+}
+bool MazesEndProvider::CastOrderTotalByName() const { return MazesEndFullOrderOn(); }
+bool MazesEndProvider::OrderOpaqueCastsByRank() const { return MazesEndFullOrderOn(); }
+
+void MazesEndProvider::ArrangeCastOrder(const GameState& s, const std::vector<Action>& actions,
+                                        std::vector<int>& order) const
+{
+    if (!MazesEndFullOrderOn()) { return; }
+    // USER: Guild Summit then Exploration, "but also allow for the other if it isn't playable otherwise".
+    const int summit      = FindAt(actions, order, [](const Action& a) { return IsHandCast(a, "Guild Summit"); });
+    const int exploration = FindAt(actions, order, [](const Action& a) { return IsHandCast(a, "Exploration"); });
+    if (summit < 0 || exploration < summit || TurnSolver::OrderPaysSequentially(s, actions, order)) { return; }
+    std::vector<int> trial = order;
+    MoveBefore(trial, exploration, summit);
+    if (TurnSolver::OrderPaysSequentially(s, actions, trial)) { order.swap(trial); }
 }

@@ -1389,6 +1389,9 @@ enum Slot : int
     ZOMBIES_FULL_ORDER,       // MTG_ZOMBIES_FULL_ORDER  USER-reviewed complete Zombies cast order (2026-12-31, ReviewedCastOrders.cpp). DEFAULT OFF pending paired validation
     BRUNA_FULL_ORDER,         // MTG_BRUNA_FULL_ORDER  USER-reviewed complete Bruna cast order (2026-12-31, ReviewedCastOrders.cpp). DEFAULT OFF pending paired validation
     WALLS_FULL_ORDER,         // MTG_WALLS_FULL_ORDER  USER-reviewed complete Walls cast order (2026-12-31, ReviewedCastOrders.cpp). DEFAULT OFF pending paired validation
+    WORLDFIRE_FULL_ORDER,     // MTG_WORLDFIRE_FULL_ORDER  USER-reviewed complete Worldfire cast order (ReviewedCastOrders.cpp). DEFAULT OFF pending paired validation
+    MILL_FULL_ORDER,          // MTG_MILL_FULL_ORDER  USER-reviewed complete Mill cast order (ReviewedCastOrders.cpp). DEFAULT OFF pending paired validation
+    MAZES_END_FULL_ORDER,     // MTG_MAZES_END_FULL_ORDER  USER-reviewed complete Maze's End cast order (ReviewedCastOrders.cpp). DEFAULT OFF pending paired validation
     COUNT
 };
 
@@ -2722,6 +2725,9 @@ inline const char* Name(int slot)
         "MTG_ZOMBIES_FULL_ORDER",
         "MTG_BRUNA_FULL_ORDER",
         "MTG_WALLS_FULL_ORDER",
+        "MTG_WORLDFIRE_FULL_ORDER",
+        "MTG_MILL_FULL_ORDER",
+        "MTG_MAZES_END_FULL_ORDER",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

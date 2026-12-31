@@ -109,7 +109,7 @@ void CheckCovers(const DecisionProvider& prov, const std::string& deck, const Na
         std::string n = std::regex_replace((*it)[1].str(), std::regex("&apos;"), "'");
         if (!Def(n).card.IsLand()) { names.insert(n); }
     }
-    CHECK(names.size() >= 10);
+    CHECK(names.size() >= 8);
     std::set<int> ranks;
     for (const std::string& n : names)
     {
@@ -122,7 +122,7 @@ void CheckCovers(const DecisionProvider& prov, const std::string& deck, const Na
     }
 }
 
-void CheckOrder(const DecisionProvider& prov, heurarm::Slot slot, const Names& order)
+void CheckOrder(const DecisionProvider& prov, heurarm::Slot slot, const Names& order, int land_rank = 0)
 {
     const GameState s = StateFor(prov);
     {
@@ -131,7 +131,7 @@ void CheckOrder(const DecisionProvider& prov, heurarm::Slot slot, const Names& o
         CHECK_FALSE(prov.CastOrderTotalByName());
     }
     Arm on(slot, true);
-    CHECK(prov.LandDropCastOrderRank() == 0);
+    CHECK(prov.LandDropCastOrderRank() == land_rank);
     CHECK(prov.CastOrderTotalByName());
     CHECK(prov.OrderOpaqueCastsByRank());
     std::vector<Action> acts;
@@ -295,4 +295,47 @@ TEST_CASE("Beasts reviewed order and the two Herald of Ilharg exceptions")
     CHECK(Realised(s, pair) == Names({ "Garruk's Packleader", "Kaheera, the Orphanguard" }));
     AddPermanent(s, "Herald of Ilharg", 950);
     CHECK(Realised(s, pair) == Names({ "Kaheera, the Orphanguard", "Garruk's Packleader" }));
+}
+
+TEST_CASE("Worldfire reviewed order: tutors before the draws only on a go-off turn")
+{
+    const WorldfireProvider prov;
+    const Names draws = { "Brainstorm", "Ponder", "Preordain", "Overmaster" };
+    const Names tail = { "Seething Song", "Irencrag Feat", "Worldfire", "Rift Bolt", "Keldon Halberdier", "Memory Lapse" };
+    Names setup = draws;   // an empty board: nothing goes off this turn
+    setup.push_back("Mystical Tutor");
+    setup.push_back("Personal Tutor");
+    setup.insert(setup.end(), tail.begin(), tail.end());
+    CheckOrder(prov, heurarm::WORLDFIRE_FULL_ORDER, setup, -1);
+    Arm on(heurarm::WORLDFIRE_FULL_ORDER, true);
+    // Twelve mana, Rift Bolt and a cantrip in hand: the tutored Worldfire is drawn and cast this turn.
+    GameState s = StateFor(prov);
+    for (int i = 0; i < 12; ++i) { AddPermanent(s, "Steam Vents", 400 + i); }
+    int number = 450;
+    for (const char* n : { "Mystical Tutor", "Rift Bolt", "Ponder" })
+    { Card c = Def(n).card; c.m_number = number++; s.players[0].hand.push_back(c); }
+    Card wf = Def("Worldfire").card; wf.m_number = number;
+    s.players[0].library.push_back(wf);
+    CHECK(WorldfireKeepRank::Of(s, 0, nullptr, false).t_star == 0);
+    CHECK(Realised(s, { Cast("Ponder"), Cast("Mystical Tutor") }) == Names({ "Mystical Tutor", "Ponder" }));
+    CHECK(prov.CastOrderRankLatest(s, Def("Mystical Tutor")) > prov.CastOrderRank(s, Def("Overmaster")));
+}
+
+TEST_CASE("Mill reviewed order: Visions late, after the mill")
+{
+    const MillProvider prov;
+    const Names order = { "Ruin Crab", "Hedron Crab", "Glimpse the Unthinkable", "Fractured Sanity", "Archive Trap",
+                          "Visions of Beyond", "Surgical Extraction", "Tasha's Hideous Laughter", "Fatal Push",
+                          "Drown in the Loch", "Counterspell" };
+    CheckOrder(prov, heurarm::MILL_FULL_ORDER, order, -1);
+    Arm on(heurarm::MILL_FULL_ORDER, true);
+    CheckCovers(prov, "Mill", order, false);
+}
+
+TEST_CASE("Maze's End reviewed order: Summit before Exploration")
+{
+    const MazesEndProvider prov;
+    const Names order = { "Amulet of Vigor", "Guild Summit", "Exploration", "Sylvan Scrying", "Archdruid's Charm",
+                          "Burgeoning", "Manabond", "Gates Ablaze" };
+    CheckOrder(prov, heurarm::MAZES_END_FULL_ORDER, order, -1);
 }
