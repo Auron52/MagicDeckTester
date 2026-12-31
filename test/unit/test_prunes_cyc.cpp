@@ -138,7 +138,10 @@ TEST_CASE("prunes-cyc item 1: the returning-counter score -- mana value first, t
     t.tier = 3 * DecisionProvider::kThreatTierStep;
     const int wave = opresp::ReturnCounterThreatScore(s, PcSpell("Parallax Wave"), &t, nullptr);
     CHECK(wave == 8 * PrintedSpellManaValue(PcDef("Parallax Wave")) + 3);
-    CHECK(opresp::ReturnCounterThreatScore(s, PcSpell("Opalescence"), &t, nullptr) > wave);   // MV 4 beats a T1 MV 3
+    // Parallax Wave is {2}{W}{W} = MV 4 (int13j fix: the test assumed MV 3). Opalescence (MV 4, undeclared here) ties
+    // it on mana value and loses on the tier; a higher mana value (Craterhoof, MV 8) beats the declared T1 Wave.
+    CHECK(opresp::ReturnCounterThreatScore(s, PcSpell("Opalescence"), &t, nullptr) < wave);
+    CHECK(opresp::ReturnCounterThreatScore(s, PcSpell("Craterhoof Behemoth"), &t, nullptr) > wave);
 }
 
 TEST_CASE("prunes-cyc item 2: MTG_DUEL_DELUGE_PRESSURE -- a life-pressure opponent's creature power makes Deluge live")
