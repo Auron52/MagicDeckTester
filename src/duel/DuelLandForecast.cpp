@@ -704,6 +704,16 @@ bool duelspeed::VotePoolW0On()
     static const bool env = EnvOn("MTG_NCK_VOTE_POOL_W0");
     return env;
 }
+bool duelspeed::OutcomePoolOn()
+{
+    static const bool env = EnvOn("MTG_DUEL_OUTCOME_POOL");   // DEFAULT OFF (a re-price: A/B + the USER's call)
+    return env;
+}
+int duelspeed::OutcomePoolMult()
+{
+    static const int v = EnvInt("MTG_DUEL_OUTCOME_POOL_MULT", 0);   // value-carrying: decision budgets (0 = 4 x K)
+    return v;
+}
 bool duelspeed::WinPoolOn()
 {
     static const bool env = EnvOn("MTG_DUEL_WINDOW_POOL");   // DEFAULT OFF (a re-price: A/B + the USER's call)

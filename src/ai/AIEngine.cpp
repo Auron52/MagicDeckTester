@@ -2241,6 +2241,11 @@ int AIEngine::BlindChooseOutcome(const GameState& state, int n, const std::funct
     const int K = (s_outcome_k && blindsearch::On() && !blindsearch::t_nowin_tiebreak)
                 ? std::max(1, std::min(nck::t_k, 16)) : 1;
     auto key_of = [&](int k) { return k == 0 ? key : blindsearch::Mix(key, 0x4B53414D50ull + static_cast<std::uint64_t>(k)); };
+    // MTG_DUEL_OUTCOME_POOL (DEFAULT OFF; duel/DuelSpeed.h): the n x K option searches share one fixed-mode pool.
+    duelspeed::OutcomePoolScope _opool(DecisionBudget().Unlimited() ? 0 : DecisionBudget().Limit(), K,
+                                       static_cast<long long>(n) * K);
+    duelspeed::BindCtxScope _obind(state.active_player_index, state.turn_number,
+                                   heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-", "outcome_k");
     // One option on one sample: its win turn (> max_turns = none), its graded tie-break, whether it kills us.
     auto eval_k = [&](int i, int k, long long& tb, bool& dead) -> int
     {
@@ -2423,6 +2428,9 @@ AIEngine::BlindRealTurnScope::~BlindRealTurnScope() = default;
 int AIEngine::BlindValueFrom(GameState& c, bool is_pre_combat, long long& tb)
 {
     SearchBudget b = DecisionBudget();
+    // MTG_DUEL_OUTCOME_POOL (DEFAULT OFF; duel/DuelSpeed.h): this option x sample search is cut at the chooser's fixed share.
+    std::optional<duelspeed::VoteSearchScope> _ops;
+    if (duelspeed::t_outcome_pool != nullptr) { _ops.emplace(*duelspeed::t_outcome_pool, 1); }
     int win = m_max_turns + 1, sub = 0;
     if (blindsearch::EvalLaOn() || !is_pre_combat)
     {
@@ -2560,6 +2568,11 @@ int AIEngine::BlindChooseDrawSpell(const GameState& state, const StackEntry& ent
         const int K = s_chooser_k ? std::max(1, std::min(nck::t_k, 16)) : 1;
         if (K > 1)
         {
+            // MTG_DUEL_OUTCOME_POOL (DEFAULT OFF; duel/DuelSpeed.h): the count x K candidate searches share one fixed-mode pool.
+            duelspeed::OutcomePoolScope _opool(DecisionBudget().Unlimited() ? 0 : DecisionBudget().Limit(), K,
+                                               static_cast<long long>(std::max(1, count)) * K);
+            duelspeed::BindCtxScope _obind(state.active_player_index, state.turn_number,
+                                           heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-", "drawspell_k");
             std::vector<std::vector<int>> vals;
             const int pick = nck::PickOverSamples(count, K, state.turn_number, m_max_turns, [&](int r, int k)
             {
@@ -5646,9 +5659,15 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         nck_k_pre, duelspeed::VotePoolMult(), duelspeed::VotePoolFloorPct(), duelspeed::VotePoolRefNs(),
                         duelspeed::VotePoolFixedOn());
                     const bool w0_pool = vpool.Armed() && duelspeed::VotePoolW0On();
+                    // [budget-bind] context (LOG ONLY): a vote search cut at its share prints which side/turn/search bound.
+                    duelspeed::BindCtxScope _bind(state.active_player_index, state.turn_number,
+                                                  heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-", "vote_search");
+                    std::optional<duelspeed::BindCtxScope> w0_bind;
                     std::optional<duelspeed::VoteSearchScope> w0_scope;
                     if (w0_pool)
                     {
+                        w0_bind.emplace(state.active_player_index, state.turn_number,
+                                        heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-", "vote_w0");
                         vpool.Phase(2LL * nck_k_pre);   // fixed mode: worlds 0..K-1, then about K cells, one cap for all
                         w0_scope.emplace(vpool, 2LL * nck_k_pre);
                     }
@@ -5668,6 +5687,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         vp_here ? m_profile.value_play.escalation_r : -1.0,
                         /*allow_chain_tape=*/!m_in_rollout);
                     w0_scope.reset();   // MTG_NCK_VOTE_POOL_W0: world 0's priced work is booked into the pool here
+                    w0_bind.reset();    // (its [budget-bind] line, if world 0 was cut, printed above under "vote_w0")
                     const int line_fdepth = nck::t_fit_depth;   // sample 0's own FIT rollout depth (0 = none / unknown)
                     // K JOINT SAMPLES PER DECISION (NcK.h, docs/design/duel-nc.md section 7; nck::t_k, set by the duel
                     // runner for a non-clairvoyant side's real turn; 1 = the line above, byte-identical). Each sample k

@@ -173,10 +173,25 @@ bool VotePoolFixedOn();   // MTG_NCK_VOTE_POOL_FIXED (DEFAULT OFF): fixed per-ph
 // MTG_NCK_VOTE_POOL_W0 (DEFAULT OFF, with MTG_NCK_VOTE_POOL; a RE-PRICE): world 0's own search -- the side's K = 1 search,
 // run before the vote -- draws from the vote's pool as one more search of the first phase (worlds 0..K-1, then about K
 // cells: 2K searches), instead of only its own priced ceiling (MTG_DECISION_PRICED_X = 100 budgets). Panel R's worst
-// decision (Cyclone T1, 348 s CPU): world 0 ~279 s of it, the whole vote 46 s. Same cut path as every vote search (the root's
+// decision (Cyclone T1, 348 s CPU): world 0 ~279 s of it, the whole vote 46 s. (MTG_DUEL_PRTRACE, 2026-12-31: world 0 stops at
+// exactly its 225 s priced ceiling; the rest of that decision is the resolution choosers' n x K roots: MTG_DUEL_OUTCOME_POOL.) Same cut path as every vote search (the root's
 // priced ceiling capped at the search's share: it rolls back to its deepest completed pass), inert at an unlimited budget
 // (the pool is never armed there), deterministic (fixed mode: the phase's cap is set before world 0 runs).
 bool VotePoolW0On();
+// duel-speed6: THE K-SAMPLE CHOOSERS' POOL (MTG_DUEL_OUTCOME_POOL, DEFAULT OFF until its A/B and the USER's call; a RE-PRICE).
+// WHY (MTG_DUEL_PRTRACE on panel R's worst decision, Cyclone__EE__00 T1 pre=1, 2026-12-31): the decision's 460 s priced was
+// world 0 at exactly its 225 s ceiling, the vote's 7 searches (33.7 s), and SIXTEEN more decision roots of 225 s ceiling each
+// after the vote: the executor's resolution choosers (AIEngine.cpp BlindChooseOutcome, MTG_DUEL_OUTCOME_K -- a scry /
+// surveil / look-take disposition -- and BlindChooseDrawSpell, MTG_DUEL_CHOOSER_K) value each of n options on K = 8 joint
+// samples by a full executor search (BlindValueFrom: FullSearchLineHybrid or SolveWithLookahead under a fresh
+// DecisionBudget), and each of those n x K searches is an outermost decision root that arms its OWN full priced ceiling:
+// ~200 s priced, 207 s CPU, for a 2-option resolution. No pool covered them (they run while the committed line executes,
+// after the vote). WHAT: one fixed-mode VotePool per chooser call, MTG_DUEL_OUTCOME_POOL_MULT (0 = 4 x K, the vote's) decision
+// budgets of priced work, one phase of n x K searches, each cut at max(floor, pool / (n x K)) -- the vote's cut path (the root's
+// priced ceiling capped at the share: it rolls back to its deepest completed pass). Every option is still valued on every
+// sample. Inert at an unlimited budget (never armed), deterministic (fixed mode: one cap set before the first search).
+bool OutcomePoolOn();     // MTG_DUEL_OUTCOME_POOL (DEFAULT OFF)
+int OutcomePoolMult();    // MTG_DUEL_OUTCOME_POOL_MULT (value-carrying; 0 = 4 x K)
 int VotePoolMult();       // MTG_NCK_VOTE_POOL_MULT (value-carrying; 0 = 4 x K)
 int VotePoolFloorPct();   // MTG_NCK_VOTE_POOL_FLOOR_PCT (value-carrying; default 25)
 long long VotePoolRefNs();   // MTG_DECISION_PRICED_REF_NS (the priced ceiling's reference ns per unit, default 25,000)
@@ -294,6 +309,30 @@ struct VotePool
     void Spend(long long ns) { if (Armed() && ns > 0) { spent += ns; } }
 };
 
+// "[budget-bind]" (LOG ONLY, printed whenever an ARMED pool binds; USER 2026-12-31: when a pool/ceiling binds, the run
+// should say so, and those cases are candidates for a prune). Same shape as the [budget-bind] line of the budget-bind
+// branch: side, turn, what bound, plus the share and the priced work. The context below is set by the site that arms the
+// pool (AIEngine.cpp TakeTurn for the vote, DuelRunner.cpp for the window); it reads nothing back into play.
+inline thread_local int t_bind_side = -1, t_bind_turn = 0;
+inline thread_local const char* t_bind_job = "-";
+inline thread_local const char* t_bind_what = "vote_search";
+inline void BudgetBindLine(int side, int turn, const char* what, const char* job, long long cap_ns, long long spent_ns)
+{
+    std::fprintf(stderr, "[budget-bind] side=%c turn=%d what=%s job=%s cap_ms=%lld spent_ms=%lld\n",
+                 side == 0 ? 'A' : side == 1 ? 'B' : '?', turn, what, job != nullptr ? job : "-", cap_ns / 1000000, spent_ns / 1000000);
+}
+// Scoped set of the bind context (restores the previous one: a vote inside a window's forecast keeps its own).
+struct BindCtxScope
+{
+    int ps, pt; const char* pj; const char* pw;
+    BindCtxScope(int side, int turn, const char* job, const char* what)
+        : ps(t_bind_side), pt(t_bind_turn), pj(t_bind_job), pw(t_bind_what)
+    { t_bind_side = side; t_bind_turn = turn; t_bind_job = job != nullptr ? job : "-"; t_bind_what = what; }
+    ~BindCtxScope() { t_bind_side = ps; t_bind_turn = pt; t_bind_job = pj; t_bind_what = pw; }
+    BindCtxScope(const BindCtxScope&) = delete;
+    BindCtxScope& operator=(const BindCtxScope&) = delete;
+};
+
 // RAII around ONE vote search: arms its priced cut at now + share (never past an enclosing one), books its priced work
 // into the pool on exit. An unarmed pool: nothing is armed or booked.
 struct VoteSearchScope
@@ -318,7 +357,7 @@ struct VoteSearchScope
         if (pool == nullptr) { return; }
         const long long d = Spent();
         pool->Spend(d);
-        if (d >= cap) { ++duelcost::t_vote_cut; }
+        if (d >= cap) { ++duelcost::t_vote_cut; BudgetBindLine(t_bind_side, t_bind_turn, t_bind_what, t_bind_job, cap, d); }
         ++duelcost::t_vote_searches;
         if (d > duelcost::t_vote_max_search_ns) { duelcost::t_vote_max_search_ns = d; }
         if (duelcost::PrTraceOn())   // LOG ONLY
@@ -330,6 +369,28 @@ struct VoteSearchScope
     }
     VoteSearchScope(const VoteSearchScope&) = delete;
     VoteSearchScope& operator=(const VoteSearchScope&) = delete;
+};
+
+// MTG_DUEL_OUTCOME_POOL: the chooser call's pool in force on this thread (null = none); BlindValueFrom opens a
+// VoteSearchScope on it around each option x sample search.
+inline thread_local VotePool* t_outcome_pool = nullptr;
+struct OutcomePoolScope
+{
+    VotePool pool;
+    VotePool* prev = nullptr;
+    bool on = false;
+    // `budget_units` <= 0 (unlimited): unarmed. `searches` = n options x K samples (the chooser's one phase).
+    OutcomePoolScope(long long budget_units, int k, long long searches)
+    {
+        if (!OutcomePoolOn() || k <= 1 || budget_units <= 0) { return; }
+        pool = VotePool::Make(true, budget_units, k, OutcomePoolMult(), VotePoolFloorPct(), VotePoolRefNs(), /*fixed=*/true);
+        if (!pool.Armed()) { return; }
+        pool.Phase(std::max(1LL, searches));
+        prev = t_outcome_pool; t_outcome_pool = &pool; on = true;
+    }
+    ~OutcomePoolScope() { if (on) { t_outcome_pool = prev; } }
+    OutcomePoolScope(const OutcomePoolScope&) = delete;
+    OutcomePoolScope& operator=(const OutcomePoolScope&) = delete;
 };
 
 // duel-speed5: THE PER-WINDOW PRICED POOL (MTG_DUEL_WINDOW_POOL, DEFAULT OFF until its A/B and the USER's call; a RE-PRICE).
