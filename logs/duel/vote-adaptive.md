@@ -1,7 +1,9 @@
 # vote-adaptive: the NC-K vote's structure (super-majority, completeness gate, adaptive futures)
 
 Branch `wip/vote-adaptive` off `origin/wip/ctl-int13i` 240fc0995b. Inference only: no build, no unit-test run, no replay.
-`g++ -fsyntax-only` on the changed translation units (`logs/duel/vote-adaptive-tools/syntax.sh`). The parent's combined build
+**Syntax check NOT yet run:** `logs/duel/vote-adaptive-tools/syntax.sh test/unit/test_vote_adaptive.cpp src/ai/AIEngine.cpp
+src/duel/DuelRunner.cpp` was queued in the small-job lane (log: `build/scratch/vote-adaptive/syntax1.log`) but the lane was
+full for 80+ minutes (a 2-slot job at the head); the code was desk-checked instead. The parent's combined build compiles and
 runs the tests.
 
 USER rulings this work rests on (verbatim): K >= 8 floor (12-30). Item 13: *"Okay, that seems to make sense."* (for the
