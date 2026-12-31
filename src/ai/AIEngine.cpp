@@ -52,6 +52,7 @@
 #include <map>
 #include <stdexcept>
 #include <chrono>   // MTG_DECISION_PROGRESS wall timing (diagnostic only)
+#include <ctime>    // duel-speed: clock_gettime for the [duel-dcost] line (POSIX)
 #include <optional>
 #include "duel/HoldHints.h"   // s11fix-vote item 3a: the hold hints (nck::IdleRival)
 
@@ -4314,7 +4315,17 @@ struct LinePayAuditGuard
     }
 };
 
-namespace duel { long long ThisThreadCpuUs(); }   // duel/DuelRunner.cpp (0 on Windows)
+// duel-speed: this thread's CPU in us for the [duel-dcost] line (LOG ONLY; 0 on Windows, as DuelRunner.cpp's own clock).
+static long long DcostThreadCpuUs()
+{
+#if defined(_WIN32)
+    return 0;
+#else
+    timespec ts{};
+    clock_gettime(CLOCK_THREAD_CPUTIME_ID, &ts);
+    return static_cast<long long>(ts.tv_sec) * 1000000LL + ts.tv_nsec / 1000;
+#endif
+}
 bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         const std::function<void(GameState&)>& resolve_stack)
 {
@@ -4336,7 +4347,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
             on = duelcost::TraceOn() && !in_rollout && nck::t_k > 1;
             if (!on) { return; }
             ai = a; st = s; pre = p;
-            c0 = duel::ThisThreadCpuUs(); u0 = gamework::Used(); w0 = std::chrono::steady_clock::now();
+            c0 = DcostThreadCpuUs(); u0 = gamework::Used(); w0 = std::chrono::steady_clock::now();
             for (int k = 0; k < duelcost::kKinds; ++k)
             { fc0[k] = duelcost::t_acc.cpu_us[k].load(); fn0[k] = duelcost::t_acc.games[k].load(); fu0[k] = duelcost::t_acc.units[k].load(); }
             b0[0] = duelcost::t_blk_calls; b0[1] = duelcost::t_blk_decl; b0[2] = duelcost::t_blk_us;
@@ -4365,7 +4376,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                          "afford_refused=%lld afford_paid=%lld\n",
                          heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-", st->turn_number, pre ? 1 : 0,
                          static_cast<long long>(ai->DecisionBudget().Limit()), gamework::Used() - u0,
-                         (duel::ThisThreadCpuUs() - c0) / 1000, fc_ms, static_cast<long long>(wall), fc.c_str(),
+                         (DcostThreadCpuUs() - c0) / 1000, fc_ms, static_cast<long long>(wall), fc.c_str(),
                          duelcost::t_blk_calls - b0[0], duelcost::t_blk_decl - b0[1], (duelcost::t_blk_us - b0[2]) / 1000,
                          duelcost::t_votes - v0[0], duelcost::t_vote_extra - v0[1], duelcost::t_vote_rounds - v0[2],
                          duelcost::t_vote_cells - v0[3], duelcost::t_vote_rescores - v0[5],
