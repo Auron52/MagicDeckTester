@@ -5282,6 +5282,9 @@ public:
                                const std::vector<int>& legal) const override;
     int AthreosCoinTargetRank(const GameState& s, int controller,
                              const std::vector<int>& legal) const override;
+    // THE PASS BUDGET STOP (DecisionProvider::PassBudgetStopOptIn; MTG_PASS_BUDGET_STOP unset -> ON here): a deeper
+    // ladder pass stops at the spent budget and the decision keeps the last completed pass.
+    bool PassBudgetStopOptIn() const override;
 };
 
 // HYDRAS (mono-green X-Hydras + Forest mana doublers; onboarding 2026-11-10). Its own provider per the

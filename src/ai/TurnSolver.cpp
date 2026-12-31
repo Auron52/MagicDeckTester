@@ -152256,7 +152256,7 @@ bool TurnSolver::TakeNoReplay() { const bool v = p18::t_noreplay; p18::t_norepla
 // current decision's search (deterministic). g_fs_leaf_evals is a running counter; per-pass deltas are the
 // per-depth leaf counts, snapshotted by FullSearchLine into g_probe_leaves while g_probe_recording is set.
 inline thread_local long long g_fs_leaf_evals   = 0;
-// MTG_PASS_BUDGET_STOP (heurarm PASS_BUDGET_STOP; generic DEFAULT OFF, Recursion opt-in ON; I14 / I16): a top-level ladder pass
+// MTG_PASS_BUDGET_STOP (heurarm PASS_BUDGET_STOP; generic DEFAULT OFF, Recursion and Gods opt-in ON; I14 / I16): a top-level ladder pass
 // k >= 2 that the start gate admitted on an ESTIMATE is stopped where the decision budget is spent, instead of running on
 // to 25 x the budget (kOverrunBudgetMult). The caller has just armed the 25x ceiling; this tightens it to the budget limit
 // (never below the pass's start + 1). The pass then aborts through the ordinary overrun path: the decision commits the
@@ -152268,7 +152268,7 @@ inline thread_local long long g_fs_leaf_evals   = 0;
 // pass to fall back on. A play change at a finite budget: earns adoption by the held-out A/B.
 //
 // WHO GETS IT (I16): MTG_PASS_BUDGET_STOP unset -> the provider's opt-in (DecisionProvider::PassBudgetStopOptIn; only
-// RecursionProvider says yes, so every other deck is byte-identical by construction) TOGETHER WITH the decision memo
+// RecursionProvider and GodsProvider say yes, so every other deck is byte-identical by construction) TOGETHER WITH the decision memo
 // (MTG_BP_DECISION_MEMO): the stop was measured only beside the memo (I14: 0.000 net with it, 200 games; +0.030, 3 / 9,
 // without it), so the opt-in never runs it without the memo. =1 every deck; =0 no deck (the memo is not consulted). A
 // per-job heurarm override (manifest flag) wins over all of it.
