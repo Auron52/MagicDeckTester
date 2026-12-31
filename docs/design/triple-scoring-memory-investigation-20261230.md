@@ -139,3 +139,8 @@ Mixed archive follow-up is UNSEALED: original Curses raw independent review and 
 ### December31 03:14 continuity and archive readiness
 
 Changed-environment canonical Triple reached published100/1000 with normal guards; all native collectors remain pending and no product/fit claim follows. Exact0253/0256 ownership audits and timestamp-precision companion are in the active handoff. Archive draft now requires exact whole-build lexical roots, refuses timer aliases and requires a fixed post-minimum supplemental scope; synthetic valid+7 omissions/drift refusals passed actual0/874772. Still unsealed/uninvoked, viewer control-log prefix and actual frontend/strict copy closure remain owed. No source/runtime/cap changes.
+
+
+### December31 03:32 product collection and archive lifecycle
+
+Published pool-off Triple checkpoint200/1000 remains within resource limits;0316 owner and0323 row actual audits passed, all four workload collectors still pending. Archive supplemental policy/viewer prefix received bounded independent review. Copy closure draft now reuses original raw pressure/supervision replay and rejects changed limits, scalar accounting, identity/session omissions and malformed native joins; pure fixtures provide protocol evidence only. Exact wrapper/waiter target commands/canonical runtime scope and full copy capture remain unfinished. No new engine, retry, source change or adoption.
