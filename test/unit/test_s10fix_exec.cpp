@@ -172,6 +172,13 @@ TEST_CASE("s10fix-exec: a draw breakpoint on a blind duel real turn is a phase r
     CHECK(again);
     CHECK(ai.CommittedLineSize() == 0);
     CHECK(MtgTestSeam::BpResolves(ai) == r0);
+    // Item (d): the prepay stopped at the Brainstorm, so the Goblin Guide's {R} was not tapped ahead of the re-search
+    // (the Mountain is untapped and nothing floats).
+    bool mountain_untapped = false;
+    for (const Permanent& p : s.battlefield)
+    { if (p.controller_index == 0 && p.card.m_name.str() == "Mountain" && !p.tapped) { mountain_untapped = true; } }
+    CHECK(mountain_untapped);
+    CHECK(s.floating_mana.Total() == 0);
 }
 
 // Item 2, the solver half: a budgeted SolveWithLookahead root whose pass 0 exhausts the budget mid-pass used to roll
