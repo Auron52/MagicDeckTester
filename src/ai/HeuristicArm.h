@@ -1238,6 +1238,8 @@ enum Slot : int
     SWEEP_AXIS_ENGINE_GATE,   // MTG_SWEEP_AXIS_ENGINE_GATE  per-job slot (int13h, the cost-gate panel's arm): the sweep-anyway axis' engine gate (TurnSolver.cpp), a sound identity fold. DEFAULT ON (unchanged)
     DUEL_CF_ZONE_FOLD,        // MTG_DUEL_CF_ZONE_FOLD  per-job slot (int13h, the cost-gate panel's arm): s9slow-cyc's graveyard/exile key fold of the counterfactual (DuelLandForecast.cpp CfZoneFoldOn), a sound identity fold. DEFAULT ON (unchanged)
     DUEL_FC_ADD_CF_AFFORD,    // MTG_DUEL_FC_ADD_CF_AFFORD  int13i-split (the "Duel human side over the split" unit test, 10+ h at d1 b5): a BUDGET-STAGED ADMISSION of the addition counterfactual (MTG_DUEL_FC_ADD_CF) -- a lookahead read whose set holds an addition plays / reads that game only when the reading decision can pay for it (remaining budget >= the forecast's own game units, ForecastRemovalAlt::base_units, x MTG_FCAST_CPU_PRICE), and is then charged at the game's units (FCOST R1); otherwise the line reads exactly what it reads with MTG_DUEL_FC_ADD_CF=0. A RE-PRICE, inert at an unlimited budget (DecisionBudget() null: always admitted, never charged). DEFAULT OFF until its A/B and the USER's call (duel/DuelLandForecast.cpp FcAddAffordAdmits). Read on the SEARCHING side's thread
+    NCK_NOWIN_SURVIVAL,       // MTG_NCK_NOWIN_SURVIVAL  s10fix-nowin item 1 (USER 2026-12-31: "Even if none find the win the longer you can survive the better chance you have of turning things around"): (a) when NO world's own search finds a win on a duel side's main 1, the no-win fallback ranks its root candidates over ALL K worlds (each world's SolveWithLookahead, the plateau sink) by samples won, then samples ALIVE after the opponent's forecast turn, then the summed survival turn, then the winning samples' mean win turn, and only then sample 0's own order (graded leaf, plan.value: the progress tie); it used to rank on sample 0 ALONE; (b) the vote's DR death-turn key (Pick 3a) compares the count of no-win samples alive after the forecast turn before the summed death turn. ORDER only, every candidate scored, idle pass kept. DEFAULT ON (USER-ruled); =0 -> sample 0 alone / the summed death turn alone
+    NCK_FUTURE_DMG_TIE,       // MTG_NCK_FUTURE_DMG_TIE  s10fix-nowin item 2c (USER 2026-12-31: "if there is anything considering the damage we should be considering it for next turn"): between candidates EXACTLY tied on every scored key, the one whose root plan commits more future damage to the opponent (a suspended burn spell: Rift Bolt arriving at our next upkeep) ranks first -- at the NC-K vote (Pick, after the cost key, before the candidate order) and at a duel side's outermost SolveWithLookahead root (main 2 / the no-win fallback: after the spare-instant order, before plan.value). ORDER among exact ties only. DEFAULT ON; =0 -> the old order
     COUNT
 };
 
@@ -2420,6 +2422,8 @@ inline const char* Name(int slot)
         "MTG_SWEEP_AXIS_ENGINE_GATE",
         "MTG_DUEL_CF_ZONE_FOLD",
         "MTG_DUEL_FC_ADD_CF_AFFORD",
+        "MTG_NCK_NOWIN_SURVIVAL",
+        "MTG_NCK_FUTURE_DMG_TIE",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
