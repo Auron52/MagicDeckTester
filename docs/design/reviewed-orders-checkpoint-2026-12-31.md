@@ -1,0 +1,348 @@
+# Reviewed cast orders: checkpoint (Claude, 2026-12-31)
+
+Continues `handoff-mana-redesign-to-claude-2026-12-31.md`. Read this first after a compaction.
+
+## State
+
+- Worktree: `.claude/worktrees/firebreathing-reviewed-order-codex-20261231` (warm build; a NEW worktree takes over an
+  hour to check out on 9p, so reuse this one). Branch: `wip/reviewed-orders-20261231` = origin + the Firebreathing
+  commits + `6850290ec` (Beasts rank in opaque sets, conflict in DecisionProviders.h resolved). Nothing landed.
+- Nothing has been built or run from this branch yet.
+- `.claude/worktrees/reviewed-orders-batch-20261231` is an abandoned partial checkout (mine, holds no work). Remove it
+  with `scripts/safe_worktree_remove.sh`; two background removals were stopped before finishing.
+- Scratch: `build/scratch/claude-20261231/` (Codex dialogue extract `codex-dialog.txt`, STATUS.md).
+- Session timer `bb7bcab6` (2-hourly). Delete it when the runs below are reported.
+
+## Firebreathing: evidence so far
+
+- Disjoint holdout, shipped d5 b20, old -> reviewed: standard 1,000 games 77 faster / 5 slower, 5.948 -> 5.871;
+  2HG 500 games 48 faster / 8 slower, 6.482 -> 6.398. Units -1.6% / -1.1%, CPU +6.3% / +3.3%.
+- Pilot slower games (std 137, 281; 2HG 2, 121, 126): all five tie at d8 b1000.
+- Holdout slower games (std 268, 529, 710, 782, 884; 2HG 33, 118, 143, 200, 212, 400, 421, 448): every pair completed
+  by 12:45 UTC ties, at d5 b200, d8 b1000 and d8 b0. Exact d8 b0 ties complete: std 268, 710, 884; 2HG 33, 200 (and
+  pilot std 137). 2HG 212, 400 and 421 had no completed pair yet.
+- Running: PID 160338 (`holdout-slowers.json`, 28 threads, log `holdout-slowers.log`), PID 149633 (`deep-slowers.json`,
+  2 threads). Both in `build/scratch/reviewed-firebreathing-20261231/`.
+- Remaining: finish the pairs, flip `MTG_FIREBREATHING_FULL_ORDER` ON, smoke + regression GT, land.
+
+## Beasts
+
+The two USER-approved Herald exceptions are on `wip/beasts-reviewed-integrated-20261231` (NOT the
+`beasts-kaheera-reviewed` branch the handoff names). Measured there against generic: standard 3 faster / 0 slower, 2HG
+2 / 1, the slower one (2HG 194) tying at d8 b0. Next: re-apply `c75e3bc97` (it conflicts in DecisionProviders.cpp),
+fold `MTG_BEASTS_HERALD_ORDER` into the full order since it is approved, default ON, gate, land.
+
+## Orders the USER has settled that have NO implementation
+
+Minotaur, Zombies, Kithkin, Merfolk (only two positions exist today), Bruna, Worldfire, Mill, Maze's End. Drafts are in
+the `*-draft-20261231` worktrees; Mill and Maze's End in `burn-blood-unconditional`, Worldfire in
+`whiteknights-pair-order`. The drafts still say "draft": the answers below are the authority and amend them.
+Implemented but unlanded: Burn landfall rule (`MTG_BURN_BLOOD_LOWER_FIRST`, `wip/burn-blood-review-20261230`, now
+approved), Walls (`wip/walls-reviewed-20261231`: pilot 0 faster / 5 slower, cause open), Buyback, Elves.
+Treefolk: leave as-is.
+
+## Implementation plan
+
+1. Put the simple orders (Kithkin, Merfolk, Minotaur, Zombies, Bruna) in a new file `src/ai/ReviewedCastOrders.cpp`, so a
+   rebuild skips the 96k-line provider file. One default-OFF heurarm flag per deck, a unit test pinning every card to a
+   distinct rank, then ONE pooled paired batch (standard + 2HG) over all of them.
+2. Hooks per deck: CastOrderRank, CastOrderActionRank, CastOrderTotalByName, OrderOpaqueCastsByRank,
+   LandDropCastOrderRank = 0, ArrangeCastOrder for set-level exceptions.
+3. Engine facts checked: Vial puts and graveyard casts already ride the cast sequence at their card's rank, so only the
+   cast-before-put tie needs adding. Culling names its hand victim in `Action::trick_hand_target`, so the fodder
+   exception can move exactly that cast. `Action::bestow` marks Scarhide's Aura face.
+   `TurnSolver::OrderPaysSequentially` answers Minotaur's "Sethron first when fully payable".
+4. Open engine question (Zombies): activations run after every cast, and BpSlotIsAfterSite treats a card in hand as
+   declined at an activated site. "Return a Zombie, recast it, then Gray Merchant" may therefore be unfindable. Test it
+   with a scenario before claiming the order is complete.
+5. Then Worldfire, Mill and Maze's End, which need land-slot, upkeep or tutor-timing work beyond a rank.
+
+## The USER's answers, verbatim (extracted from the Codex transcript)
+
+### 12-29T13:21 
+
+**Q:** Burn’s 2026-10-14 order is enabled, but its measured conditional amendment still awaits your review. Keep Searing Blood before Searing Blaze only when Blood alone cannot kill the target? The literal Blaze-first list caused unrecovered slower 2HG games; the conditional version met the reported adoption bar. 
+
+**USER:** I'm potentially okay with the condition, but does straight Blood first work?
+
+### 12-29T13:21 
+
+**Q:** For Burn’s complete order, should Eidolon be the turn’s last cast across both main phases? It currently ranks last only within its own main; a main-1 Eidolon can still ping a main-2 Light Up the Stage. 
+
+**USER:** Implement and measure cross-main last (Recommended)
+
+### 12-29T13:21 
+
+**Q:** Burn currently allows any later main-2 cast after a main-2 Light Up the Stage. A narrower reading allowing only its exiled cards measured worse in every searched cell. Which rule should the fully reviewed order retain? 
+
+**USER:** I would like us to look into why the narrower rule doesn't work as well. That seems off to me.
+
+### 12-29T13:21 
+
+**Q:** The enabled Dragons order has five agent-filled positions that the October record says you have not reviewed: Sol Ring → Mind Stone → Fire Diamond; Dragonspeaker Shaman before Urza’s Incubator; other Dragons cheapest first; Lightning Greaves after the Dragons; Lightning Bolt last. The full table is in docs/design/cast-order-drafts-2026-10-14/Dragons.md. Do you approve these positions as the complete Dragons order? 
+
+**USER:** Let's discuss the full order, keeping in mind that we should be ordering dragons the same way as the dragonstorm heuristic does. In partcular Lathliss should be first Scourge second and the rest can go in whatever order. The rest is likely okay, but I would like to see the whole order altogether.
+
+### 12-29T13:21 
+
+**Q:** For Shadowborn Apostle, the user-reviewed order leaves one agent tie-break open: after the creatures, put Demonic Tutor before Diabolic Intent, then Profane Tutor’s suspend, then Lotus Bloom’s suspend. Do you approve that tail of the complete order? The full table is in docs/design/shadowborn-main-phase-and-cast-order-draft.md, section 2. 
+
+**USER:** Approve this tail (Recommended)
+
+### 12-29T13:21 
+
+**Q:** Please review the complete proposed Mill order in `docs/design/mill-order-review-2026-12-29.md`. Does its full card order and its Crab/land, Visions, and Archive Trap exceptions match your intended play? You can approve it or name changes; I’ll keep it unreviewed until you respond. 
+
+**USER:** I would skip having Visions of Beyond in two spots. One spot (late) should do the trick as that opens a breakpoint. Otherwise the cast order seems good, though I would like to see abilities in there as well.
+
+### 12-29T13:21 
+
+**Q:** For the current CMC Burn list, do you approve this proposed cast order: Calibrated Blast → Throes of Chaos → Kaboom! → Blast of Genius → Shadow of Mortality → Draco → Earthquake Dragon → Autochthon Wurm → Emrakul? The full draft is in docs/design/cmc-burn-order-review-2026-12-29.md. 
+
+**USER:** Approve this order
+
+### 12-29T13:21 
+
+**Q:** If Blast of Genius is already payable before using the turn’s land drop, should the deck still play its land first or cast Blast first to see the three drawn cards? 
+
+**USER:** In Goldfishing land first is always fine as long as we allow not playing it. In 1v1 and non-clairvoyant there could be issues with not doing the cantrips first, though I doubt this will apply to Blast of Genius. (more the 1 mana cantrips and such)
+
+### 12-29T13:21 
+
+**Q:** Maze’s End order draft: does this eight-card order look right? Amulet → Exploration → Burgeoning → Guild Summit → Sylvan Scrying → Archdruid’s Charm → Manabond → Gates Ablaze. The draft also puts Amulet or Summit before a Gate drop when already payable, and lets a tutor move before Summit if its land funds Summit. See docs/design/mazes-end-order-review-2026-12-29.md. 
+
+**USER:** We should also add the land drop in there. Preferably after Guild Summit for the extra draw, but can be moved earlier to pay costs. Burgeoning can go later like Manabond. Maybe we should try in the Guild Summit -> Exploration order, but also allow for the other if it isn't playable otherwise. The reason would be that I would play Guild Summit first on a 3 mana board, then the land playing Exploration if this is an option because it gives us extra draws.
+
+### 12-29T13:40 
+
+**Q:** Here is the complete Dragons cast order, including the land drop: land → Sol Ring → Mind Stone → Fire Diamond → Dragon Tempest → Dragonspeaker Shaman → Urza’s Incubator → Lathliss → Scourge of Valkas → Atsushi → Glorybringer → Inferno of the Star Mounts → Utvara Hellkite → Lightning Greaves → Lightning Bolt. Lathliss and Scourge lead the Dragons, as you requested. Equipment attachment is a separate action. Is this full order approved? 
+
+**USER:** Approve this full order
+
+### 12-29T13:40 
+
+**Q:** I updated Mill’s full action table in docs/design/mill-order-review-2026-12-29.md. It now has one late Visions slot, plus land drop, held-fetch activation, Oboro bounce, Fractured Sanity cycling, and the opponent-turn free Archive Trap window. Fetch and Oboro can move earlier when needed to fund a cast or preserve landfall. Does this revised order cover the abilities you wanted to review? 
+
+**USER:** I would Fractured Sanity cycle before Visions, though I guess both open a breakpoint so this isn't a huge issue. Otherwise I approve the changes.
+
+### 12-30T07:23 
+
+**Q:** For Galadriel’s current goldfish list, do you approve this complete preferred order: Sol Ring → Galadriel of Lothlórien → land drop → Crackle with Power? The land may move earlier when it pays for Galadriel. Scry and land reveal choices remain searched. The full draft is in `docs/design/galadriel-order-review-2026-12-29.md`. 
+
+**USER:** Approve this order (Recommended)
+
+### 12-30T07:23 
+
+**Q:** I drafted Buyback’s complete order in `docs/design/buyback-order-review-2026-12-29.md`: land → Birds → Exploration → Utopia Sprawl → Memory Crystal → Semblance Anvil → Brainstorm → Sprout Swarm → Whispers of the Muse → Capsize → Spell Burst. Funding and draw breakpoints may move an action earlier; fetch, bounce, imprint, buyback and convoke remain searched. Do you approve this as the preferred order, or which positions should change? 
+
+**USER:** Exploration and Utopia Sprawl should be before Birds which has summoning sickness. The only spells that can potentially switch positions should be those two spells. For example, on Turn 1 with a couple of lands you want Exploration first, but later utopia sprawl might be castable from one land to another (so it costs net 0 mana) and we may not have a land to play with the extra land drop from exploration.
+
+### 12-30T07:23 
+
+**Q:** For Burn’s reviewed order, straight Searing Blood before Searing Blaze failed the measured 2HG net-turn bar (4 faster, 7 slower). The literal Blaze-first order had unrecovered slower games. The current conditional order puts Blood first only when Blood alone cannot kill the target, and it met the adoption bar. Do you approve that condition as the Burn order? 
+
+**USER:** I'd like to understand the reasoning first. What lines require us to try one and the other. I don't like doing it just based on numbers which can be a matter of variance of impacted by engine bugs, but you should find actual examples to convince me of the need.
+
+### 12-30T07:23 
+
+**Q:** Shadowborn’s reviewed order says Culling always precedes Thrumming Stone. Two unlimited-depth games lose a turn because Stone was already payable, and Stone → Culling → Apostle rippled into a turn-four win. May I add that funding exception: keep Culling first when it is needed to pay for Stone, but allow Stone first when already payable? 
+
+**USER:** Please dig in deeper. If this case is just clairvoyance then I don't care. A lot of this sort of case probably will be, since rippling any other spell throws away top 4s that don't have Shadowborn.
+
+### 12-30T07:23 
+
+**Q:** Please review Green Stompy’s complete order in `docs/design/green-stompy-order-review-2026-12-29.md`. Does the full 18-card sequence and its land, Elf, Greaves, Garruk, Ancient, and Bridge action timing match your intended play? 
+
+**USER:** I'll push back on this for now. Can you either specify the order directly in here or give the full path to the file? Searching for it is a real pain.
+
+### 12-30T07:23 
+
+**Q:** Please review Treasure Hunt’s complete action order: Land’s Edge → Treasure Hunt → hand-cast Throes of Chaos → retrace Throes → cycle or sacrifice a draw land → activate Land’s Edge. The land drop keeps its reviewed hold-until-after-draw rule, and payable alternatives remain searchable. Does this match your intended order? The full draft is in `docs/design/treasure-hunt-order-review-2026-12-29.md`. 
+
+**USER:** I would probably put Land's Edge after the draw spells but realistically the order of those doesn't matter that much because adding cards to your hand opens a breakpoint. So, in that case, it might be fine the way you have it. It could be the same with the land drop. It may not be an issue to stick it at the front because the breakpoint can reconsider. So overall this might be fine because breakpoints handle any trickiness.
+
+### 12-30T07:23 
+
+**Q:** Please review the complete Sea Creatures action order in `docs/design/sea-creatures-order-review-2026-12-29.md`. It keeps the existing Kraken-main-1 and full-main-2 rules, with Sol Ring → Wild Growth → Utopia Sprawl → Overgrowth → Worn Powerstone → Spawning Kraken → Kiora → Summon: Leviathan → Koma → Serpent → Sin → Hullbreaker → Brinelin → Trench Gorger → Lorthos → Whelming Wave. The land drop and fetch, Aura, Saga, attack, and exile decisions are included in the table. Do you approve it, or what should change? 
+
+**USER:** I might try Sol Ring after Wild Growth and Utopia Sprawl since it cannot contribute to those costs, whereas the other way around it can. I feel like I answered a similar case, maybe even for this deck already?
+
+### 12-30T07:23 
+
+**Q:** Please review Treasure Hunt’s complete action order in `docs/design/treasure-hunt-order-review-2026-12-29.md`: Land’s Edge → Treasure Hunt → Throes of Chaos → Throes retrace → cycle/sacrifice a draw land → activate Land’s Edge. The land drop follows Treasure Hunt or Throes when either is payable without it, but may move earlier to fund a cast. Is this the order you want validated? 
+
+**USER:** That is potentially fine if needed, but my understanding is that breakpoints largely address the ordering issue here. So we could always put the land first in the cast order and use it after the breakpoint if that is preferable. Realistically the sensible way is to draw first and play the land after, but the cast order doesn't seem to restrict this. (only a heuristic prune would I assume)
+
+### 12-30T07:23 
+
+**Q:** White Knights’ approved Silverblade rank had no slower games in a disjoint 1,000-standard / 500-2HG check and was about 1% cheaper. The separate searched pair-now alternative produced exactly the same win turns as the rank arm, but used about 13% more CPU in standard and 17% more in 2HG. Should I leave that pair-search alternative off, or optimize and retest it before completing White Knights? 
+
+**USER:** Can you explain pair search in more detail?
+
+### 12-30T07:23 
+
+**Q:** Burn’s straight Searing Blood → Searing Blaze order tied the conditional rule in two disjoint 1,000-standard / 500-2HG checks, with flat work and CPU; the old 1/1 regression seed also tied. Do you approve straight Blood-first as the reviewed Burn order? 
+
+**USER:** If it worked better then let's approve it. The weird part is that your comment conflicts with the previous question.
+
+### 12-30T07:23 
+
+**Q:** For Galadriel’s current deck, do you approve this complete action order: Sol Ring → Galadriel of Lothlórien → land drop → Crackle with Power? The land may move earlier if needed to pay for a cast; scry and land reveal choices stay separate searched actions. The full draft is `docs/design/galadriel-order-review-2026-12-29.md`. 
+
+**USER:** Approve this full order (Recommended)
+
+### 12-30T07:23 
+
+**Q:** On the current Burn source, straight Blood-first and conditional Blood-first tied every win turn across two disjoint paired sets (3,000 games total), with equal work and CPU. The older 1/1 loss from straight Blood-first did not reproduce. Which full-order rule do you approve? 
+
+**USER:** Straight Blood-first whenever it has an opposing target
+
+### 12-30T07:23 
+
+**Q:** For Burn’s main-2 Light Up rule, should a hand spell count as “played off Light Up” when a land it exiled supplies the mana? In the matched 1,000-standard/500-2HG check, exiled-cards-only made one game in each format a turn slower, including at depth 8 with no budget limit: the exiled Mountain funded a held Skullcrack or Bolt. The broad reading allows those casts. 
+
+**USER:** If we require the new lands mana then yes. It would essentially be when the cards drawn change what we are capable of and this mountain option does so iff we spend the mana.
+
+### 12-30T07:23 
+
+**Q:** For Burn’s complete order, do you approve unconditional Searing Blood before Searing Blaze or keep the conditional rule? Straight Blood first moved no win turn across two disjoint runs totaling 2,000 standard and 1,000 2HG pairs on the newer source. The conditional rule still protects the case where Blood alone kills the only opposing creature and strands Blaze; the older trial lost a turn there. 
+
+**USER:** This is like the billionth question on this topic. I would prefer straight blood-first if there are no losses, but I'm getting majorly mixed signals about what happened.
+
+### 12-30T07:23 
+
+**Q:** Galadriel’s complete current-deck order is Sol Ring → Galadriel of Lothlórien → land drop → Crackle with Power. The land can move first when needed to pay for Galadriel; the land-entry scry and Galadriel reveal resolve when triggered. Do you approve this full order for implementation and validation? The draft is `docs/design/galadriel-order-review-2026-12-29.md`. 
+
+**USER:** Another repeat, but yes this is fine.
+
+### 12-30T07:23 
+
+**Q:** Please review Treasure Hunt’s complete action order in `.claude/worktrees/whiteknights-pair-order/docs/design/treasure-hunt-order-review-2026-12-29.md`: Land’s Edge → Treasure Hunt → hand-cast Throes of Chaos → retrace Throes → cycle/sacrifice a draw land → activate Land’s Edge. The land drop stays after a payable draw spell, with an earlier funding fallback. Does this order match your intended play? 
+
+**USER:** This was another repeat. Please look at my original answer.
+
+### 12-30T09:21 
+
+**Q:** Green Stompy order to review: land drop → Exploration → Wild Growth → Utopia Sprawl → Arbor Elf → Lightning Greaves → Garruk, Caller of Beasts → Forgotten Ancient → Kalonian Tusker → Kitchen Finks → Leatherback Baloth → Thrun, the Last Troll → Primordial Hydra → Gigantosaurus → Primalcrux → Silvos, Rogue Elemental → Indrik Stomphowler → Rancor → Overwhelming Stampede. Arbor Elf’s untap, Greaves equip, Garruk loyalty, and Mosswort Bridge activation are separate actions at their useful windows. Full draft: /workspaces/MagicDeckTester/.claude/worktrees/reviewed-rank-batch/docs/design/green-stompy-order-review-2026-12-29.md. Does this complete order match your intended play? 
+
+**USER:** Approve this full order
+
+### 12-30T09:21 
+
+**Q:** Buyback order to review, revised from your correction: land drop → Exploration ↔ Utopia Sprawl (these two may switch as you described) → Birds of Paradise → Memory Crystal → Semblance Anvil → Brainstorm → Sprout Swarm → Whispers of the Muse → Capsize → Spell Burst. Fetch, bounce, imprint, buyback, and convoke remain searched. Full draft: /workspaces/MagicDeckTester/.claude/worktrees/reviewed-rank-batch/docs/design/buyback-order-review-2026-12-29.md. Is this the complete preferred order? 
+
+**USER:** Approve this full order
+
+### 12-30T09:21 
+
+**Q:** Sea Creatures order to review, revised from your correction: land drop at its existing phase window → Wild Growth → Utopia Sprawl → Sol Ring → Overgrowth → Worn Powerstone → Spawning Kraken → Kiora Bests the Sea God → Summon: Leviathan → Koma, World-Eater → Serpent of Yawning Depths → Sin, Unending Cataclysm → Hullbreaker Horror → Brinelin, the Moon Kraken → Trench Gorger → Lorthos, the Tidemaker → Whelming Wave. The existing Kraken-main-1, full-main-2, land, fetch, Saga, attack, and exile choices still apply. Full draft: /workspaces/MagicDeckTester/.claude/worktrees/reviewed-rank-batch/docs/design/sea-creatures-order-review-2026-12-29.md. Is this the full order you want validated? 
+
+**USER:** Approve this full order
+
+### 12-30T11:21 
+
+**Q:** Walls order to review: land drop → Birds of Paradise → Green Sun’s Zenith → Overgrown Battlement → Assault Formation → Arcades, the Strategist → Shield Sphere → Jaddi Offshoot → Perimeter Captain → Wall of Blossoms → Wall of Omens → Wall of Denial → Tree of Redemption. Land may move to fund a cast; Jaddi may precede a payable land drop. Zenith targets, Battlement taps, Formation grants and pump, and Tree’s life exchange remain separate choices. Full draft: /workspaces/MagicDeckTester/.claude/worktrees/cast-order-rules/docs/design/walls-order-review-2026-12-29.md. Does this full order match your intended play? 
+
+**USER:** It seems pretty good except that Arcades should precede all walls except when necessary for castability. I would put GSZ just after Arcades in case it needs to get a wall. Assault Formation cast and pumps can go after all of the other cards, because you want to prioritize walls/defenders that will increase the scaling of Overgrown Battlement.
+
+### 12-30T20:40 
+
+**Q:** Please review Giants’ complete proposed action order: Mountain drop → Sol Ring → Pyroclasm → Stinkdrinker Daredevil → Hamletback Goliath → Sunrise Sovereign → Giant Harbinger → Inferno Titan → Tectonic Giant → Surtland Flinger → Borderland Behemoth → Lightning Greaves → Lightning Bolt → Fire Diamond. Greaves attachment and Giant Harbinger’s tutor choice stay separate searched actions; casts can move earlier when needed to pay for a line. Is this the order you want implemented and validated? Full draft: /workspaces/MagicDeckTester/.claude/worktrees/maze-current-20261230/docs/design/cast-order-drafts-2026-10-14/Giants.md 
+
+**USER:** We shouldn't arbitrarily say "casts can move earlier when needed to pay for a line". This should only be reserved for cases where they matter where we explicitly list the ones that can move and here there should be none that do. That is a crucial rule for cast orders. This list looks good otherwise.
+
+### 12-30T20:40 
+
+**Q:** Burn order decision, with a reproducible loss: a current-source scenario with one opposing 2/2 and no landfall wins on turn 3 with Blaze → Blood, but straight Blood-first finds no win; unpruned search restores it. The goldfish opponent spawns 2/2 and 3/3 creatures. Do you approve retaining the conditional rule: Blood before Blaze only when Blood’s chosen opposing target survives Blood’s 2 damage, Blaze before Blood otherwise? Full analysis: /workspaces/MagicDeckTester/.claude/worktrees/burn-blood-review-20261230/docs/design/burn-blood-landfall-review-2026-12-30.md 
+
+**USER:** I want to hear first about how my recommendation for conditional rule (based on landfall) worked. My idea is to use the lower-damage spell first to increase survivability.
+
+### 12-30T20:40 
+
+**Q:** Please review Knights’ complete current-list action order: land drop → Worthy Knight → Acclaimed Contender (only if another Knight was already on board at main start) → Dauntless Bodyguard → Venerable Knight → Inspiring Veteran → Marshal of Zhalfir → Adeline → Benalish Marshal → Knight Exemplar → Haytham Kenway → Acclaimed Contender (if its gate was not already met) → Aether Vial. Vial puts follow their creature’s position and remain searched. Does this complete order match your intended play? Full draft: /workspaces/MagicDeckTester/.claude/worktrees/whiteknights-pair-order/docs/design/knights-full-order-review-2026-12-29.md 
+
+**USER:** Acclaimed Contender is a bit messy. In clairvoyant play it would be fine just at the end. In non-clairvoyant play or in 1v1 you may want to ensure there are 1 (goldfish) or 2 (preferably so that with an opponent potentially holding removal the removal doesn't kill the trigger) Knights out first, but to play it before any others to ensure that we get the maximum choice. I'll let you decide how to make that work here, but I don't think we need two positions, it is more that the position is conditional on what we start with and what we cast. (noting that my condition is a bit different than yours) And yes, it should also go after Worthy Knight. Otherwise the order looks good.
+
+### 12-30T20:40 
+
+**Q:** Please review Beasts’ complete preferred action order: land drop → Wild Growth → Utopia Sprawl → Kaheera (only if Packleader is watching and Warchief can follow) → Krosan Warchief → Urza’s Incubator → Garruk’s Packleader → Kaheera (ordinary slot) → Herald of Ilharg → Garruk’s Harbinger → Bloated Contaminator → Migloz → Questing Beast → Elder Gargaroth → Thragtusk → Woodland Bellower → Cragplate Baloth → Garruk, Primal Hunter → Craterhoof Behemoth. Warchief can move ahead of Kaheera when needed to pay; land, Aura, Bellower, combat, and loyalty choices remain searched. Does this match your intended order? Full draft: /workspaces/MagicDeckTester/.claude/worktrees/pd-reviewed-order/docs/design/beasts-order-review-2026-12-29.md 
+
+**USER:** Urza's Incubator should go right after Utopia Sprawl because it reduces costs and doesn't benefit from the other spells. Otherwise this looks good.
+
+### 12-30T20:40 
+
+**Q:** Gods’ complete preferred order for the current deck: land → Faithless Looting → Careful Study → Magus of the Bazaar → Life from the Loam → Stinkweed Imp → Golgari Grave-Troll → Mystic Retrieval → Replenish → Kruphix → Karametra → Purphoros, God of the Forge → Phenax → Xenagos → Iroas → Nylea → Purphoros, Bronze-Blooded → Pharika → Athreos, God of Passage → Athreos, Shroud-Veiled → Keranos → Mogis → Klothys → Ephara. Dredge, flashback, Magus tap, Coliseum, Phenax, and other abilities stay separate; autonomous God hardcasts remain pruned through turn eight. Do you approve this full preferred order or want positions changed? Full draft: /workspaces/MagicDeckTester/.claude/worktrees/pd-reviewed-order/docs/design/gods-order-review-2026-12-29.md 
+
+**USER:** Yes, I guess it is reasonable to list all of them despite the fact that we prune the gods. (arguably Purphoros, God of the Forge could go earlier, but realistically it doesn't matter if we aren't actually casting them) Cards that actually matter are in a fine order, so I'll approve it.
+
+### 12-31T11:16 
+
+**Q:** Please review Minotaur’s complete current-list order: land → Ragemonger → Sethron → Gnarled Scarhide (creature) → Burning-Fist → Deathbellow Raider → Slaughter-Priest → Rageblood → Boros Reckoner → Neheb → Kragma Warcaller → Fanatic of Mogis → Gnarled Scarhide (bestowed) → Aether Vial. Active Vial puts follow their creature’s slot; Sethron’s pump and Priest’s sacrifice follow selected casts before combat. Should Sethron precede Ragemonger only when the entire selected line remains payable, gaining an extra token, or should Ragemonger always lead? Please name any other changes. Full draft: /workspaces/MagicDeckTester/.claude/worktrees/minotaur-order-draft-20261231/docs/design/minotaur-order-review-2026-12-31.md 
+
+**USER:** Sethron first when fully payable (Recommended)
+
+### 12-31T11:16 
+
+**Q:** Please review Zombies’ complete proposed action order: Swamp → Dark Ritual → Culling the Weak → Undead Warchief → Blood Scrivener → Gravecrawler → Dread Wanderer → Diregraf Ghoul → Death Baron → Lord of the Undead → Cemetery Reaper → Lord of the Accursed → Gray Merchant of Asphodel → Fleshbag Marauder. Two explicit exceptions are proposed: cast selected fodder before Culling if none is on board; cast Fleshbag before Merchant only if our sacrifice preserves our other devotion and Fleshbag survives. Gravecrawler’s graveyard cast keeps its slot; Lord of the Undead’s return and Dread Wanderer’s return precede a relevant recast or Merchant, Lord of the Accursed’s menace precedes combat, and Cemetery Reaper’s token ability is late unless needed as fodder. Full path: /workspaces/MagicDeckTester/.claude/worktrees/zombies-order-draft-20261231/docs/design/zombies-order-review-2026-12-31.md. Which positions or exceptions would you change? 
+
+**USER:** I suppose this is mostly okay, but we need to support later Gravecrawler cast from graveyard when we don't have a zombie until later in the line. (though I don't think this necessarily happens in goldfishing, Maybe the best would be early casts for culling fuel if needed and otherwise Gravecrawler just before Gray Merchant or Asphodel. (with a rare exception to put it after if we have no zombies and are casting from graveyard) Similarily the return abilities for Dread Wanderer or Lord of the Undead should go before Gray Merchant of Asphodel.
+
+### 12-31T11:16 
+
+**Q:** Please review Worldfire’s complete preferred action order: land drop → suspend Lotus Bloom → suspend Keldon Halberdier → Mystical Tutor → Personal Tutor → Brainstorm → Ponder → Preordain → Overmaster → Seething Song → suspend Rift Bolt on the go-off turn → Irencrag Feat → Worldfire → hardcast Rift Bolt → hardcast Keldon Halberdier → Memory Lapse. Each draw reopens planning; the existing Rift Bolt hold, tutor target, and Feat one-spell rules remain. Does this order match your intended play? Full draft: /workspaces/MagicDeckTester/.claude/worktrees/whiteknights-pair-order/docs/design/worldfire-order-review-2026-12-29.md 
+
+**USER:** It seems reasonable, but we should be able to cast Mystical Tutor in the upkeep as well. I'm not sure if we need to consider Mystical Tutor or Personal Tutor that are cast after the draw. Depending on the situation that order actually might be better... I think it depends on whether you are trying to draw to go off now or draw to set up next turn. If drawing to set up next turn you very well might want to ponder on a clean top 3 rather than being restricted in what we draw or prevented from shuffling. So I think we need a way of handling this particular case. On average I would say after is better because we know 100% that we want to draw that card but the other way gives us options to get other helpful cards and then toss stuff we don't want, but it really is the case that a line going off this turn would prefer to draw the tutored card immediately.
+
+### 12-31T11:16 
+
+**Q:** Your landfall-based Burn rule passed the controlled cases: with landfall, Blood → Blaze kills a lone 3/3; without landfall, Blaze → Blood kills a lone 2/2. It tied the current target-survival rule on all win turns in 1,000 standard and 500 2HG pairs, at essentially the same work. Should I adopt your landfall rule as the reviewed Blood/Blaze order? Full analysis: /workspaces/MagicDeckTester/.claude/worktrees/burn-blood-review-20261230/docs/design/burn-blood-landfall-review-2026-12-30.md 
+
+**USER:** Adopt landfall rule (Recommended)
+
+### 12-31T11:16 
+
+**Q:** Please review Treefolk’s complete preferred action order: selected Generous Ent Forestcycling (when it finds this turn’s Forest) → Forest drop → Burgeoning → Scurry Oak → Treefolk Harbinger → Bosk Banneret → Leaf-Crowned Elder → Heartwood Storyteller → Dungrove Elder → Wickerbough Elder → Timber Protector → Dauntless Dourbark → cast Generous Ent → Great Oak Guardian. Banneret moves before Oak only when its discount is needed to pay the selected line; the land moves before cycling if needed to pay {1}. Harbinger’s tutor, Leaf-Crowned kinship, Wickerbough’s activation, Food, and Burgeoning’s opponent-turn land put remain separate choices. Does this full order match your intended play? Full draft: /workspaces/MagicDeckTester/.claude/worktrees/treefolk-reviewed-draft-20261231/docs/design/treefolk-order-review-2026-12-31.md 
+
+**USER:** Why would you put Scurry Oak before Banneret when Banneret cannot trigger evolve? I would just always put banneret first, We should also place the abilities like the one for food activations and Wickerbough Elder, but those can probably just go at the end of the cast list.
+
+### 12-31T11:16 
+
+**Q:** Please review Kithkin’s full proposed action order: land drop → Aether Vial → Metallic Mimic → Goldmeadow Stalwart → Figure of Destiny → Militia’s Pride → Cenn’s Heir → Knight of Meadowgrain → Wizened Cenn → Adaptive Automaton → Kinsbaile Borderguard → Unexpectedly Absent. Goldmeadow goes before a Vial put that would use its last revealable Kithkin; Vial puts otherwise follow their creature’s slot. Mutavault animation may precede Borderguard to add a counter. Vial charge, Figure levels, Pride’s combat payment, targets, and X remain separate choices. Does this match your intended play? Full draft: /workspaces/MagicDeckTester/.claude/worktrees/kithkin-reviewed-draft-20261231/docs/design/kithkin-order-review-2026-12-31.md 
+
+**USER:** We should include the position of abilities like Figure's at the end of the list. I don't think we need to change any other order details for Goldmeadow Stalwart even in combination with Aether Vial since Goldmeadow Stalwart is the first Kithkin in the list. No other Kithkin is dropped before it as long as vial follows the creature order. I guess the only stipulation is that casts should go before Vial drops when there is a tie.
+
+### 12-31T11:16 
+
+**Q:** Correction to my earlier Treefolk review question: in passive goldfish, casting Heartwood Storyteller before Burgeoning can draw the opponent a land that later triggers Burgeoning. Please use this revised full order: selected Generous Ent Forestcycling → Forest drop → Scurry Oak → Treefolk Harbinger → Bosk Banneret → Heartwood Storyteller → Burgeoning → Leaf-Crowned Elder → Dungrove Elder → Wickerbough Elder → Timber Protector → Dauntless Dourbark → cast Generous Ent → Great Oak Guardian. Banneret may precede Oak only when needed to pay the selected line; the land may precede cycling when needed to pay {1}. Does this revised order match your intended goldfish play? Updated full draft: /workspaces/MagicDeckTester/.claude/worktrees/treefolk-reviewed-draft-20261231/docs/design/treefolk-order-review-2026-12-31.md 
+
+**USER:** I think I'll pass on this one. It is too generically bad in 1v1 and not even that great in goldfishing. Let's leave it as-is if we can.
+
+### 12-31T11:16 
+
+**Q:** Please review Bruna’s complete preferred order for the current goldfish list: ordinary land drop → Wild Growth → Sol Ring → Glittering Wish / Open the Armory → Lightning Greaves → Birds of Paradise → Avacyn’s Pilgrim → Somberwald Sage → wished Troyan → Mother of Runes / Bruna / wished Linvala or Vexing Shusher → Arcanum Wings → other Auras or wished Detention Sphere → hand-cast Colossification last. Azorius Chancery follows casts that need the land it returns; Greaves equip, tutor targets, mana taps, Wings swap, and Bruna’s attack gather are separate actions. Exact table and full path: /workspaces/MagicDeckTester/.claude/worktrees/bruna-reviewed-draft-20261231/docs/design/cast-order-drafts-2026-10-14/Bruna-full-review-2026-12-31.md. Does this full order match your intended play, or which position should change? 
+
+**USER:** I would put Glittering Wish and Open the Armory after Lightning Greaves and mana creatures. This should work because it opens a breakpoint. Lightning Greaves should go after the mana creatures iff it is a second or third copy. Note that each item should be separated from others. So when you write "Mother of Runes / Bruna / wished Linvala or Vexing Shusher" that makes me think you are grouping them which you should not be. Each should be on its own line so we don't break ties in a completely arbitrary manner like hand position. Other than those this seems fine.
+
+### 12-31T11:16 
+
+**Q:** Please review two named exceptions to your already-approved Beasts order. (1) When Herald of Ilharg and an ordinary-slot Kaheera are both selected, cast Herald before Kaheera so Herald gets two counters. (2) When Herald is already on the battlefield and Kaheera plus Garruk’s Packleader are selected, cast Kaheera before Packleader so Herald’s Packleader-cast trigger deals two extra damage to each opponent. The approved early Kaheera slot for Packleader → Warchief remains. Across 1,000 standard / 500 2HG paired games these exceptions made two games faster in each format and none slower versus the reviewed order; the sole remaining loss versus generic recovered at unlimited depth. Exact report: /workspaces/MagicDeckTester/.claude/worktrees/beasts-kaheera-reviewed-20261231/docs/design/beasts-order-review-2026-12-29.md. Do you approve these two exceptions? 
+
+**USER:** Yes, we should put Herald of Ilharg early when we can and I also agree with making packleader bigger to get the extra trigger. Let's go with those changes.
+
+### 12-31T11:16 
+
+**Q:** Please review Merfolk’s complete proposed order: land drop → Aether Vial → Silvergill Adept → Spreading Seas → Cosi’s Trickster → Kumena’s Speaker → Tide Shaper → Vodalian Hexcatcher → Lord of Atlantis → Master of the Pearl Trident → Merfolk Mistbinder → Phantasmal Image → spell-face Sink into Stupor → late Waterlogged Grove sacrifice/draw. Vial charge and creature puts, Silvergill reveal, Image copy, Seas and kicked Shaper targets remain separate choices. Exact table and full path: /workspaces/MagicDeckTester/.claude/worktrees/merfolk-reviewed-draft-20261231/docs/design/merfolk-full-order-review-2026-12-31.md. Does this match your intended goldfish order, or which positions should change? 
+
+**USER:** I would probably use the Vial puts in the same order as the casts (based on which creature it is) unless we are in 1v1 where you would want to hold them until either after blockers are declared if they impact combat or the end of the opponent's turn if they do not. (sometimes even in the later position if they do when facing counterspells) Overall this seems reasonable.
+
+### 12-31T11:16 
+
+**Q:** Walls’ reviewed order puts Green Sun’s Zenith before defenders. A controlled turn-three board with two lands and a ready Overgrown Battlement can cast Wall of Denial → Shield Sphere → Zenith for X=2, but Zenith first cannot pay the same three spells: the new defenders increase Battlement’s mana output. May I add this specific funding exception—move selected non-drawing defenders ahead of Zenith only when needed to pay the complete selected cast set? The full order and evidence are at /workspaces/MagicDeckTester/.claude/worktrees/walls-reviewed-20261231/docs/design/walls-order-review-2026-12-29.md. 
+
+**USER:** Approve the specific funding exception
+
+### 12-31T11:16 
+
+**Q:** Please review Firebreathing’s complete preferred cast order: land drop → Extraplanar Lens → Braid of Fire → Wayfarer’s Bauble → Pyroclasm (if selected) → Akroma face-down morph → Skyship Stalker → Moltensteel Dragon → Inferno Titan → Inferno of the Star Mounts → Akroma hard cast → Temur Battle Rage → Lightning Bolt → Comet Storm. Akroma’s two modes are alternative positions for one card. Braid upkeep spends, Lens imprint, Bauble/Myriad activations, haste, face-up, firebreathing, and Rage’s target are included in the action table. Does this match your intended order? Full path: /workspaces/MagicDeckTester/.claude/worktrees/firebreathing-reviewed-draft-20261231/docs/design/firebreathing-order-review-2026-12-31.md. 
+
+**USER:** Approve the full order
