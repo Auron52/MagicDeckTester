@@ -1,6 +1,9 @@
 // W3-HOLD: our reactions on the notional opponent turn (DuelHold.h; docs/design/duel-hold-vs-deploy.md H2-H3).
 #include "DuelHold.h"
 #include "DuelExchange.h"
+#include "DuelSpeed.h"   // duel-speed: MTG_FCAST_AFFORD / MTG_FCAST_POOL on the counter replays
+#include "DuelChannel.h"   // ForecastCounterAlts (the replay's played state)
+#include <mutex>
 #include "../ai/DecisionProvider.h"
 #include "../ai/TurnSolver.h"
 #include "../ai/HeuristicArm.h"
@@ -514,26 +517,42 @@ const ForecastTurn* Walk::Events(const ForecastTurn& ft, const CtrSource& src, T
                 if (chain.empty()) { chain.push_back(src.base); }
                 chain.push_back(PackStrike(src.k, ev.seq, dest, GyReplayOn() ? o.tax : 0));
                 const std::vector<int> key(chain.begin() + 1, chain.end());
-                long long replay_units = 0;
-                const std::vector<ForecastTurn>& alt = src.ctr->Turns(key, &replay_units);
-                ChargeCtrReplay(src.ctr, key, replay_units);   // P1: the replay's own units (inert when unlimited)
-                const std::size_t ki = static_cast<std::size_t>(src.k - 1);
-                const bool same = ki < alt.size() && i < alt[ki].events.size()
-                               && alt[ki].events[i].card.m_name == ev.card.m_name;
-                // S10FIX MERFOLK: the forecast side paid the tax there (StrikeTaxPaid): the counter did nothing -- our
-                // card / Merfolk / mana are spent (Apply above), the spell resolves and this turn reads on as it was
-                // (the replay is this forecast bit for bit: nothing was struck), and no chain is kept.
-                if (same && alt[ki].events[i].tax_paid) { continue; }
-                // The replay reproduced this turn up to this spell (common random numbers): its event i is this card,
-                // countered. Anything else (a replay that diverged earlier) keeps the struck model.
-                if (same && alt[ki].events[i].countered == 1 + dest)
+                // duel-speed (MTG_FCAST_AFFORD, DEFAULT OFF; DuelSpeed.h): a replay not yet played is played only when the
+                // reading decision can pay for it (its estimate: the forecast's own game units), and with MTG_FCAST_POOL
+                // only while the decision's forecast pool covers it; a replay played here is debited from that pool (its
+                // budget charge stays P1's, ChargeCtrReplay). Refused: the struck model, as for a counter with no replay.
+                // Inert at an unlimited budget (DecisionBudget() null: admitted, nothing debited).
+                SearchBudget* const afford_budget = FcastAffordOn() ? TurnSolver::DecisionBudget() : nullptr;
+                bool ctr_played = true;
+                if (afford_budget != nullptr && !afford_budget->Unlimited())
                 {
-                    s_.duel_fc_ctr = std::move(chain);
-                    cur = &alt[ki];
-                    ret_top = -2;          // prunes-cyc item 1: the replay's remaining casts are scored afresh
-                    ret_from = i + 1;
-                    ++cfg_.react_replayed;
-                    break;   // the next iteration of the outer loop reads the replay's event i + 1
+                    std::lock_guard<std::mutex> lk(src.ctr->mu);
+                    ctr_played = src.ctr->done.count(key) != 0;
+                }
+                if (afford_budget == nullptr || FcastAffordAdmits(afford_budget, ctr_played, src.est_units))
+                {
+                    long long replay_units = 0;
+                    const std::vector<ForecastTurn>& alt = src.ctr->Turns(key, &replay_units);
+                    ChargeCtrReplay(src.ctr, key, replay_units);   // P1: the replay's own units (inert when unlimited)
+                    if (!ctr_played) { FcastPoolDebit(replay_units); }   // duel-speed: MTG_FCAST_POOL (unarmed: nothing)
+                    const std::size_t ki = static_cast<std::size_t>(src.k - 1);
+                    const bool same = ki < alt.size() && i < alt[ki].events.size()
+                                   && alt[ki].events[i].card.m_name == ev.card.m_name;
+                    // S10FIX MERFOLK: the forecast side paid the tax there (StrikeTaxPaid): the counter did nothing -- our
+                    // card / Merfolk / mana are spent (Apply above), the spell resolves and this turn reads on as it was
+                    // (the replay is this forecast bit for bit: nothing was struck), and no chain is kept.
+                    if (same && alt[ki].events[i].tax_paid) { continue; }
+                    // The replay reproduced this turn up to this spell (common random numbers): its event i is this card,
+                    // countered. Anything else (a replay that diverged earlier) keeps the struck model.
+                    if (same && alt[ki].events[i].countered == 1 + dest)
+                    {
+                        s_.duel_fc_ctr = std::move(chain);
+                        cur = &alt[ki];
+                        ret_top = -2;          // prunes-cyc item 1: the replay's remaining casts are scored afresh
+                        ret_from = i + 1;
+                        ++cfg_.react_replayed;
+                        break;   // the next iteration of the outer loop reads the replay's event i + 1
+                    }
                 }
             }
             r.struck.insert(r.struck.end(), ev.produced.begin(), ev.produced.end());

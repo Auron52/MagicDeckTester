@@ -107,6 +107,9 @@ struct CtrSource
     const ForecastCounterAlts* ctr = nullptr;   // the replays of the forecast this turn reads (null = none available)
     int base = -1;                              // which forecast that is (-1 main, i = removal alternative i)
     int k = 0;                                  // this turn's index in it (1-based)
+    // duel-speed (MTG_FCAST_AFFORD): the estimate of one replay's game units (the forecast's own game,
+    // ForecastRemovalAlt::base_units; 0 = none, never refused).
+    long long est_units = 0;
 };
 
 // THE REPLAY'S PRICE (MTG_DUEL_CTR_REPLAY_CHARGE, DEFAULT ON; logs/duel/slow-cases.md P1). A lookahead line that reads

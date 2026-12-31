@@ -4987,6 +4987,7 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
             }
         }
         csrc.k = k;
+        csrc.est_units = F.removal ? F.removal->base_units : 0;   // duel-speed: a counter replay's estimate (MTG_FCAST_AFFORD)
         if (k >= 1 && k <= static_cast<int>(src->size()))
         {
             ft = &(*src)[static_cast<std::size_t>(k - 1)];
