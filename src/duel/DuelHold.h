@@ -146,6 +146,7 @@ private:
     bool pinned_ = false;
     bool active_ = false;
     bool policy_ = false;         // H4: unpinned and unprobed, with MTG_DUEL_HOLD_PLAYOUT: the playout rule decides
+    bool threat_ = false;         // s10fix-counterhold: unpinned, MTG_DUEL_HOLD_PLAYOUT_THREAT, a counter held: threats only
     duelhook::ReactProbe* probe_ = nullptr;
     std::vector<int> mirrored_;   // our card numbers projected into the current mirror
     int y_lands_ = 0;             // the forecast side's lands at its untap step (the tax model)

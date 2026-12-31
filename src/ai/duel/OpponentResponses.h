@@ -79,6 +79,8 @@
 struct GameState;
 struct CardDefinition;
 struct Card;
+struct StackEntry;
+class DecisionProvider;
 
 namespace opresp
 {
@@ -247,4 +249,22 @@ inline thread_local int t_chain_copy_resolved = -1;
 // it after NcBlind re-samples our library per determinisation; with library-order ties the same index named different
 // cards in different samples. Used by the end-step instant tutor and the typecycling tutor find.
 std::vector<std::string> OrderFreeTutorNames(const GameState& g, int controller, const CardParams& p);
+// THE HELD-COUNTER PLAYOUT RULE's judgement (s10fix-counterhold; docs/design/duel-counter-hold-value.md option A; read by
+// DuelBase::PlayoutCounters for the window leaf's MTG_DUEL_LEAF_HELD_COUNTER and the reaction walk's
+// MTG_DUEL_HOLD_PLAYOUT_THREAT). Is the active side's spell `spell` (on the stack of `active`, cast by
+// spell.controller_index; the responder is the other player there) one that a responder PLAYING PAST ITS SEARCH spends a
+// held counter on? A heuristic, so it lives in the provider and is read only beyond the search window (never inside it:
+// the window's own candidates and the in-window reaction digits are searched). Public information only: the spell on the
+// stack, the board, the responder's life as the active side sees it. True when (in this order):
+//   1. a fixed-amount burn spell (DirectDamage, any / player / multi target) whose damage reaches the responder's life
+//      (a counter that stops a lethal spell is never wrong to spend);
+//   2. a PERMANENT spell the owner's duel class (`threat_owner`, the responder's opponent profile) declares at tier T1 or
+//      above (>= 3 x kThreatTierStep: EE's Opalescence / Enchanted Evening / Parallax Wave / an O-Ring holding a card, its
+//      first Sterling Grove; Merfolk's lords) as it would enter -- read on a copy of `active` with the spell's card put
+//      onto the battlefield; a declared lower tier (EE's Utopia Sprawl, Enchantress's Presence) is NOT countered;
+//   3. otherwise (no declaration, or a nonpermanent spell): printed mana value (+ X) >= 4 (Natural Order, Call of the
+//      Wild, the big creatures, Chandra, Calming Verse, Unpredictable Cyclone, Fireblast).
+// `remover` = the responder's own duel class (ThreatCtx::remover; may be null).
+bool PlayoutCounterWorthy(const GameState& active, const StackEntry& spell, const DecisionProvider* threat_owner,
+                          const DecisionProvider* remover);
 }  // namespace opresp

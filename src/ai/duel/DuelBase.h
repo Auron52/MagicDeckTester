@@ -841,6 +841,11 @@ public:
         opresp::Menu(c, out);
         OrderBounceOptions(c, out);
     }
+    // s10fix-counterhold (DuelResponse.h PlayoutCounters): the held-counter playout rule, judged on the opponent's
+    // declared threat tiers (m_opp.threat_owner) -- read directly, whatever MTG_DUEL_THREAT_ORDER says (that lever orders
+    // our removal targets; this rule has its own levers at its call sites).
+    bool PlayoutCounters(const GameState& active, const StackEntry& spell) const override
+    { return opresp::PlayoutCounterWorthy(active, spell, m_opp.threat_owner, this); }
     // W3-HOLD H4 (docs/design/duel-hold-vs-deploy.md 4.8 "Payment"). LEVER MTG_DUEL_HOLD_PAY, DEFAULT OFF: which costs to
     // keep payable is a judgement (USER question). The deck's own hold-ups first (Base), then the costs of our
     // instant-speed cards in hand (instants and flash creatures; one per name), cheapest first: the shared payer then

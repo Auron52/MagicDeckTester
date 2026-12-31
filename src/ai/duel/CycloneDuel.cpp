@@ -166,6 +166,31 @@ CycloneDuel::DelugeRead CycloneDuel::ReadDelugePower(const GameState& s, int me,
     return r;
 }
 
+// THE DUEL REMAND KEEP RANK (MTG_DUEL_CYC_REMAND_RANK, DEFAULT OFF; DecisionProviders.h DuelRemandKeep). A Remand
+// target = a nonland card of printed MV >= 4 (the same bar as opresp::PlayoutCounterWorthy's rule 3, so the rank and the
+// leaf's counter policy agree on what is worth holding for) or a card the opponent's duel class names as a lock / combo
+// piece (Parallax Wave at MV 3). Copies are summed.
+int CycloneDuel::RemandTargetsInList(const duelprov::OpponentProfile& opp)
+{
+    int n = 0;
+    for (const auto& [name, copies] : opp.decklist)
+    {
+        const CardDefinition* def = CardDatabase::Instance().Lookup(name);
+        if (def == nullptr || def->card.IsLand()) { continue; }
+        const bool lock = std::find(opp.lock_piece_names.begin(), opp.lock_piece_names.end(), name)
+                       != opp.lock_piece_names.end();
+        if (lock || PrintedSpellManaValue(*def) >= 4) { n += copies; }
+    }
+    return n;
+}
+bool CycloneDuel::DuelRemandKeep(const GameState& s, int me) const
+{
+    (void)s; (void)me;
+    static const bool on = EnvOn("MTG_DUEL_CYC_REMAND_RANK");   // DEFAULT OFF (USER-owned order); =1 -> duel rank
+    if (!heurarm::Flag(heurarm::DUEL_CYC_REMAND_RANK, on)) { return false; }
+    return RemandTargetsInList(Opp()) >= kRemandTargetCopies;
+}
+
 namespace
 {
 // MTG_DUEL_DELUGE_FETCH (DEFAULT ON, USER Q13 2026-12-22; HeuristicArm.h): the Tarn doctrine's black target for a live Deluge.

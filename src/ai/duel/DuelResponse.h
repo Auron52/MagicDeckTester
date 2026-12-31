@@ -412,5 +412,17 @@ public:
         (void)c;
         (void)out;
     }
+    // THE HELD-COUNTER PLAYOUT RULE (s10fix-counterhold; docs/design/duel-counter-hold-value.md option A): as the
+    // RESPONDER playing past its search (the window leaf's continuation, MTG_DUEL_LEAF_HELD_COUNTER; the reaction walk's
+    // playout beyond the horizon, MTG_DUEL_HOLD_PLAYOUT_THREAT), does this side spend a counter it holds on the active
+    // side's spell `spell` (on the stack of `active`; the responder is the other player there)? A judgement, so a
+    // provider rule, never read inside a search window. Default false: a provider without the rule never counters there,
+    // exactly as before (DuelBase: opresp::PlayoutCounterWorthy, the opponent's declared threat tiers).
+    virtual bool PlayoutCounters(const GameState& active, const StackEntry& spell) const
+    {
+        (void)active;
+        (void)spell;
+        return false;
+    }
 };
 }  // namespace duelresp

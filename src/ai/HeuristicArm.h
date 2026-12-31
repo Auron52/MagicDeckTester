@@ -1238,6 +1238,9 @@ enum Slot : int
     SWEEP_AXIS_ENGINE_GATE,   // MTG_SWEEP_AXIS_ENGINE_GATE  per-job slot (int13h, the cost-gate panel's arm): the sweep-anyway axis' engine gate (TurnSolver.cpp), a sound identity fold. DEFAULT ON (unchanged)
     DUEL_CF_ZONE_FOLD,        // MTG_DUEL_CF_ZONE_FOLD  per-job slot (int13h, the cost-gate panel's arm): s9slow-cyc's graveyard/exile key fold of the counterfactual (DuelLandForecast.cpp CfZoneFoldOn), a sound identity fold. DEFAULT ON (unchanged)
     DUEL_FC_ADD_CF_AFFORD,    // MTG_DUEL_FC_ADD_CF_AFFORD  int13i-split (the "Duel human side over the split" unit test, 10+ h at d1 b5): a BUDGET-STAGED ADMISSION of the addition counterfactual (MTG_DUEL_FC_ADD_CF) -- a lookahead read whose set holds an addition plays / reads that game only when the reading decision can pay for it (remaining budget >= the forecast's own game units, ForecastRemovalAlt::base_units, x MTG_FCAST_CPU_PRICE), and is then charged at the game's units (FCOST R1); otherwise the line reads exactly what it reads with MTG_DUEL_FC_ADD_CF=0. A RE-PRICE, inert at an unlimited budget (DecisionBudget() null: always admitted, never charged). DEFAULT OFF until its A/B and the USER's call (duel/DuelLandForecast.cpp FcAddAffordAdmits). Read on the SEARCHING side's thread
+    DUEL_LEAF_HELD_COUNTER,   // MTG_DUEL_LEAF_HELD_COUNTER  s10fix-counterhold (USER 2026-12-31: "Why do forecasts never cast it?"; docs/design/duel-counter-hold-value.md option A): the response window's LEAF (DuelRunner.cpp FovForecast) lets the responder spend a counter it holds and can pay on the active side's later spells -- the rest of the current turn AND the active side's later forecast turns -- whenever the responder's provider rates the spell a threat (DuelBase::PlayoutCounters: lethal burn, an owner-declared tier >= T1, else mana value >= 4); a tax counter only when the active side cannot pay. A playout rule past the window's search (a permitted greedy, like H4's end step). DEFAULT OFF until its A/B and the USER's call. Read with the RESPONDER's levers
+    DUEL_HOLD_PLAYOUT_THREAT, // MTG_DUEL_HOLD_PLAYOUT_THREAT  s10fix-counterhold: the own-turn lookahead's reaction walk (duel/DuelHold.cpp) BEYOND the search window (the rollout's notional opponent turns, unpinned) counters a forecast cast with the cheapest offered counter when the provider rates it a threat (the same DuelBase::PlayoutCounters rule), so a held counter keeps its value past the first searched crossing (the vote, the Ponder / put-back choosers). Inside the window every reaction point stays a searched digit. DEFAULT OFF until its A/B and the USER's call. Read on the SEARCHING side's thread
+    DUEL_CYC_REMAND_RANK,     // MTG_DUEL_CYC_REMAND_RANK  s10fix-counterhold (Cyclone's put-back / Ponder / discard keep rank of Remand in a DUEL): the first Remand in hand keeps at kCycRemandDuel (above a dig spell and "other", below a live Toxic Deluge) instead of the goldfish kCycRemand (below "other"), while the opponent's public list holds counter-worthy spells. A provider ORDER (USER-owned). DEFAULT OFF until the USER's call. Read on the deciding side's thread
     COUNT
 };
 
@@ -2420,6 +2423,9 @@ inline const char* Name(int slot)
         "MTG_SWEEP_AXIS_ENGINE_GATE",
         "MTG_DUEL_CF_ZONE_FOLD",
         "MTG_DUEL_FC_ADD_CF_AFFORD",
+        "MTG_DUEL_LEAF_HELD_COUNTER",
+        "MTG_DUEL_HOLD_PLAYOUT_THREAT",
+        "MTG_DUEL_CYC_REMAND_RANK",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

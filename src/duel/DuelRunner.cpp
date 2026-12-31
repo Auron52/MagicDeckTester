@@ -5558,10 +5558,154 @@ bool LeafCycleResponse(GameState& s, const CardDefinition& cycled)
     return true;
 }
 
+// THE RESPONDER'S HELD COUNTER INSIDE THE LEAF (s10fix-counterhold; MTG_DUEL_LEAF_HELD_COUNTER, DEFAULT OFF: a playout
+// rule, so a model change that needs its held-out A/B and the USER before it ships; docs/design/duel-counter-hold-value.md
+// option A, the general rule section 7 left open).
+// USER 2026-12-31: "Why do forecasts never cast it? That seems to be the first thing to address." The window's leaf played
+// the rest of the active side's turn and its later forecast turns with NO response windows, so a counter the responder
+// HOLDS was worth nothing there and spending it on anything with a tempo effect was at least as good as keeping it:
+// S10__Cyclone__EE (R14__Cyclone__EE__02 seq 36) Remanded a 1-mana Utopia Sprawl with its only Remand, S10__Cyclone__MBurn__00
+// seq 58 Remanded Light Up the Stage at 3 life and died to the Fireblast it found.
+// The rule, past the window's search (a permitted beyond-search greedy, like LeafCycleResponse above and W3-HOLD H4's
+// end-step playout): while the leaf plays the active side's spells -- the rest of its current turn (FovForecast step 1,
+// AFTER the window's own spell has resolved: the window's candidates decide that one) and its later forecast turns (step
+// 3's X plies) -- each spell reaching its after-cast point (GameEngine::ResolveStack's duelhook::t_fc_cast_record point,
+// also the in-resolution free casts) meets the responder's counter when
+//   * the responder's provider rates it a threat (duelresp::Responder::PlayoutCounters: DuelBase's
+//     opresp::PlayoutCounterWorthy -- lethal fixed burn, an owner-declared tier >= T1, else mana value >= 4), and
+//   * the responder's OWN menu at that after-cast point (DuelResponseMenu, on its state now: as at the turn start with
+//     every response of this leaf paid -- the same menu the real window searches; cast locks dropped) offers a counter
+//     paid with mana: the cheapest one is cast. A tax counter ("unless its controller pays", Vodalian Hexcatcher) only when
+//     the active side cannot pay the tax at that point (AvailableManaPool: floating mana, untapped lands and creatures --
+//     the s10fix-merfolk replay's test; a payable tax does nothing, so it is never spent). Pitch counters, the
+//     discard-your-hand counter and counters with resolution choices / follow-ups are not cast here (stated remainder).
+// What it does: X's side at once (the counter's pay_active, its resolve, the countered card moved by
+// ctrlinject::MoveCounteredSpell: Remand to the hand -- X's engine re-decides, it may recast it -- a hard counter to the
+// graveyard); the responder's side as an owner op in the exchange's order (the card onto the stack, its cost, off the stack
+// to its zone, its own resolution: Remand's draw), queued in the leaf's record (step 1: Y's copy pays it with the window's
+// responses before its first ply) or the ply's record (step 3: paid on Y's copy right after that X ply, before the
+// channel's messages, as the real round applies a turn's responses). One level: the active side never answers it.
+// Deterministic: a pure function of the leaf's states and the provider's rule; no clock, no sampling.
+// Cost: one provider check per active-side cast in a leaf while the hook is installed; only for a spell it rates a threat,
+// one reconstruction of the responder's state (a GameState copy + its record replayed) and one menu. No extra search and
+// no extra forecast game: a counter only changes the continuation the leaf already plays (X's engine re-plans the rest of
+// the phase at the leaf's own per-decision price). Not charged separately; the window's leaves are priced as before.
+// Lever off: the hook is never installed, so every leaf plays exactly as before.
+namespace
+{
+struct LeafCtrCtx
+{
+    GameState* xs = nullptr;           // the leaf's copy of the active side; the hook answers only on it
+    RespCtx* r = nullptr;              // the window's context: the responder's menu interface and settings
+    const GameState* y_base = nullptr; // the responder's state the record below is replayed on (its state "now")
+    RespCtx* rec = nullptr;            // the record the counter's responder-side op joins
+    int casts = 0;
+};
+thread_local LeafCtrCtx* t_leaf_ctr = nullptr;
+// Installs the hook for one scope (an X ply) and restores what was there.
+struct LeafCtrScope
+{
+    duelhook::CastRecordFn saved_fn;
+    LeafCtrCtx* saved_ctx;
+    explicit LeafCtrScope(LeafCtrCtx* c, bool on);
+    ~LeafCtrScope();
+    LeafCtrScope(const LeafCtrScope&) = delete;
+    LeafCtrScope& operator=(const LeafCtrScope&) = delete;
+};
+}   // namespace
+
+bool LeafHeldCounterOn()
+{
+    static const bool env = EnvOn("MTG_DUEL_LEAF_HELD_COUNTER");   // DEFAULT OFF (a playout rule: A/B + the USER)
+    return heurarm::Flag(heurarm::DUEL_LEAF_HELD_COUNTER, env);
+}
+
+bool LeafCounterResponse(GameState& s, const StackEntry& e)
+{
+    LeafCtrCtx* c = t_leaf_ctr;
+    if (c == nullptr || &s != c->xs || c->r == nullptr || c->r->y_menu == nullptr || c->y_base == nullptr
+        || c->rec == nullptr) { return false; }
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(e.source);
+    if (d == nullptr || SpellUncounterableNow(s, *d, e.controller_index)) { return false; }
+    const ScopedSideFlags responder_levers(c->r->y_cfg);   // the responder's decision reads its own levers
+    if (!c->r->y_menu->PlayoutCounters(s, e)) { return false; }
+    GameState own = *c->y_base;
+    std::vector<duelresp::Option> menu;
+    {
+        RevealLogPause pause;   // reconstructing resources and sizing up a menu is not a real draw or reveal
+        (void)ApplyResponses(own, *c->rec, [](const GameState&, const std::vector<int>& cands)
+                             { return cands.empty() ? 0 : cands.front(); });
+        duelhook::PrioritySite site;
+        site.window = duelhook::Window::AfterCast;
+        site.spell = &e;
+        duelresp::MenuCtx mc;
+        mc.window = duelhook::Window::AfterCast;
+        mc.active = &s;
+        mc.owner = &own;
+        mc.site = &site;
+        c->r->y_menu->DuelResponseMenu(mc, menu);
+        duelresp::DropLockedCasts(s, 1, menu);   // P11: the responder is player 1 here
+    }
+    const duelresp::Option* best = nullptr;
+    int best_mv = 0;
+    for (const duelresp::Option& o : menu)
+    {
+        if (o.counter == duelresp::Option::Counter::None || !o.pitch_color.empty() || o.unless_discard_hand
+            || o.res_choices || o.on_resolve_push) { continue; }
+        if (o.tax > 0)
+        {
+            ManaCost tax;
+            tax.generic = o.tax;
+            if (AvailableManaPool(s).CanPay(tax)) { continue; }   // a tax it pays does nothing
+        }
+        const int mv = o.spell_def != nullptr ? o.spell_def->card.m_mana_cost.ManaValue() : 0;
+        if (best == nullptr || mv < best_mv) { best = &o; best_mv = mv; }
+    }
+    if (best == nullptr) { return false; }
+    auto o = std::make_shared<const duelresp::Option>(*best);
+    {
+        RevealLogPause pause;
+        if (o->pay_active) { o->pay_active(s); }
+        if (o->resolve) { o->resolve(s); }
+        (void)ctrlinject::MoveCounteredSpell(s, e, exch::CounterDest(*o));
+    }
+    c->rec->owner_ops.push_back([o](GameState& g, const RespCtx::PitchChoice&)
+    {
+        if (o->card_number != 0) { (void)exch::CastToStack(g, 0, o->card_number); }
+        if (o->pay) { o->pay(g); }
+        if (o->card_number != 0)
+        { (void)exch::LeaveCasting(g, 0, o->card_number, exch::LeaveDest(o->leave, exch::kGraveyard)); }
+        if (o->resolve_own) { o->resolve_own(g); }
+    });
+    c->rec->owner_ops_at.push_back(c->rec->wave_ex.size());
+    ++c->casts;
+    return true;
+}
+
+namespace
+{
+LeafCtrScope::LeafCtrScope(LeafCtrCtx* c, bool on) : saved_fn(duelhook::t_fc_cast_record), saved_ctx(t_leaf_ctr)
+{
+    if (on && c != nullptr) { duelhook::t_fc_cast_record = &LeafCounterResponse; t_leaf_ctr = c; }
+}
+LeafCtrScope::~LeafCtrScope()
+{
+    duelhook::t_fc_cast_record = saved_fn;
+    t_leaf_ctr = saved_ctx;
+}
+}   // namespace
+
 FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int det, bool combat_probe)
 {
     FovScore out;
     static const bool s_dump = EnvOn("MTG_FOV_DUMP");
+    // s10fix-counterhold (LeafCounterResponse above; MTG_DUEL_LEAF_HELD_COUNTER, DEFAULT OFF): the responder's decision,
+    // so read with the responder's levers.
+    bool held_ctr = false;
+    {
+        const ScopedSideFlags responder_levers(r.y_cfg);
+        held_ctr = r.y_menu != nullptr && LeafHeldCounterOn();
+    }
     const SideConfig& xc = *r.x_cfg;
     const SideConfig& yc = *r.y_cfg;
     const int gi = r.gi;
@@ -5679,6 +5823,14 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
             // resolve before the rest of the phase, as in the real ResolveStack the window interrupted.
             duelhook::t_after_resolve = r.probe_after;   // WP10e: empty unless an EtbTrigger option is scored
             if (r.resolve_stack_first && !xs.stack.empty()) { xe->ResolveStackForDuelWindow(xs); }
+            // s10fix-counterhold: the responder's held counter at X's LATER spells this turn (installed only after the
+            // window's own spell resolved above: that spell is the window's candidates' to decide).
+            LeafCtrCtx ctr;
+            ctr.xs = &xs;
+            ctr.r = &r;
+            ctr.y_base = r.y_st.get();
+            ctr.rec = &pay;
+            const LeafCtrScope ctr_scope(&ctr, held_ctr && r.y_st != nullptr);
             (void)xe->PlayOutFrom(xs, r.max_turns, static_cast<GameEngine::ResumeAt>(resume));
             duelhook::t_cycle_response = saved_cyc;
             t_leaf_cyc = saved_lc;
@@ -5764,6 +5916,10 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
             ycpu += ThisThreadCpuUs() - c0;
         });
         if (stop || 2 * k + 2 > kPlies) { break; }   // the schedule's next ply is X's, if it has one
+        // s10fix-counterhold: the responder's held counter at X's spells in this later forecast turn; its own-state ops
+        // are paid on Y's copy right after the ply (below), before the channel's messages.
+        RespCtx ply_rec;
+        ply_rec.owner_search = false;   // the leaf's resolution choices are the playout's (provider default)
         fx.Run([&]
         {
             const long long c0 = ThisThreadCpuUs();
@@ -5771,6 +5927,12 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
             xg = Project(xs, yv);
             DuelLifeScope life_rec(xs);
             xai->DropCommittedLineForCtrlInject();
+            LeafCtrCtx ctr;
+            ctr.xs = &xs;
+            ctr.r = &r;
+            ctr.y_base = ys ? &*ys : nullptr;   // Y's state now (its thread is idle: PooledThread runs are sequential)
+            ctr.rec = &ply_rec;
+            const LeafCtrScope ctr_scope(&ctr, held_ctr && ys.has_value());
             xe->RunDuelTurn(xs);
             xs.proven_no_win = false;
             msgs = Diff(xs, xg, xc.channel);
@@ -5782,7 +5944,18 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
         });
         closed_on_x = 2 * k + 2 == kPlies;
         if (stop && !closed_on_x) { break; }
-        fy.Run([&] { const long long c0 = ThisThreadCpuUs(); Apply(*ys, msgs); ycpu += ThisThreadCpuUs() - c0; });
+        fy.Run([&]
+        {
+            const long long c0 = ThisThreadCpuUs();
+            if (!ply_rec.owner_ops.empty())   // s10fix-counterhold: the counters Y cast in X's ply, in Y's own state
+            {
+                RevealLogPause pause;
+                (void)ApplyResponses(*ys, ply_rec, [&r](const GameState& g, const std::vector<int>& c)
+                                     { return FovPitch(r, g, c); });
+            }
+            Apply(*ys, msgs);
+            ycpu += ThisThreadCpuUs() - c0;
+        });
         if (stop) { break; }
     }
     fy.Run([&]
@@ -6191,6 +6364,34 @@ bool DuelLeafCycleFovForTest(GameState& xs, const GameState& y_st, const CardDef
     {
         *y_after = y_st;
         (void)ApplyResponses(*y_after, pay, [](const GameState&, const std::vector<int>& c) { return c.empty() ? 0 : c.front(); });
+    }
+    return cast;
+}
+
+// s10fix-counterhold test entry: one leaf counter decision (LeafCounterResponse) on the active side's spell `e` (the
+// AfterCast hook point: `e` is already off xs's stack), the responder `y_menu` holding `y_st`. Returns whether it countered;
+// `y_after` = y_st with the recorded responder op applied (the counter cast, paid and gone to its zone).
+bool DuelLeafHeldCounterForTest(GameState& xs, const GameState& y_st, const duelresp::Responder* y_menu,
+                                const StackEntry& e, GameState* y_after)
+{
+    RespCtx r;
+    r.real = &xs;
+    r.y_st = std::make_shared<const GameState>(y_st);
+    r.y_menu = y_menu;
+    ReadResources(y_st, r);
+    RespCtx rec;
+    rec.owner_search = false;
+    LeafCtrCtx c;
+    c.xs = &xs;
+    c.r = &r;
+    c.y_base = r.y_st.get();
+    c.rec = &rec;
+    LeafCtrScope scope(&c, true);
+    const bool cast = LeafCounterResponse(xs, e);
+    if (y_after != nullptr)
+    {
+        *y_after = y_st;
+        (void)ApplyResponses(*y_after, rec, [](const GameState&, const std::vector<int>& cand) { return cand.empty() ? 0 : cand.front(); });
     }
     return cast;
 }
