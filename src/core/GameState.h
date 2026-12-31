@@ -441,7 +441,16 @@ struct DuelLifeEv
 {
     enum Kind : std::uint8_t { Damage = 1,      // damage dealt TO player 1 (the owner)
                                Gain = 2,        // player 1 gained life (lifelink of its blocker, an opponent-gain)
-                               SourceDealt = 3  // a NONCREATURE source player 1 controls dealt damage (Tamanoa)
+                               SourceDealt = 3, // a NONCREATURE source player 1 controls dealt damage (Tamanoa)
+                               // S10FIX-RULES item 1 (event ORDER): ORDER MARKERS, never replayed and never sent (the
+                               // duel Diff strips them, duel::LifeEventOrder). BfSnap (amount = n) heads the n BfNum
+                               // entries after it (amount = a projection number): player 1's projections on this
+                               // battlefield when the NEXT real event happened. Written by NoteDuelLife only when the
+                               // set differs from the last snapshot, so the Diff can tell which of the owner's
+                               // permanents left BEFORE a damage (an Image-Elderscale sacrificed in main 1 no longer
+                               // floors the combat damage after it) and send that removal ahead of the damage.
+                               BfSnap = 4,
+                               BfNum = 5
     };
     static constexpr std::uint8_t kCombat = 1;         // Damage: combat damage (Purity prevents noncombat only)
     static constexpr std::uint8_t kUnpreventable = 2;  // Damage: "damage can't be prevented" this turn (Skullcrack)
@@ -983,11 +992,44 @@ struct GameState
     void NoteDuelLife(DuelLifeEv::Kind kind, int amount, std::uint8_t flags = 0)
     {
         if (amount <= 0 || this != g_duel_life_real || g_tap_speculating) { return; }
+        NoteDuelLifeOrder();
         DuelLifeEv e;
         e.kind = kind;
         e.flags = flags;
         e.amount = amount;
         duel_life.push_back(e);
+    }
+    // S10FIX-RULES item 1: the BfSnap / BfNum order marker before a real life event (DuelLifeEv::BfSnap), only when
+    // player 1's projections on the battlefield differ from the last snapshot in duel_life (or there is none yet). Reads
+    // only the vector itself, so a rolled-back probe (NoncombatStateSnapshot truncates duel_life) stays consistent.
+    void NoteDuelLifeOrder()
+    {
+        std::vector<int> now;
+        for (const Permanent& p : battlefield)
+        {
+            if (p.controller_index == 1 && p.card.m_number >= kDuelProjectionBase) { now.push_back(p.card.m_number); }
+        }
+        std::size_t h = duel_life.size();
+        for (std::size_t i = duel_life.size(); i-- > 0; )
+        { if (duel_life[i].kind == DuelLifeEv::BfSnap) { h = i; break; } }
+        if (h < duel_life.size())
+        {
+            const std::size_t n = static_cast<std::size_t>(duel_life[h].amount);
+            bool same = n == now.size() && h + n < duel_life.size();
+            for (std::size_t k = 0; same && k < n; ++k) { same = duel_life[h + 1 + k].amount == now[k]; }
+            if (same) { return; }
+        }
+        DuelLifeEv head;
+        head.kind = DuelLifeEv::BfSnap;
+        head.amount = static_cast<std::int32_t>(now.size());
+        duel_life.push_back(head);
+        for (const int num : now)
+        {
+            DuelLifeEv e;
+            e.kind = DuelLifeEv::BfNum;
+            e.amount = num;
+            duel_life.push_back(e);
+        }
     }
     // W3-LDF DUEL ZONE OPS: what an effect of THIS side did to the other side's REAL hand this turn (duel/DuelChannel.h
     // RealHandScope / RecordOwnerDiscard): (kind << 16) | value, kind 1 = discarded its card `value` (owner number),

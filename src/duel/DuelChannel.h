@@ -354,6 +354,24 @@ bool HasLifeEvents(const std::vector<Msg>& msgs);
 // WP7: is the batch nothing but Life messages with events? Then Apply's result alone says whether the owner's state
 // changed (a zero-net batch of Tamanoa events with no Tamanoa is a no-op that must not mark its committed line stale).
 bool OnlyLifeEvents(const std::vector<Msg>& msgs);
+// S10FIX-RULES item 1 (EVENT ORDER; S10__Merfolk__Stompy__01 seq 61-66). The Diff used to send a side's Life message
+// FIRST and its removals after, whatever order they happened in, so a floor / prevention permanent of the owner that
+// the active side removed BEFORE its damage still applied to that damage in the owner's replay (Apex Altisaur's fight
+// made Merfolk's Phantasmal Image-Elderscale sacrifice itself in main 1, yet Elderscale's floor saved Merfolk at 7
+// from 57 combat damage). The active state now writes order markers into duel_life (DuelLifeEv::BfSnap / BfNum), and
+// the Diff puts each removal of a projection that had left before a recorded event AHEAD of that event, splitting the
+// Life message where a removal falls between events (the later fragments carry src_life = kNoSenderLife: Apply syncs
+// the sender's life once, from the first fragment, before anything replays).
+// RealLifeEvents: the recorded events without the markers (what a Life message carries).
+std::vector<DuelLifeEv> RealLifeEvents(const std::vector<DuelLifeEv>& rec);
+// LifeEventsBeforeLeave: how many REAL events in `rec` were recorded while projection `num` was still on the battlefield
+// (the index of the first real event whose snapshot lacks it); the real-event count when it never left before one.
+int LifeEventsBeforeLeave(const std::vector<DuelLifeEv>& rec, int num);
+// OrderLeavesBeforeLife: reorder a Diff's output. `life_at` = the index of its Life message (-1 = none); each leave is
+// (projection number, [begin, end) of its messages in `out`). Removals that happened before some event move ahead of it.
+struct LeaveSpan { int num = 0; std::size_t begin = 0, end = 0; };
+void OrderLeavesBeforeLife(std::vector<Msg>& out, int life_at, const std::vector<LeaveSpan>& leaves,
+                           const std::vector<DuelLifeEv>& rec);
 
 // E10 helpers. ParkLinked: in the EXILER's state `s`, hold the projection card `proj` in exile linked to the exiler's own
 // source `source` (owner = player 1), as FadeExilePermanent would have parked it. LinkOwnerExile: in the OWNER's state,

@@ -390,9 +390,10 @@ TEST_CASE("P26 Curse of Fool's Wisdom in a duel: only the drawer's own process d
     }
     CHECK(y.players[0].life == 18);
     CHECK(y.players[1].life == 22);
-    REQUIRE(y.duel_life.size() == 1);
-    CHECK(y.duel_life[0].kind == DuelLifeEv::Gain);
-    CHECK(y.duel_life[0].amount == 2);
+    const std::vector<DuelLifeEv> ev_y = duel::RealLifeEvents(y.duel_life);   // S10FIX-RULES: order markers stripped
+    REQUIRE(ev_y.size() == 1);
+    CHECK(ev_y[0].kind == DuelLifeEv::Gain);
+    CHECK(ev_y[0].amount == 2);
     // The controller's REAL state: a projected opponent draw there must not drain (their process already did).
     GameState x = BaseP26();
     CurseP26(x, "Curse of Fool's Wisdom", 800, 1);
