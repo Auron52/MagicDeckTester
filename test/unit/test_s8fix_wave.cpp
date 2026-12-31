@@ -7,6 +7,7 @@
 
 #include "ai/Blocking.h"
 #include "cards/CardDatabase.h"
+#include "core/EnvFlags.h"
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
 #include "core/SpellEffects.h"
@@ -204,7 +205,10 @@ TEST_CASE("S8 wave: SearchWaveBlocks finds the five-exile defence at a finite bu
     CHECK(Has(w.exile, kHoof));
     const duel::WaveChoice u = duel::SearchWaveBlocks(c.a, c.atk, 0, static_cast<int>(c.atk.size()), 5,
                                                       /*unlimited=*/true, nullptr, false);
-    CHECK(u.subsets == 63);                     // every subset at an unlimited budget (no 16 cap there)
+    // Every subset at an unlimited budget (no 16 cap there): 63, or 47 under MTG_DUEL_WAVE_TWIN_FOLD (default on), which
+    // scores one subset per multiset -- the two Fyndhorn Elves are interchangeable: 3 * 2^4 = 48 multisets, less the full
+    // six-exile set (5 counters).
+    CHECK(u.subsets == (EnvOn("MTG_DUEL_WAVE_TWIN_FOLD", true) ? 47 : 63));
     CHECK(u.score.tier >= 1);
     CHECK(u.exile == w.exile);                  // same order, so the same (earliest) best subset
     // Too few counters for any defence: nothing survives, the stage is the enumeration order and no exile ties first.
