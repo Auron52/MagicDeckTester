@@ -149,6 +149,7 @@ add_library(mtg-core STATIC
     src/deck/DeckLoader.cpp
     src/ai/AIEngine.cpp
     src/ai/ProviderHeuristicRequired.cpp
+    src/ai/ReviewedCastOrders.cpp
     src/ai/ManaPayment.cpp
     src/ai/ManaOracle.cpp
     src/ai/LinePayProbe.cpp
@@ -608,6 +609,7 @@ add_executable(mtg-test
     test/unit/test_burn_cast_order.cpp
     test/unit/test_cmc_burn_cast_order.cpp
     test/unit/test_firebreathing_order.cpp
+    test/unit/test_reviewed_cast_orders.cpp
     test/unit/test_creature_giving_discard.cpp
     test/unit/test_creature_giving_cast_order.cpp
     test/unit/test_goblins_discard.cpp
@@ -868,6 +870,14 @@ add_executable(mtg-test-firebreathing-order EXCLUDE_FROM_ALL
     test/unit/test_firebreathing_order.cpp
 )
 target_link_libraries(mtg-test-firebreathing-order PRIVATE mtg-core doctest::doctest_with_main)
+# The USER-reviewed complete cast orders (2026-12-31). Every file here is also in mtg-test.
+add_executable(mtg-test-reviewed-orders EXCLUDE_FROM_ALL
+    test/unit/test_reviewed_cast_orders.cpp
+    test/unit/test_firebreathing_order.cpp
+    test/unit/test_burn_cast_order.cpp
+    test/unit/test_beasts_cards.cpp
+)
+target_link_libraries(mtg-test-reviewed-orders PRIVATE mtg-core doctest::doctest_with_main)
 # A narrow Karoo / Amulet unit target for quick iteration (Grozoth G1, 2026-12-25): the shared Karoo suites plus the
 # Amulet-engine scenarios, without the full unit target's ~430 TUs. Every file here is also in mtg-test.
 # G2 (same day) adds the deck's new cards (test_grozoth_cards.cpp); G3 the provider (test_grozoth_provider.cpp).

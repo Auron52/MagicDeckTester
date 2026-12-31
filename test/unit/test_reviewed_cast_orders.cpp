@@ -1,0 +1,298 @@
+// The complete cast orders the USER reviewed on 2026-12-31 (src/ai/ReviewedCastOrders.cpp). Every expected order is
+// written out from the USER's answers (docs/design/reviewed-orders-checkpoint-2026-12-31.md), not read off the code.
+#include <doctest/doctest.h>
+
+#include "ai/DecisionProviders.h"
+#include "ai/HeuristicArm.h"
+#include "ai/ManaPayment.h"
+#include "ai/TurnSolver.h"
+#include "cards/CardDatabase.h"
+#include "core/GameState.h"
+#include "core/HeuristicDefaults.h"
+
+#include <algorithm>
+#include <fstream>
+#include <regex>
+#include <set>
+#include <sstream>
+#include <string>
+#include <vector>
+
+namespace
+{
+using Names = std::vector<std::string>;
+
+const CardDefinition& Def(const std::string& name)
+{
+    static const bool loaded = []
+    {
+        CardDatabase::Instance().LoadFromJson(ResolveHeuristicDefaultsPath("src/cards/data/cards.json"));
+        return true;
+    }();
+    REQUIRE(loaded);
+    const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+    REQUIRE_MESSAGE(d != nullptr, "card not in cards.json: ", name);
+    return *d;
+}
+
+struct Arm
+{
+    heurarm::Slot slot;
+    Arm(heurarm::Slot s, bool on) : slot(s) { heurarm::t_arm[s] = on ? 1 : 0; }
+    ~Arm() { heurarm::t_arm[slot] = -1; }
+};
+
+GameState StateFor(const DecisionProvider& prov)
+{
+    GameState s;
+    s.active_player_index = 0;
+    s.players[0].life = s.players[1].life = 20;
+    s.turn_number = 5;
+    s.m_provider = &prov;
+    return s;
+}
+
+int AddPermanent(GameState& s, const std::string& name, int number, bool token = false)
+{
+    Permanent p;
+    p.card = Def(name).card;
+    p.card.m_number = number;
+    p.controller_index = 0;
+    p.owner_index = 0;
+    p.is_token = token;
+    s.battlefield.push_back(p);
+    return number;
+}
+
+Action Cast(const std::string& name)
+{
+    Action a;
+    a.kind = Action::Kind::CastFromHand;
+    a.card_name = name;
+    a.def = &Def(name);
+    a.cost = a.def->card.m_mana_cost;
+    return a;
+}
+Action Put(const std::string& name) { Action a = Cast(name); a.kind = Action::Kind::ActivateVial; a.cost = ManaCost{}; return a; }
+
+// The order both apply worlds realise: the shared comparator, then the deck's arrangement.
+Names Realised(const GameState& s, const std::vector<Action>& acts)
+{
+    std::vector<int> order(acts.size());
+    for (std::size_t i = 0; i < acts.size(); ++i) { order[i] = static_cast<int>(i); }
+    std::stable_sort(order.begin(), order.end(), [&](int x, int y)
+    { return CastOrderLess(s, acts[static_cast<std::size_t>(x)], acts[static_cast<std::size_t>(y)]); });
+    ApplyDeckCastArrangement(s, acts, order);
+    Names out;
+    for (int i : order)
+    {
+        const Action& a = acts[static_cast<std::size_t>(i)];
+        out.push_back((a.kind == Action::Kind::ActivateVial ? "put " : a.bestow ? "bestow "
+                       : a.kind == Action::Kind::CastFromGraveyard ? "gy " : "") + a.card_name.str());
+    }
+    return out;
+}
+
+// Every distinct nonland name of a decklist zone set must hold its own listed rank.
+void CheckCovers(const DecisionProvider& prov, const std::string& deck, const Names& order, bool side)
+{
+    const GameState s = StateFor(prov);
+    std::ifstream in(ResolveHeuristicDefaultsPath("decks/" + deck + "/" + deck + ".cod"));
+    REQUIRE(in.good());
+    std::stringstream ss; ss << in.rdbuf();
+    std::string text = ss.str();
+    if (!side) { text = text.substr(0, text.find("<zone name=\"side\"")); }
+    std::set<std::string> names;
+    const std::regex re("name=\"([^\"]+)\"/>");
+    for (std::sregex_iterator it(text.begin(), text.end(), re), end; it != end; ++it)
+    {
+        std::string n = std::regex_replace((*it)[1].str(), std::regex("&apos;"), "'");
+        if (!Def(n).card.IsLand()) { names.insert(n); }
+    }
+    CHECK(names.size() >= 10);
+    std::set<int> ranks;
+    for (const std::string& n : names)
+    {
+        CAPTURE(n);
+        CHECK(std::find(order.begin(), order.end(), n) != order.end());
+        const int r = prov.CastOrderRank(s, Def(n));
+        CHECK(r > 100);
+        CHECK(r < 200);
+        CHECK(ranks.insert(r).second);
+    }
+}
+
+void CheckOrder(const DecisionProvider& prov, heurarm::Slot slot, const Names& order)
+{
+    const GameState s = StateFor(prov);
+    {
+        Arm off(slot, false);
+        CHECK(prov.LandDropCastOrderRank() == -1);
+        CHECK_FALSE(prov.CastOrderTotalByName());
+    }
+    Arm on(slot, true);
+    CHECK(prov.LandDropCastOrderRank() == 0);
+    CHECK(prov.CastOrderTotalByName());
+    CHECK(prov.OrderOpaqueCastsByRank());
+    std::vector<Action> acts;
+    for (auto it = order.rbegin(); it != order.rend(); ++it) { acts.push_back(Cast(*it)); }
+    CHECK(Realised(s, acts) == order);
+}
+}   // namespace
+
+TEST_CASE("Kithkin reviewed order: every card its own slot, a cast before a Vial put on a tie")
+{
+    const KithkinProvider prov;
+    const Names order = { "Aether Vial", "Metallic Mimic", "Goldmeadow Stalwart", "Figure of Destiny", "Militia's Pride",
+                          "Cenn's Heir", "Knight of Meadowgrain", "Wizened Cenn", "Adaptive Automaton",
+                          "Kinsbaile Borderguard", "Unexpectedly Absent" };
+    CheckOrder(prov, heurarm::KITHKIN_FULL_ORDER, order);
+    Arm on(heurarm::KITHKIN_FULL_ORDER, true);
+    CheckCovers(prov, "Kithkin", order, true);
+    const GameState s = StateFor(prov);
+    CHECK(Realised(s, { Put("Cenn's Heir"), Cast("Wizened Cenn"), Cast("Cenn's Heir"), Cast("Militia's Pride") })
+          == Names({ "Militia's Pride", "Cenn's Heir", "put Cenn's Heir", "Wizened Cenn" }));
+}
+
+TEST_CASE("Merfolk reviewed order: Vial puts follow their creature's slot")
+{
+    const MerfolkProvider prov;
+    const Names order = { "Aether Vial", "Silvergill Adept", "Spreading Seas", "Cosi's Trickster", "Kumena's Speaker",
+                          "Tide Shaper", "Vodalian Hexcatcher", "Lord of Atlantis", "Master of the Pearl Trident",
+                          "Merfolk Mistbinder", "Phantasmal Image", "Sink into Stupor" };
+    CheckOrder(prov, heurarm::MERFOLK_FULL_ORDER, order);
+    Arm on(heurarm::MERFOLK_FULL_ORDER, true);
+    CheckCovers(prov, "Merfolk", order, true);
+    CHECK(Realised(StateFor(prov), { Cast("Phantasmal Image"), Put("Lord of Atlantis"), Cast("Silvergill Adept") })
+          == Names({ "Silvergill Adept", "put Lord of Atlantis", "Phantasmal Image" }));
+}
+
+TEST_CASE("Minotaur reviewed order: Scarhide's two faces, and Sethron before Ragemonger only when the line pays")
+{
+    const MinotaurProvider prov;
+    const Names order = { "Ragemonger", "Sethron, Hurloon General", "Gnarled Scarhide", "Burning-Fist Minotaur",
+                          "Deathbellow Raider", "Slaughter-Priest of Mogis", "Rageblood Shaman", "Boros Reckoner",
+                          "Neheb, the Worthy", "Kragma Warcaller", "Fanatic of Mogis", "Aether Vial" };
+    CheckOrder(prov, heurarm::MINOTAUR_FULL_ORDER, order);   // no lands: the whole line cannot pay
+    Arm on(heurarm::MINOTAUR_FULL_ORDER, true);
+    CheckCovers(prov, "Minotaur", order, false);
+    Action bestowed = Cast("Gnarled Scarhide");
+    bestowed.bestow = true;
+    CHECK(Realised(StateFor(prov), { Cast("Aether Vial"), bestowed, Cast("Fanatic of Mogis"), Cast("Gnarled Scarhide") })
+          == Names({ "Gnarled Scarhide", "Fanatic of Mogis", "bestow Gnarled Scarhide", "Aether Vial" }));
+
+    const std::vector<Action> pair = { Cast("Ragemonger"), Cast("Sethron, Hurloon General") };
+    auto with_lands = [&](int crypts)
+    {
+        GameState s = StateFor(prov);
+        for (int i = 0; i < crypts; ++i) { AddPermanent(s, "Blood Crypt", 500 + i); }
+        return s;
+    };
+    // Sethron {3}{R}{R}, Ragemonger {1}{B}{R}: 8 mana in full; Ragemonger first saves Sethron one {R}.
+    CHECK(Realised(with_lands(8), pair) == Names({ "Sethron, Hurloon General", "Ragemonger" }));
+    CHECK(Realised(with_lands(7), pair) == Names({ "Ragemonger", "Sethron, Hurloon General" }));
+}
+
+TEST_CASE("Zombies reviewed order and its three named exceptions")
+{
+    const ZombiesProvider prov;
+    const Names order = { "Dark Ritual", "Culling the Weak", "Undead Warchief", "Blood Scrivener", "Dread Wanderer",
+                          "Diregraf Ghoul", "Death Baron", "Lord of the Undead", "Cemetery Reaper",
+                          "Lord of the Accursed", "Gravecrawler", "Gray Merchant of Asphodel", "Fleshbag Marauder" };
+    CheckOrder(prov, heurarm::ZOMBIES_FULL_ORDER, order);
+    Arm on(heurarm::ZOMBIES_FULL_ORDER, true);
+    CheckCovers(prov, "Zombies", order, true);
+
+    GameState s = StateFor(prov);
+    Action culling = Cast("Culling the Weak");
+    culling.trick_hand_target = "Gravecrawler";
+    CHECK(Realised(s, { Cast("Undead Warchief"), culling, Cast("Gravecrawler"), Cast("Dark Ritual") })
+          == Names({ "Dark Ritual", "Gravecrawler", "Culling the Weak", "Undead Warchief" }));
+
+    Action crawler = Cast("Gravecrawler");
+    crawler.kind = Action::Kind::CastFromGraveyard;
+    CHECK(Realised(s, { crawler, Cast("Gray Merchant of Asphodel"), Cast("Death Baron") })
+          == Names({ "Death Baron", "gy Gravecrawler", "Gray Merchant of Asphodel" }));
+    CHECK(Realised(s, { crawler, Cast("Gray Merchant of Asphodel") })
+          == Names({ "Gray Merchant of Asphodel", "gy Gravecrawler" }));
+    AddPermanent(s, "Diregraf Ghoul", 700);
+    CHECK(Realised(s, { crawler, Cast("Gray Merchant of Asphodel") })
+          == Names({ "gy Gravecrawler", "Gray Merchant of Asphodel" }));
+
+    Action fleshbag = Cast("Fleshbag Marauder");
+    const std::vector<Action> kept = [&]
+    { fleshbag.chosen_x = AddPermanent(s, "Diregraf Ghoul", 701, true);
+      return std::vector<Action>{ fleshbag, Cast("Gray Merchant of Asphodel") }; }();
+    CHECK(Realised(s, kept) == Names({ "Fleshbag Marauder", "Gray Merchant of Asphodel" }));
+    for (int victim : { 0, 700, -1000700 })   // itself, a {B} body, a creature cast this turn
+    {
+        fleshbag.chosen_x = victim;
+        CHECK(Realised(s, { fleshbag, Cast("Gray Merchant of Asphodel") })
+              == Names({ "Gray Merchant of Asphodel", "Fleshbag Marauder" }));
+    }
+}
+
+TEST_CASE("Bruna reviewed order: the first Greaves before the mana creatures, further copies after them")
+{
+    const BrunaProvider prov;
+    const Names order = { "Wild Growth", "Sol Ring", "Lightning Greaves", "Birds of Paradise", "Avacyn's Pilgrim",
+                          "Somberwald Sage", "Troyan, Gutsy Explorer", "Glittering Wish", "Open the Armory",
+                          "Auroral Procession", "Reborn Hope", "Mother of Runes", "Bruna, Light of Alabaster",
+                          "Linvala, Shield of Sea Gate", "Vexing Shusher", "Arcanum Wings", "Prodigious Growth",
+                          "Mythic Proportions", "Eldrazi Conscription", "Indrik Umbra", "Almost Perfect",
+                          "Unflinching Courage", "Steel of the Godhead", "Detention Sphere", "Colossification" };
+    CheckOrder(prov, heurarm::BRUNA_FULL_ORDER, order);
+    Arm on(heurarm::BRUNA_FULL_ORDER, true);
+    CheckCovers(prov, "Bruna", order, true);
+    GameState s = StateFor(prov);
+    const std::vector<Action> acts = { Cast("Glittering Wish"), Cast("Lightning Greaves"), Cast("Lightning Greaves"),
+                                       Cast("Somberwald Sage"), Cast("Birds of Paradise") };
+    CHECK(Realised(s, acts) == Names({ "Lightning Greaves", "Birds of Paradise", "Somberwald Sage", "Lightning Greaves",
+                                       "Glittering Wish" }));
+    AddPermanent(s, "Lightning Greaves", 800);
+    CHECK(Realised(s, acts) == Names({ "Birds of Paradise", "Somberwald Sage", "Lightning Greaves", "Lightning Greaves",
+                                       "Glittering Wish" }));
+}
+
+TEST_CASE("Walls reviewed order: Zenith after Arcades, defenders ahead of Zenith only to pay the line")
+{
+    const WallsProvider prov;
+    const Names order = { "Birds of Paradise", "Arcades, the Strategist", "Green Sun's Zenith", "Overgrown Battlement",
+                          "Shield Sphere", "Jaddi Offshoot", "Perimeter Captain", "Wall of Blossoms", "Wall of Omens",
+                          "Wall of Denial", "Tree of Redemption", "Assault Formation" };
+    CheckOrder(prov, heurarm::WALLS_FULL_ORDER, order);
+    Arm on(heurarm::WALLS_FULL_ORDER, true);
+    CheckCovers(prov, "Walls", order, true);
+    // The review's board: three lands and a ready Battlement. Zenith for X=2 is payable only once Wall of Denial and
+    // Shield Sphere have raised Battlement's output from one to three.
+    GameState s = StateFor(prov);
+    AddPermanent(s, "Hallowed Fountain", 900);
+    AddPermanent(s, "Hallowed Fountain", 901);
+    AddPermanent(s, "Forest", 902);
+    AddPermanent(s, "Overgrown Battlement", 903);
+    Action zenith = Cast("Green Sun's Zenith");
+    zenith.chosen_x = 2;
+    zenith.cost.generic = 2;
+    const Names funded = Realised(s, { zenith, Cast("Wall of Denial"), Cast("Shield Sphere") });
+    CHECK(funded.back() == "Green Sun's Zenith");
+    for (int i = 0; i < 6; ++i) { AddPermanent(s, i % 2 ? "Forest" : "Hallowed Fountain", 910 + i); }
+    CHECK(Realised(s, { zenith, Cast("Wall of Denial"), Cast("Shield Sphere") })
+          == Names({ "Green Sun's Zenith", "Shield Sphere", "Wall of Denial" }));
+}
+
+TEST_CASE("Beasts reviewed order and the two Herald of Ilharg exceptions")
+{
+    const BeastsProvider prov;
+    const Names order = { "Wild Growth", "Utopia Sprawl", "Urza's Incubator", "Krosan Warchief", "Garruk's Packleader",
+                          "Herald of Ilharg", "Kaheera, the Orphanguard", "Garruk's Harbinger", "Bloated Contaminator",
+                          "Migloz, Maze Crusher", "Questing Beast", "Elder Gargaroth", "Thragtusk", "Woodland Bellower",
+                          "Cragplate Baloth", "Garruk, Primal Hunter", "Craterhoof Behemoth" };
+    CheckOrder(prov, heurarm::BEASTS_FULL_ORDER, order);   // Herald ahead of the ordinary Kaheera when both are cast
+    Arm on(heurarm::BEASTS_FULL_ORDER, true);
+    CheckCovers(prov, "Beasts", order, true);
+    GameState s = StateFor(prov);
+    const std::vector<Action> pair = { Cast("Kaheera, the Orphanguard"), Cast("Garruk's Packleader") };
+    CHECK(Realised(s, pair) == Names({ "Garruk's Packleader", "Kaheera, the Orphanguard" }));
+    AddPermanent(s, "Herald of Ilharg", 950);
+    CHECK(Realised(s, pair) == Names({ "Kaheera, the Orphanguard", "Garruk's Packleader" }));
+}

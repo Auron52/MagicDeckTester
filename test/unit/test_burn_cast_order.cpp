@@ -183,19 +183,22 @@ TEST_CASE("burn order: the USER's total order, by params with a name tie-break, 
           == std::vector<std::string>({ kGG, kSS, kBolt, kBolt, kVolley, kEid }));
 }
 
-TEST_CASE("burn order, the PROPOSED amendment MTG_BURN_BLOOD_FIRST: Searing Blood before Searing Blaze only when Blood alone cannot kill")
+TEST_CASE("burn order, the USER's landfall rule MTG_BURN_BLOOD_FIRST: Searing Blood before Searing Blaze only once a land entered this turn")
 {
     Pin o(heurarm::BURN_ORDER, true);
-    auto with_opp = [](const char* body, int salt)
+    auto with_opp = [](const char* body, int salt, bool landfall)
     {
         GameState s = BurnState({}, 3, {}, 20, 4, salt, true);
+        if (landfall) { PutB(s, kMtn, 91, true); }
         PutB(s, body, 90);
         s.battlefield.back().controller_index = 1;
         s.battlefield.back().owner_index = 1;
         return s;
     };
-    const GameState big   = with_opp("Boros Reckoner", 30);   // a 3/3: Blood alone does not kill it
-    const GameState small = with_opp(kGG, 31);                // a 2/2: Blood alone kills it
+    const GameState big      = with_opp("Boros Reckoner", 30, true);    // a 3/3
+    const GameState small    = with_opp(kGG, 31, true);                 // a 2/2
+    const GameState big_no   = with_opp("Boros Reckoner", 33, false);
+    const GameState small_no = with_opp(kGG, 34, false);
     const GameState none  = BurnState({}, 3, {}, 20, 4, 32, true);
     const std::vector<std::string> blood_first = { kGG, kSS, kBolt, kVolley, kBlood, kBlaze, kSkull, kLuts, kEid };
     std::vector<std::string> rev(kUserOrder.rbegin(), kUserOrder.rend());
@@ -203,7 +206,9 @@ TEST_CASE("burn order, the PROPOSED amendment MTG_BURN_BLOOD_FIRST: Searing Bloo
         Pin b(heurarm::BURN_BLOOD_FIRST, true);
         CHECK(Realised(big, rev) == blood_first);
         CHECK(Realised(big, kUserOrder) == blood_first);
-        CHECK(Realised(small, rev) == kUserOrder);   // Blaze first: Blood can still pump our own Swiftspear
+        CHECK(Realised(small, rev) == blood_first);
+        CHECK(Realised(big_no, rev) == kUserOrder);     // Blaze deals 1 without landfall, so it goes first
+        CHECK(Realised(small_no, rev) == kUserOrder);
         CHECK(Realised(none, rev) == kUserOrder);
     }
     Pin b(heurarm::BURN_BLOOD_FIRST, false);
