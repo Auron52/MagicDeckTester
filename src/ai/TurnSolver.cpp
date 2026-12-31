@@ -132731,6 +132731,7 @@ namespace p16
                    p17::t_iw_w, p17::t_iw_n, p17::t_idh_look, p17::t_idh_cur, p17::t_idh_prev, p17::t_idh_rot,
                    g_fs_cut_prunes, p17::t_rgc_look, p17::t_rgc_hit });
         for (int i = 0; i < unitsite::kSiteCount; ++i) { v.push_back(p17::t_site[i]); }
+        v.push_back(duelspeed::PricedNow());   // LAST (2026-12-31 duel-speed5): the monotone priced clock, ns
     }
     static void P17Delta(std::vector<long long>& out)
     {
@@ -145984,7 +145985,8 @@ TurnSolver::SearchLine TurnSolver::FullSearchLineHybrid(const GameState& state, 
     // trip path, but in real-cost currency, so a decision whose work the unit misses is bounded too.
     // duel-speed (MTG_NCK_VOTE_POOL, DEFAULT OFF; duel/DuelSpeed.h CapPriced): inside an NC-K vote search the ceiling is
     // also capped at that search's share of the vote's pool. Outside one (and whenever the lever is off) it is unchanged.
-    decisionwork::PricedScope _dwp_fs(fs_decision_root ? duelspeed::CapPriced(DecisionPricedLimitFor(state, budget->Limit())) : 0);
+    decisionwork::PricedScope _dwp_fs(fs_decision_root ? duelspeed::CapPriced(DecisionPricedLimitFor(state, budget->Limit()), budget->Limit()) : 0);
+    duelspeed::PrRootTrace _prt_fs(_dwp_fs, "fs", state.turn_number);   // MTG_DUEL_PRTRACE (diagnostic, log only)
     pricedbudget::Scope _pb_fs(fs_decision_root);   // MTG_PRICED_BUDGET: bill this decision only its own work
     // PER-DECISION WORK CENSUS (MTG_TURN_CENSUS; TurnCensus.h). Hung on the SAME root predicate as
     // the work ceiling above, deliberately: the ceiling's root is the definition of "one real
@@ -148984,7 +148986,8 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                             && g_cs_solver_nest == 1 && g_rollout_nest == 0 && g_fsline_nest == 0;
     decisionwork::Scope _dws((decision_root && s_decision_work_x > 0)
                              ? budget->Limit() * s_decision_work_x : 0);
-    decisionwork::PricedScope _dwp(decision_root ? duelspeed::CapPriced(DecisionPricedLimitFor(state, budget->Limit())) : 0);   // see the hybrid root's twin (and its MTG_NCK_VOTE_POOL cap)
+    decisionwork::PricedScope _dwp(decision_root ? duelspeed::CapPriced(DecisionPricedLimitFor(state, budget->Limit()), budget->Limit()) : 0);   // see the hybrid root's twin (and its MTG_NCK_VOTE_POOL cap)
+    duelspeed::PrRootTrace _prt(_dwp, "swl", state.turn_number);   // MTG_DUEL_PRTRACE (diagnostic, log only)
     pricedbudget::Scope _pb(decision_root);   // MTG_PRICED_BUDGET (see the hybrid root's twin)
     // PER-DECISION WORK CENSUS -- see the twin in FullSearchLineHybrid. root=1 is this host.
     if (decision_root && turncensus::On()) { turncensus::t_board = CensusBoardDesc(state); }

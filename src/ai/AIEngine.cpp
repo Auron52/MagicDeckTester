@@ -5634,6 +5634,24 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     std::optional<nck::FilterScope> _unexec_f;
                     if (exec_unpaid_is_drop && !m_unexec_keys.empty()) { _unexec_f.emplace(false, m_unexec_keys, nullptr); }
                     nck::t_fit_depth = 0;   // MTG_NCK_COMMON_FIDELITY's record of this search's FIT rollout depth (NcK.h)
+                    // duel-speed: THE VOTE'S POOL (MTG_NCK_VOTE_POOL, DEFAULT OFF; duel/DuelSpeed.h duelspeed::VotePool): one
+                    // priced allowance shared by the vote's searches below (worlds 1..K-1, the cells, the rounds, the re-scores,
+                    // the death rank), each cut at its share. Made here, before world 0's search, so MTG_NCK_VOTE_POOL_W0
+                    // (DEFAULT OFF) can put world 0 under it too. Armed only when the vote below will run (its own condition:
+                    // _bsv holds a value exactly when blindsearch::On()), never at an unlimited budget.
+                    const int nck_k_pre = std::max(1, std::min(nck::t_k, 16));
+                    const bool nck_vote_pre = nck_k_pre > 1 && blindsearch::On() && !blindsearch::NoopOn() && !m_in_rollout;
+                    duelspeed::VotePool vpool = duelspeed::VotePool::Make(
+                        duelspeed::VotePoolOn() && nck_vote_pre, DecisionBudget().Unlimited() ? 0 : DecisionBudget().Limit(),
+                        nck_k_pre, duelspeed::VotePoolMult(), duelspeed::VotePoolFloorPct(), duelspeed::VotePoolRefNs(),
+                        duelspeed::VotePoolFixedOn());
+                    const bool w0_pool = vpool.Armed() && duelspeed::VotePoolW0On();
+                    std::optional<duelspeed::VoteSearchScope> w0_scope;
+                    if (w0_pool)
+                    {
+                        vpool.Phase(2LL * nck_k_pre);   // fixed mode: worlds 0..K-1, then about K cells, one cap for all
+                        w0_scope.emplace(vpool, 2LL * nck_k_pre);
+                    }
                     TurnSolver::SearchLine line = TurnSolver::FullSearchLineHybrid(
                         blindsearch::View(state, _bsv, is_pre_combat_main ? 0x46531ull : 0x46532ull),
                         m_lookahead_depth, m_max_turns, m_search_post_combat,
@@ -5649,6 +5667,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         // Per-deck FROZEN cost-per-leaf R for the predicted walk (determinism). <=0 => 120 prior.
                         vp_here ? m_profile.value_play.escalation_r : -1.0,
                         /*allow_chain_tape=*/!m_in_rollout);
+                    w0_scope.reset();   // MTG_NCK_VOTE_POOL_W0: world 0's priced work is booked into the pool here
                     const int line_fdepth = nck::t_fit_depth;   // sample 0's own FIT rollout depth (0 = none / unknown)
                     // K JOINT SAMPLES PER DECISION (NcK.h, docs/design/duel-nc.md section 7; nck::t_k, set by the duel
                     // runner for a non-clairvoyant side's real turn; 1 = the line above, byte-identical). Each sample k
@@ -5669,13 +5688,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     {
                         const std::uint64_t tag0 = is_pre_combat_main ? 0x46531ull : 0x46532ull;
                         const int K = s_nck;
-                        // duel-speed: THE VOTE'S POOL (MTG_NCK_VOTE_POOL, DEFAULT OFF; duel/DuelSpeed.h duelspeed::VotePool): one
-                        // priced allowance shared by every search below (worlds 1..K-1, the cells, the rounds, the re-scores, the
-                        // death rank), each cut at its fair share of what is left. Unarmed off and at an unlimited budget.
-                        duelspeed::VotePool vpool = duelspeed::VotePool::Make(
-                            duelspeed::VotePoolOn(), DecisionBudget().Unlimited() ? 0 : DecisionBudget().Limit(), K,
-                            duelspeed::VotePoolMult(), duelspeed::VotePoolFloorPct(), duelspeed::VotePoolRefNs(),
-                            duelspeed::VotePoolFixedOn());
+                        // duel-speed: THE VOTE'S POOL is `vpool`, made before world 0's search (above).
                         const long long vote_c0 = duelcost::TraceOn() ? DcostThreadCpuUs() : 0;   // [duel-dcost] (LOG ONLY)
                         const long long vote_p0 = duelspeed::PricedNow();   // monotone across the world switches' cache clears
                         // THE REPLAY LABELS (RootTrace.h FdSolve::label / note; LOG ONLY): only while the duel replay arms t_fd_sink.
@@ -5705,7 +5718,9 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         };
                         // FIT rollout depth behind each sample's own line (NcK.h t_fit_depth; sample 0 = the K = 1 search above).
                         std::vector<int> own_fdepth(1, line_fdepth);
-                        vpool.Phase(2LL * K - 1);   // MTG_NCK_VOTE_POOL_FIXED: worlds 1..K-1, then about K cells (as the share below)
+                        // MTG_NCK_VOTE_POOL_FIXED: worlds 1..K-1, then about K cells (as the share below). Under MTG_NCK_VOTE_POOL_W0
+                        // the phase (worlds 0..K-1 + K cells) was set before world 0 ran: its cap stands for worlds 1..K-1.
+                        if (!w0_pool) { vpool.Phase(2LL * K - 1); }
                         for (int k = 1; k < K; ++k)
                         {
                             nck::InstallSample(k);

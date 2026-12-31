@@ -10,6 +10,10 @@
 #include <algorithm>
 #include <atomic>
 #include <climits>
+#include <cstdio>
+#include <ctime>
+#include <functional>
+#include <thread>
 
 namespace duel
 {
@@ -92,6 +96,22 @@ inline thread_local long long t_vote_pool_ns = 0, t_vote_spent_ns = 0, t_vote_se
 enum CombatWorkKind { kCwLa = 0, kCwStaged, kCwDecl, kCwKinds };
 inline thread_local long long t_cw[kCwKinds] = {};
 bool TraceOn();   // MTG_DUEL_DCOST
+// MTG_DUEL_PRTRACE (DIAGNOSTIC, LOG ONLY, default off): one "[duel-pr]" line per armed priced-ceiling decision root
+// (TurnSolver.cpp, both roots) and one "[duel-prv]" line per vote-pool search (VoteSearchScope): the armed ceiling, the
+// priced work the ceiling saw (raw t_priced since the arm), the monotone priced work, and the thread's CPU. Reads a clock
+// for the LOG only; nothing reads it back.
+bool PrTraceOn();
+inline unsigned ThreadTag() { return static_cast<unsigned>(std::hash<std::thread::id>{}(std::this_thread::get_id()) % 100000u); }
+inline long long ThreadCpuUs()
+{
+#if defined(_WIN32)
+    return 0;
+#else
+    timespec ts{};
+    clock_gettime(CLOCK_THREAD_CPUTIME_ID, &ts);
+    return static_cast<long long>(ts.tv_sec) * 1000000LL + ts.tv_nsec / 1000;
+#endif
+}
 }  // namespace duelcost
 
 // duel-speed P6 (MTG_NCK_RESCORE_BASE_CEIL, DEFAULT OFF; AIEngine.cpp's deciding-cell re-score): while a re-score search
@@ -108,6 +128,7 @@ namespace duelspeed
 // reset; PricedNow() = banked + current never goes backwards. Read only by the vote pool and the cost line: no play reads it.
 inline thread_local long long t_priced_carry = 0;
 inline long long PricedNow() { return t_priced_carry + workctr::t_priced; }
+long long VotePoolRefNs();   // (declared again with the vote pool below; CapPriced's window floor reads it)
 inline void NotePricedReset() { t_priced_carry += workctr::t_priced; }
 inline thread_local long long t_overrun_base = 0;
 inline long long OverrunBase(const SearchBudget& b)
@@ -149,20 +170,72 @@ namespace duelspeed
 {
 bool VotePoolOn();        // MTG_NCK_VOTE_POOL (DEFAULT OFF)
 bool VotePoolFixedOn();   // MTG_NCK_VOTE_POOL_FIXED (DEFAULT OFF): fixed per-phase allotments (VotePool::Phase)
+// MTG_NCK_VOTE_POOL_W0 (DEFAULT OFF, with MTG_NCK_VOTE_POOL; a RE-PRICE): world 0's own search -- the side's K = 1 search,
+// run before the vote -- draws from the vote's pool as one more search of the first phase (worlds 0..K-1, then about K
+// cells: 2K searches), instead of only its own priced ceiling (MTG_DECISION_PRICED_X = 100 budgets). Panel R's worst
+// decision (Cyclone T1, 348 s CPU): world 0 ~279 s of it, the whole vote 46 s. Same cut path as every vote search (the root's
+// priced ceiling capped at the search's share: it rolls back to its deepest completed pass), inert at an unlimited budget
+// (the pool is never armed there), deterministic (fixed mode: the phase's cap is set before world 0 runs).
+bool VotePoolW0On();
 int VotePoolMult();       // MTG_NCK_VOTE_POOL_MULT (value-carrying; 0 = 4 x K)
 int VotePoolFloorPct();   // MTG_NCK_VOTE_POOL_FLOOR_PCT (value-carrying; default 25)
 long long VotePoolRefNs();   // MTG_DECISION_PRICED_REF_NS (the priced ceiling's reference ns per unit, default 25,000)
 
 // > 0 while a vote search runs on this thread: the PricedNow() value at which it is cut.
 inline thread_local long long t_vote_pr_end = 0;
+// > 0 while a WINDOW LEAF's ply runs on this (scratch) thread (MTG_DUEL_WINDOW_POOL, WinLeafPlyScope below): the PricedNow()
+// value at which the leaf's share is spent.
+inline thread_local long long t_win_pr_end = 0;
 // The priced ceiling a decision root arms (TurnSolver.cpp): its own (`own_ns`, 0 = none) capped at what the vote search in
-// flight has left. Outside a vote search: `own_ns`, byte-identical.
-inline long long CapPriced(long long own_ns)
+// flight has left, and at what the window leaf in flight has left -- the latter never below ONE decision budget of priced
+// work (`budget_units` x the reference ns), so every forecast decision of a leaf whose share is spent still searches (its
+// depth-1 pass), a re-price within the frame, never a skipped decision. Outside both: `own_ns`, byte-identical.
+inline long long CapPriced(long long own_ns, long long budget_units = 0)
 {
-    if (t_vote_pr_end <= 0) { return own_ns; }
-    const long long left = std::max(1LL, t_vote_pr_end - PricedNow());
-    return own_ns > 0 ? std::min(own_ns, left) : left;
+    long long r = own_ns;
+    if (t_vote_pr_end > 0)
+    {
+        const long long left = std::max(1LL, t_vote_pr_end - PricedNow());
+        r = r > 0 ? std::min(r, left) : left;
+    }
+    if (t_win_pr_end > 0)
+    {
+        const long long floor = budget_units > 0 ? SearchBudget::SatMulD(static_cast<double>(VotePoolRefNs()), budget_units) : 1;
+        const long long left = std::max(std::max(1LL, floor), t_win_pr_end - PricedNow());
+        r = r > 0 ? std::min(r, left) : left;
+    }
+    return r;
 }
+
+// MTG_DUEL_PRTRACE (DIAGNOSTIC, LOG ONLY): placed right AFTER a decision root's decisionwork::PricedScope (so it is
+// destroyed first, while the root's own ceiling is still installed). Prints the armed ceiling, whether an outer ceiling was
+// already armed (a NESTED root re-arming), what the ceiling saw (raw t_priced since the arm), the monotone priced work,
+// the part of it banked by t_priced resets inside the root, and the thread CPU. Reads nothing back into play.
+struct PrRootTrace
+{
+    bool on = false;
+    const char* site = "";
+    int turn = 0;
+    long long lim = 0, outer_left = -1, p0 = 0, carry0 = 0, c0 = 0;
+    PrRootTrace(const decisionwork::PricedScope& sc, const char* s, int t)
+    {
+        if (!sc.armed || !duelcost::PrTraceOn()) { return; }
+        on = true; site = s; turn = t; lim = decisionwork::t_pr_limit;
+        if (sc.prev_limit > 0) { outer_left = sc.prev_limit - (workctr::t_priced - sc.prev_start); }
+        p0 = PricedNow(); carry0 = t_priced_carry; c0 = duelcost::ThreadCpuUs();
+    }
+    ~PrRootTrace()
+    {
+        if (!on) { return; }
+        std::fprintf(stderr, "[duel-pr] tid=%u site=%s T%d limit_ms=%lld nested=%d outer_left_ms=%lld seen_ms=%lld spent_ms=%lld "
+                     "reset_banked_ms=%lld cpu_ms=%lld vote=%d\n", duelcost::ThreadTag(), site, turn, lim / 1000000, outer_left >= 0 ? 1 : 0,
+                     outer_left / 1000000, (workctr::t_priced - decisionwork::t_pr_start) / 1000000,
+                     (PricedNow() - p0) / 1000000, (t_priced_carry - carry0) / 1000000,
+                     (duelcost::ThreadCpuUs() - c0) / 1000, t_vote_pr_end > 0 ? 1 : 0);
+    }
+    PrRootTrace(const PrRootTrace&) = delete;
+    PrRootTrace& operator=(const PrRootTrace&) = delete;
+};
 
 struct VotePool
 {
@@ -226,13 +299,14 @@ struct VotePool
 struct VoteSearchScope
 {
     VotePool* pool = nullptr;
-    long long prev_end = 0, p0 = 0, cap = 0;
+    long long prev_end = 0, p0 = 0, cap = 0, c0 = 0;
     VoteSearchScope(VotePool& p, long long left)
     {
         if (!p.Armed()) { return; }
         pool = &p;
         prev_end = t_vote_pr_end;
         p0 = PricedNow();
+        if (duelcost::PrTraceOn()) { c0 = duelcost::ThreadCpuUs(); }   // LOG ONLY
         cap = p.Share(left);
         const long long end = SearchBudget::SatAdd(p0, cap);
         t_vote_pr_end = (prev_end > 0 && prev_end < end) ? prev_end : end;
@@ -247,12 +321,79 @@ struct VoteSearchScope
         if (d >= cap) { ++duelcost::t_vote_cut; }
         ++duelcost::t_vote_searches;
         if (d > duelcost::t_vote_max_search_ns) { duelcost::t_vote_max_search_ns = d; }
+        if (duelcost::PrTraceOn())   // LOG ONLY
+        {
+            std::fprintf(stderr, "[duel-prv] tid=%u cap_ms=%lld spent_ms=%lld cpu_ms=%lld cut=%d\n", duelcost::ThreadTag(), cap / 1000000, d / 1000000,
+                         (duelcost::ThreadCpuUs() - c0) / 1000, d >= cap ? 1 : 0);
+        }
         t_vote_pr_end = prev_end;
     }
     VoteSearchScope(const VoteSearchScope&) = delete;
     VoteSearchScope& operator=(const VoteSearchScope&) = delete;
 };
+
+// duel-speed5: THE PER-WINDOW PRICED POOL (MTG_DUEL_WINDOW_POOL, DEFAULT OFF until its A/B and the USER's call; a RE-PRICE).
+// USER 2026-12-31: "The duel running needs to be fast enough for a Human to play against at minimum."
+// WHY (docs/design/duel-speed.md, panel E1): a response window (end step, after a cast, a Force of Vigor window, ...) scores
+// every candidate leaf by a forecast game (DuelRunner.cpp FovForecast: fov_turns plies of searched play on scratch
+// threads). FovForecastMs prices each forecast DECISION at a share of the window's budget, but each of those decisions is a
+// fresh decision root with its own priced ceiling (X = 100 of its budgets), and nothing sums across the window: one
+// end-step window of Merfolk with a menu of one option plus pass scored 16 leaves at ~11 s each, 182 s. No decision pool
+// covers windows: they run on the active side's turn, outside its decisions.
+// WHAT: one allowance per window, MTG_DUEL_WINDOW_POOL_MULT (default 32: a vote pool's 4 x K at K = 8) of the window's
+// budget (the responder's PlayBudgetMs) in priced work, armed at the window's start (WinPoolScope, DuelRunner.cpp) and
+// shared by its leaves: each leaf may spend a fixed fair share, the pool / (the candidate bound fc_n x the determinisations
+// fov_k), never more than the pool has left and never less than the floor (MTG_NCK_VOTE_POOL_FLOOR_PCT of one window
+// budget). A leaf's forecast plies run on scratch
+// threads, one ply at a time (PooledThread::Run joins), so the leaf's priced work is the sum of its plies' (each measured on
+// the thread that ran it, WinLeafPlyScope); every forecast decision root of a ply caps its priced ceiling at what the leaf
+// has left, never below one decision budget of its own (CapPriced), so a leaf past its share still plays every decision of
+// every ply (each searches its first pass). Every candidate is still scored. INERT AT AN UNLIMITED BUDGET: the pool is
+// never armed when the responder's budget is unlimited. Deterministic: the leaves of a window are scored in a fixed order
+// on the sequential route, and each share reads only the priced work (integer counts x prices) of the leaves before it.
+// The parallel route (leaves scored on several threads) would need fixed per-phase shares, as MTG_NCK_VOTE_POOL_FIXED.
+bool WinPoolOn();         // MTG_DUEL_WINDOW_POOL (DEFAULT OFF)
+int WinPoolMult();        // MTG_DUEL_WINDOW_POOL_MULT (value-carrying; default 32 window budgets)
+// One leaf's share and spend (priced ns). `left` < 0: no pool armed (every ply scope is a no-op).
+struct WinLeaf
+{
+    long long left = -1;
+    long long cap = 0;
+    long long spent = 0;
+};
+// RAII on the SCRATCH thread around one ply of a leaf: arms t_win_pr_end at now + what the leaf has left, and debits the
+// ply's priced work from the leaf on exit. A null or unarmed leaf: nothing.
+struct WinLeafPlyScope
+{
+    WinLeaf* leaf = nullptr;
+    long long p0 = 0, prev_end = 0;
+    explicit WinLeafPlyScope(WinLeaf* l)
+    {
+        if (l == nullptr || l->left < 0) { return; }
+        leaf = l;
+        prev_end = t_win_pr_end;
+        p0 = PricedNow();
+        t_win_pr_end = SearchBudget::SatAdd(p0, std::max(1LL, l->left));
+    }
+    ~WinLeafPlyScope()
+    {
+        if (leaf == nullptr) { return; }
+        const long long d = std::max(0LL, PricedNow() - p0);
+        leaf->spent += d;
+        leaf->left = std::max(0LL, leaf->left - d);
+        t_win_pr_end = prev_end;
+    }
+    WinLeafPlyScope(const WinLeafPlyScope&) = delete;
+    WinLeafPlyScope& operator=(const WinLeafPlyScope&) = delete;
+};
 }  // namespace duelspeed
+
+namespace duelcost
+{
+// MTG_DUEL_WINDOW_POOL on this thread (the responder's window context, LOG ONLY): windows armed, their allowance and what
+// their leaves booked (priced ns), leaves scored under a pool, leaves that spent their whole share.
+inline thread_local long long t_win_pools = 0, t_win_pool_ns = 0, t_win_spent_ns = 0, t_win_leaves = 0, t_win_cut = 0;
+}  // namespace duelcost
 
 // duel-speed: THE LOOKAHEAD'S COMBAT WORK IN THE PRICED CURRENCY (MTG_DUEL_COMBAT_PRICED, DEFAULT OFF until its A/B and the
 // USER's call; a RE-PRICE). WHY (panel D2, 2026-12-31): workctr::t_priced is a fit of GOLDFISH work kinds (plan enumeration,

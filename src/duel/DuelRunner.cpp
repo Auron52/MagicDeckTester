@@ -255,6 +255,9 @@ struct RespCtx
     // turn 3 by a deck-out; the size of the other side's library is public).
     bool x_reads_lib = false, y_reads_lib = false;
     int fc_n = 0;                      // the current window's candidate bound (FovForecastMs)
+    // duel-speed5 (MTG_DUEL_WINDOW_POOL, DEFAULT OFF; DuelSpeed.h): the current window's priced pool (WinPoolScope
+    // arms it at the window's start; FovForecast draws each leaf's share from it). Unarmed = off / unlimited / no window.
+    duelspeed::VotePool win_pool;
     // W3-R3 / D4 (3.6, PER-DECIDER PRICING): the settings that price the current decision's forecasts (FovForecastMs:
     // the play budget and fov_turns). Null = the responder's (y_cfg), today's price for every decision. The exchange sets
     // it to the decider's config only when its Limits::price_by_decider is on -- off at cap 2 (it would move play when
@@ -1274,6 +1277,45 @@ struct FovCpuMark
     explicit FovCpuMark(const RespCtx& r) : all(r.fov_cpu_us), x(r.fov_cpu_x_us), y(r.fov_cpu_y_us), pitch(r.fov_cpu_pitch_us) {}
 };
 
+// duel-speed5: MTG_DUEL_WINDOW_POOL (DEFAULT OFF; DuelSpeed.h "THE PER-WINDOW PRICED POOL"). RAII at a window's start (next
+// to its FovCpuMark): arms r.win_pool at MTG_DUEL_WINDOW_POOL_MULT window budgets (the responder's PlayBudgetMs) of priced
+// work, unless a pool is already armed (a window nested in another shares the outer one). Unarmed when the switch is off or
+// the responder's budget is unlimited (inert there). With MTG_DUEL_DCOST: one "[duel-win]" line per armed window (LOG ONLY).
+struct WinPoolScope
+{
+    RespCtx* r = nullptr;
+    long long cpu0 = 0, leaves0 = 0, cut0 = 0;
+    const char* site = "";
+    WinPoolScope(RespCtx& rc, const char* s)
+    {
+        if (!duelspeed::WinPoolOn() || rc.win_pool.Armed() || rc.y_cfg == nullptr || rc.unlimited) { return; }
+        const int b = rc.y_cfg->PlayBudgetMs();
+        if (b <= 0) { return; }
+        rc.win_pool = duelspeed::VotePool::Make(true, SearchBudget::FromVirtualMs(b).Limit(), 1, duelspeed::WinPoolMult(),
+                                                duelspeed::VotePoolFloorPct(), duelspeed::VotePoolRefNs(), /*fixed=*/false);
+        if (!rc.win_pool.Armed()) { return; }
+        r = &rc; site = s;
+        cpu0 = rc.fov_cpu_us; leaves0 = duelcost::t_win_leaves; cut0 = duelcost::t_win_cut;
+        ++duelcost::t_win_pools;
+        duelcost::t_win_pool_ns += rc.win_pool.total;
+    }
+    ~WinPoolScope()
+    {
+        if (r == nullptr) { return; }
+        duelcost::t_win_spent_ns += r->win_pool.spent;
+        if (duelcost::TraceOn())
+        {
+            std::fprintf(stderr, "[duel-win] job=%s gi=%d round=%d site=%s pool_ms=%lld spent_ms=%lld leaves=%lld cut=%lld "
+                         "cpu_ms=%lld\n", r->job, r->gi, r->round, site, r->win_pool.total / 1000000,
+                         r->win_pool.spent / 1000000, duelcost::t_win_leaves - leaves0, duelcost::t_win_cut - cut0,
+                         (r->fov_cpu_us - cpu0) / 1000);
+        }
+        r->win_pool = duelspeed::VotePool{};
+    }
+    WinPoolScope(const WinPoolScope&) = delete;
+    WinPoolScope& operator=(const WinPoolScope&) = delete;
+};
+
 // The ACTIVE side (X) is a human side: its answer to the engine's response is ASKED (USER Q5, 2026-12-11: "It should look
 // at what it thinks the best play is, but then adjust to what I actually do."), and its hand is never read.
 HumanSide* HumanActive(const RespCtx* r) { return (r != nullptr && r->x_cfg != nullptr) ? r->x_cfg->human : nullptr; }
@@ -1886,6 +1928,7 @@ bool CombatResponse(GameState& s, std::vector<int>& atk_idx, int exalted_bonus, 
         else if (human == nullptr && !FovTargetClasses(s, ee, nums, /*fold_spared=*/true).empty())
         {
             const FovCpuMark m(*r);
+            const WinPoolScope wpool(*r, "fov_combat");   // MTG_DUEL_WINDOW_POOL (DEFAULT OFF)
             r->win_seed = FovSeed(*r, s, 1, 0);
             r->fc_n = FovCandidateBound(FovTargetClasses(s, ee, nums, /*fold_spared=*/true), 2, b.unlimited);
             const FovSearchResult fr = SearchFovCombat(s, atk_idx, exalted_bonus, declared_n, wave_left, b.mode,
@@ -2194,6 +2237,7 @@ bool CycleResponse(GameState& s, const CardDefinition& cycled)
     const std::uint64_t seed = r->seed ^ (static_cast<std::uint64_t>(s.turn_number) * 0x9E3779B97F4A7C15ull)
                              ^ static_cast<std::uint64_t>(cycled.card.m_name.str().size());
     const FovCpuMark m(*r);
+    const WinPoolScope wpool(*r, "fov_cycle");   // MTG_DUEL_WINDOW_POOL (DEFAULT OFF)
     r->win_seed = seed;
     r->fc_n = FovCandidateBound(classes, 2, r->unlimited);
     const FovSearchResult fr = SearchFovCycle(s, cycled, seed, 2, ee, r->unlimited, ScorerFor(*r), RaceTies(*r), FovK(*r));
@@ -2236,6 +2280,7 @@ bool EndStepResponse(GameState& s)
     }
     const int resume = FovResumeAfter(s);
     const FovCpuMark m(*r);
+    const WinPoolScope wpool(*r, "fov_targets");   // MTG_DUEL_WINDOW_POOL (DEFAULT OFF)
     r->win_seed = FovSeed(*r, s, 2, 0);
     r->fc_n = FovCandidateBound(classes, 2, r->unlimited);
     const FovSearchResult fr = SearchFovTargets(s, classes, 2, r->unlimited, r->win_seed,
@@ -3261,6 +3306,7 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
     exch::Exchange ex(wsp, exch::Limits::Uncapped());
     if (!y_blind) { real_hand(); }   // nc off: Y's root search reads X's real zones (the joint read)
     const FovCpuMark m(r);
+    const WinPoolScope wpool(r, "generic");   // MTG_DUEL_WINDOW_POOL (DEFAULT OFF)
     r.win_seed = FovSeed(r, s, 8 + static_cast<int>(site.window), static_cast<std::uint64_t>(r.gw_windows));
     r.fc_n = 1;
     r.resolve_stack_first = site.window == duelhook::Window::AfterCast || site.window == duelhook::Window::EtbTrigger
@@ -5602,6 +5648,28 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
     { pay.owner_ops.push_back(op); pay.owner_ops_at.push_back(r.wave_ex.size()); }
     // Each side's forecast engine searches at the window's price (FovForecastMs) of its model budget (budget_ms).
     const int x_ms = FovForecastMs(r, xc.ModelBudgetMs()), y_ms = FovForecastMs(r, yc.ModelBudgetMs());
+    // MTG_DUEL_WINDOW_POOL (DEFAULT OFF; DuelSpeed.h): this leaf's share of the window's pool; every ply below runs under it
+    // (WinLeafPlyScope on the scratch thread) and the leaf's priced work is booked into the pool at the end.
+    duelspeed::WinLeaf wleaf;
+    if (r.win_pool.Armed())
+    {
+        // A FIXED fair share: the pool / (the window's candidate bound x its determinisations), never more than the pool has
+        // left, never less than the floor.
+        const long long plan = static_cast<long long>(std::max(1, r.fc_n)) * static_cast<long long>(FovK(r));
+        wleaf.cap = std::max(r.win_pool.floor, std::min(r.win_pool.Remaining(), r.win_pool.total / plan));
+        wleaf.left = wleaf.cap;
+    }
+    struct WinLeafBook
+    {
+        RespCtx& r; duelspeed::WinLeaf& l;
+        ~WinLeafBook()
+        {
+            if (l.left < 0 || !r.win_pool.Armed()) { return; }
+            r.win_pool.Spend(l.spent);
+            ++duelcost::t_win_leaves;
+            if (l.spent >= l.cap) { ++duelcost::t_win_cut; }
+        }
+    } wleaf_book{ r, wleaf };
     // The plies (FovForecastSchedule): the rest of X's turn, then Y, X, ..., Y (manifest "fov_window_turns" Y turns),
     // then X once more when the window closes on X's turn (manifest "fov_window_close": "opp").
     const std::string sched = FovForecastSchedule(yc.fov_turns, yc.fov_close_opp);
@@ -5659,6 +5727,7 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
     fx.Run([&]
     {
         const long long c0 = ThisThreadCpuUs();
+        const duelspeed::WinLeafPlyScope wply(&wleaf);   // MTG_DUEL_WINDOW_POOL (DEFAULT OFF)
         PrepareForecastThread(xc, gi);
         x_scope.emplace(xc, x_ms, "fov_x", x_fc);
         // NC: the caller determinised X's hidden zones; the salts are re-keyed too, so a fetch X makes in this ply
@@ -5711,6 +5780,7 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
     fy.Run([&]
     {
         const long long c0 = ThisThreadCpuUs();
+        const duelspeed::WinLeafPlyScope wply(&wleaf);   // MTG_DUEL_WINDOW_POOL (DEFAULT OFF)
         PrepareForecastThread(yc, gi);
         y_scope.emplace(yc, y_ms, "fov_y");
         ys.emplace(*r.y_st);
@@ -5754,6 +5824,7 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
         fy.Run([&]
         {
             const long long c0 = ThisThreadCpuUs();
+            const duelspeed::WinLeafPlyScope wply(&wleaf);   // MTG_DUEL_WINDOW_POOL (DEFAULT OFF)
             yg = Project(*ys, xv);
             DuelLifeScope life_rec(*ys);
             yai->DropCommittedLineForCtrlInject();   // the other side acted since any line was committed
@@ -5780,6 +5851,7 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
         fx.Run([&]
         {
             const long long c0 = ThisThreadCpuUs();
+            const duelspeed::WinLeafPlyScope wply(&wleaf);   // MTG_DUEL_WINDOW_POOL (DEFAULT OFF)
             Apply(xs, msgs);
             xg = Project(xs, yv);
             DuelLifeScope life_rec(xs);
@@ -5795,12 +5867,13 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
         });
         closed_on_x = 2 * k + 2 == kPlies;
         if (stop && !closed_on_x) { break; }
-        fy.Run([&] { const long long c0 = ThisThreadCpuUs(); Apply(*ys, msgs); ycpu += ThisThreadCpuUs() - c0; });
+        fy.Run([&] { const long long c0 = ThisThreadCpuUs(); const duelspeed::WinLeafPlyScope wply(&wleaf); Apply(*ys, msgs); ycpu += ThisThreadCpuUs() - c0; });
         if (stop) { break; }
     }
     fy.Run([&]
     {
         const long long c0 = ThisThreadCpuUs();
+        const duelspeed::WinLeafPlyScope wply(&wleaf);   // MTG_DUEL_WINDOW_POOL (DEFAULT OFF)
         // Closing on X: X's board reaches Y's state as it would at Y's next turn start (Project), so the leaf sees it.
         if (closed_on_x) { (void)Project(*ys, xv); }
         GameState v = *ys;
@@ -5820,6 +5893,7 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
     fx.Run([&]
     {
         const long long c0 = ThisThreadCpuUs();
+        const duelspeed::WinLeafPlyScope wply(&wleaf);   // MTG_DUEL_WINDOW_POOL (DEFAULT OFF)
         ctrlblock::SetDuelBlockHook(nullptr, nullptr, nullptr);
         gamework::End();
         xe->SetLogger(nullptr);
