@@ -13448,6 +13448,72 @@ bool BeastsProvider::CastOrderTotalByName() const { return BeastsFullOrderOn(); 
 int BeastsProvider::LandDropCastOrderRank() const { return BeastsFullOrderOn() ? 0 : -1; }
 bool BeastsProvider::OrderOpaqueCastsByRank() const { return BeastsFullOrderOn(); }
 
+void BeastsProvider::ArrangeCastOrder(const GameState& s, const std::vector<Action>& actions,
+                                     std::vector<int>& order) const
+{
+    if (!BeastsFullOrderOn()) { return; }
+    // The early Kaheera slot exists to make a selected Warchief enter under
+    // Packleader as a 3/3. Warchief merely sitting in hand does not make that
+    // pair part of this line. The payable-order walk can still put Warchief
+    // first when its discount is needed for the selected pair.
+    bool warchief_selected = false;
+    std::vector<int> kaheeras;
+    for (int i : order)
+    {
+        const Action& a = actions[static_cast<std::size_t>(i)];
+        if (a.kind != Action::Kind::CastFromHand) { continue; }
+        warchief_selected |= a.card_name == "Krosan Warchief";
+        if (a.card_name == "Kaheera, the Orphanguard") { kaheeras.push_back(i); }
+    }
+    bool special_early = false;
+    if (!kaheeras.empty())
+    {
+        const Action& first = actions[static_cast<std::size_t>(kaheeras.front())];
+        const CardDefinition* kd = first.def ? first.def : CardDatabase::Instance().LookupInterned(first.card_name);
+        const bool early_rank = kd != nullptr && CastOrderRank(s, *kd) == 104;
+        special_early = early_rank && warchief_selected;
+        if (early_rank && !warchief_selected)
+        {
+            order.erase(std::remove_if(order.begin(), order.end(), [&](int i)
+            {
+                const Action& a = actions[static_cast<std::size_t>(i)];
+                return a.kind == Action::Kind::CastFromHand && a.card_name == "Kaheera, the Orphanguard";
+            }), order.end());
+            std::size_t ordinary_pos = 0;
+            while (ordinary_pos < order.size())
+            {
+                const Action& a = actions[static_cast<std::size_t>(order[ordinary_pos])];
+                const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+                if (d != nullptr && CastOrderRank(s, *d) >= 108) { break; }
+                ++ordinary_pos;
+            }
+            order.insert(order.begin() + static_cast<std::ptrdiff_t>(ordinary_pos),
+                         kaheeras.begin(), kaheeras.end());
+        }
+    }
+    if (kaheeras.empty()) { return; }
+    // Two USER-approved exceptions (2026-12-31): the resident Herald's MV-5 trigger reads its counters
+    // when Packleader is CAST, so Kaheera first adds two damage per head.
+    // Casting Herald before an ordinary Kaheera likewise gets two counters
+    // from Kaheera's cast. The approved Packleader/Warchief early Kaheera
+    // slot stays as it is.
+    auto cast_at = [&](int i, const char* name)
+    {
+        const Action& a = actions[static_cast<std::size_t>(i)];
+        return a.kind == Action::Kind::CastFromHand && a.card_name == name;
+    };
+    auto move_before = [&](const char* first_name, const char* later_name)
+    {
+        auto from = std::find_if(order.begin(), order.end(), [&](int i) { return cast_at(i, first_name); });
+        auto to   = std::find_if(order.begin(), order.end(), [&](int i) { return cast_at(i, later_name); });
+        if (from != order.end() && to != order.end() && to < from) { std::rotate(to, from, from + 1); }
+    };
+    if (std::any_of(s.battlefield.begin(), s.battlefield.end(), [&](const Permanent& p)
+        { return p.controller_index == s.active_player_index && p.card.m_name == "Herald of Ilharg"; }))
+    { move_before("Kaheera, the Orphanguard", "Garruk's Packleader"); }
+    if (!special_early) { move_before("Herald of Ilharg", "Kaheera, the Orphanguard"); }
+}
+
 std::vector<int> BeastsProvider::EtbDigCandidates(const GameState& s, int controller,
                                                    const std::vector<Card>& examined,
                                                    const std::vector<int>& legal) const
