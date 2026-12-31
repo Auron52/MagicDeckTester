@@ -375,7 +375,7 @@ enum Slot : int
     FLUCT_BUCKET_DISCARD,     // MTG_FLUCT_BUCKET_DISCARD     Fluctuator: the USER-settled cleanup-discard buckets (2026-10-09, docs/design/). Default ON; =0 -> the generic max-MV ranking
     GIANTS_BUCKET_DISCARD,    // MTG_GIANTS_BUCKET_DISCARD    Giants: the USER-settled cleanup-discard buckets (2026-10-09, docs/design/). Default ON; =0 -> the generic max-MV ranking
     GIANTS_FULL_ORDER,        // MTG_GIANTS_FULL_ORDER USER-approved complete order, DEFAULT ON after the 1000/500 paired gate; =0 restores generic tiers
-    BEASTS_FULL_ORDER,        // MTG_BEASTS_FULL_ORDER default-OFF trial of the USER-approved complete order (2026-12-30)
+    BEASTS_FULL_ORDER,        // MTG_BEASTS_FULL_ORDER USER-approved complete order (2026-12-30). Default: at its EnvOn read
     GODS_FULL_ORDER,          // MTG_GODS_FULL_ORDER default-ON USER-approved complete Gods order; =0 restores generic tiers (paired gate 2026-12-31)
     GOBLIN_BUCKET_DISCARD,    // MTG_GOBLIN_BUCKET_DISCARD    Goblins: the USER-settled cleanup-discard buckets (2026-10-09, docs/design/). Default ON; =0 -> the generic max-MV ranking
     KNIGHTS_BUCKET_DISCARD,   // MTG_KNIGHTS_BUCKET_DISCARD   Knights: the USER-settled cleanup-discard buckets (2026-10-09, docs/design/). Default ON; =0 -> the generic max-MV ranking
@@ -1413,17 +1413,17 @@ enum Slot : int
     CG_CROP_ORDER,           // MTG_CG_CROP_ORDER  Creature Giving Q88-Q90: Scrying before Crop, Crop after watchers when payable, then a post-Crop continuation. DEFAULT ON after NC exact replay
     PB_LAZY_DIG,             // MTG_PB_LAZY_DIG: exact dig rows instead of the eager barrier; DEFAULT ON, physical stored-admission A/B
     PB_LAZY_LAND_SCRY,       // MTG_PB_LAZY_LAND_SCRY: exact pooled land-scry rows; DEFAULT ON, representation isolation
-    FIREBREATHING_FULL_ORDER, // MTG_FIREBREATHING_FULL_ORDER USER-approved Firebreathing cast order, including Akroma's face-down slot. DEFAULT OFF pending paired validation
-    KITHKIN_FULL_ORDER,       // MTG_KITHKIN_FULL_ORDER  USER-reviewed complete Kithkin cast order (2026-12-31, ReviewedCastOrders.cpp). DEFAULT OFF pending paired validation
-    MERFOLK_FULL_ORDER,       // MTG_MERFOLK_FULL_ORDER  USER-reviewed complete Merfolk cast order (2026-12-31, ReviewedCastOrders.cpp). DEFAULT OFF pending paired validation
-    MINOTAUR_FULL_ORDER,      // MTG_MINOTAUR_FULL_ORDER  USER-reviewed complete Minotaur cast order (2026-12-31, ReviewedCastOrders.cpp). DEFAULT OFF pending paired validation
-    ZOMBIES_FULL_ORDER,       // MTG_ZOMBIES_FULL_ORDER  USER-reviewed complete Zombies cast order (2026-12-31, ReviewedCastOrders.cpp). DEFAULT OFF pending paired validation
-    BRUNA_FULL_ORDER,         // MTG_BRUNA_FULL_ORDER  USER-reviewed complete Bruna cast order (2026-12-31, ReviewedCastOrders.cpp). DEFAULT OFF pending paired validation
-    WALLS_FULL_ORDER,         // MTG_WALLS_FULL_ORDER  USER-reviewed complete Walls cast order (2026-12-31, ReviewedCastOrders.cpp). DEFAULT OFF pending paired validation
-    WORLDFIRE_FULL_ORDER,     // MTG_WORLDFIRE_FULL_ORDER  USER-reviewed complete Worldfire cast order (ReviewedCastOrders.cpp). DEFAULT OFF pending paired validation
-    MILL_FULL_ORDER,          // MTG_MILL_FULL_ORDER  USER-reviewed complete Mill cast order (ReviewedCastOrders.cpp). DEFAULT OFF pending paired validation
-    MAZES_END_FULL_ORDER,     // MTG_MAZES_END_FULL_ORDER  USER-reviewed complete Maze's End cast order (ReviewedCastOrders.cpp). DEFAULT OFF pending paired validation
-    BUYBACK_FULL_ORDER,       // MTG_BUYBACK_FULL_ORDER  USER-reviewed complete Buyback cast order (docs/design/buyback-order-review-2026-12-29.md)
+    FIREBREATHING_FULL_ORDER, // MTG_FIREBREATHING_FULL_ORDER USER-approved Firebreathing cast order, including Akroma's face-down slot. Default: at its EnvOn read
+    KITHKIN_FULL_ORDER,       // MTG_KITHKIN_FULL_ORDER  USER-reviewed complete Kithkin cast order (2026-12-31, ReviewedCastOrders.cpp). Default: at its EnvOn read
+    MERFOLK_FULL_ORDER,       // MTG_MERFOLK_FULL_ORDER  USER-reviewed complete Merfolk cast order (2026-12-31, ReviewedCastOrders.cpp). Default: at its EnvOn read
+    MINOTAUR_FULL_ORDER,      // MTG_MINOTAUR_FULL_ORDER  USER-reviewed complete Minotaur cast order (2026-12-31, ReviewedCastOrders.cpp). Default: at its EnvOn read
+    ZOMBIES_FULL_ORDER,       // MTG_ZOMBIES_FULL_ORDER  USER-reviewed complete Zombies cast order (2026-12-31, ReviewedCastOrders.cpp). Default: at its EnvOn read
+    BRUNA_FULL_ORDER,         // MTG_BRUNA_FULL_ORDER  USER-reviewed complete Bruna cast order (2026-12-31, ReviewedCastOrders.cpp). Default: at its EnvOn read
+    WALLS_FULL_ORDER,         // MTG_WALLS_FULL_ORDER  USER-reviewed complete Walls cast order (2026-12-31, ReviewedCastOrders.cpp). Default: at its EnvOn read
+    WORLDFIRE_FULL_ORDER,     // MTG_WORLDFIRE_FULL_ORDER  USER-reviewed complete Worldfire cast order (ReviewedCastOrders.cpp). Default: at its EnvOn read
+    MILL_FULL_ORDER,          // MTG_MILL_FULL_ORDER  USER-reviewed complete Mill cast order (ReviewedCastOrders.cpp). Default: at its EnvOn read
+    MAZES_END_FULL_ORDER,     // MTG_MAZES_END_FULL_ORDER  USER-reviewed complete Maze's End cast order (ReviewedCastOrders.cpp). Default: at its EnvOn read
+    BUYBACK_FULL_ORDER,       // MTG_BUYBACK_FULL_ORDER  USER-reviewed complete Buyback cast order (docs/design/buyback-order-review-2026-12-29.md). Default: at its EnvOn read
     COUNT
 };
 
