@@ -6,7 +6,7 @@ Continues `handoff-mana-redesign-to-claude-2026-12-31.md`. Read this first after
 
 - Worktree: `.claude/worktrees/firebreathing-reviewed-order-codex-20261231` (warm build; a NEW worktree takes over an
   hour to check out on 9p, so reuse this one). Branch: `wip/reviewed-orders-20261231` = origin + the Firebreathing
-  commits + `6850290ec` (Beasts rank in opaque sets, conflict in DecisionProviders.h resolved). Nothing landed.
+  commits + this checkpoint. No Beasts code is on it: the cherry-pick was aborted. Nothing landed.
 - Nothing has been built or run from this branch yet.
 - `.claude/worktrees/reviewed-orders-batch-20261231` is an abandoned partial checkout (mine, holds no work). Remove it
   with `scripts/safe_worktree_remove.sh`; two background removals were stopped before finishing.
@@ -29,7 +29,8 @@ Continues `handoff-mana-redesign-to-claude-2026-12-31.md`. Read this first after
 
 The two USER-approved Herald exceptions are on `wip/beasts-reviewed-integrated-20261231` (NOT the
 `beasts-kaheera-reviewed` branch the handoff names). Measured there against generic: standard 3 faster / 0 slower, 2HG
-2 / 1, the slower one (2HG 194) tying at d8 b0. Next: re-apply `c75e3bc97` (it conflicts in DecisionProviders.cpp),
+2 / 1, the slower one (2HG 194) tying at d8 b0. Next: cherry-pick `0fa95d95f` (trivial DecisionProviders.h conflict: keep the added hooks; a resolved copy is `6850290ec`)
+and `c75e3bc97` (conflicts in DecisionProviders.cpp),
 fold `MTG_BEASTS_HERALD_ORDER` into the full order since it is approved, default ON, gate, land.
 
 ## Orders the USER has settled that have NO implementation
