@@ -18,9 +18,13 @@ Continues `handoff-mana-redesign-to-claude-2026-12-31.md`. Read this first after
 - Disjoint holdout, shipped d5 b20, old -> reviewed: standard 1,000 games 77 faster / 5 slower, 5.948 -> 5.871;
   2HG 500 games 48 faster / 8 slower, 6.482 -> 6.398. Units -1.6% / -1.1%, CPU +6.3% / +3.3%.
 - Pilot slower games (std 137, 281; 2HG 2, 121, 126): all five tie at d8 b1000.
-- Holdout slower games (std 268, 529, 710, 782, 884; 2HG 33, 118, 143, 200, 212, 400, 421, 448): every pair completed
-  by 12:45 UTC ties, at d5 b200, d8 b1000 and d8 b0. Exact d8 b0 ties complete: std 268, 710, 884; 2HG 33, 200 (and
-  pilot std 137). 2HG 212, 400 and 421 had no completed pair yet.
+- Holdout slower games, all d5 b200 and d8 b1000 pairs complete (13:45 UTC). Eleven of the 13 tie or gain at both
+  settings (2HG 212 is faster at both). The other two are MIXED, not cleared:
+  - 2HG 118: slower at d5 b200 (6 -> 7), ties at d8 b1000.
+  - 2HG 400: ties at d5 b200, slower at d8 b1000 (6 -> 7).
+- Exact d8 b0 ties: std 268, 710, 884; 2HG 33, 200 (and pilot std 137). Still open at d8 b0: std 529, 782; 2HG 118,
+  143, 212, 400, 421, 448, plus the other four pilot games. 118 and 400 need their exact pair, or a trace of the first
+  divergence, before the default is flipped.
 - Running: PID 160338 (`holdout-slowers.json`, 28 threads, log `holdout-slowers.log`), PID 149633 (`deep-slowers.json`,
   2 threads). Both in `build/scratch/reviewed-firebreathing-20261231/`.
 - Remaining: finish the pairs, flip `MTG_FIREBREATHING_FULL_ORDER` ON, smoke + regression GT, land.
