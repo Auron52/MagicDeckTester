@@ -82,3 +82,8 @@ it was stopped and relaunched at 18:55 on 22 cores (`CPUS=0-21 ADM=60 triple-pro
 count). The watcher now also covers the `mtg` batches of the later stages and a log silent for 20 minutes. The
 Planeswalkers 40-game shed count passed 6 GB with two games in flight and aborted; it still has no result. Planeswalkers
 60-game nonconv/fd check (seed 7001, d3 b10) is running: `build/scratch/claude-land/pw-nonconv.txt`.
+
+**19:05 UTC.** 22 cores also crossed the 17 GB cap (79 s in; 17 games in flight, about 1 GB each; admission only holds
+games that have not started). Relaunched on **11 cores** (`CPUS=0-10 ADM=60 DT=11`), i.e. 1.5 GB per game against a
+measured single-game peak of 1.35 GB. The cost gate and quality A/B are queued behind it at `T=11` for the same reason.
+Rule for Triple Triad: at most 11 engine workers under a 17 GB cap.
