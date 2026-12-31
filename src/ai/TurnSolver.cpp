@@ -53699,11 +53699,17 @@ static void C1LoyaltyOptions(const GameState& state, const CardDefinition& wdef,
 // Temporary paid-exile adapters may ask for hand-source emission only. Their staged
 // candidate is the explicit hand slot they validate; an unrelated playable top must
 // never be serialized as that candidate (the nested codec has no source-zone rider).
+static thread_local bool t_priority_collect_full = false;   // MTG_PRIORITY_COLLECT_VERIFY's reference form
 static std::vector<Action> CollectActions(const GameState& state, bool is_pre_combat,
                                            bool include_orchard_banks = true,
                                            bool include_top_sources = true, bool priority_only = false)
 {
     CollectMemoScope collect_memo_scope(state);   // per-call memo for the emission helpers (CollectMemo)
+    // PRIORITY-ONLY COLLECT: its one caller (CollectPrioritySpellActions) keeps CastFromHand rows and drops the rest,
+    // and the battlefield / graveyard ability blocks below only APPEND rows of other kinds. So they are skipped:
+    // the kept rows, their fields and their order are unchanged. MTG_PRIORITY_COLLECT_VERIFY=1 (diagnostic) runs
+    // both forms and throws on a difference.
+    const bool skip_abilities = priority_only && !t_priority_collect_full;
     const Player& ap = state.ActivePlayer();
     bool has_creature_target = HasLegalCreatureTarget(state);
     int  n = static_cast<int>(ap.hand.size());
@@ -59655,9 +59661,10 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
     // deck's spell costs (so an off-colour line stays reachable), opened to all five under
     // MTG_UNPRUNED(SacColor). The colour variants of ONE source are mutually exclusive (sac_source_id);
     // the subset evaluators reject selecting two of them. Emitted only when sac_for_mana_amount > 0.
-    EmitSacForManaActions(state, actions);
+    if (!skip_abilities) { EmitSacForManaActions(state, actions); }
 
     // --- Goblins tribal activated outlets (Krenko tap / sac-a-Goblin / Twinshot channel) ---
+    if (!skip_abilities)
     {
         constexpr int DMG = 100;
         // Krenko, Mob Boss: one TapForTokens per untapped, non-summoning-sick Krenko. Free ({T} only).
@@ -144725,9 +144732,9 @@ bool TurnSolver::ApplyMainPreparation(GameState& state, const Plan& plan, bool p
     // Real execution only commits the current legal owned choice. Its next menu
     // is searched again on the actual board, after any new private information.
     const auto& selected = script.choices.front();
-    const auto menu = CollectUpkeepResponses(state, script.control);
-    if (selected.menu_rank < 0 || static_cast<std::size_t>(selected.menu_rank) >= menu.size()
-        || menu[static_cast<std::size_t>(selected.menu_rank)] != selected) { return false; }
+    // The whole-script form below validates choice 0 itself (ApplyUpkeepResponsePrefix), so only the one-choice form
+    // checks it here.
+    if (current_choice_only && !UpkeepChoiceOnMenu(state, selected, script.control)) { return false; }
     if (current_choice_only && state.stack.empty() && selected.kind == UpkeepResponseChoice::Kind::Pass)
     { return false; } // no recursive no-op preparation
     AIEngine response_ai(MulliganProfile::DefaultProfile(), 1);
@@ -185305,14 +185312,27 @@ std::vector<Action> TurnSolver::CollectActionsForRoute(const GameState& state, b
 std::vector<Action> TurnSolver::CollectPrioritySpellActions(const GameState& state)
 {
     auto options = CollectActions(state, true, /*include_orchard_banks=*/true, /*include_top_sources=*/true, /*priority_only=*/true);
-    std::erase_if(options, [](const Action& action)
+    const auto keep_instant_casts = [](std::vector<Action>& rows)
     {
-        // A hand-creature trick target is legal only after another action puts
-        // that creature on the battlefield. Main-phase plan subsets enforce
-        // the prerequisite; a priority response is one action at a time.
-        return action.kind != Action::Kind::CastFromHand || !ActionHasInstantTiming(action)
-            || !action.trick_hand_target.empty();
-    });
+        std::erase_if(rows, [](const Action& action)
+        {
+            // A hand-creature trick target is legal only after another action puts
+            // that creature on the battlefield. Main-phase plan subsets enforce
+            // the prerequisite; a priority response is one action at a time.
+            return action.kind != Action::Kind::CastFromHand || !ActionHasInstantTiming(action)
+                || !action.trick_hand_target.empty();
+        });
+    };
+    keep_instant_casts(options);
+    static const bool s_verify = EnvOn("MTG_PRIORITY_COLLECT_VERIFY");
+    if (s_verify)
+    {
+        t_priority_collect_full = true;
+        auto full = CollectActions(state, true, true, true, true);
+        t_priority_collect_full = false;
+        keep_instant_casts(full);
+        if (full != options) { throw std::logic_error("priority-only collect differs from the full collect"); }
+    }
     for (Action& action : options)
     {
         if (action.cast_card_number > 0 || action.cast_from_top

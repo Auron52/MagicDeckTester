@@ -75,12 +75,17 @@ inline GameState PreviewOwnedDraw(const GameState& state, int controller, int co
 // already holds a tutor pin, a land search or the pass. So the menu is cut there, and menu[0] -- its kind, payload
 // and menu_rank -- is exactly the full menu's. The mana section alone (a tap token per source x face x Aura colour)
 // was ~half of Triple Triad gi103's T6 playouts (2026-12-20 profile), rebuilt twice per playout upkeep step.
+//
+// limit: the general form. 0 = the whole menu; k = at least the first k entries (all of them if the menu is shorter), each
+// identical to the full menu's. Entries are only appended and menu_rank is the position, so stopping once k are held cuts
+// a suffix. A reader of menu[rank] asks for rank + 1 (UpkeepChoiceOnMenu); first_only is limit 1 (a bool converts).
 inline std::vector<UpkeepResponseChoice> CollectUpkeepResponses(const GameState& state,
-    UpkeepResponseScript::Control control = UpkeepResponseScript::Control::Explicit, bool first_only = false)
+    UpkeepResponseScript::Control control = UpkeepResponseScript::Control::Explicit, std::size_t limit = 0)
 {
     if (!GameEngine::OwnedResponseWindow(state)) { return {}; }
     using Choice = UpkeepResponseChoice;
     std::vector<Choice> out;
+    const auto enough = [&] { return limit != 0 && out.size() >= limit; };
     // All simultaneously captured abilities must be placed before anyone gets
     // priority. Each choice puts this exact receipt on top; every order remains.
     if (!state.waiting_declared_attack_triggers.empty())
@@ -128,6 +133,7 @@ inline std::vector<UpkeepResponseChoice> CollectUpkeepResponses(const GameState&
     {
         for (const auto& pin : tutors)
         {
+            if (enough()) { break; }
             Choice choice; choice.kind = Choice::Kind::TutorResolve;
             choice.card_number = state.stack.back().source.m_number;
             choice.action.card_name = state.stack.back().source.m_name;
@@ -261,7 +267,7 @@ inline std::vector<UpkeepResponseChoice> CollectUpkeepResponses(const GameState&
             out.push_back(std::move(choice));
         }
     }
-    if (first_only && !out.empty()) { out.resize(1); return RankedUpkeepResponses(std::move(out)); }
+    if (enough()) { out.resize(limit); return RankedUpkeepResponses(std::move(out)); }
     const bool spell_restrict = !HumanPlayActive() && !DecisionUnpruned();
     // MTG_PRIORITY_CAST_ANY_GATE (DEFAULT ON; =0 always collects): a provider that rejects every instant cast on this
     // board (OffersAnyPriorityInstantCast false) would discard each collected one below, so the collection is skipped.
@@ -276,7 +282,9 @@ inline std::vector<UpkeepResponseChoice> CollectUpkeepResponses(const GameState&
         if (spell_restrict && !ResolveProvider(state).OffersPriorityInstantCast(state, action)) { continue; }
         Choice choice; choice.kind = Choice::Kind::Spell; choice.action = action;
         out.push_back(std::move(choice));
+        if (enough()) { break; }
     }
+    if (enough()) { return RankedUpkeepResponses(std::move(out)); }
     for (const Action& action : GameEngine::UpkeepActivationOptions(state))
     {
         Choice choice; choice.kind = Choice::Kind::Activation; choice.action = action;
@@ -287,6 +295,7 @@ inline std::vector<UpkeepResponseChoice> CollectUpkeepResponses(const GameState&
         Choice choice; choice.kind = Choice::Kind::Firebreath; choice.card_number = source_number;
         out.push_back(std::move(choice));
     }
+    if (enough()) { return RankedUpkeepResponses(std::move(out)); }
     // Braid's upkeep mana is spent by the chosen spell or ability's ordinary
     // payment path. Manual source taps clutter the human response menu and do
     // not offer another way to use the expiring Braid mana.
@@ -349,11 +358,32 @@ inline std::vector<UpkeepResponseChoice> CollectUpkeepResponses(const GameState&
                         && prior.mana.color == choice.mana.color && prior == choice;
                 };
                 if (std::find_if(out.begin(), out.end(), same) == out.end())
-                { out.push_back(std::move(choice)); }
+                {
+                    out.push_back(std::move(choice));
+                    if (enough()) { return RankedUpkeepResponses(std::move(out)); }
+                }
             }
         }
     }
     return RankedUpkeepResponses(std::move(out));
+}
+
+// Is `choice` exactly menu[choice.menu_rank] of this board's menu? Only the entries up to that rank are built.
+inline bool UpkeepChoiceOnMenu(const GameState& state, const UpkeepResponseChoice& choice,
+    UpkeepResponseScript::Control control)
+{
+    if (choice.menu_rank < 0) { return false; }
+    const auto rank = static_cast<std::size_t>(choice.menu_rank);
+    const auto menu = CollectUpkeepResponses(state, control, rank + 1);
+    const bool on_menu = rank < menu.size() && menu[rank] == choice;
+    static const bool s_verify = EnvOn("MTG_UPKEEP_DRAWN_VERIFY");
+    if (s_verify)
+    {
+        const auto full = CollectUpkeepResponses(state, control);
+        if (on_menu != (rank < full.size() && full[rank] == choice))
+        { throw std::logic_error("limited upkeep menu differs from the full menu"); }
+    }
+    return on_menu;
 }
 
 enum class UpkeepResponseResult { NeedChoice, Complete, Invalid };
@@ -462,11 +492,7 @@ inline UpkeepResponseResult ApplyUpkeepResponsePrefix(GameState& state, GameEngi
     for (std::size_t i = cursor ? *cursor : 0; i < script.choices.size(); ++i)
     {
         const auto& choice = script.choices[i];
-        // A rank-0 choice is validated against menu[0] alone (CollectUpkeepResponses' first_only: the same entry).
-        const auto menu = CollectUpkeepResponses(state, script.control, choice.menu_rank == 0);
-        if (choice.menu_rank < 0 || static_cast<std::size_t>(choice.menu_rank) >= menu.size()
-            || menu[static_cast<std::size_t>(choice.menu_rank)] != choice)
-        { return UpkeepResponseResult::Invalid; }
+        if (!UpkeepChoiceOnMenu(state, choice, script.control)) { return UpkeepResponseResult::Invalid; }
         if (cursor) { *cursor = i + 1; } // nested observers see the exact remaining prefix
         const bool last = i + 1 == script.choices.size();
         // segment_complete lets an empty-stack pass close a segment mid-script; a lost game still
