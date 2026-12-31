@@ -3,8 +3,8 @@
 Agent s10fix-cyc2, 2026-12-31. Branch `wip/s10fix-cyc2` off `origin/wip/s10fix-cyclone` (bde2bacade, on int13i
 240fc0995b). Item 1 replaces s10fix-cyclone item 1. Inference only: no build and no unit-test run. Every changed
 translation unit passes `g++ -fsyntax-only` with int13i-heldup's flags (`logs/duel/s10fix-cyc2-syntax.sh <files>`, RC=0).
-One replay ran with the set10 binary: S10__Merfolk__Cyclone__01 to round 2 with `MTG_BLIND_TRACE=1`, for the Ponder values
-in item 2.
+No replay ran: the one queued (S10__Merfolk__Cyclone__01 to round 2, `MTG_BLIND_TRACE=1`, for item 2's per-sample Ponder
+values) waited behind the small-job lane, and I stopped it (my own run) rather than hold the lane.
 
 | item | change | kind / default |
 |---|---|---|
@@ -181,7 +181,7 @@ per-sample values, which set10 did not print, except where replayed):
 | instance (review) | looked (top first) | Cyclone verdict | expected with the hint ON |
 |---|---|---|---|
 | Cyclone-Merfolk CM01 seq 18-19 | Island, Island, Ponder | KEEP (an Island is needed: under the land target) | keep, if the searched shuffle rested on one sample; else unchanged |
-| Merfolk-Cyclone MC01 seq 24-25 | Steam Vents, Mountain, Brainsurge | KEEP (needed land) | keep, if the searched shuffle rested on one sample (the replay for its per-sample values was queued behind the small-job lane and had not run when this was written) |
+| Merfolk-Cyclone MC01 seq 24-25 | Steam Vents, Mountain, Brainsurge | KEEP (needed land) | keep, if the searched shuffle rested on one sample (no per-sample values: the replay did not run) |
 | MBurn-Cyclone 01 seq 47 | Deluge, Long-Term Plans, Street Wraith | KEEP (Street Wraith = free cycler, 250) | keep, if fragile |
 | Cyclone-MBurn 00 seq 15 | Emrakul, Brainstorm, Island | KEEP (Island needed) | keep, if fragile |
 | Cyclone-MBurn 00 seq 32 | Mountain, Myriad Landscape, Ulamog | KEEP (a land needed at that count) | keep, if fragile |
