@@ -76,3 +76,9 @@ Tree: `.claude/worktrees/triple-land-scry-lazy-20261231-codex`, branch
   was stopped by hand, so the log's discard verdict reads ERROR. The count is being re-run at 10 ms in the small-job
   lane: `build/scratch/claude-land/census/pw.{out,err}`.
 - Triple Triad's profile started 18:49:40 UTC with the same fix applied in its checkout. Cost gate, then quality A/B, follow.
+
+**19:00 UTC correction.** At 32 threads the Triple Triad profile peaked at 16.78 GB of its 17 GB cap within 5 minutes, so
+it was stopped and relaunched at 18:55 on 22 cores (`CPUS=0-21 ADM=60 triple-prof.sh`; results do not depend on the thread
+count). The watcher now also covers the `mtg` batches of the later stages and a log silent for 20 minutes. The
+Planeswalkers 40-game shed count passed 6 GB with two games in flight and aborted; it still has no result. Planeswalkers
+60-game nonconv/fd check (seed 7001, d3 b10) is running: `build/scratch/claude-land/pw-nonconv.txt`.
