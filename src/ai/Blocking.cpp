@@ -1718,6 +1718,16 @@ std::vector<int> PlanKey(const Folds& f, const Plan& plan)
 }
 }  // namespace
 
+// duel-prunes item 2 (declared in duel/DuelChannel.cpp for now): the attacker fold of BuildFolds, for the duel's Wave search
+// (duel::SearchWaveBlocks folds exile subsets that only swap interchangeable attackers). [k] = the atk_idx index of the
+// first attacker interchangeable with attacker k (SameCombatFacts, the same possible blockers, menace, max-one-blocker, not
+// named by a forced blocker); [k] == k for a class's first member.
+std::vector<int> AttackerClasses(const GameState& s, const std::vector<int>& atk_idx)
+{
+    if (atk_idx.empty()) { return {}; }
+    return BuildFolds(s, atk_idx).aclass;
+}
+
 std::vector<Plan> EnumerateDeclarations(const GameState& s, const std::vector<int>& atk_idx, int cap, int* total,
                                         bool* capped)
 {
