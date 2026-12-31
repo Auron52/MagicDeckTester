@@ -23,11 +23,25 @@ Tree: `.claude/worktrees/triple-land-scry-lazy-20261231-codex`, branch
   the 1000-game profile run still has to prove it fits.
 - Rebased onto `70f62f589f`; 18 conflicted files resolved, syntax-clean.
 
+- Release and unit builds pass. Lazy-storage parity: 14 paired jobs, digests and units identical. Storage verifier:
+  about 121 M entries, 0 mismatches. Scenarios 935 / 935.
+- Smoke (`MTG_PGO=0`): only FiveColour moves (Oko / opponent lock; no searched game slower) + 4 new Curses keys.
+- Unit suite: my cast-discard barrier expanded every lazy fan on the default-true deck trait; fixed in `a2207e65eb`
+  (site scan first). Two test repairs in the same commit.
+- PW discard buckets, bucket bottoming, action compaction and the lock bound are merged and default ON (the ledger line
+  saying the buckets are not built is stale).
+
+## Cleanup owed after landing
+
+- `MTG_PB_LAZY_DIG`: upstream runs the cast-trigger target axis last, so no `kFanCastTrigger` fan exists when the dig
+  axis runs and its lazy branch cannot fire. The trigger axis holds the product instead. Delete the dead path.
+
+## Running
+
+`build/scratch/claude-land/pgo-profiles.sh`: PGO build, then the three Stage 4 profiles; markers in `prof/*.rc`.
+
 ## Next, in order
 
-1. Release build, focused units, scenarios.
-2. Play parity of the lazy rows (`=0` against `=1`) on decks that hold scry lands or legends.
-3. Full `mtg-test`, smoke with every moved deck explained.
 4. PGO build, then the Stage 4 profiles one at a time: Curses, Triple Triad, Planeswalkers.
 5. Cost bar (at most 0.65x Hinata wall), held-out A/B, slower-game recovery, budget-0 rows.
 6. Claude-play sweep, viewer checks, `verify_deck.py`, suite rows, then land through the push queue.
