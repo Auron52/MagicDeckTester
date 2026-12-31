@@ -581,3 +581,23 @@ Proposals sent to the USER for feedback (S = sound fold, default ON allowed; L =
   do that when we can't come to a reliable consensus."
   => adaptive futures: K=8 floor, escalate to 12/16 only when the vote has no reliable consensus.
 Items 1-6 still open. Lossy prunes still need data (A/B + DPE) before adoption; build default OFF.
+
+### USER prune rulings 2026-12-31 (late, verbatim; items 1-6 of the same list)
+
+- 1 (EE forecast branching only on additions touching the opponent's turn): "I'm not entirely sure how this impacts
+  things, so it is difficult to rule fully. The problem is that they might not impact this turn, but would in a future
+  turn?" => not ruled; explanation owed (what the addition CF games cover, which additions the opponent's turns can read).
+- 2 (EE draw engines first): "I would like to see a full cast order for the deck, but yes we should play the presence
+  first if we can. It's kind of messy we end up re-solving so much. We might want to only consider cases that diverge
+  because of the draw somehow. I'm not sure if that is worth it, but it feels like we are redoing a lot of the same work."
+- 3 (Parallax Wave windows): "That makes sense for most creatures. The only case where you might wnat to remove earlier
+  is say if the opponents creature provides some benefit to other creatures via ETB or cost reductions. We should
+  probably have all cards classified with information on this to help with prune definitions. Otherwise this seems
+  reasonable."
+- 4 (Remand only the top threat in forecasts): "That makes sense, Even better if it costs a lot because they can replay
+  cheap spells."
+- 5 (Brainstorm put-back buckets): "We already should be using our discard bucketing, but modify it to work in 1v1. For
+  example, we should value Toxic Deluge if it is good against the opponent or board and build that into our heuristic."
+- 6 (never cycle the last Cyclone): "Yes, that sounds like a good prune, though I wonder if it is generically correct if
+  we say need an extra cyclone to mitigate removal and already have cyclone out? It shouldn't be cycled for a card if we
+  have none, though."
