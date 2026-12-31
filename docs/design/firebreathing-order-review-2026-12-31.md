@@ -82,7 +82,13 @@ slower (net 13 turns earlier). Search work was 3.8% and 3.0% lower,
 respectively. CPU was 3.0% higher in standard and 9.2% lower in 2HG.
 The five slower indices are standard 137 and 281, and 2HG 2, 121 and
 126. An exact depth-8/unlimited replay of standard 137 already ties at
-turn six. The other four exact replays and an NC check are running.
+turn six. At depth 8 / budget 1,000, standard 281 ties at turn six with
+identical play digests, 2HG 2 ties at turn five with identical digests,
+and 2HG 121 ties at turn seven with identical digests. 2HG 126 is still
+running at that bounded setting. The unlimited replays remain active;
+they are the required adoption gate. A ten-game NC check completed no
+game after twelve minutes on two busy workers and was stopped. A disjoint
+1,000-standard / 500-2HG holdout is queued behind the unlimited run.
 Artifacts: `/workspaces/MagicDeckTester/build/scratch/reviewed-firebreathing-20261231/`.
 
 Shipped-setting traces for standard 281 and 2HG 2 show different selected
