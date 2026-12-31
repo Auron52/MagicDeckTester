@@ -8321,7 +8321,7 @@ void FireAttackEquipDigHand(GameState& state, int controller, const std::vector<
 // of a combat reads ordinal k with no shared counter. Adaptive Omnitool's attack-step dig
 // (FireAttackEquipDigHand) consumes the same pin before Harbinger's damage-step dig,
 // so it takes the earlier ordinal when both trigger in a combat.
-constexpr int kCombatDigMaxOrdinals = 3;    // 12 bits: fits the int16 state pin
+constexpr int kCombatDigMaxOrdinals = 4;    // 16 low bits of the int32 pin; proliferate starts at bit 16
 constexpr int kCombatDigMaxRank     = 14;   // a field holds rank + 1 <= 15
 inline int CombatDigRankAt(int packed, int k)
 {
@@ -8357,6 +8357,7 @@ inline int CombatDigPinShift(int packed)
 // Herald's cast counters, the opponent's first poison from toxic), which the enumerator does not need to predict.
 // Spent with the dig half at the end of combat damage (Combat.cpp's SpendCombatDigPin).
 constexpr int kProlifPinBase      = 16;
+static_assert(kCombatDigMaxOrdinals * 4 <= kProlifPinBase);
 constexpr int kProlifMaxOrdinals  = 3;    // 15 bits: 16..30, the int32 pin stays non-negative
 constexpr int kProlifMaxRank      = 30;   // a field holds rank + 1 <= 31
 inline int ProlifRankAt(int packed, int k)

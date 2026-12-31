@@ -251,6 +251,38 @@ TEST_CASE("Combat damage casts a copy of every encoded card; the cards stay enco
     CHECK(s.stack.empty());
 }
 
+TEST_CASE("Cipher: a fourth encoded Stolen Identity copy has its own searched target")
+{
+    GameState s = CiState();
+    const CipherProvider prov;
+    s.m_provider = &prov;
+    s.players[1].life = 1000; // Keep all four copy triggers live despite Tower damage.
+    const int host = CiPut(s, "Invisible Stalker");
+    CiPut(s, "Sentinel Tower");
+    CiPut(s, "Aetherflux Reservoir");
+    const int host_number = s.battlefield[static_cast<std::size_t>(host)].card.m_number;
+    for (int i = 0; i < 4; ++i)
+    { s.cipher_links.push_back({ CiCard("Stolen Identity"), host_number }); }
+
+    const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);
+    bool fourth_target_offered = false;
+    for (const TurnSolver::Plan& p : plans)
+    {
+        if (CombatDigRankAt(p.combat_dig_choice, 3) == 1)
+        { fourth_target_offered = true; break; }
+    }
+    CHECK(fourth_target_offered);
+
+    const int ranks[4] = { 0, 0, 0, 1 }; // Three Tower copies, then a Reservoir copy.
+    s.scripted_combat_dig = CombatDigPackRanks(ranks, 4);
+    CHECK(CombatDigRankAt(s.scripted_combat_dig, 3) == 1);
+    FireCombatDamageCipher(s, 0, { host });
+    CHECK(CiCount(s, "Sentinel Tower") == 4);
+    CHECK(CiCount(s, "Aetherflux Reservoir") == 2);
+    CHECK(s.spells_cast_this_turn == 4);
+    CHECK(s.scripted_combat_dig == -1);
+}
+
 TEST_CASE("Cipher Last Thoughts reports every actual combat draw to the viewer")
 {
     GameState s = CiState();
