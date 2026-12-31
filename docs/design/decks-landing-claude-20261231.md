@@ -128,3 +128,20 @@ in the upkeep-response menu, no play change intended:
 - `ApplyMainPreparation` no longer builds the first menu twice for a whole script.
 Next: run 12 fixed-seed games with both verify flags, compare units and results with `mtg-5`, then measure wall.
 Planeswalkers agent: patch written (per-turn main 2 `MTG_PW_M2_RESTRICT`, round-win stop), uncommitted, building.
+
+## 22:30 UTC: two performance agents, tier running
+
+- **Tier** (`claude-land/both.log`, smoke + regression, `MTG_PGO=0`): 200 of 929 jobs at 22:19, 32/32 workers, slowest decks
+  first. origin/phase-1-2-deck-analyzer had no new commits at 21:12, so this run can serve as the landing validation for Curses.
+- **Planeswalkers**: nonconv/fd check complete (60 games d3 b10 seed 7001, 60 games d5 b20 seed 8001), 0 flags. Repeat it if
+  the main-2 change is adopted. Agent branch `wip/pw-perf-20261231-claude`: `ed29623406` = restricted second main
+  (`MTG_PW_M2_RESTRICT`) and round-win stop (`MTG_PW_ROUND_WIN_STOP`), both default ON, NOT yet reviewed or measured here.
+  It is now testing a plan-list price (play-changing: needs held-out A/B and recovery before adoption). Full unit suite owed.
+- **Triple Triad**: `35098e3675` on `wip/triple-perf-20261231-claude` = exact upkeep-menu cuts, 8 games unit-identical, only
+  ~3% user time. Real cost (seed 2215002 gi1, 129-158 s at 54,215 units): unbilled payability tests in plan enumeration;
+  112,530 line-payer walks, 93,435 refused at the root. Agent WIP `a31caa2fbd` (local, not pushed, not compiled): one-pass
+  untap-host scan, summed-bill pretest (`MTG_PAY_SUM_PRETEST`; review soundness: mana-making casts and cost reducers earlier in
+  the line), realised-line memo (`MTG_LINE_PAYER_MEMO_REALISED`). It is at ~222K tokens and may hand off
+  (`docs/design/triple-triad-cost-20261231.md` on its branch).
+- Triple Triad's Stage 4 profile is still on its last two games; cost gate and quality A/B wait on it.
+- USER question (not blocking, default OFF): `MTG_ENUM_CHARGE`, 767 -> 299 s on 64 games (2026-12-20) for ~0.13 turns.
