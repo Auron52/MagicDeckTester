@@ -166,3 +166,15 @@ then reaches the nine-turn scoring horizon unwon versus control's turn eight.
 The next-turn mana difference is a concrete consequence of that land choice.
 These traces show how finite-budget plan selection changed; they do not
 establish that the approved within-plan cast order is intrinsically worse.
+
+On 2026-12-31, an exact depth-eight, zero-budget replay of standard
+held-out game 176 was attempted on the current source with the full
+order **off**. It used seed 13803177, game index 176, the current
+Buyback profile ignored, one worker, and a ten-minute wall cap. It
+completed no game before the cap, so no on arm was run and no recovery
+verdict follows. The manifest and log are in
+`build/scratch/approved-orders-20261230/buyback_std_held_gi176_d8b0_off.json`
+and `buyback-176-d8b0-off.out`. A turn-one scenario using the same
+named hand chose only a land in both arms and did not reproduce the
+whole-game first choice; it is not evidence about game 176. A more
+faithful bounded-turn fixture is still needed if this case is pursued.
