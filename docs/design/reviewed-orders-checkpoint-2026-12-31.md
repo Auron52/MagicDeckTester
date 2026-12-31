@@ -8,7 +8,7 @@ Continues `handoff-mana-redesign-to-claude-2026-12-31.md`. Read this first after
   to check out on 9p). Branch `wip/reviewed-orders-20261231`, pushed at `c73b6ed30`. NOTHING is on the shared branch yet.
 - **Default ON** (`c73b6ed30`): Kithkin, Merfolk, Minotaur, Zombies, Bruna, Beasts, Mill, Firebreathing, plus Burn's
   landfall rule. **Default OFF:** Walls and Maze's End (each waits on the USER's answer about one exception, below),
-  Worldfire (fresh-seed non-clairvoyant run), Buyback (fresh-seed holdout).
+  Worldfire (loss unexplained, below), Buyback (fresh-seed holdout).
 - Orders live in `src/ai/ReviewedCastOrders.cpp` (Beasts, Firebreathing, Buyback in `DecisionProviders.cpp`). Unit target
   `mtg-test-reviewed-orders`: 109 cases pass.
 - NOT yet run on `c73b6ed30`: full `mtg-test` (building), smoke, regression, GT accept, `check_gt_logs`, references check.
@@ -28,8 +28,11 @@ Continues `handoff-mana-redesign-to-claude-2026-12-31.md`. Read this first after
 
 Slower than the old order in clairvoyant play (standard 4.2600 -> 4.3020, 2HG 4.3940 -> 4.3980); 7 of 33 finished slower
 games do not recover at d8 b0. Non-clairvoyant replay (K=4, d1) of the 103 moved games: standard 13 faster / 20 slower,
-2HG 7 / 6. That sample was chosen by its clairvoyant results, so the fresh-seed run `wf/ncf` (600/300) decides whether
-the loss is clairvoyance. `MTG_WORLDFIRE_TUTOR_FIRST` recovered little (standard 4.302 -> 4.290 at best).
+2HG 7 / 6 (a sample chosen by its clairvoyant results). Fresh seeds (`wf/ncf`, 600/300): standard 117 / 110, +0.013
+turns (se 0.051); 2HG 44 / 54, +0.053 (se 0.066). INCONCLUSIVE: that cannot tell a tie from the clairvoyant +0.042, so
+"the loss is clairvoyance" is not established and the order stays OFF. Next: the same run about ten times larger, new
+seeds (`MTG_NC_SEARCH=1 MTG_NC_K=4 MTG_NC_DEPTH=1`), after smoke and regression.
+`MTG_WORLDFIRE_TUTOR_FIRST` recovered little (standard 4.302 -> 4.290 at best).
 
 ## Firebreathing: evidence so far
 
