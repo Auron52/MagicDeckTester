@@ -49,4 +49,9 @@ Tree: `.claude/worktrees/triple-land-scry-lazy-20261231-codex`, branch
 4. PGO build, then the Stage 4 profiles one at a time: Curses, Triple Triad, Planeswalkers.
 5. Cost bar (at most 0.65x Hinata wall), held-out A/B, slower-game recovery, budget-0 rows.
 6. Claude-play sweep, viewer checks, `verify_deck.py`, suite rows, then land through the push queue.
-7. After all have landed: Coin Flip Fiery target, bucket bottoming, then mulligan profiles.
+7. After all have landed: Coin Flip Fiery target, then bucket bottoming, then mulligan profiles.
+   USER 2026-12-31: "this is certainly pointing more toward us needing to work on the mulligan profiles. Maybe we should
+   also try to enable the discard heuristic bottoming for any tough decks like this in the meantime?"
+   Policy already written, so measure and opt in: Donate, Buyback, Coin Flip, Recursion. Draft awaiting USER review: Last
+   Stand. No policy yet, drafts being written: Panglacial Ramp, Flicker, Grozoth. Not started: Firebreathing, Cipher,
+   Green Stompy, Modern Auras. Gods is as slow (85-140 s/game in smoke) but spends 0% on bottoming.
