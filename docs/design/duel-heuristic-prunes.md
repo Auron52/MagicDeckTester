@@ -529,3 +529,27 @@ Proposals sent to the USER for feedback (S = sound fold, default ON allowed; L =
 - Cross-deck: instant-speed windows (cantrips, burn, Vial, Wave, Wraith) limited to relevant stops (shared category);
   super-majority shortcut (7/8 worlds agree, dissenter found no win -> skip stage 2) (L); fewer forecast games than worlds
   (USER's structural call).
+
+### USER rulings 2026-12-31 (later): speed target, prunes over budget, tie keys
+
+1. Per-move wait (verbatim): "Ideally the median would be closer to 5 seconds, but we can make do with 10 if needed. I
+   also agree that we don't want it taking longer than a minute to make its plays."
+2. Prunes, not budget cuts (verbatim): "I strongly suspect we'll need prunes rather than just budget limitations. I don't
+   want to sacrifice too much quality to a budget so we should aim to help the search out with prunes rather than just
+   cutting it short. I don't believe we can get a solution that is good enough in both quality and performance without
+   these. If we do set a budget it should be relatively permissive to ensure we only sacrifice on quality in cases that
+   are really difficult. (and maybe flag those as potential cases to prune) I don't think cutting the forecast games or
+   turns is a particularly good idea because it misses too much."
+   => Fewer forecast games / shorter forecast horizon are OUT. Every pool or cap logs when it binds (prune candidates).
+3. Summed win-turn tie key (verbatim): "This might be okay, but I'm not particularly sure. It almost seems to suggest we
+   need more futures for a properly level of accuracy? We may need to play with this or just get to the point where I am
+   reviewing games and make a call then on whether the output is accurate enough. The tricky part about win turns is that
+   it kind of makes sense for fast decks, but might not as much for the control deck. A line that stops the opponent in
+   their tracks may be better there even if it slows you down."
+   => No change now; revisit with the K 8/12/16 A/B and USER game review; control decks may need an opponent-slowdown key.
+4. Own-life tie (verbatim): "Yes, I would expect so. Any life you can save without costing something else can potentially
+   be the life that keeps you alive. On the other hand against a serious control deck it matters much less, though it is
+   still better to save the life if nothing else changes for the worse. (but typically something like mana optionality
+   would be lost)"
+   => MTG_DUEL_LIFE_TIE default ON in the next combined build (exact-tie key after the graded leaf; life-pressure
+   opponents). Extension to every opponent as a last exact-tie key behind mana optionality: design item.
