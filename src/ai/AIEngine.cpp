@@ -4355,8 +4355,9 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     {
         if (resolve_stack && !state.stack.empty()) { resolve_stack(state); }
     };
-    // A duel response broke this pass's plan (see m_window_resolve above): every later action of it is skipped.
-    auto window_broke = [&]() { return m_window_resolve; };
+    // A duel response broke this pass's plan (see m_window_resolve above): every later action of it is skipped. So does
+    // a breakpoint on a blind duel side's real turn (m_bp_resolve, see resolve_draw_breakpoint): the phase is re-searched.
+    auto window_broke = [&]() { return m_window_resolve || m_bp_resolve; };
     bool cast_draw_engine = false;
     // SECTION WINDOW for the rest of the general rule (MTG_BP_HAND_ENTRY, default OFF -- see
     // BpHandEntryEnabled in EngineFlags.h). The EXECUTOR twin of ApplyPlanDirect's `hand_at_section`,
@@ -4414,6 +4415,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     // (window_broke below) and the phase is searched afresh (GameEngine's re-entry pass).
     m_window_resolve = false;
     m_window_resolve_live = duelhook::t_real == &state && !m_in_rollout && m_external_chooser == nullptr;
+    m_bp_resolve = false;   // THE BREAKPOINT RE-SOLVE AS A PHASE RE-SEARCH (see resolve_draw_breakpoint)
     // THE DROP RE-SOLVE (set7 review 2c, 2026-12-28; S7__MBurn__Cyclone__02 seq 34 and 51). Armed for the same REAL duel
     // turn as the window re-solve, at depth > 0. A duel side's plan was chosen on sampled worlds and, in blind mode, runs
     // UNCOMMITTED (CommittedPlanReplaysRecords), so a cast of it that the real board cannot pay used to be treated as if
@@ -6578,8 +6580,15 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     // the plan runs as UNCOMMITTED: each breakpoint takes the re-solve route the no-commit fallback
                     // uses. Clairvoyant play (NoReplay false) is untouched. DEFAULT ON (a non-clairvoyance fix);
                     // MTG_NC_BP_RESOLVE=0 restores the replay (A/B and identity checks only).
+                    // ...AND ON A BLIND DUEL SIDE'S REAL TURN NO PLAN RUNS COMMITTED (set10 review, logs/duel/s10fix-exec.md):
+                    // a plan WITHOUT records stayed committed, and a committed plan's breakpoint realised nothing in blind
+                    // mode -- the inline sites replay its (empty) segment, the deferred sites (a tutor, a put) arm only for
+                    // an uncommitted plan, and the end-of-main catch-all replays records it does not have. Every breakpoint
+                    // of a blind duel side's real turn is a phase re-search (resolve_draw_breakpoint), so the plan runs
+                    // uncommitted whether or not it carries records.
                     {
-                        if (!CommittedPlanReplaysRecords(plan))
+                        if (!CommittedPlanReplaysRecords(plan)
+                            || (m_window_resolve_live && m_lookahead_depth > 0 && blindsearch::NoReplay()))
                         {
                             fd_plan_committed = false;
                             if (s_fd_trace)
@@ -8501,6 +8510,23 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     std::function<void(int)> resolve_draw_breakpoint = [&](int bp_depth)
     {
         if (window_broke()) { return; }   // the phase is re-searched from scratch instead (m_window_resolve)
+        // THE BREAKPOINT RE-SOLVE AS A PHASE RE-SEARCH (set10 review, logs/duel/s10fix-exec.md). On a blind duel side's
+        // REAL turn the plan runs uncommitted (CommittedPlanReplaysRecords) and every breakpoint used to re-solve HERE,
+        // inline, with one SolveWithLookahead on ONE sampled view -- while the phase itself had been decided by the
+        // K-sample vote. S10__Stompy__Cyclone__00 seq 70: after Brainstorm showed Emrakul, every K-world search had chosen
+        // "Unpredictable Cyclone + Curator cycle" (win T5), but this one-view re-solve committed no pass and played its
+        // first candidate (a second Brainstorm), which spent the {U} the cycle needed. The decision at a breakpoint is the
+        // same decision as the phase's: stop the plan here (window_broke skips the rest of it; the plan's casts before
+        // a DEFERRED site already ran, as the rollout runs them) and let GameEngine re-enter the phase, whose search is
+        // the K-sample vote on the post-breakpoint board, with "do nothing more" offered (IdlePassOwed). Main 2 re-enters
+        // its own fallback search. Blind duel real turns only (NoReplay): clairvoyant play keeps the replay / mirror /
+        // inline re-solve below. Not a lever: the inline one-view re-solve is the defect.
+        if (bp_depth == 0 && m_window_resolve_live && m_lookahead_depth > 0 && blindsearch::NoReplay())
+        {
+            m_bp_resolve = true;
+            m_committed_line.clear();
+            return;
+        }
         // Consumed on entry: a nested breakpoint inside this continuation re-enters here and is NOT
         // the committed site-8 occurrence (see COMMITTED SITE-8 MIRROR below).
         const std::string site8_committed_found = std::move(rdb_site8_committed_found);
@@ -11565,6 +11591,22 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         // E1's for the self-targeted Stroke, incl. the no-commit fallback) are one rule: keyed on
         // BpNameOf (the Remand when a rider rides the cast) and gated on that flag (=0 -> the inline
         // replay for every class, as before both).
+        // THE DEFERRED ACQUISITION / PUT SITES IN A CLEAN SET (set10 review, S10__Stompy__EE__00 seq 98-100;
+        // logs/duel/s10fix-exec.md). A tutor-to-hand (Idyllic Tutor), a tutor-to-top or a put (Natural Order) carries no
+        // OrderingOpaque param, so a plan whose casts are all "clean" runs THIS loop -- and only the opaque loops above
+        // armed the no-commit fallback's deferred re-solve (arm_acq_deferred). The rollout arms it for these casts in
+        // apply_one whichever loop the plan takes (MTG_ACQ_RESOLVE / MTG_TOP_RESOLVE / MTG_BP_PUT_IN_HAND), so the search
+        // scored a continuation the executor never played: EE at 3 life tutored Parallax Wave with exactly {2}{W}{W} open
+        // and the turn ended, every world's line having cast it. Armed exactly as the opaque loops arm it (an uncommitted
+        // plan, a paid cast, a searched depth); a committed plan replays its recorded segment through the end-of-main
+        // catch-all as before. The plain-cantrip classes below keep their own handling.
+        if (s_full_depth && m_lookahead_depth > 0 && !fd_plan_committed && cast_paid
+            && !equip_bp_truncates(BpNameOf(a), a.draw_target))
+        {
+            const bool clean_put = put_in_hand_armed(BpNameOf(a)) && ExecPutDeferredEnabled()
+                                && !is_draw_engine(BpNameOf(a));
+            if (acq_deferred(BpNameOf(a)) || clean_put) { arm_acq_deferred(BpNameOf(a)); }
+        }
         const CardDefinition* clean_bpd = CardDatabase::Instance().Lookup(BpNameOf(a));
         const bool trunc_deferred = ExecCleanBpDeferredOn() && s_full_depth && m_lookahead_depth > 0
             && equip_bp_truncates(BpNameOf(a), a.draw_target)
@@ -11832,6 +11874,14 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                 // BLIND SEARCH (blindsearch::NoReplay): the plan's index was chosen on a sampled library, so the
                 // continuation is re-solved (blind) on the real post-entry state, as the guarded sites do.
                 const bool pe_blind = blindsearch::NoReplay() && m_lookahead_depth > 0;
+                // ...on a blind duel side's REAL turn the continuation is the phase re-search instead (as at
+                // resolve_draw_breakpoint; logs/duel/s10fix-exec.md): no one-view re-solve, the plan stops here.
+                if (pe_blind && m_window_resolve_live)
+                {
+                    m_bp_resolve = true;
+                    m_committed_line.clear();
+                    break;
+                }
                 if (pe_blind)
                 {
                     SearchBudget pe_budget = DecisionBudget();
@@ -12036,6 +12086,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         // played or none is left, the rollout loop's twin.
         for (int pass = 0; pass < 4 || TurnSolver::DropRearmUnbounded(state); ++pass)
         {
+            if (window_broke()) { return; }   // a pending phase re-search (window / breakpoint): resolve would do nothing
             // P6: the graveyard half rides the same re-arm (twin of the rollout's OR at the end of its deferred loop).
             if (!BpHandEntryEnabled() || !BpDropRearmEnabled() || HumanPlayActive()
                 || !(TurnSolver::LandDropNewlyOpen(exec_drops_at_section, state, karoo_deferred)
@@ -12165,9 +12216,9 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     {
         ScriptedSweep _ssw_exec(eom.sweep_choice);
         m_le_fire_pin = eom.le_fire_choice;   // Land's Edge fires after TakeTurn returns
-        if (is_pre_combat_main) { TapDripLandsIfUseful(state, state.active_player_index); }
+        if (is_pre_combat_main && !m_bp_resolve) { TapDripLandsIfUseful(state, state.active_player_index); }   // a pending re-search: its pass sweeps
         // Prevent Damage pain sweep -- lockstep twin of ApplyPlanDirect's (armed only).
-        if (is_pre_combat_main) { TapPainSourcesIfUseful(state, state.active_player_index); }
+        if (is_pre_combat_main && !m_bp_resolve) { TapPainSourcesIfUseful(state, state.active_player_index); }
     }
     // MTG_M2_YIELD_STATS: is every post-apply pin the last re-solve carried actually in force here, the
     // point the executor hands over to combat / cleanup / the next turn? (Diagnostic; no play effect.)
@@ -12197,7 +12248,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     // here in EITHER main: it is the line's choice, not a heuristic dig, so the main-1-only rule does not
     // apply to it (in main 2 the reactive loop itself still never runs: dig_choice 0 there).
     const Action* eom_seed = CycleSeedOf(eom.actions);
-    if ((is_pre_combat_main || eom_seed != nullptr) && !fd_plan_committed)
+    if ((is_pre_combat_main || eom_seed != nullptr) && !fd_plan_committed && !m_bp_resolve)   // (a pending re-search decides it)
     {
         // A drawn land played as the drop (depth 0, DigUsesDrawnLandDrop): re-solve with its mana.
         // The dig pin: the last searched re-solve's when there was one (its candidates ran their own dig
@@ -12260,6 +12311,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     // stale -- drop it (the replan_after_drop shape), so the next pass searches fresh instead of popping a phase.
     if (m_seed_resolve) { m_committed_line.clear(); return true; }
     if (m_window_resolve) { m_committed_line.clear(); return true; }   // the window re-solve (see its reset above)
+    if (m_bp_resolve) { m_committed_line.clear(); return true; }       // the breakpoint re-solve (resolve_draw_breakpoint)
     return (s_full_depth && m_lookahead_depth > 0) ? false : cast_draw_engine;
 }
 

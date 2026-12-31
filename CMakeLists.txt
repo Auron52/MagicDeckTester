@@ -554,6 +554,7 @@ add_executable(mtg-test
     test/unit/test_s9fix_vote2.cpp  # set9 vote2 group: appended idle pass value 0 (every host), spare-instant exact-tie key
     test/unit/test_tiefix_spare.cpp  # tiefix: the spare-instant exact-tie order at FSLineWin's pass root and SolveWithLookahead's root
     test/unit/test_s9fix_suspend.cpp  # s9fix-suspend: the upkeep suspended-burn / rebound nodes vote over the duel's K samples (MTG_DUEL_SUSPEND_KVOTE)
+    test/unit/test_s10fix_exec.cpp  # s10fix-exec: breakpoint = phase re-search on a blind duel real turn, clean-loop tutor arm, SWL pass 0 never rolled back
     test/unit/test_s9fix_gatetest.cpp  # slow-merfolk sweep-axis gate: no "sweep anyway" variant on an armed board without a Purity / Tamanoa-class engine
     test/unit/test_s9fix_eecyc.cpp  # s9fix-eecyc: lookahead attack mill (Ulamog vs our library), Apply's reply carries the sender's leaves
     test/unit/test_w3_trig.cpp
