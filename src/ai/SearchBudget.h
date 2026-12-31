@@ -94,16 +94,6 @@ public:
     void SetOverrunLimit(long long abs_units) { m_overrun_limit = abs_units; }
     // The armed ceiling (0 = disarmed), so a host that arms its own can restore an enclosing one.
     long long OverrunLimit() const { return m_overrun_limit; }
-    // duel-speed P6 (MTG_NCK_RESCORE_BASE_CEIL; AIEngine.cpp's deciding-cell re-score): the budget the PROPORTIONAL
-    // overrun ceiling (TurnSolver.cpp kOverrunBudgetMult x ...) is a multiple of, when smaller than this budget's own
-    // limit. 0 (the default, and every budget but a re-score's under the lever) = EffectiveLimit(), byte-identical.
-    // Copies carry it. An unlimited budget never sets it (the re-score never runs there).
-    void SetOverrunBase(long long units) { m_overrun_base = units; }
-    long long OverrunBase() const
-    {
-        const long long e = EffectiveLimit();
-        return (m_overrun_base > 0 && m_overrun_base < e) ? m_overrun_base : e;
-    }
     // Also true once the per-GAME meter has been spent, so the recursion unwinds promptly instead of
     // finishing a search whose result is about to be discarded. This is only the UNWIND: the game is
     // marked void by the meter's own flag (gamework::Abandoned), which RunGame reads. The two are
@@ -163,6 +153,5 @@ public:
 private:
     long long m_limit         = 0;   // 0 (or negative) == unlimited
     long long m_used          = 0;
-    long long m_overrun_base = 0;    // duel-speed P6: 0 == EffectiveLimit() (SetOverrunBase)
     long long m_overrun_limit = 0;   // 0 == disarmed (no mid-pass abort)
 };

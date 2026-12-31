@@ -4,6 +4,7 @@
 #include "DuelPruneStats.h"
 #include "../ai/BudgetBindLog.h"
 #include "DuelChannel.h"
+#include "DuelSpeed.h"   // duel-speed: MTG_FCAST_AFFORD, MTG_DUEL_BLOCK_PRICE, [duel-dcost]
 #include "DuelHold.h"   // W3-HOLD
 #include "../ai/BoardIdentity.h"
 #include "../ai/BlockingMemo.h"   // duel speed 2026-12-31: ctrlblock::FactMemoScope (the per-board combat-fact memo)
@@ -3003,7 +3004,7 @@ ctrlblock::Plan SearchBlocks(const GameState& s, const std::vector<int>& atk_idx
             const LeafScore sc = DefenderLeaf(probe, prune ? prune->defender_provider : nullptr);
             if (best < 0 || best_score < sc) { best = i; best_score = sc; }
         }
-        // duel-speed P1 (MTG_DUEL_BLOCK_PRICE, DEFAULT OFF; DuelChannel.h DuelBlockPriceOn): the declarations just scored,
+        // duel-speed P1 (MTG_DUEL_BLOCK_PRICE, DEFAULT OFF; DuelSpeed.h DuelBlockPriceOn): the declarations just scored,
         // and the staged pool (1 unit per 64), are charged to the decision budget. Every declaration was scored; only
         // the decision's remaining budget moves. TurnSolver::ChargeDecisionUnits is a no-op on a null budget (unlimited,
         // or no decision frame): inert there.
@@ -4947,7 +4948,7 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
             {
                 const ForecastAlt& fa = F.alt[ai];
                 if (FindBf(s, fa.num) >= 0) { continue; }
-                // duel-speed (MTG_FCAST_AFFORD; DuelChannel.h FcastAffordOn): an alternative not yet played is read only
+                // duel-speed (MTG_FCAST_AFFORD; DuelSpeed.h FcastAffordOn): an alternative not yet played is read only
                 // when this decision can pay for its game (estimate: the forecast's own game units); refused, the scan
                 // passes over it as if the line had not removed that permanent. The decision that plays it pays its
                 // units. Inert at an unlimited budget (DecisionBudget() null).

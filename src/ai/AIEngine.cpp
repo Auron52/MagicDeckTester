@@ -3,6 +3,7 @@
 #include "../core/OutputHealth.h"
 #include "ValueArm.h"
 #include "HeuristicArm.h"
+#include "../duel/DuelSpeed.h"   // duel-speed: [duel-dcost], P6 (MTG_NCK_RESCORE_BASE_CEIL)
 #include "../core/EnvFlags.h"
 #include "AIEngine.h"
 #include "ExecDropResolve.h"   // the drop re-solve (set7 2c): progress stamp + root-plan exclusions
@@ -5909,12 +5910,11 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                 int pd = want;
                                 // mult > 1: the deciding-cell re-score (below) re-prices this one search, never at an unlimited budget.
                                 SearchBudget pb = mult > 1 ? SearchBudget(DecisionBudget().Limit() * mult) : DecisionBudget();
-                                // duel-speed P6 (MTG_NCK_RESCORE_BASE_CEIL, DEFAULT OFF; heurarm NCK_RESCORE_BASE_CEIL): the re-score's
+                                // duel-speed P6 (MTG_NCK_RESCORE_BASE_CEIL, DEFAULT OFF): the re-score's
                                 // overrun ceiling is a multiple of the BASE decision budget, not of its own mult x budget
-                                // (SearchBudget::SetOverrunBase). The re-score never runs at an unlimited budget: inert there.
-                                static const bool s_p6_env = EnvOn("MTG_NCK_RESCORE_BASE_CEIL");
-                                if (mult > 1 && heurarm::Flag(heurarm::NCK_RESCORE_BASE_CEIL, s_p6_env))
-                                { pb.SetOverrunBase(DecisionBudget().Limit()); }
+                                // (duel/DuelSpeed.h duelspeed::OverrunBase). The re-score never runs at an unlimited budget: inert.
+                                static const bool s_p6 = EnvOn("MTG_NCK_RESCORE_BASE_CEIL");   // DEFAULT OFF (a re-price)
+                                duelspeed::OverrunBaseScope _p6(mult > 1 && s_p6 ? DecisionBudget().Limit() : 0);
                                 nck::t_fit_depth = 0;   // MTG_NCK_COMMON_FIDELITY's record (NcK.h; written by the FIT pass)
                                 if (fd_rec)
                                 {
@@ -6202,9 +6202,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             // none of the 17 votes whose played round candidate won one more world. Inert at an unlimited
                             // budget (pool < 0): every root plan stays findable there.
                             const bool comp_gate = nck::CompleteGateOn();
-                            // duel-speed: per job too (heurarm NCK_COMPLETENESS_PRICE), so a pooled A/B can arm it per arm.
-                            static const bool s_comp_price_env = EnvOn("MTG_NCK_COMPLETENESS_PRICE");
-                            const bool s_comp_price = heurarm::Flag(heurarm::NCK_COMPLETENESS_PRICE, s_comp_price_env);
+                            static const bool s_comp_price = EnvOn("MTG_NCK_COMPLETENESS_PRICE");
                             for (;;)
                             {
                                 if (pool >= 0 && extra >= pool) { break; }

@@ -3,6 +3,7 @@
 #include "../ai/BudgetBindLog.h"   // duel-prunes item 5 (diagnostic)
 #include "NcKeepCond.h"
 #include "DuelRunner.h"
+#include "DuelSpeed.h"   // duel-speed: [duel-dcost] forecast-game booking
 #include "DuelWire.h"
 #include "DuelProc.h"
 #include "../ai/AIEngine.h"

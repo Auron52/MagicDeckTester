@@ -3,6 +3,7 @@
 // is played from; MakeForecast (DuelRunner.cpp) builds the lazy maker. Reached only by the duel's race lookahead and
 // the unit tests: goldfish and control games never call in here.
 #include "DuelChannel.h"
+#include "DuelSpeed.h"   // duel-speed: MTG_FCAST_AFFORD, MTG_DUEL_BLOCK_PRICE, [duel-dcost]
 #include "../ai/HeuristicArm.h"
 #include "../ai/SearchBudget.h"
 #include "../ai/TurnSolver.h"
@@ -217,13 +218,12 @@ long long FcastPriceUnits(long long units)
     return units * mult;
 }
 
-// duel-speed: THE AFFORDABILITY ADMISSION OF EVERY LAZY COUNTERFACTUAL GAME (DuelChannel.h FcastAffordOn). A RE-PRICE,
-// DEFAULT OFF until its A/B and the USER's call; per job (heurarm FCAST_AFFORD), read on the thread of the decision that
-// reads the forecast.
+// duel-speed: THE AFFORDABILITY ADMISSION OF EVERY LAZY COUNTERFACTUAL GAME (DuelSpeed.h FcastAffordOn). A RE-PRICE,
+// DEFAULT OFF until its A/B and the USER's call; env only for now (DuelSpeed.h).
 bool FcastAffordOn()
 {
     static const bool env = EnvOn("MTG_FCAST_AFFORD");   // DEFAULT OFF (a re-price: A/B + the USER's call)
-    return heurarm::Flag(heurarm::FCAST_AFFORD, env);
+    return env;
 }
 bool FcastAffordAdmits(const SearchBudget* budget, bool played, long long est_units)
 {
@@ -246,11 +246,11 @@ long long FcastAffordCharge(SearchBudget* budget, long long units)
     duelcost::t_afford_paid_units += priced;
     return priced;
 }
-// duel-speed P1 (DuelChannel.h DuelBlockPriceOn). DEFAULT OFF; per job (heurarm DUEL_BLOCK_PRICE).
+// duel-speed P1 (DuelSpeed.h DuelBlockPriceOn). DEFAULT OFF; env only for now.
 bool DuelBlockPriceOn()
 {
     static const bool env = EnvOn("MTG_DUEL_BLOCK_PRICE");   // DEFAULT OFF (a re-price: A/B + the USER's call)
-    return heurarm::Flag(heurarm::DUEL_BLOCK_PRICE, env);
+    return env;
 }
 
 const std::vector<ForecastTurn>* RemovalCounterfactual(const GameState& s, const Forecast& fc,
@@ -437,7 +437,7 @@ const std::vector<ForecastTurn>* RemovalCounterfactual(const GameState& s, const
             }
         }
     }
-    // duel-speed (MTG_FCAST_AFFORD; DuelChannel.h): a set game not yet played is read only when the reading decision can
+    // duel-speed (MTG_FCAST_AFFORD; DuelSpeed.h): a set game not yet played is read only when the reading decision can
     // pay for it. Refused: an addition set first drops its additions (the read with MTG_DUEL_FC_ADD_CF=0), which is then
     // admitted the same way; otherwise the line reads no set game (ForecastAlt / the forecast, as for a line that removed
     // nothing). Inert at an unlimited budget (DecisionBudget() null).
@@ -448,7 +448,8 @@ const std::vector<ForecastTurn>* RemovalCounterfactual(const GameState& s, const
         {
             std::lock_guard<std::mutex> lock(ra.mu);
             const auto it = ra.cache.find(k);
-            return it != ra.cache.end() && it->second->done.load(std::memory_order_acquire);
+            // Played = its once ran (a played game has its units / turns; the reads are sequential with the build).
+            return it != ra.cache.end() && (it->second->units > 0 || !it->second->turns.empty());
         };
         if (!FcastAffordAdmits(afford_budget, played_of(key), ra.base_units))
         {
@@ -493,8 +494,7 @@ const std::vector<ForecastTurn>* RemovalCounterfactual(const GameState& s, const
         if (ra.make_u) { entry->turns = ra.make_u(removed, &entry->units); }   // FCOST R1: metered
         else { entry->turns = ra.make(removed); }
         ra.made.fetch_add(1, std::memory_order_relaxed);
-        entry->done.store(true, std::memory_order_release);   // duel-speed: MTG_FCAST_AFFORD's played state
-        played_here = true;
+        played_here = true;   // duel-speed: MTG_FCAST_AFFORD pays on play
         // s9slow-cyc item 3: MTG_DUEL_CF_TRACE (DEFAULT OFF; LOG ONLY, changes no game): one line per land / removal
         // counterfactual game PLAYED -- its removed set as num:dest:pos (OWNER numbers), the forecast turn the line was
         // in, and the game's units -- so a slow game's counterfactual count can be attributed to the removal patterns
@@ -665,7 +665,7 @@ void ApplyForecastHandEdits(GameState& st, const std::vector<ForecastRemoval>& r
 }
 }  // namespace duel
 
-// duel-speed: the per-decision cost line's switch (DuelChannel.h duelcost; LOG ONLY).
+// duel-speed: the per-decision cost line's switch (DuelSpeed.h duelcost; LOG ONLY).
 bool duelcost::TraceOn()
 {
     static const bool v = EnvOn("MTG_DUEL_DCOST");   // DEFAULT OFF (log only)
