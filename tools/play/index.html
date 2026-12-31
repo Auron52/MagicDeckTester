@@ -2560,7 +2560,7 @@ function bfThumb(o) {   // battlefield entry {name, is_land, is_le, counters?}
     // creature's CURRENT power/toughness (counters, pumps, lords, Auras, Equipment included).
     (o.yield!=null?`<span class="yieldbadge" title="taps for ${o.yield} mana right now" style="position:absolute;left:2px;top:2px;background:#225;color:#fff;border-radius:3px;padding:0 3px;font-size:11px">◆${o.yield}</span>`:'')+
     (o.power!=null?`<span class="ptbadge" title="current power/toughness" style="position:absolute;right:2px;bottom:16px;background:#222;color:#fff;border-radius:3px;padding:0 3px;font-size:11px">${o.power}/${o.toughness}</span>`:'')+
-    `<em>${o.face_down?'▽ ':''}${esc(o.name)}${o.face_down?' <span style="color:var(--muted)">(face down)</span>':''}${o.printed?`<i class="printedname">${esc(o.printed)}</i>`:''}${(o.encoded||[]).map(n=>`<i class="printedname">Encoded: ${esc(n)}</i>`).join('')}</em></span>`;
+    `<em>${o.face_down?'▽ ':''}${esc(o.name)}${o.face_down?' <span style="color:var(--muted)">(face down)</span>':''}${o.printed?`<i class="printedname">${esc(o.printed)}</i>`:''}</em></span>`;
 }
 function plannedThumb(entry, planIdx, ord) {   // a card that is part of THIS turn's plan
   const src = entry.kind==='vial'    ? `<span class="srcbadge vial" title="deployed via Aether Vial (free)">⚡</span>`
@@ -2595,6 +2595,12 @@ function plannedThumb(entry, planIdx, ord) {   // a card that is part of THIS tu
 // Greaves on the next threat). Without data-activate here an equipment became unusable the moment it
 // was attached, because attached permanents render through this path instead of bfThumb.
 function auraAttThumb(o, z, top) {
+  if (o.encoded) {
+    const tip = `${o.name} is exiled and encoded on ${o.host}; when this creature deals combat damage to a player, you may cast a copy without paying its mana cost`;
+    return `<span class="thumb spell aura-att cipher-att" style="z-index:${z};top:${top}px" data-name="${esc(o.name)}" title="${esc(tip)}">`+
+      `<img loading="lazy" src="${scryImg(o.name,'small')}" onerror="this.style.opacity=.15"/>`+
+      `<em>Encoded: ${esc(o.name)}</em></span>`;
+  }
   if (o.imprint) {
     const tip = o.imprint==='scepter'
       ? `${esc(o.name)} is exiled and imprinted on Isochron Scepter; {2}, {T}: cast a copy of it without paying its mana cost`
@@ -3004,6 +3010,7 @@ function renderBoard() {
   // One renderer for both zones, so a land host and a creature host can never drift apart.
   const withAttachments = host => {
     const at = (aurasByHost[host.num]||[]).slice(), pl = plannedAurasByHost[host.num]||[];
+    for (const name of host.encoded||[]) at.push({name, encoded:true, host:host.name});
     if (host.name==='Extraplanar Lens' && host.imprinted_land)
       at.push({name:host.imprinted_land, imprint:'lens'});
     if (host.name==='Semblance Anvil' && host.imprinted_card)
