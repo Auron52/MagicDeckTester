@@ -6387,6 +6387,15 @@ public:
         const int lib = static_cast<int>(s.players[static_cast<std::size_t>(player)].library.size());
         return lib > static_cast<int>(s.players[static_cast<std::size_t>(player)].pending_upkeep_may_draw) && max_k > 0;
     }
+    // RestrictsFixedBurnCreatureTargets / FixedBurnCreatureTargetAdmitted -- a provider's NARROW list of opposing
+    // creatures its own-turn fixed burn may target (FixedBurnCandidates, SpellEffects.h): with the restriction live, a
+    // pin whose FIRST target is an opposing creature (not a planeswalker) survives only when admitted. Searing Blaze
+    // (Targeting::Multi, which needs a creature) and creature-only burns are never touched; face and walkers stay.
+    // Never in human play, under the unpruned gate, or on the all-legal cast check. First user: Midrange Burn's duel
+    // must-kill list (prunes-deck item 10, MTG_DUEL_MBURN_MUSTKILL, DEFAULT OFF). Defaults false / true.
+    virtual bool RestrictsFixedBurnCreatureTargets() const { return false; }
+    virtual bool FixedBurnCreatureTargetAdmitted(const GameState& /*s*/, int /*caster*/, const CardDefinition& /*d*/,
+                                                 const Permanent& /*target*/) const { return true; }
 };
 
 // ---------------------------------------------------------------------------------------------------

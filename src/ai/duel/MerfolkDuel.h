@@ -23,4 +23,12 @@ public:
     void IslandizeHostOrder(const GameState& s, int controller, std::vector<int>& land_numbers) const override;
     // MER4's rank of one land (card number): 2 an opposing Utopia Sprawl host, 1 an opposing W-producing nonbasic, 0 else.
     int Mer4Rank(const GameState& s, int controller, int land_number) const;
+    // prunes-deck item 7 (USER 2026-12-31; duel/DeckPrunes.h, MTG_DUEL_VIAL_WINDOWS, DEFAULT OFF): Aether Vial puts by
+    // purpose. The own-turn main-phase put (TurnSolver's ActivateVial) keeps only an ETB creature (and a hasty or live
+    // landwalk lord pre-combat); the opponent's end-step put drops an ETB creature. Search enumerations only
+    // (g_search_candidate_enum): the beyond-horizon playout still puts in main, its stand-in for the instant windows it
+    // does not model. Human play keeps everything (TurnSolver / MenuCtx::human).
+    bool RestrictsCollectedActions() const override;
+    bool CollectedActionAllowed(const GameState& s, const Action& a, bool is_pre_combat) const override;
+    void DuelResponseMenu(const duelresp::MenuCtx& c, std::vector<duelresp::Option>& out) const override;
 };

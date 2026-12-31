@@ -26065,6 +26065,26 @@ inline std::vector<FixedBurnPin> FixedBurnCandidates(const GameState& s, int cas
             return false;
         }), out.end());
     }
+    // A provider's narrow opposing-creature target list (DecisionProvider::RestrictsFixedBurnCreatureTargets; Midrange
+    // Burn's duel must-kill list, prunes-deck item 10). Single-target "any target" burn only: Searing Blaze (Multi) and
+    // creature-only burns keep every creature. Face, our side (the own-target prune above decides it) and walkers stay.
+    if (d.params.targeting != Targeting::Multi && !FixedBurnCreatureOnly(d)
+        && !all_legal && !HumanPlayActive() && !DecisionUnpruned(UnprunedGate::FixedBurnTarget)
+        && ResolveProvider(s).RestrictsFixedBurnCreatureTargets())
+    {
+        const DecisionProvider& prov = ResolveProvider(s);
+        out.erase(std::remove_if(out.begin(), out.end(), [&](const FixedBurnPin& pin)
+        {
+            if (pin.first <= 0) { return false; }
+            for (const Permanent& p : s.battlefield)
+            {
+                if (p.card.m_number != pin.first) { continue; }
+                if (p.controller_index == caster || !(p.card.IsCreature() || p.is_animated)) { return false; }
+                return !prov.FixedBurnCreatureTargetAdmitted(s, caster, d, p);
+            }
+            return false;   // a pending same-plan target (ours, in hand) or gone: not this rule's
+        }), out.end());
+    }
     if (s.opponent_spawns != nullptr && !all_legal && !HumanPlayActive()
         && !DecisionUnpruned(UnprunedGate::FixedBurnTarget)
         && ResolveProvider(s).PrunesPassiveBurnTargets())

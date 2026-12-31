@@ -18,4 +18,15 @@ public:
     std::vector<int> CleanupDiscardShedOrder(
         const GameState& s, const std::vector<std::string>* required_pieces) const override;
     bool CleanupDiscardShedStable() const override;
+    // prunes-deck item 10 (USER 2026-12-31; duel/DeckPrunes.h BurnMustKillName; MTG_DUEL_MBURN_MUSTKILL, DEFAULT OFF):
+    // face first -- an opposing creature is a target of our own-turn fixed burn only on the must-kill list (Searing
+    // Blaze keeps every creature: it needs one).
+    bool RestrictsFixedBurnCreatureTargets() const override;
+    bool FixedBurnCreatureTargetAdmitted(const GameState& s, int caster, const CardDefinition& d,
+                                         const Permanent& target) const override;
+    // prunes-deck item 11 (USER 2026-12-31; deckprune::FirstLandOffered; MTG_DUEL_MBURN_T1_MOUNTAIN, DEFAULT ON, the
+    // USER's own play rule): the first land drop is a basic Mountain over Fiery Islet unless the hand needs the other
+    // colour. The searched land menu and the beyond-horizon greedy drop both honour it (GreedyLandHonoursOffer).
+    bool LandPlayOffered(const GameState& s, int controller, const CardDefinition& def) const override;
+    bool GreedyLandHonoursOffer() const override;
 };

@@ -1,6 +1,7 @@
 #include "StompyDuel.h"
 #include "../HeuristicArm.h"   // heurarm::t_job_name (the ST3 trace names its batch job)
 #include "../../core/EnvFlags.h"
+#include "DeckPrunes.h"
 #include <cstdio>
 // Stompy Surprise duel overrides (see StompyDuel.h). The out-of-line DuelName() anchors the class's vtable in this file.
 
@@ -9,6 +10,17 @@ const char* StompyDuel::DuelName() const { return "StompyDuel"; }
 std::string StompyDuel::DuelMulliganKey() const
 {
     return DuelBase<StompyProvider>::DuelMulliganKey() + "|" + Opp().Key();
+}
+
+// prunes-deck item 8: the shortlist over the contender list (DeckPrunes.h states the conditions and the floor).
+std::vector<std::string> StompyDuel::TutorCandidates(const GameState& s, int controller, const CardParams& pp) const
+{
+    std::vector<std::string> base = DuelBase<StompyProvider>::TutorCandidates(s, controller, pp);
+    if (!deckprune::StompyTutorShortlistOn() || HumanPlayActive() || DecisionUnpruned(UnprunedGate::Tutor)
+        || !(pp.tutor_to_top || pp.tutor_to_battlefield_single) || base.size() <= 1)
+    { return base; }
+    const std::vector<std::string> all = GenericProvider::TutorCandidates(s, controller, pp);
+    return deckprune::StompyTutorShortlist(s, controller, Opp(), base, all, pp.tutor_to_battlefield_single);
 }
 
 // R2-63 / USER ruling 7: Vaultborn joins the Natural Order / Worldly Tutor contenders against a removal-heavy opponent,
