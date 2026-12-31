@@ -40221,7 +40221,7 @@ namespace
 static bool BuybackFullOrderOn()
 {
     static const bool on = EnvOn("MTG_BUYBACK_FULL_ORDER"); // DEFAULT OFF until paired validation
-    return on;
+    return heurarm::Flag(heurarm::BUYBACK_FULL_ORDER, on);
 }
 
 static const std::pair<const char*, int> kBuybackFullOrder[] = {
