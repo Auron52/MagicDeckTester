@@ -40,6 +40,22 @@ Tree: `.claude/worktrees/triple-land-scry-lazy-20261231-codex`, branch
   training batch past a 17 GB cap (2026-12-31 13:30 UTC). ~80% of Grozoth's time is mulligan bottoming. Until it has a
   keep table, either train on named decks or cap that job. This landing trains on five named decks.
 
+## LANDED (2026-12-31 23:50 UTC, `ff56655c50`)
+
+Curses (with suite rows), Planeswalkers and Triple Triad engine support are on the shared branch. PW and Triple have NO
+suite rows: PW measured 4.449x Hinata (before its performance work), Triple is unmeasured. Smoke + regression GT
+accepted (FiveColour moves because Nicol Bolas +3 now counts as opponent land removal). Unit 6,230 / 6,230, scenarios
+935 / 935. PRIMARY is on `primary/phase-1-2-20261231` tracking the shared branch; the old branch is kept and pushed; the
+user's untracked files are copied to `logs/primary-refresh-20261231/`.
+
+## Open: Triple upkeep walk that does not end (found 2026-12-31 23:55 UTC)
+
+The Triple Stage 4 profile finished 998 of 1,000 games; the last two ran 4.5 h and 1.9 h inside one `BoundaryFan` upkeep
+walk under `ChooseDeclaredAttackResponses`, at 92 MB. Suspected cause: the first pass suspends the soft budget and the
+equal-board fold stands down in nested crossings, so tap / untap ORDERINGS are walked. Core dump with the seed and all
+results: `claude-land/hang/`. A fresh agent owns the fix on `wip/triple-perf-20261231-claude`. No Triple profile, cost
+ratio or quality A/B until it is fixed.
+
 ## Running (2026-12-31 15:00 UTC)
 
 - PGO build done (src `3ef809c271`). Curses profile done (43 min, rc 0; one real discard in its games).
