@@ -1965,3 +1965,5 @@ OPEN USER QUESTIONS (defaults in force)
   path's settings and wait, a budget-faithful bundle (AFFORD, CF_CHARGE+CPU price, P1 block-search price, P2, P6),
   panel ctl vs bundle in the lane, a proposed human-play target and the remaining prune gap. Scratch
   build/scratch/duel-speed/, handoff there.
+- 00:30Z 12-31: int13i 240fc0995b full unit suite 6336/6336 PASS (1 core, 1.6 h; build/scratch/int13i_unit2/).
+  int13i is the base for the set10 review fixes and the speed work.
