@@ -85,4 +85,19 @@ public:
     bool CollectedActionAllowed(const GameState& s, const Action& a, bool is_pre_combat) const override;
     // The predicate itself (exposed for the unit test).
     static bool ORingOnlyHitsOwnInert(const GameState& s, int me);
+
+    // PARALLAX WAVE WINDOWS (prunes-ee task B; USER 2026-12-31 item 3; MTG_EE_WAVE_WINDOWS, heurarm EE_WAVE_WINDOWS,
+    // DEFAULT OFF -- a lossy prune: adoption needs a held-out A/B, a large-budget check and the USER). On OUR OWN turn's
+    // main phases an OPPOSING Wave target is admitted only when (a) it benefits other creatures (a lord, a cost reducer,
+    // team mana, an others-ETB watcher: duelroles::BenefitsOtherCreatures, or IsLordPermanent for a copy) -- the USER's
+    // early-removal exception; or (a2) it is a mana creature (mana denial for their next turn); or (b) in MAIN 1 it could block an attacker of ours that can attack this turn (the Wave's
+    // own attack); or (c) the duel card-roles table does not classify it (fail safe). Our own targets (blinks, resets),
+    // the whole-loop sweep action, every opponent-turn window (the WP10b menu: their combat, removal of the Wave, the end
+    // step's sweep) and "do nothing more" are untouched. Never in human play or under the unpruned gate. Definition in
+    // the .cpp.
+    std::vector<int> FadeExileCreatureTargets(const GameState& s, int controller, const Permanent& src,
+                                              const std::vector<int>& legal) const override;
+    // The predicate (exposed for the unit test): is the OPPOSING creature `q` admitted on `controller`'s own main phase?
+    static bool WaveOwnTurnTargetAdmitted(const GameState& s, int controller, const Permanent& q);
+    static bool WaveWindowsOn();
 };

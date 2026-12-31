@@ -197,6 +197,7 @@ add_library(mtg-core STATIC
     src/ai/duel/ElvesDuel.cpp
     src/ai/duel/EnchantedEveningDuel.cpp
     src/ai/duel/EeHandEval.cpp
+    src/ai/duel/CardRoles.cpp
     src/ai/duel/BucketKeep.cpp
     src/ai/duel/EquipmentDuel.cpp
     src/ai/duel/ExtraTurnsDuel.cpp
@@ -556,6 +557,7 @@ add_executable(mtg-test
     test/unit/test_s9fix_suspend.cpp  # s9fix-suspend: the upkeep suspended-burn / rebound nodes vote over the duel's K samples (MTG_DUEL_SUSPEND_KVOTE)
     test/unit/test_s9fix_gatetest.cpp  # slow-merfolk sweep-axis gate: no "sweep anyway" variant on an armed board without a Purity / Tamanoa-class engine
     test/unit/test_s9fix_eecyc.cpp  # s9fix-eecyc: lookahead attack mill (Ulamog vs our library), Apply's reply carries the sender's leaves
+    test/unit/test_prunes_ee.cpp  # prunes-ee: the duel card-roles table, Parallax Wave own-turn windows, the EE cast-order V2 draft
     test/unit/test_w3_trig.cpp
     test/unit/test_duel_wp10d.cpp
     test/unit/test_counterspells_cards.cpp

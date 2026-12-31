@@ -1238,6 +1238,8 @@ enum Slot : int
     SWEEP_AXIS_ENGINE_GATE,   // MTG_SWEEP_AXIS_ENGINE_GATE  per-job slot (int13h, the cost-gate panel's arm): the sweep-anyway axis' engine gate (TurnSolver.cpp), a sound identity fold. DEFAULT ON (unchanged)
     DUEL_CF_ZONE_FOLD,        // MTG_DUEL_CF_ZONE_FOLD  per-job slot (int13h, the cost-gate panel's arm): s9slow-cyc's graveyard/exile key fold of the counterfactual (DuelLandForecast.cpp CfZoneFoldOn), a sound identity fold. DEFAULT ON (unchanged)
     DUEL_FC_ADD_CF_AFFORD,    // MTG_DUEL_FC_ADD_CF_AFFORD  int13i-split (the "Duel human side over the split" unit test, 10+ h at d1 b5): a BUDGET-STAGED ADMISSION of the addition counterfactual (MTG_DUEL_FC_ADD_CF) -- a lookahead read whose set holds an addition plays / reads that game only when the reading decision can pay for it (remaining budget >= the forecast's own game units, ForecastRemovalAlt::base_units, x MTG_FCAST_CPU_PRICE), and is then charged at the game's units (FCOST R1); otherwise the line reads exactly what it reads with MTG_DUEL_FC_ADD_CF=0. A RE-PRICE, inert at an unlimited budget (DecisionBudget() null: always admitted, never charged). DEFAULT OFF until its A/B and the USER's call (duel/DuelLandForecast.cpp FcAddAffordAdmits). Read on the SEARCHING side's thread
+    EE_WAVE_WINDOWS,          // MTG_EE_WAVE_WINDOWS  prunes-ee task B (USER 2026-12-31 item 3; EnchantedEveningDuel::FadeExileCreatureTargets): on OUR OWN main phase an opposing Parallax Wave target is admitted only when it benefits other creatures (duel card roles: lord / cost reducer / team mana / others-ETB), could block our attack this turn (main 1), or is unclassified; every opponent-turn window and our own targets untouched. A LOSSY prune: DEFAULT OFF until a held-out A/B, a large-budget check and the USER agree; =1 -> on
+    EE_CAST_V2,               // MTG_EE_CAST_V2  prunes-ee task C (USER 2026-12-31 item 2: "I would like to see a full cast order for the deck, but yes we should play the presence first if we can."): the EE duel cast-order draft with Enchantress's Presence at position 2 (first castable, its range unchanged) and Idyllic Tutor at 3. Cast order is USER-owned: DEFAULT OFF until the USER approves the order; =1 -> on (needs the duel draft, ee_cast "draft")
     COUNT
 };
 
@@ -2420,6 +2422,8 @@ inline const char* Name(int slot)
         "MTG_SWEEP_AXIS_ENGINE_GATE",
         "MTG_DUEL_CF_ZONE_FOLD",
         "MTG_DUEL_FC_ADD_CF_AFFORD",
+        "MTG_EE_WAVE_WINDOWS",
+        "MTG_EE_CAST_V2",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

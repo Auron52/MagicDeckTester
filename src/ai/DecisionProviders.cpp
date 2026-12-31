@@ -40499,12 +40499,45 @@ const std::vector<Pos>& Table()
     };
     return kOrder;
 }
+// THE V2 DRAFT (prunes-ee task C; MTG_EE_CAST_V2, heurarm EE_CAST_V2, DEFAULT OFF -- cast order is USER-owned, so it
+// goes live only on the USER's approval). USER 2026-12-31 item 2 (verbatim): "I would like to see a full cast order for
+// the deck, but yes we should play the presence first if we can." The one change from kOrder above: Enchantress's
+// Presence takes position 2 (the first castable after the land drop) and Idyllic Tutor moves to 3. Each keeps its own
+// range ("if we can": the shared ladder walks a range later only as far as paying for the line requires), with the
+// rungs re-paired so Presence still precedes the Tutor when both fall back behind the mana enchantments. Positions
+// 4-15 are kOrder's, unchanged. Logs/duel/prunes-ee.md carries the full list with a reason per position.
+const std::vector<Pos>& TableV2()
+{
+    static const std::vector<Pos> kOrderV2 = {
+        { "Enchantress's Presence", 2,  { 44, 54, 64 } },   // first castable; behind Sprawl / Growth / Exploration when short
+        { "Idyllic Tutor",          3,  { 46, 56, 66 } },
+        { "Utopia Sprawl",          4,  {} },
+        { "Wild Growth",            5,  {} },
+        { "Exploration",            6,  {} },
+        { "Sterling Grove",         7,  {} },
+        // 8: Sterling Grove's tutor (kGroveTutor)
+        { "Oblivion Ring",          9,  {} },
+        { "Parallax Wave",          10, {} },
+        { "Enchanted Evening",      11, {} },
+        { "Force of Vigor",         12, {} },
+        { "Calming Verse",          13, {} },
+        { "Opalescence",            14, {} },
+        // 15: Parallax Wave's exile (kWaveExile)
+    };
+    return kOrderV2;
+}
 const Pos* Find(const std::string& name)
 {
-    for (const Pos& p : Table()) { if (name == p.name) { return &p; } }
+    for (const Pos& p : (CastV2On() ? TableV2() : Table())) { if (name == p.name) { return &p; } }
     return nullptr;
 }
 }   // namespace
+
+bool CastV2On()
+{
+    static const bool env = EnvOn("MTG_EE_CAST_V2", false);   // DEFAULT OFF (USER-owned cast order)
+    return heurarm::Flag(heurarm::EE_CAST_V2, env);
+}
 
 int DraftPosition(const std::string& name)
 { const Pos* p = Find(name); return p != nullptr ? p->pos : 0; }
@@ -40611,8 +40644,11 @@ const char* EnchantedEveningProvider::CastOrderTierName(int rank) const
     if (!eecastorder::DraftLive()) { return DeckProvider::CastOrderTierName(rank); }
     switch (rank)
     {
-        case 20:  return "EE DRAFT 2: Idyllic Tutor (range: behind the mana it needs)";
-        case 30:  return "EE DRAFT 3: Enchantress's Presence (range: behind the mana it needs) -- 4-6 then draw";
+        case 20:  return eecastorder::CastV2On()
+                       ? "EE DRAFT V2 2: Enchantress's Presence (range: behind the mana it needs) -- every later enchantment draws"
+                       : "EE DRAFT 2: Idyllic Tutor (range: behind the mana it needs)";
+        case 30:  return eecastorder::CastV2On() ? "EE DRAFT V2 3: Idyllic Tutor (range: behind the mana it needs)"
+                       : "EE DRAFT 3: Enchantress's Presence (range: behind the mana it needs) -- 4-6 then draw";
         case 40:  return "EE DRAFT 4: Utopia Sprawl";
         case 50:  return "EE DRAFT 5: Wild Growth";
         case 60:  return "EE DRAFT 6: Exploration";
