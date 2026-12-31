@@ -4311,6 +4311,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         long long c0 = 0, u0 = 0, fc0[duelcost::kKinds] = {}, fn0[duelcost::kKinds] = {}, fu0[duelcost::kKinds] = {};
         long long b0[3] = {}, v0[6] = {}, a0[2] = {}, q0[5] = {};   // q0: MTG_NCK_VOTE_POOL's figures + the priced total
         long long p0[3] = {};   // the pool's allowance / booked / searches
+        long long cw0[duelcost::kCwKinds] = {};   // the lookahead's combat work
         std::chrono::steady_clock::time_point w0;
         DcostScope(const AIEngine* a, const GameState* s, bool p, bool in_rollout)
         {
@@ -4328,6 +4329,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
             q0[3] = duelcost::t_vote_declined; q0[4] = duelspeed::PricedNow();
             p0[0] = duelcost::t_vote_pool_ns; p0[1] = duelcost::t_vote_spent_ns; p0[2] = duelcost::t_vote_searches;
             duelcost::t_vote_max_search_ns = 0;
+            for (int k = 0; k < duelcost::kCwKinds; ++k) { cw0[k] = duelcost::t_cw[k]; }
         }
         ~DcostScope()
         {
@@ -4348,7 +4350,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
             std::fprintf(stderr, "[duel-dcost] job=%s T%d pre=%d budget=%lld units=%lld own_cpu_ms=%lld fc_cpu_ms=%lld wall_ms=%lld%s "
                          "blk=%lld/%lld/%lldms votes=%lld extra=%lld rounds=%lld cells=%lld rescore=%lld/%lldu "
                          "afford_refused=%lld afford_paid=%lld priced_ms=%lld vote_cpu_ms=%lld vote_priced_ms=%lld vote_cut=%lld "
-                         "vote_declined=%lld vote_pool_ms=%lld vote_spent_ms=%lld vote_searches=%lld vote_max_search_ms=%lld\n",
+                         "vote_declined=%lld vote_pool_ms=%lld vote_spent_ms=%lld vote_searches=%lld vote_max_search_ms=%lld "
+                         "cw_la=%lld cw_staged=%lld cw_decl=%lld\n",
                          heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-", st->turn_number, pre ? 1 : 0,
                          static_cast<long long>(ai->DecisionBudget().Limit()), gamework::Used() - u0,
                          (DcostThreadCpuUs() - c0) / 1000, fc_ms, static_cast<long long>(wall), fc.c_str(),
@@ -4360,7 +4363,10 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                          (duelcost::t_vote_cpu_us - q0[0]) / 1000, (duelcost::t_vote_priced_ns - q0[1]) / 1000000,
                          duelcost::t_vote_cut - q0[2], duelcost::t_vote_declined - q0[3],
                          (duelcost::t_vote_pool_ns - p0[0]) / 1000000, (duelcost::t_vote_spent_ns - p0[1]) / 1000000,
-                         duelcost::t_vote_searches - p0[2], duelcost::t_vote_max_search_ns / 1000000);
+                         duelcost::t_vote_searches - p0[2], duelcost::t_vote_max_search_ns / 1000000,
+                         duelcost::t_cw[duelcost::kCwLa] - cw0[duelcost::kCwLa],
+                         duelcost::t_cw[duelcost::kCwStaged] - cw0[duelcost::kCwStaged],
+                         duelcost::t_cw[duelcost::kCwDecl] - cw0[duelcost::kCwDecl]);
         }
     } _dcost(this, &state, is_pre_combat_main, m_in_rollout);
     // duel-speed: THE DECISION'S FORECAST POOL (MTG_FCAST_POOL, DEFAULT OFF; duel/DuelLandForecast.cpp FcastPoolSwap): one
