@@ -68,18 +68,60 @@ worlds in parallel instead of one after another.
 | log-only (census, traces, dcost) | census off; traces force the sequential path; dcost merged |
 | NOT copied on purpose | `ctrlblock::SetDuelBlockHook` (keyed on the real state's address; never fires on a world's copy) |
 
-Residual shared channel: `plancache::PoolUsed()` is a PROCESS-WIDE byte budget (derived from RAM); K lanes fill it K
-times faster than one thread. It refuses inserts only when the budget is exhausted, which the batch's 24 concurrent games
-would hit first; the identity tests did not reach it.
+### The plan-cache pool (closed: the per-thread view)
 
-## Status
+`plancache::PoolUsed()` is a PROCESS-WIDE byte budget, so a lane's admission would depend on what the other lanes and the
+forecast threads hold at that instant: a timing channel. USER 12-31: *"It does need to maintain determinism."* Closed in
+cdb0aa01bb: with the parallel-worlds MODE on (`MTG_DUEL_PAR_WORLDS` >= 1, the sequential reference `=1` included, or the
+human route's default), `plancache::Fits` / `Binds` admit against the THREAD'S OWN holdings (`t_enum_bytes + t_bp_bytes`)
+and `BudgetBytes() / share` (share = 8 in a batch/test; `max(8, K)` on the human route; first set wins). Every world opens
+with `ClearPerGameCaches`, which releases both counters, so world k's holdings on lane k equal the deciding thread's while
+it worked world k sequentially: admission is a function of one thread's history, identical on 1 lane and on N.
+`MTG_DUEL_PAR_WORLDS` unset/0 (every batch, every goldfish run) keeps the global pool byte for byte. The FSL line cache
+is already per thread under tier 1 (default on); parallel is gated on `tier1::On()`. Tier 2 (mana overflow) is
+play-neutral by its own contract (USER 2026-11-03). Exit report: `[determinism] plan cache refused N stores -- per-thread
+view`. Open question for the USER: the per-thread cap is 1/8 of the RAM-derived budget (300 MB per thread on the 47 GB
+box); the EE vs Stompy game refused 1 store under it. A larger share costs memory (K lanes x cap).
 
-* Code: written (DuelParWorlds.h, AIEngine.cpp NC-K block, DuelRunner.cpp hooks + prefetch, DuelSplit.inc, main.cpp human
-  default, test/unit/test_duel_parworlds.cpp). Build queued in the lane (build/scratch/duel-parworlds/build1.log).
-* Identity tests and the human-route measurement: pending (results below when in).
+### Sequential-only levers
+
+`parworlds::SequentialLeverOn()` (DuelParWorlds.h) is the hook for a lever whose per-search allowance depends on earlier
+searches of the same vote. MTG_NCK_VOTE_POOL (wip/duel-speed2 b96e206d60, fair share of what is left) is one; its
+fixed-allotment variant can run on lanes if its per-search state is set inside the lane task. Wire it at integration.
+
+## Status (2026-12-31 ~11:40Z)
+
+* Commits on wip/duel-parworlds: fdd6096fac (lanes, prefetch, human default), cdb0aa01bb (plan-cache view, gate stats,
+  sequential-lever hook, light/heavy test).
+* Gate causes at exit: `[parworlds] votes=N parallel=M sequential: traces=... fcast_pool=... work_ceiling=... deadline=...
+  turn_pool=... admission=... seq_lever=...`. FINDING: a batch run with `--game-trace-dir` (replay labels, fd sink) keeps
+  EVERY vote sequential (`traces`); the human route sets no trace dir, so it is unaffected. Measure without the trace dir.
+* Identity: unit test light shape (K = 4, round 1, 1 / 2 / 4 lanes, EE vs Stompy and Cyclone vs EE): PASS, 48 assertions,
+  `votes=8 parallel=8`, but 1,111 s -- too slow for the default unit run (shrink or skip by default). Heavy shape on the
+  OLD binary (before the view): EE vs Stompy 1 / 4 / 8 lanes x 3 rounds PASS; the Cyclone case and the bundle-on half were
+  not completed.
+* Measurement, EE vs Stompy seed 01 (panelB job 1, b20, K = 8, levers off, stop after round 2), batch `--threads 1`,
+  box fully loaded (load ~24 on 24 cores, nice 10), so walls are noisy:
+
+  | decision | sequential wall (s) | 8 lanes wall (s) |
+  |---|---|---|
+  | EE T1 (130 cells, 3 completeness rounds) | 263 | 297 |
+  | Stompy T1 (agree, 0 cells; forecasts in stage 1) | 379 | 207 |
+  | EE T2 (65 cells, 4 rounds) | 821 | 562 |
+  | Stompy T2 | 185 | 64 |
+  | game | 1,649 | 1,131 |
+
+  Digest 26af66938b3f61f1 on both (the sequential arm: global pool, traced; the 8-lane arm: per-thread view, untraced).
+  `votes=4 parallel=4`. CPU 1,707 s over 1,131 s wall (~1.5 cores average): EE's decisions stay dominated by SERIAL work
+  -- sample 0's own search before the vote and the completeness rounds (each world's search excludes the candidates the
+  earlier worlds of the round proposed, so they are sequential by construction), with the add-counterfactual forecasts
+  (`fc_add`, 705 s CPU in EE T2) inside them.
 
 ## Next steps
 
-1. Build; run `mtg-test -tc="duel-parworlds*"` with the bundle off and on (env).
-2. Measure EE vs Stompy seed 01 at human settings (d5 b20, K = 8), cut after round 2: sequential vs MTG_DUEL_PAR_WORLDS=8,
-   `[duel-dcost]` wall per decision, digests equal.
+1. Unit test: shrink the default shape to seconds (or skip it by default and run it by name); run the bundle-on half.
+2. Re-measure on a quiet box (sequential `MTG_DUEL_PAR_WORLDS=1` vs 8, no trace dir).
+3. The serial share: profile where EE's T1/T2 wall goes (sample-0 search vs completeness rounds vs fc_add). A parallel
+   speedup of the completeness rounds is not an identity (exclusions grow within a round); any change there is a play
+   change for the USER.
+4. Traced batch runs: per-lane fd/search sinks merged in sequential order would let traced runs go parallel (log only).
