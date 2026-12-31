@@ -67,6 +67,17 @@ Treefolk: leave as-is.
 - **Mill, Maze's End:** ranks; the land drop's position is the search's own (`Plan::land_slot`). Maze's End swaps
   Exploration ahead of Guild Summit only when that is what pays. Fractured Sanity's cycling is not a ranked cast.
 
+## Ten-deck holdout, 2026-12-31 (1,000 standard / 500 2HG per arm, play settings)
+
+| Deck | Faster | Slower | State |
+|---|---|---|---|
+| Kithkin / Minotaur / Bruna / Beasts | 8 / 6 / 1 / 5 | 0 | pass |
+| Merfolk / Zombies | 0 | 0 | pass (tied) |
+| Mill | 46 | 15 | average better; slower games being replayed |
+| Walls | 16 | 11 | average better; +27% instructions, from the funding check: now gated on a ready Battlement |
+| Maze's End | 7 | 9 | tied within noise; two games still slower at d8 b1000 |
+| Worldfire | 30 | 73 | LOSES. The engine searched both tutor-before-draw and draw-before-tutor; the reviewed rank fixes one. Four of the seven completed d8 b0 pairs stay slower. Prototype: `MTG_WORLDFIRE_TUTOR_FIRST=N` (tutors first when N or more pieces are missing). A USER decision once measured. |
+
 ## Next
 
 1. Holdout per deck (1,000 standard / 500 2HG), then every slower game at d5 b200, d8 b1000 and d8 b0.
