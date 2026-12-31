@@ -12044,6 +12044,7 @@ int BeastsProvider::CastOrderRank(const GameState& s, const CardDefinition& def)
 
 bool BeastsProvider::CastOrderTotalByName() const { return BeastsFullOrderOn(); }
 int BeastsProvider::LandDropCastOrderRank() const { return BeastsFullOrderOn() ? 0 : -1; }
+bool BeastsProvider::OrderOpaqueCastsByRank() const { return BeastsFullOrderOn(); }
 
 void BeastsProvider::ArrangeCastOrder(const GameState& s, const std::vector<Action>& actions,
                                      std::vector<int>& order) const
