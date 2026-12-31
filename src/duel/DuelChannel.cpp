@@ -4611,6 +4611,23 @@ bool LaPrecombatBoardOn()
     static const bool env = EnvOn("MTG_DUEL_LA_PRECOMBAT_BOARD", true);
     return env;
 }
+// S10FIX FORECAST item 4 (logs/duel/s10fix-forecast.md; MTG_DUEL_LA_SWITCH_PREV, DEFAULT ON: a model correction of the
+// other side's notional turns; =0 = the int13i lookahead): when a line removes one of the forecast side's starting
+// permanents AFTER its first notional turn, the next turn switches to the forecast played without it (ForecastAlt / the
+// removal counterfactual), and that turn's "board it already had" (`prev`, which DevelopTo never re-adds) was the
+// ALTERNATIVE's previous turn. But the line's board holds what the source it actually read last time developed: the
+// alternative's earlier developments were never added, and being in `prev` they never would be. S10__Stompy__MBurn__01 r2
+// (Burn): the main forecast's turn 1 put Craterhoof; a line that burned a Fyndhorn on its next turn switched to the
+// alternative whose turn 1 put Ghalta + Apex Altisaur, so its turn 2 attacked with neither -- the board neither game had --
+// and Burn survived at 1 and read "win T6" on every line that delayed its elf kill a turn, while killing the elf now read
+// death (the alternative from its first turn). Now `prev` is the previous turn of the source the line last read
+// (GameState::duel_fc_src); the new source's developments not on the board come in as new. A stated approximation that
+// stays: what the old source developed stays on the board (DevelopTo never removes).
+bool LaSwitchPrevOn()
+{
+    static const bool env = EnvOn("MTG_DUEL_LA_SWITCH_PREV", true);
+    return env;
+}
 // THE MIRRORED SCRATCH STATE of the forecast side's notional combat (moved out of LookaheadOpponentCombatImpl unchanged,
 // so the hold-back above can read the board as it declares): the opponent's projections as player 0 (the attacker), our
 // public board baked as player 1. Our projections get a second offset so their numbers cannot collide with the
@@ -4794,11 +4811,13 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
         const bool select = inside || !FcastSoundFoldsOn();
         std::vector<int> land_removed;
         CfRead land_read;
+        int src_tag = GameState::kFcSrcMain;   // S10FIX FORECAST item 4: the source this turn reads (GameState::duel_fc_src)
         const std::vector<ForecastTurn>* land = select ? RemovalCounterfactual(s, F, &land_removed, &land_read)
                                                        : nullptr;
         if (land != nullptr)
         {
             src = land;
+            src_tag = GameState::kFcSrcRemovalCf;
             ++cfg.dev_land_alt_used;
             // PREMERGE-W3 (LDF x HOLD H5): a land counterfactual has no counter counterfactuals of its own, so a returned
             // counter on this line falls back to the H3 struck model (CtrSource::ctr null = none available).
@@ -4821,7 +4840,7 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
                 int b = 0;
                 for (const ForecastTurn& t : fa.Turns()) { b += t.burn; }
                 if (inside) { ChargeForecastCf(fa.GameId(), fa.Units()); }   // FCOST R1: each game the scan read
-                if (b < src_burn) { src = &fa.Turns(); src_burn = b; csrc.ctr = fa.ctr.get(); csrc.base = static_cast<int>(ai); }
+                if (b < src_burn) { src = &fa.Turns(); src_burn = b; csrc.ctr = fa.ctr.get(); csrc.base = static_cast<int>(ai); src_tag = static_cast<int>(ai); }
                 if (stop_at_zero && src_burn == 0) { break; }
             }
         }
@@ -4865,11 +4884,29 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
             else
             {
                 // The board the previous round ENDED with: its last extra turn's, when it took any (ForecastTurn::extra).
-                const ForecastTurn& pt = (*src)[static_cast<std::size_t>(k - 2)];
+                // S10FIX FORECAST item 4 (LaSwitchPrevOn): of the source the line read for that round, when it read
+                // another one (a counter replay's chain keeps its own source, as before).
+                const std::vector<ForecastTurn>* psrc = src;
+                if (LaSwitchPrevOn() && s.duel_fc_ctr.empty() && s.duel_fc_src != src_tag)
+                {
+                    const int tag = s.duel_fc_src;
+                    const std::vector<ForecastTurn>* was = nullptr;
+                    if (tag == GameState::kFcSrcMain) { was = &F.turns; }
+                    else if (tag >= 0 && static_cast<std::size_t>(tag) < F.alt.size())
+                    { was = &F.alt[static_cast<std::size_t>(tag)].Turns(); }   // read (so played and charged) last round
+                    // kFcSrcRemovalCf: the counterfactual as this round reads it (a stated approximation when the removal
+                    // set grew since; null now = keep this round's source)
+                    else if (tag == GameState::kFcSrcRemovalCf) { was = land; }
+                    if (was != nullptr && static_cast<int>(was->size()) >= k - 1) { psrc = was; }
+                }
+                const ForecastTurn& pt = (*psrc)[static_cast<std::size_t>(k - 2)];
                 for (const PubPerm& pp : (pt.extra.empty() ? pt : pt.extra.back()).end.perms)
                 { prev_end.push_back(pp.perm.card.m_number); }
                 prev = &prev_end;
             }
+            // S10FIX FORECAST item 4: what this line read this round (the next round's `prev` source). Not on a counter
+            // replay's chain (GameState::duel_fc_ctr records its own source).
+            if (LaSwitchPrevOn() && s.duel_fc_ctr.empty()) { s.duel_fc_src = static_cast<std::int16_t>(src_tag); }
         }
     }
     // Its untap step.

@@ -846,7 +846,11 @@ static_assert(sizeof(Player) == 256,
 // +24 bytes (2026-12-25, P27-X gap 1 -- COMPUTED, NOT BUILT: confirm at the first compile): GameState::scripted_exchange_tail,
 // a std::vector<int32_t> right after the vector duel_fc_ctr (so exactly +24 on GCC and MSVC): 2232 -> 2256.
 // FUTURE-DETERMINING: folded value-gated in Build(), beside scripted_combat_reflect.
-static_assert(sizeof(GameState) == 2256,   // control-injection lock bytes (Zombies marker and deck constants before)
+// +8 bytes (2026-12-31, S10FIX FORECAST item 4): GameState::duel_fc_src, a std::int16_t right after the vector duel_fc_ctr
+// and before the vector scripted_exchange_tail (2 bytes + 6 of padding on GCC and MSVC): 2256 -> 2264. MEASURED with
+// g++ -fsyntax-only (GCC); placing it after duel_fc_hex measures the same. FUTURE-DETERMINING: folded value-gated (only
+// when not -1) beside duel_fc_ctr in Build() and in TurnSolver's four key builders.
+static_assert(sizeof(GameState) == 2264,   // control-injection lock bytes (Zombies marker and deck constants before)
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
@@ -1394,6 +1398,10 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
         fold(0x464343ull << 16);
         for (int v : s.duel_fc_ctr) { fold(static_cast<std::uint64_t>(static_cast<std::int64_t>(v) + 0x40000000LL)); }
     }
+    // S10FIX FORECAST item 4: the forecast source the line's last notional opponent turn read (GameState::duel_fc_src).
+    // Value-gated: -1 outside a duel lookahead line that read a removal alternative / counterfactual.
+    if (s.duel_fc_src != GameState::kFcSrcMain)
+    { fold((0x464353ull << 20) | static_cast<std::uint64_t>(static_cast<std::uint16_t>(s.duel_fc_src))); }
     if (s.scripted_attack_put != -1)   // Ilharg's attack put (I5a), its own domain tag
     { fold(0x1A66000000ull + static_cast<std::uint64_t>(static_cast<std::uint32_t>(s.scripted_attack_put + 3))); }
     if (s.scripted_legend_keep != 0)   // the turn's legend-rule keep (Boars LK), its own domain tag
