@@ -800,7 +800,7 @@ public:
 };
 }
 
-TEST_CASE("Lazy dig rows: per-job overrides beat the environment and restore cleanly")
+TEST_CASE("Lazy dig rows: every per-job override keeps the target fan lazy and the list eager-identical")
 {
     struct RestoreArm
     {
@@ -816,9 +816,10 @@ TEST_CASE("Lazy dig rows: per-job overrides beat the environment and restore cle
         std::size_t lazy_n = 0;
         const auto plans = TurnSolver::LazySubdecisionAxesViewForTest(s, true, UlamogPlansPf(), lazy_n);
         CHECK_FALSE(plans.empty());
-        const bool enabled = arm < 0 ? EnvOn("MTG_PB_LAZY_DIG", true) : arm != 0;
-        CHECK((lazy_n > 0) == (enabled && EnvOn("MTG_PB_LAZY_CANDS", true)
-                              && BloodSunProvider().LazyCastTriggerTargetFan()));
+        // The cast-trigger target axis runs LAST: it crosses every dig row and holds that whole product lazily, so the list
+        // stays compact whichever way the dig rows themselves were built.
+        CHECK((lazy_n > 0) == (EnvOn("MTG_PB_LAZY_CANDS", true) && BloodSunProvider().LazyCastTriggerTargetFan()));
+        CHECK(lazy_n > plans.size() / 2);
         REQUIRE(TurnSolver::LazySubdecisionStorageMatchesForTest(s, true, UlamogPlansPf()));
     }
 }

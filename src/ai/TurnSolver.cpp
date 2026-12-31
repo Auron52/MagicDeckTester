@@ -133817,24 +133817,35 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             return false;
         };
         // A fan whose ROWS hold the actions (legend families, land-scry shells, prepared tutor picks, dig rows) has no
-        // prototype the site scan below could read, nor one a package pin could edit for every member: expand those.
-        initial_legend_barrier_all();
-        if (pb_lazy != nullptr && pb_lazy->active)
-        {
-            bool rows = false;
-            for (std::size_t f = 0; f < pb_lazy->fan_kind.size() && !rows; ++f)
-            { rows = pb_lazy->fan_kind[f] == kFanPreparedTutorActions || pb_lazy->DigRowsFan(f); }
-            if (rows) { axes_materialize(__LINE__); }
-        }
-        bool any = false;
+        // prototype the site scan below could read, nor one a package pin could edit for every member: expand those,
+        // but only once some plan has a site. A list with no discard site keeps its compact rows.
+        auto has_site = [&](const TurnSolver::Plan& p) -> bool
         {
             SiteKey k; bool l = false;
-            for (std::size_t pi = 0; pi < all.size() && !any; ++pi)
-            { for (const Action& a : all[pi].actions) { if (site_of(a, k, l)) { any = true; break; } } }
-            if (!any && pb_lazy != nullptr && pb_lazy->active)
+            return std::any_of(p.actions.begin(), p.actions.end(), [&](const Action& a) { return site_of(a, k, l); });
+        };
+        initial_legend_barrier([&](const TurnSolver::Plan& p, std::size_t) { return has_site(p); });
+        bool any = std::any_of(all.begin(), all.end(), has_site);
+        if (pb_lazy != nullptr && pb_lazy->active)
+        {
+            for (std::size_t f = 0; f < pb_lazy->fan_kind.size() && !any; ++f)
             {
-                for (const TurnSolver::Plan& p : pb_lazy->protos)
-                { for (const Action& a : p.actions) { if (site_of(a, k, l)) { any = true; break; } } if (any) { break; } }
+                any = has_site(pb_lazy->protos[f]);
+                if (pb_lazy->fan_kind[f] != kFanPreparedTutorActions && !pb_lazy->DigRowsFan(f)) { continue; }
+                TurnSolver::Plan entry;
+                for (int k = 1; k <= pb_lazy->fan_n[f] && !any; ++k)
+                { pb_lazy->Reconstruct(entry, f, k); any = has_site(entry); }
+            }
+        }
+        if (any)
+        {
+            initial_legend_barrier_all();
+            if (pb_lazy != nullptr && pb_lazy->active)
+            {
+                bool rows = false;
+                for (std::size_t f = 0; f < pb_lazy->fan_kind.size() && !rows; ++f)
+                { rows = pb_lazy->fan_kind[f] == kFanPreparedTutorActions || pb_lazy->DigRowsFan(f); }
+                if (rows) { axes_materialize(__LINE__); }
             }
         }
         if (any)

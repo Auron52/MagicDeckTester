@@ -36,6 +36,7 @@ void EnsureCardsLss()
 
 const CardDefinition& DefLss(const std::string& name)
 {
+    EnsureCardsLss();   // a doctest slice can start at a case that never loaded the cards
     const CardDefinition* d = CardDatabase::Instance().Lookup(name);
     REQUIRE_MESSAGE(d != nullptr, "card not in cards.json: ", name);
     return *d;
