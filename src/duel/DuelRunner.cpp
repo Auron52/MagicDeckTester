@@ -7736,8 +7736,10 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 // Request the hand X can already see, as the peer and split forecast routes do.
                 Y.thread.Run([&] { exp = ExportJsonOf(Y, ViewRevealsHand(xv)); });
                 const int nk = (X.cfg->nc && X.cfg->human == nullptr) ? std::max(1, X.cfg->nc_k) : 1;
+                // nck::ForecastCount: nk, or the adaptive vote's ceiling under MTG_NCK_ADAPT_K (vote-adaptive; forecast k
+                // depends on k alone and an unread one is never played, so worlds 0..nk-1 and play are unchanged).
                 ScratchForecast(fc, exp, *Y.cfg, X, pv, xv, X.st.turn_number + 1, X.cfg->develop_turns, fseed,
-                                cfg, fcpu, &X.dev_cpu_us, nullptr, 0, &fck, nk);
+                                cfg, fcpu, &X.dev_cpu_us, nullptr, 0, &fck, nck::ForecastCount(nk));
                 X.dev_n += nk;
                 X.dev_cpu_us += fcpu;
                 if (cfg.log)
@@ -7909,6 +7911,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 nck_ctx.f.push_back(fc ? &*fc : nullptr);
                 for (Forecast& f : fck) { nck_ctx.f.push_back(&f); }
                 nck::t_k = (X.cfg->nc && X.cfg->human == nullptr) ? std::max(1, X.cfg->nc_k) : 1;
+                nck::t_k_avail = static_cast<int>(nck_ctx.f.size());   // the worlds whose forecasts exist (vote-adaptive)
                 nck::t_sample = &InstallNcKSample;
                 nck::t_sample_ctx = &nck_ctx;
                 nck::t_view_sample = &ResampleOpponentHidden;   // W3-LDF: no-op without a zone-view hand
@@ -7928,6 +7931,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 dueldef::t_ah_real = &X.st;   // print-only trace attribution (MTG_DUEL_AH_TRACE)
                 X.engine->RunDuelTurn(X.st);
                 dueldef::t_ah_real = nullptr;
+                nck::t_k_avail = 0;
                 if (s_census)
                 {
                     duelcensus::t_census = nullptr;

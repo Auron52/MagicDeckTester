@@ -1354,4 +1354,124 @@ inline std::vector<Cell> RescoreTargets(const std::vector<std::vector<int>>& val
     }
     return out;
 }
+
+// ============================== THE ADAPTIVE VOTE (logs/duel/vote-adaptive.md) ==============================
+// Three levers on the vote's STRUCTURE, all DEFAULT OFF until their A/B and the USER's call (they change play):
+//  * MTG_NCK_SUPERMAJ (USER item 13, 2026-12-31: "Okay, that seems to make sense."): K-1 of K worlds agree and the rest found
+//    no win -> play the agreed plan without the vote.
+//  * MTG_NCK_COMPLETE_GATE (item 14, "completeness rounds only when the vote is close"): a completeness round runs only while
+//    no fully scored candidate wins every world.
+//  * MTG_NCK_ADAPT_K (item 14: "Even if we want to do 16 futures some of the time we could only do that when we can't come
+//    to a reliable consensus"): more worlds only while a rival is within a margin of the leader.
+// Per job (heurarm) so one pooled batch carries both arms; read on the deciding side's thread.
+inline bool SuperMajOn()
+{
+    static const bool env = EnvOn("MTG_NCK_SUPERMAJ");   // DEFAULT OFF
+    return heurarm::Flag(heurarm::NCK_SUPERMAJ, env);
+}
+inline bool CompleteGateOn()
+{
+    static const bool env = EnvOn("MTG_NCK_COMPLETE_GATE");   // DEFAULT OFF
+    return heurarm::Flag(heurarm::NCK_COMPLETE_GATE, env);
+}
+inline bool AdaptKOn()
+{
+    static const bool env = EnvOn("MTG_NCK_ADAPT_K");   // DEFAULT OFF
+    return heurarm::Flag(heurarm::NCK_ADAPT_K, env);
+}
+// The adaptive vote's ceiling (value-carrying, default 16; the engine's K is capped at 16 everywhere), its step (default 4:
+// 8 -> 12 -> 16) and the contender margin in worlds won (default 1).
+inline int AdaptKMax() { static const int v = std::max(1, std::min(EnvInt("MTG_NCK_ADAPT_KMAX", 16), 16)); return v; }
+inline int AdaptStep() { static const int v = std::max(1, EnvInt("MTG_NCK_ADAPT_STEP", 4)); return v; }
+inline int AdaptMargin() { static const int v = std::max(0, EnvInt("MTG_NCK_ADAPT_MARGIN", 1)); return v; }
+// The joint samples whose forecasts the duel runner made for this real turn (0 = t_k). Set beside t_sample; an escalation
+// never reads a world past it (InstallSample would fall back to forecast 0 there).
+inline thread_local int t_k_avail = 0;
+// How many joint-sample forecasts the duel runner prepares for a side whose K is `k`: the adaptive ceiling while
+// MTG_NCK_ADAPT_K is on (read on the duel driver's thread), else k. Forecast k depends on k alone (MakeForecast's sample,
+// DeterminiseSample's k-th segment), so forecasts 0..k-1 are the same either way, and a forecast nobody reads is never
+// played (S8FIX LAZYFC): with the lever on and no escalation, play is unchanged.
+inline int ForecastCount(int k) { return (k > 1 && AdaptKOn()) ? std::max(k, AdaptKMax()) : k; }
+// The worlds an escalation may reach from a base of k: the ceiling, the forecasts made, and 16. Never fewer than k.
+inline int AdaptCap(int k)
+{
+    const int avail = t_k_avail > 0 ? t_k_avail : k;
+    return std::max(k, std::min(std::min(AdaptKMax(), avail), 16));
+}
+
+// THE SUPER-MAJORITY (MTG_NCK_SUPERMAJ). `own[k]` is world k's own root key ("<none>" = its search returned no line),
+// `win_turn[k]` that line's win turn. Returns the LOWEST world proposing a key that at least `need` worlds proposed, when
+// every other world FOUND NO WIN -- its own search, which had every root plan and the idle pass at its root, returned no
+// line or a line past max_turns -- and -1 otherwise. Why that is the vote's answer at an unlimited budget: on a no-win
+// world no root plan wins (that world's search saw them all), and on each agreeing world the agreed plan is that world's
+// best, so it wins the most worlds and has the earliest win on each; only an exact tie's ORDER (death turn, land / cost
+// keys) can differ, exactly as for the all-agree shortcut. Under a budget the restricted scores could differ (the lever's
+// A/B). `need` = K - 1 (USER: "7 of 8").
+inline int SuperMajorityWorld(const std::vector<std::string>& own, const std::vector<int>& win_turn, int max_turns,
+                              int need)
+{
+    const std::size_t K = own.size();
+    for (std::size_t a = 0; a < K; ++a)
+    {
+        if (own[a] == "<none>" || (a < win_turn.size() && win_turn[a] > max_turns)) { continue; }
+        bool first = true;   // the lowest world with this key
+        for (std::size_t b = 0; b < a && first; ++b) { first = own[b] != own[a]; }
+        if (!first) { continue; }
+        int agree = 0;
+        bool rest_nowin = true;
+        for (std::size_t k = 0; k < K; ++k)
+        {
+            if (own[k] == own[a]) { ++agree; continue; }
+            const bool nowin = own[k] == "<none>" || (k < win_turn.size() && win_turn[k] > max_turns);
+            rest_nowin = rest_nowin && nowin;
+        }
+        if (agree >= need && rest_nowin) { return static_cast<int>(a); }
+    }
+    return -1;
+}
+
+// The candidates the closeness tests read: keep[c] != 0 = scored on every world, playable on every one (no -1).
+// THE COMPLETENESS GATE (MTG_NCK_COMPLETE_GATE): true when some kept candidate wins every world. A completeness round can
+// then add no world won to the vote (the most any plan can win is every world), only an earlier win on some, which the
+// win-probability objective (USER 2026-12-26) does not value. Measured on set7-10 (vote-adaptive.md): skips the rounds in
+// 555 of 1,143 votes with rounds and none of the 17 votes whose played round candidate won one more world.
+inline bool BestWinsEveryWorld(const std::vector<std::vector<int>>& values, const std::vector<char>& keep, int max_turns)
+{
+    for (std::size_t c = 0; c < values.size() && c < keep.size(); ++c)
+    {
+        if (keep[c] == 0 || values[c].empty()) { continue; }
+        bool all = true;
+        for (int v : values[c]) { all = all && v >= 0 && v <= max_turns; }
+        if (all) { return true; }
+    }
+    return false;
+}
+// THE CONTENDER TEST (MTG_NCK_ADAPT_K): the leader is the best kept candidate by Aggregate / Better (worlds won, then the
+// summed win turn); a CONTENDER is another kept candidate that wins at most `margin` fewer worlds and does not win the very
+// same set of worlds. True = no reliable consensus: more worlds could change which plan wins the most of them. A rival
+// that wins the same worlds differs only in win turns, which more worlds would not turn into a win-probability difference;
+// one that wins more than `margin` fewer worlds is clearly behind.
+inline bool HasContender(const std::vector<std::vector<int>>& values, const std::vector<char>& keep, int max_turns, int margin)
+{
+    int lead = -1;
+    Agg la;
+    for (std::size_t c = 0; c < values.size() && c < keep.size(); ++c)
+    {
+        if (keep[c] == 0) { continue; }
+        const Agg a = Aggregate(values[c], max_turns);
+        if (lead < 0 || Better(a, la)) { lead = static_cast<int>(c); la = a; }
+    }
+    if (lead < 0) { return false; }
+    const std::vector<int>& lv = values[static_cast<std::size_t>(lead)];
+    for (std::size_t c = 0; c < values.size() && c < keep.size(); ++c)
+    {
+        if (keep[c] == 0 || static_cast<int>(c) == lead) { continue; }
+        const Agg a = Aggregate(values[c], max_turns);
+        if (a.wins + static_cast<double>(margin) + 1e-9 < la.wins) { continue; }
+        bool same = values[c].size() == lv.size();
+        for (std::size_t k = 0; same && k < lv.size(); ++k) { same = (values[c][k] <= max_turns) == (lv[k] <= max_turns); }
+        if (!same) { return true; }
+    }
+    return false;
+}
 }   // namespace nck

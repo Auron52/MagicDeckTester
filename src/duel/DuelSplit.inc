@@ -2950,7 +2950,8 @@ HalfOut Half(Side& X, Peer& Y, int round, int oi, bool extra_turn, const DuelCon
         const bool y_reads_lib = ReadsOpponentLibrary(Y.Cfg().deck->mainboard);   // E8 (ForecastViewLibrary)
         X.thread.Run([&] { xv = Snapshot(X.st); ForecastViewLibrary(xv, X.st, y_reads_lib, fseed); });
         xv.life = ViewLife(X);
-        Y.ForecastInto(fc, X, pv, xv, X.st.turn_number + 1, X.cfg->develop_turns, fseed, cfg, fcpu, &X.dev_cpu_us, fck, nk);
+        Y.ForecastInto(fc, X, pv, xv, X.st.turn_number + 1, X.cfg->develop_turns, fseed, cfg, fcpu, &X.dev_cpu_us, fck,
+                       nck::ForecastCount(nk));   // vote-adaptive: the adaptive vote's ceiling under MTG_NCK_ADAPT_K (as RunDuel)
         X.dev_n += 1 + static_cast<int>(fck.size());
         X.dev_cpu_us += fcpu;
         if (cfg.log)
@@ -3017,6 +3018,7 @@ HalfOut Half(Side& X, Peer& Y, int round, int oi, bool extra_turn, const DuelCon
         nck_ctx.f.push_back(fc ? &*fc : nullptr);
         for (Forecast& f : fck) { nck_ctx.f.push_back(&f); }
         nck::t_k = nk;
+        nck::t_k_avail = static_cast<int>(nck_ctx.f.size());   // the worlds whose forecasts exist (vote-adaptive)
         nck::t_sample = &InstallNcKSample;
         nck::t_sample_ctx = &nck_ctx;
         nck::t_view_sample = &ResampleOpponentHidden;   // W3-LDF: no-op without a zone-view hand
@@ -3026,6 +3028,7 @@ HalfOut Half(Side& X, Peer& Y, int round, int oi, bool extra_turn, const DuelCon
         dueldef::t_ah_real = &X.st;   // print-only trace attribution (MTG_DUEL_AH_TRACE)
         X.engine->RunDuelTurn(X.st);
         dueldef::t_ah_real = nullptr;
+        nck::t_k_avail = 0;
         t_opp_real_hand = nullptr;
         nck::t_view_sample = nullptr;
         nck::t_k = 1;

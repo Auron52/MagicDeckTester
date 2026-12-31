@@ -5598,13 +5598,16 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     if (s_nck > 1 && blindsearch::On() && !blindsearch::NoopOn() && !m_in_rollout && _bsv.has_value())
                     {
                         const std::uint64_t tag0 = is_pre_combat_main ? 0x46531ull : 0x46532ull;
-                        const int K = s_nck;
+                        // The worlds of this decision. Grows only under MTG_NCK_ADAPT_K (the adaptive futures, after stage 2
+                        // below: worlds K, K+1, ... are added, never removed); otherwise fixed at the side's K.
+                        int K = s_nck;
+                        const int k_cap = nck::AdaptKOn() ? nck::AdaptCap(K) : K;   // vote-adaptive: the most worlds it may reach
                         // THE REPLAY LABELS (RootTrace.h FdSolve::label / note; LOG ONLY): only while the duel replay arms t_fd_sink.
                         const bool fd_rec = roottrace::t_fd_sink != nullptr;
                         if (fd_rec && roottrace::t_fd_sink->size() > fd_n0)
                         { (*roottrace::t_fd_sink)[fd_n0].label = "NC-K world 0 (the side's own view): its own search's proposal"; }
                         std::vector<GameState> views;
-                        views.reserve(static_cast<std::size_t>(K));
+                        views.reserve(static_cast<std::size_t>(k_cap));   // no reallocation when the adaptive futures add worlds
                         views.push_back(*_bsv);
                         std::vector<TurnSolver::SearchLine> lines;
                         std::vector<int> depths;
@@ -5679,6 +5682,22 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         // (duel-nc.md 6.10). MTG_NCK_LONE_PROPOSAL=0 restores the shortcut.
                         static const bool s_nck_lone = EnvOn("MTG_NCK_LONE_PROPOSAL", true);
                         const bool lone = s_nck_lone && n_prop == 1 && own[0] != cand[0];
+                        // THE SUPER-MAJORITY SHORTCUT (nck::SuperMajorityWorld; MTG_NCK_SUPERMAJ, heurarm NCK_SUPERMAJ, DEFAULT
+                        // OFF until its A/B; logs/duel/vote-adaptive.md item 1; USER item 13, 2026-12-31: "Okay, that seems to
+                        // make sense."): at least K-1 worlds' own searches propose the same plan and every other world's own
+                        // search -- which had every root plan and the idle pass at its root -- found NO WIN. Then the vote is
+                        // skipped and the agreed plan is played, its line from the lowest world that proposed it. The shortcut
+                        // above already plays world 0's answer when every world that found a win agrees with it; this adds the
+                        // case it sends to a vote: world 0 itself found no win (the `lone` vote) while K-1 others agree, and a
+                        // dissenter whose own line is past max_turns. Set7-10: 28 of 3,696 decisions; the vote kept the
+                        // majority plan in 24 and played a plan winning the same worlds in the other 4.
+                        int smaj_k = -1;
+                        if ((n_prop > 1 || lone) && nck::SuperMajOn())
+                        {
+                            std::vector<int> own_wt;
+                            for (const TurnSolver::SearchLine& ol : lines) { own_wt.push_back(ol.win_turn); }
+                            smaj_k = nck::SuperMajorityWorld(own, own_wt, m_max_turns, K - 1);
+                        }
                         // THE LAND-DROP PRUNE's arm P2 (DecisionProvider::LandDropBeforeIdlePass; MEASUREMENT ONLY, default
                         // off): the pure idle pass is not a candidate while a land-drop plan is offered -- the same answer
                         // every sample's own search gave (TurnSolver IdlePassOwed), read on the blind view (a provider never
@@ -5686,23 +5705,25 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         const bool pass_yields = !HumanPlayActive() && !DecisionUnpruned()
                             && ResolveProvider(views[0]).LandDropBeforeIdlePass(views[0]);
                         std::string fd_vote;   // the vote's table (replay note; built only while t_fd_sink is armed)
-                        if (n_prop > 1 || lone)
+                        int adapt_steps = 0, n_cgate = 0;   // vote-adaptive (log only): worlds escalations, gated rounds
+                        if ((n_prop > 1 || lone) && smaj_k < 0)
                         {
                             if (!pass_yields) { add_cand("<pass>"); }
                             // THE LAND-ONLY TWINS (nck::LandOnlyTwin; MTG_NCK_LAND_TWIN, DEFAULT ON; logs/duel/s7fix-ce.md
                             // item 1): each proposal's land decision with nothing after it, beside the idle pass. Added,
                             // never substituted; a twin no world can play is absent everywhere and dropped by the bound.
+                            auto add_land_twin = [&](int k)
+                            {
+                                const TurnSolver::SearchLine& pl = lines[static_cast<std::size_t>(k)];
+                                TurnSolver::Plan twin;
+                                if (pl.phases.empty() || !nck::LandOnlyTwin(pl.phases.front().plan, twin)) { return; }
+                                const std::string tk = nck::RootKey(twin, &views[static_cast<std::size_t>(k)]);
+                                if (add_cand(tk))
+                                { prop_lines.emplace(tk, nck::LandTwinLine(twin, is_pre_combat_main, m_max_turns)); }
+                            };
                             if (nck::LandTwinOn())
                             {
-                                for (int k = 0; k < K; ++k)
-                                {
-                                    const TurnSolver::SearchLine& pl = lines[static_cast<std::size_t>(k)];
-                                    TurnSolver::Plan twin;
-                                    if (pl.phases.empty() || !nck::LandOnlyTwin(pl.phases.front().plan, twin)) { continue; }
-                                    const std::string tk = nck::RootKey(twin, &views[static_cast<std::size_t>(k)]);
-                                    if (add_cand(tk))
-                                    { prop_lines.emplace(tk, nck::LandTwinLine(twin, is_pre_combat_main, m_max_turns)); }
-                                }
+                                for (int k = 0; k < K; ++k) { add_land_twin(k); }
                             }
                             // values[c][k]: candidate c's win turn on sample k; lines_ck holds a playable line for c.
                             std::vector<std::vector<int>> values;
@@ -5711,8 +5732,9 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             std::vector<std::vector<char>> csame;
                             std::vector<TurnSolver::SearchLine> cline;
                             std::vector<int> cdepth;
-                            const long long pool = DecisionBudget().Unlimited() ? -1
-                                                 : static_cast<long long>(K) * DecisionBudget().Limit();
+                            // (Not const: the adaptive futures add a decision budget per world they add -- a re-pricing.)
+                            long long pool = DecisionBudget().Unlimited() ? -1
+                                           : static_cast<long long>(K) * DecisionBudget().Limit();
                             // Score candidates [from, cand.size()) on every sample, sample-major (one forecast install
                             // per sample). A candidate some sample cannot play is marked absent (-1).
                             // THE SOUND BOUND (nck::CannotBeat; MTG_NCK_BOUND, DEFAULT ON, =0 scores every candidate on
@@ -5727,7 +5749,10 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             // scored on every sample ("do nothing more" is always an option, USER hard rule).
                             static const bool s_nck_bound = EnvOn("MTG_NCK_BOUND", true);
                             std::vector<std::vector<char>> known;   // known[c][k]: values[c][k] is final (own or scored)
-                            std::vector<int> line_k;                // the sample cline[c] came from (K = none yet)
+                            std::vector<int> line_k;                // the sample cline[c] came from (kNoLineK = none yet)
+                            // "No line yet" is above every world index, so a world the adaptive futures add later is never
+                            // mistaken for it (it was K, the world count, which grows under MTG_NCK_ADAPT_K).
+                            constexpr int kNoLineK = 1 << 30;
                             std::vector<char> bounded;              // dropped by the bound before every sample was scored
                             // A candidate's line is the one found on its LOWEST sample with the plan (its own
                             // proposal or a scored search), as the sample-major loop always kept it.
@@ -5814,7 +5839,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                 cline.resize(n);
                                 cdepth.resize(n, searched_depth);
                                 known.resize(n, std::vector<char>(static_cast<std::size_t>(K), 0));
-                                line_k.resize(n, K);
+                                line_k.resize(n, kNoLineK);
                                 bounded.resize(n, 0);
                                 // A sample's own proposal: that sample's own search's value and line, no search
                                 // (MTG_NCK_RESCORE_OWN on: none -- the own proposal is scored by eval like every rival).
@@ -5906,6 +5931,85 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                 }
                             };
                             score(0);
+                            // The candidates scored on every world and playable on each (no -1): what the vote-adaptive
+                            // closeness tests read (nck::HasContender, nck::BestWinsEveryWorld).
+                            auto kept = [&]()
+                            {
+                                std::vector<char> keep(cand.size(), 0);
+                                for (std::size_t c = 0; c < cand.size() && c < values.size(); ++c)
+                                {
+                                    bool ok = bounded[c] == 0;
+                                    for (int k = 0; ok && k < K; ++k)
+                                    {
+                                        const std::size_t kk = static_cast<std::size_t>(k);
+                                        ok = known[c][kk] != 0 && values[c][kk] >= 0;
+                                    }
+                                    keep[c] = ok ? 1 : 0;
+                                }
+                                return keep;
+                            };
+                            // THE ADAPTIVE FUTURES (MTG_NCK_ADAPT_K, heurarm NCK_ADAPT_K, DEFAULT OFF until its A/B; logs/duel/
+                            // vote-adaptive.md item 3; USER item 14, 2026-12-31: "Even if we want to do 16 futures some of the
+                            // time we could only do that when we can't come to a reliable consensus"; Ponder: "I do want the
+                            // lookahead to be relatively accurate"). After stage 2 on the side's K worlds, while the vote has
+                            // no reliable consensus -- a rival within MTG_NCK_ADAPT_MARGIN (1) worlds won of the leader, winning
+                            // a different set of worlds (nck::HasContender) -- MTG_NCK_ADAPT_STEP (4) more worlds are added, up
+                            // to MTG_NCK_ADAPT_KMAX (16) and the forecasts the duel runner made (nck::AdaptCap). World k is
+                            // drawn exactly as stage 1 draws it (its blind view keyed by k, the opponent forecast made on
+                            // determinisation k), so worlds 0..K-1 are today's and the result is a function of the state and
+                            // the seeds alone (USER 12-31: determinism). Each new world runs its own search (a new proposal is
+                            // a candidate, with its land twin), every candidate is scored on it, every new candidate on every
+                            // world, and the vote goes on over all worlds: completeness rounds, re-scores and the pick. Every
+                            // value already scored is kept. The sound bound starts afresh (a candidate the old worlds bounded
+                            // may beat the leader on the new ones). The pool grows by one decision budget per world. Never
+                            // fewer than K worlds; inert where no rival is close.
+                            if (k_cap > K)
+                            {
+                                while (K < k_cap && nck::HasContender(values, kept(), m_max_turns, nck::AdaptMargin()))
+                                {
+                                    const int k_old = K;
+                                    const int k_new = std::min(k_cap, K + nck::AdaptStep());
+                                    for (int k = k_old; k < k_new; ++k)   // stage 1 on world k (as the loop above)
+                                    {
+                                        nck::InstallSample(k);
+                                        GameState kv = state;
+                                        blindsearch::BlindInPlace(kv, blindsearch::Mix(blindsearch::Key(state, tag0, true),
+                                                                                       0x4B53414D50ull + static_cast<std::uint64_t>(k)));
+                                        if (nck::t_view_sample != nullptr) { nck::t_view_sample(kv, k); }   // W3-LDF (NcK.h)
+                                        views.push_back(std::move(kv));
+                                        int kd = m_lookahead_depth;
+                                        if (fd_rec)
+                                        {
+                                            roottrace::t_fd_label = "NC-K world " + std::to_string(k)
+                                                                  + " (adaptive futures): its own search's proposal";
+                                        }
+                                        lines.push_back(run(views.back(), m_lookahead_depth, &kd));
+                                        depths.push_back(kd);
+                                        own_fdepth.push_back(nck::t_fit_depth);
+                                        own.push_back(nck::RootKey(lines.back(), &views.back()));
+                                        if (s_fd_trace || s_nck_trace)
+                                        {
+                                            std::fprintf(stderr, "[nc-k]   own k=%d depth=%d win=%d {%s} (adaptive)\n", k, kd,
+                                                         lines.back().win_turn, own.back().c_str());
+                                        }
+                                    }
+                                    K = k_new;
+                                    for (int k = k_old; k < K; ++k) { add_cand(own[static_cast<std::size_t>(k)]); }
+                                    if (nck::LandTwinOn()) { for (int k = k_old; k < K; ++k) { add_land_twin(k); } }
+                                    const std::size_t nk = static_cast<std::size_t>(K);
+                                    for (std::size_t c = 0; c < values.size(); ++c)
+                                    {
+                                        values[c].resize(nk, m_max_turns + 1);
+                                        fdepth[c].resize(nk, 0);
+                                        csame[c].resize(nk, 0);
+                                        known[c].resize(nk, 0);
+                                        bounded[c] = 0;
+                                    }
+                                    if (pool >= 0) { pool = static_cast<long long>(K) * DecisionBudget().Limit(); }
+                                    ++adapt_steps;
+                                    score(0);   // only the cells not yet known: the new worlds, and the new candidates everywhere
+                                }
+                            }
                             // Budget-staged completeness rounds (see above).
                             // THE COMPLETENESS ROUND'S PRICE (MTG_NCK_COMPLETENESS_PRICE, DEFAULT OFF until its A/B; logs/duel/
                             // slow-merfolk-nck.md). The pool test above runs once per ROUND, but a round costs K proposal searches
@@ -5918,9 +6022,23 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             // never reads it, so every root plan stays findable, and a larger budget admits proportionally more.
                             // The stage-2 vote (every proposal, the idle pass, the land twins) is untouched.
                             static const bool s_comp_price = EnvOn("MTG_NCK_COMPLETENESS_PRICE");
+                            // THE COMPLETENESS GATE (nck::BestWinsEveryWorld; MTG_NCK_COMPLETE_GATE, heurarm NCK_COMPLETE_GATE,
+                            // DEFAULT OFF until its A/B; logs/duel/vote-adaptive.md item 2; USER item 14): a round starts only
+                            // while no fully scored candidate wins EVERY world. Once one does, a plan no world proposed can win
+                            // no more worlds than it (only earlier ones), and the objective is the win probability (USER
+                            // 2026-12-26). Checked before every round, so a round that found such a plan ends the rounds.
+                            // Set7-10: skips the rounds of 555 of 1,143 votes that had any, ~57% of the rounds' searches, and
+                            // none of the 17 votes whose played round candidate won one more world. Inert at an unlimited
+                            // budget (pool < 0): every root plan stays findable there.
+                            const bool comp_gate = nck::CompleteGateOn();
                             for (;;)
                             {
                                 if (pool >= 0 && extra >= pool) { break; }
+                                if (comp_gate && pool >= 0 && nck::BestWinsEveryWorld(values, kept(), m_max_turns))
+                                {
+                                    ++n_cgate;
+                                    break;
+                                }
                                 const long long cell_est = n_cells > 0 ? std::max(1LL, cell_units / n_cells) : 0;
                                 if (s_comp_price && pool >= 0 && cell_est > 0
                                     && extra + 2LL * static_cast<long long>(K) * cell_est > pool) { break; }
@@ -6450,6 +6568,11 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                 }
                             }
                         }
+                        if (smaj_k >= 0)   // THE SUPER-MAJORITY SHORTCUT (above): the agreed plan, its lowest world's line
+                        {
+                            chosen = lines[static_cast<std::size_t>(smaj_k)];
+                            chosen_depth = depths[static_cast<std::size_t>(smaj_k)];
+                        }
                         nck::InstallSample(0);
                         int agree0 = 0;
                         for (const std::string& o : own) { agree0 += (o == own[0]) ? 1 : 0; }
@@ -6471,13 +6594,20 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             fn.budgeted = true;
                             fn.label = "NC-K vote";
                             fn.win = chosen.win_turn;
-                            const bool voted = n_prop > 1 || lone;
-                            fn.chosen = voted ? cand[static_cast<std::size_t>(picked)] : own[0];
+                            const bool voted = (n_prop > 1 || lone) && smaj_k < 0;
+                            fn.chosen = voted ? cand[static_cast<std::size_t>(picked)]
+                                      : smaj_k >= 0 ? own[static_cast<std::size_t>(smaj_k)] : own[0];
                             if (voted)
                             {
                                 fn.note = "NC-K vote over " + std::to_string(K) + " worlds, " + std::to_string(cand.size())
                                         + " candidates (" + std::to_string(rounds) + " completeness round" + (rounds == 1 ? "" : "s")
                                         + "): PLAYED candidate " + std::to_string(picked) + " {" + fn.chosen + "}\n" + fd_vote;
+                            }
+                            else if (smaj_k >= 0)
+                            {
+                                fn.note = "NC-K: super-majority -- " + std::to_string(K - 1) + "+ of " + std::to_string(K)
+                                        + " worlds proposed the same plan and the rest found no win; PLAYED {" + fn.chosen
+                                        + "} (world " + std::to_string(smaj_k) + "'s line) without the vote";
                             }
                             else if (own[0] == "<none>")
                             {
@@ -6488,6 +6618,15 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                 fn.note = "NC-K: all " + std::to_string(K) + " worlds proposed the same plan; PLAYED {" + own[0] + "}";
                             }
                             roottrace::t_fd_sink->push_back(std::move(fn));
+                        }
+                        // vote-adaptive (log only, printed only while one of its levers is on): the worlds the decision
+                        // ended with, the escalations, the super-majority world and the completeness rounds the gate stopped.
+                        if (nck::AdaptKOn() || nck::SuperMajOn() || nck::CompleteGateOn())
+                        {
+                            std::fprintf(stderr, "[nc-k]   adapt seed=%llu T%d k0=%d K=%d steps=%d smaj=%d cgate=%d job=%s\n",
+                                         static_cast<unsigned long long>(state.game_seed), state.turn_number, s_nck, K,
+                                         adapt_steps, smaj_k, n_cgate,
+                                         heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-");
                         }
                         line = std::move(chosen);
                         searched_depth = chosen_depth;
