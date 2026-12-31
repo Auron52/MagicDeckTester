@@ -2296,6 +2296,17 @@ struct GameState
     // GAME STATE of the line (it decides what the opponent model does next), so FOLDED (value-gated: only when
     // non-empty) wherever scripted_opp_reaction is. Not cleared at a crossing: it holds for the rest of the line.
     std::vector<int>          duel_fc_ctr;
+    // S10FIX FORECAST item 4 (duel/DuelChannel.cpp LaSwitchPrevOn; logs/duel/s10fix-forecast.md): THE FORECAST SOURCE THE
+    // LINE'S LAST NOTIONAL OPPONENT TURN READ. -1 (kFcSrcMain) = the forecast as made; i >= 0 = removal alternative i
+    // (Forecast::alt); -2 (kFcSrcRemovalCf) = the land / removal counterfactual (RemovalCounterfactual). The next notional
+    // turn's "what its board already had" is that source's previous turn, not the previous turn of the source it switches
+    // to (a line that removed a starting permanent after the first notional turn read the alternative's turn 2 with the
+    // alternative's turn-1 board treated as already there -- and so never added). Written only by the duel lookahead hook
+    // on a search / rollout copy, so -1 in every real state and on every goldfish, control and mulligan state. GAME STATE
+    // of the line, so FOLDED (value-gated: only when not -1) wherever duel_fc_ctr is.
+    std::int16_t              duel_fc_src = -1;
+    static constexpr std::int16_t kFcSrcMain = -1;
+    static constexpr std::int16_t kFcSrcRemovalCf = -2;
     // P27-X gap 1 (core/SpellEffects.h, "THE ENTRY TAIL"): Confusion in the Ranks' exchange choices for the entries AFTER
     // the main-phase apply (this turn's combat; or this turn's end step through our next upkeep / draw), searched on the
     // plan (the tail of Plan::exchange_entry_pins) and carried here: [kExchangeTailMark, window, owner, age, 0] then one

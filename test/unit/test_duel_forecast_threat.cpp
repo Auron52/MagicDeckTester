@@ -494,3 +494,73 @@ TEST_CASE("Duel forecast: a lord cast before the forecast side's combat pumps th
     CHECK(lord_there);                // on their battlefield at the turn's end
     duel::t_lookahead = saved;
 }
+
+TEST_CASE("Duel forecast: a removal after the first notional turn reads the alternative's board as new, not as already there")
+{
+    // S10FIX FORECAST item 4 (MTG_DUEL_LA_SWITCH_PREV, default on; S10__Stompy__MBurn__01 r2). The forecast side starts
+    // with Adepts #41 and #42. The forecast as made develops Adept #44 on its turn 1 and attacks with #42 + #44 on turn 2.
+    // The forecast played WITHOUT #41 (its removal alternative) develops Adepts #45 + #46 on turn 1 and attacks with
+    // #42 + #45 + #46 on turn 2. Our line reads turn 1 from the forecast as made, then removes #41, then reads turn 2 from the
+    // alternative: #45 and #46 were never on our board, so they must come in now, not count as "already there".
+    (void)FDef("Silvergill Adept");
+    GameState ys;
+    ys.active_player_index = 0;
+    FPut(ys, "Silvergill Adept", 41);
+    FPut(ys, "Silvergill Adept", 42);
+    const duel::PublicView start = duel::Snapshot(ys);
+    GameState ym = ys;   // the forecast as made
+    FPut(ym, "Silvergill Adept", 44);
+    duel::ForecastTurn m1;
+    m1.end = duel::Snapshot(ym);
+    duel::ForecastTurn m2;
+    m2.had_combat = true;
+    m2.combat = duel::Snapshot(ym);
+    m2.attackers = { duel::kProjBase + 42, duel::kProjBase + 44 };
+    m2.end = duel::Snapshot(ym);
+    GameState ya;        // the alternative: no #41
+    ya.active_player_index = 0;
+    FPut(ya, "Silvergill Adept", 42);
+    FPut(ya, "Silvergill Adept", 45);
+    FPut(ya, "Silvergill Adept", 46);
+    duel::ForecastTurn a1;
+    a1.end = duel::Snapshot(ya);
+    duel::ForecastTurn a2;
+    a2.had_combat = true;
+    a2.combat = duel::Snapshot(ya);
+    a2.attackers = { duel::kProjBase + 42, duel::kProjBase + 45, duel::kProjBase + 46 };
+    a2.end = duel::Snapshot(ya);
+    duel::Forecast fc;
+    fc.base_turn = 5;
+    for (const duel::PubPerm& pp : start.perms) { fc.start.push_back(pp.perm.card.m_number); }
+    fc.turns = { m1, m2 };
+    fc.alt.push_back(duel::ForecastAlt{ duel::kProjBase + 41, std::vector<duel::ForecastTurn>{ a1, a2 } });
+
+    GameState s;   // our state: no creature, 10 life; nothing blocks
+    s.active_player_index = 0;
+    s.turn_number = 5;
+    s.players[0].life = 10;
+    s.players[1].life = 20;
+    duel::PrepareDuelState(s);
+    duel::Project(s, start);
+    duel::LookaheadCfg saved = duel::t_lookahead;
+    duel::t_lookahead = duel::LookaheadCfg{};
+    duel::t_lookahead.blocks = duel::Blocks::None;
+    duel::t_lookahead.forecast = &fc;
+    // Notional turn 1 (the forecast as made): every untapped creature attacks (#41 + #42 = 4), then #44 is developed.
+    REQUIRE(duel::LookaheadOpponentCombat(s));
+    CHECK(s.players[0].life == 6);
+    CHECK(s.duel_fc_src == GameState::kFcSrcMain);
+    // Our next turn removes #41.
+    for (std::size_t i = 0; i < s.battlefield.size(); ++i)
+    {
+        if (s.battlefield[i].card.m_number == duel::kProjBase + 41) { s.battlefield.erase(s.battlefield.begin() + static_cast<std::ptrdiff_t>(i)); break; }
+    }
+    for (Permanent& p : s.battlefield) { if (p.controller_index == 1) { p.tapped = false; } }
+    s.turn_number = 6;
+    // Notional turn 2 (the alternative): #45 and #46 attack beside #42 and #44: 8 damage kills us at 6. Before the fix they
+    // were in the alternative's turn-1 board (`prev`) and never came in: #42 + #44 hit for 4 and we lived at 2.
+    const bool alive = duel::LookaheadOpponentCombat(s);
+    CHECK_FALSE(alive);
+    CHECK(s.duel_fc_src == 0);
+    duel::t_lookahead = saved;
+}

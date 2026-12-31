@@ -125329,6 +125329,8 @@ static void FoldPhysicalCards(TranspositionTable::Key& k, const GameState& state
             mix(0x46434341ull);
             for (int v : state.duel_fc_ctr) { mix(static_cast<std::uint64_t>(static_cast<std::int64_t>(v) + 0x40000000LL)); }
         }
+        if (state.duel_fc_src != GameState::kFcSrcMain)   // S10FIX FORECAST item 4: the line's forecast source, value-gated
+        { mix((0x464353ull << 20) | static_cast<std::uint64_t>(static_cast<std::uint16_t>(state.duel_fc_src))); }
         if (state.scripted_mihail_pay_choice.IsPinned() || state.scripted_mihail_pay_choice.PaySpare() || state.scripted_mihail_trigger_ordinal > 0)
         {
             mix(0x1A63000000ull);
@@ -126815,6 +126817,8 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
         Fold(k, 0x46434341ull);
         for (int v : state.duel_fc_ctr) { Fold(k, static_cast<uint64_t>(static_cast<std::int64_t>(v) + 0x40000000LL)); }
     }
+    if (state.duel_fc_src != GameState::kFcSrcMain)   // S10FIX FORECAST item 4: the line's forecast source, value-gated
+    { Fold(k, (0x464353ull << 20) | static_cast<std::uint64_t>(static_cast<std::uint16_t>(state.duel_fc_src))); }
     Fold(k, state.on_the_play ? 1u : 0u);
     if (state.opponent_plays_lands) { Fold(k, 0x0A11D5u); }
     Fold(k, state.opponent_lost_life_this_turn ? 1u : 0u);
@@ -130376,6 +130380,8 @@ static TranspositionTable::Key BuildDedupKeyBeforeLandSearchPins(const GameState
         Fold(k, 0x46434341ull);
         for (int v : state.duel_fc_ctr) { Fold(k, static_cast<std::uint64_t>(static_cast<std::int64_t>(v) + 0x40000000LL)); }
     }
+    if (state.duel_fc_src != GameState::kFcSrcMain)   // S10FIX FORECAST item 4: the line's forecast source, value-gated
+    { Fold(k, (0x464353ull << 20) | static_cast<std::uint64_t>(static_cast<std::uint16_t>(state.duel_fc_src))); }
     if (state.deck_has_turn_gods)
     {
         Fold(k, 0x474F44530000ull + (state.keranos_first_own_draw_seen ? 1ull : 0ull));
@@ -153462,6 +153468,8 @@ static TranspositionTable::Key BuildBreakpointKey(const GameState& state, bool i
         Fold(k, 0x46434341ull);
         for (int v : state.duel_fc_ctr) { Fold(k, static_cast<std::uint64_t>(static_cast<std::int64_t>(v) + 0x40000000LL)); }
     }
+    if (state.duel_fc_src != GameState::kFcSrcMain)   // S10FIX FORECAST item 4: the line's forecast source, value-gated
+    { Fold(k, (0x464353ull << 20) | static_cast<std::uint64_t>(static_cast<std::uint16_t>(state.duel_fc_src))); }
     // Shadowborn's demon-trigger pin (Reaper end step + Overlord next upkeep): the axis skips the variant
     // equal to the inherited pin, so a memoised list under one pin is not another's. Value-gated.
     if (fold_upkeep_pins && state.scripted_demon_trigger >= 0)
