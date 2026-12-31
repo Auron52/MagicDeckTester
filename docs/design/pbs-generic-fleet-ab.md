@@ -20,6 +20,17 @@ recover play quality while keeping total CPU cost no higher than the current
 20 ms baseline. A 25 ms effective-budget arm used the same 1,600 paired seeds
 per deck as the confirmatory follow-up. Both decks completed. This changes only the experiment's effective allowance,
 not either deck's profile. No default has changed.
+The completed 22 ms checks sharpen the decision. Spirits loses only
+**+0.001875 turns/game** over 3,200 pairs (95% upper bound +0.00361), while
+using **0.816x search work** and **0.781x CPU**; it is a plausible later
+deck-specific tradeoff below the user's 0.005 warning cutoff. Elementals
+still loses **+0.023750 turns/game** at 22 ms for 0.845x work and 0.955x
+CPU; Keep Mana loses +0.015000 at 22 ms despite 0.841x work. Walls loses
++0.002500 at 22 ms but saves only 0.6% search work. At 25 ms, Elementals
+still loses +0.018750 while exceeding base CPU (1.171x), and Spirits uses
+essentially all of its CPU saving. These losses must be judged against the
+savings on each deck. The evidence does **not** support a common 20 ms
+rebaseline; generic PBS stays OFF, with Recursion's specific opt-in ON.
 Across the original 81-deck fleet, PBS20 used 0.916x baseline CPU. The decks
 configured at 20 ms represented 81% of baseline CPU and used 0.892x baseline
 CPU with PBS; higher-budget groups had little net saving. A common rebaseline
@@ -62,8 +73,8 @@ uncertain quality gain. The PBS20 wall-time field in this same batch is
 3,311,453 ms wall but only 3,530 ms CPU, a scheduling pause. CPU and work
 units are the more reliable cost comparison here.
 Neither this Spirits pilot nor the Elementals result supports a universal
-25 ms reinterpretation of the stored 20 ms setting. Generic PBS remains OFF
-pending the deck-level cutoff and savings review.
+25 ms reinterpretation of the stored 20 ms setting. The completed 22 ms
+cutoff and savings review is below; generic PBS remains OFF.
 
 ### Spirits 22 ms pilot (2026-12-29, same 1,600 paired seeds)
 
