@@ -49,7 +49,11 @@ Tree: `.claude/worktrees/triple-land-scry-lazy-20261231-codex`, branch
   `scripts/analyze_deck.py`), at 35% because 32 workers keep about 200 MB of live caches each (6.4 GB with one game
   running), which is above that line on its own. Use an admission line of at least 60% of a 17 GB cap with 32 workers.
 - Blinked Aura return modelled and committed (`fd4972d01e`); scenarios 935 / 935, mismatch checks on Curses clean.
-- The cost gate (`cost/run.sh`) must be relaunched once all three profiles exist, on a binary with the Aura fix.
+- Chained behind the profiles: `after-prof.sh` (copies both profiles here, then the pooled cost gate `cost/run.sh`, 12
+  threads), then `qual/run.sh` (one pooled batch: Triple levers on / off, 120 games an arm; PW lock window 1 / 2, 200 games
+  an arm; results `qual/out.txt`, marker `qual/done`).
+- Unit suite 6,229 / 6,229. Curses: mismatch, invariants (20 games) and viewer audit pass. Triple and PW: hard invariants
+  pass (12 games each).
 
 ## Next, in order
 
