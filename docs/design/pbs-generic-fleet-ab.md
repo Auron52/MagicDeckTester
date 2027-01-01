@@ -132,6 +132,10 @@ the graveyard. The Gods rule 4 with `MTG_GODS_RETRIEVAL_DREDGE` (the USER's stri
 - **USER 2027-01-01, take Loam early:** *"getting loam early is probably the safest since it gives the search the options it needs. As long
   as we continue to dredge I don't think the order matters otherwise, so in that case we are best getting loam when we can and then hold
   it if we don't want to cast this turn."*
+- **USER 2027-01-01, what to hold:** *"I would still hold Replenish over a Loam we need, but usually we want to try to cast it before
+  anything threatens it (the top threat is multiple Magus) so that we get more cards in hand."* and *"I would keep the loam you need over
+  1 extra land. We can just bring it back along with friends with loam."* Given up first to last: draw spells, lands, the needed Loam, one
+  Replenish. Casting Loam before Magus is NOT forced: count castable Loams lost to Magus / Looting / Study in the replays first.
 - RUNNING (`chain11.sh`, `cmpB4.py`): same 400 games as `b2`, draw order hidden, leak closed; default unchanged (4). "Needs lands" = two or
   more lands in play, fewer than four in play plus hand; "land drop" = a land in hand or already played this turn.
   **`15` = the USER's rule:** needs lands and no Loam in hand: dredge Loam, and keep it from our discards while lands are needed;
