@@ -227,6 +227,47 @@ TEST_CASE("MTG_BOTTOM_VIA_DISCARD: no authored policy falls back to HeuristicBot
     }
 }
 
+// Comparison-only opt-ins (2027-01-01): the provider's authored ranking answers the bottom with no trial game, and the
+// deck does not SHIP it. Donate's policy follows its own lever (default off). Recursion stays out on purpose: its discard
+// buckets shed first what it wants in the graveyard, which a bottom does not deliver.
+TEST_CASE("MTG_BOTTOM_VIA_DISCARD: Buyback, Coin Flip and Donate opt in without shipping it; Recursion does not")
+{
+    EnsureCardsBvd();
+    auto load = [](const std::string& name)
+    { const std::string b = "decks/" + name + "/" + name;
+      return std::make_pair(DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath((b + ".cod").c_str())),
+                            LoadDeckProfile(ResolveHeuristicDefaultsPath((b + ".profile.json").c_str()))); };
+    for (const std::string& name : { std::string("Buyback"), std::string("Coin Flip"), std::string("Donate") })
+    {
+        const auto [deck, prof] = load(name);
+        ArmScope arm{{heurarm::BOTTOM_VIA_DISCARD, 1}, {heurarm::DONATE_KEEP_BUCKETS, 1}};
+        for (std::uint64_t seed = 85001; seed < 85013; ++seed)
+        {
+            const GameState s = OpeningState(deck, seed);
+            const GameState pre = AIEngine::BottomPreGameState(s);
+            REQUIRE(ResolveProvider(pre).HasCleanupDiscardPolicy(pre));
+            CHECK_FALSE(ResolveProvider(pre).ShipsBucketBottoming(pre));
+            for (int n = 1; n <= 2; ++n)
+            {
+                INFO(name << " seed " << seed << " N = " << n);
+                int trials = -1;
+                CHECK(RunBottom(prof, s, n, &trials) == SequentialCleanupPicks(s, prof, n));
+                CHECK(trials == 0);
+            }
+        }
+    }
+    {
+        const auto [deck, prof] = load("Donate");
+        const GameState pre = AIEngine::BottomPreGameState(OpeningState(deck, 85001));
+        CHECK_FALSE(ResolveProvider(pre).HasCleanupDiscardPolicy(pre));   // MTG_DONATE_KEEP_BUCKETS default off
+    }
+    {
+        const auto [deck, prof] = load("Recursion");
+        const GameState pre = AIEngine::BottomPreGameState(OpeningState(deck, 85001));
+        CHECK_FALSE(ResolveProvider(pre).HasCleanupDiscardPolicy(pre));
+    }
+}
+
 TEST_CASE("MTG_BOTTOM_BLIND_ROLLOUTS: every trial plays one deterministic blind library, never the real order")
 {
     EnsureCardsBvd();

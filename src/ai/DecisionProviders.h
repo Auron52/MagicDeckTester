@@ -5400,6 +5400,9 @@ public:
     //     directly above, Master if no Squee). HOW MANY stays searched.
     bool DiscardBucketPick(const GameState& s, int controller, int n, const std::vector<int>& excluded,
                            const std::vector<std::string>& must, std::vector<int>& bottom_first) const override;
+    // NOT opted in to bucket bottoming (HasCleanupDiscardPolicy stays false): these buckets shed FIRST the cards the deck
+    // wants in its graveyard (recurring creatures, flashback). A London bottom puts them in the library instead, so the
+    // discard order does not transfer; Recursion needs its own bottom rule (USER-owned).
     std::vector<int> CleanupDiscardCandidates(const GameState& s, const std::vector<std::string>* required_pieces) const override;
     std::vector<int> CleanupDiscardShedOrder(const GameState& s, const std::vector<std::string>* required_pieces) const override;
     std::vector<int> GraveyardArrangement(const GameState& s, const std::vector<Card>& gy, std::size_t start) const override;
@@ -7135,6 +7138,8 @@ public:
         const std::vector<std::string>* required_pieces) const override;
     std::vector<int> CleanupDiscardCandidates(const GameState& s,
         const std::vector<std::string>* required_pieces) const override;
+    // MTG_BOTTOM_VIA_DISCARD opt-in (comparison only; ShipsBucketBottoming stays false): MTG_BUYBACK_DISCARD_ORDER live.
+    bool HasCleanupDiscardPolicy(const GameState&) const override;
     bool CleanupDiscardShedStable() const override;
     bool PutBackRankingPerCard(const GameState& s) const override;
     std::vector<int> PutBackRanking(const GameState& s, int controller) const override;
@@ -7233,6 +7238,9 @@ public:
     int LookTakeSearchCap(const GameState& s) const override;
     std::vector<int> CleanupDiscardCandidates(
         const GameState& s, const std::vector<std::string>* required_pieces) const override;
+    // MTG_BOTTOM_VIA_DISCARD opt-in (comparison only): follows MTG_DONATE_KEEP_BUCKETS, which is DEFAULT OFF, so an arm
+    // that wants Donate's buckets as its bottom rule must set that lever too.
+    bool HasCleanupDiscardPolicy(const GameState&) const override;
     std::vector<int> CleanupDiscardShedOrder(
         const GameState& s, const std::vector<std::string>* required_pieces) const override;
     bool CleanupDiscardShedStable() const override;
@@ -8063,6 +8071,8 @@ public:
     // Cleanup discard (MTG_COIN_SMART_DISCARD, default ON since 2026-12-10): combo-aware keep buckets, see the .cpp.
     std::vector<int> CleanupDiscardCandidates(
         const GameState& s, const std::vector<std::string>* required_pieces) const override;
+    // MTG_BOTTOM_VIA_DISCARD opt-in (comparison only): MTG_COIN_SMART_DISCARD.
+    bool HasCleanupDiscardPolicy(const GameState&) const override;
     std::vector<int> CleanupDiscardShedOrder(
         const GameState& s, const std::vector<std::string>* required_pieces) const override;
     std::vector<int> CoinCleanupRanking(const GameState& s) const;

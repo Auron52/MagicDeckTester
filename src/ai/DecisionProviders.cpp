@@ -41175,6 +41175,9 @@ std::vector<int> BuybackProvider::CleanupDiscardShedOrder(
         buybackbuckets::ShedOrder(buybackbuckets::KeepKeys(s, s.active_player_index)));
 }
 
+bool BuybackProvider::HasCleanupDiscardPolicy(const GameState&) const
+{ return BuybackDiscardBucketsOn() && !HumanPlayActive() && !DecisionUnpruned(); }
+
 std::vector<int> BuybackProvider::CleanupDiscardCandidates(
     const GameState& s, const std::vector<std::string>* required_pieces) const
 {
@@ -41846,6 +41849,13 @@ std::vector<int> CoinFlipProvider::DrawXCandidates(const GameState& s, const Car
 // Slots go to the LOWEST hand index of each name and the tutor assignment takes the lowest-index tutor of each kind,
 // so shedding an unkept card never changes what is kept: the ranking is prefix-stable (CleanupDiscardShedStable).
 // Candidates (the searched cleanup fan) are the two most expendable distinct names; the shed order is the whole hand.
+static bool CoinSmartDiscardOn()
+{
+    static const bool on = EnvOn("MTG_COIN_SMART_DISCARD", true);
+    return on;
+}
+bool CoinFlipProvider::HasCleanupDiscardPolicy(const GameState&) const { return CoinSmartDiscardOn(); }
+
 std::vector<int> CoinFlipProvider::CoinCleanupRanking(const GameState& s) const
 {
     const Player& ap = s.ActivePlayer();
@@ -41958,16 +41968,14 @@ std::vector<int> CoinFlipProvider::CoinCleanupRanking(const GameState& s) const
 std::vector<int> CoinFlipProvider::CleanupDiscardShedOrder(
     const GameState& s, const std::vector<std::string>* required_pieces) const
 {
-    static const bool s_on = EnvOn("MTG_COIN_SMART_DISCARD", true);
-    if (!s_on) { return DeckProvider::CleanupDiscardShedOrder(s, required_pieces); }
+    if (!CoinSmartDiscardOn()) { return DeckProvider::CleanupDiscardShedOrder(s, required_pieces); }
     return CoinCleanupRanking(s);
 }
 
 std::vector<int> CoinFlipProvider::CleanupDiscardCandidates(
     const GameState& s, const std::vector<std::string>* required_pieces) const
 {
-    static const bool s_on = EnvOn("MTG_COIN_SMART_DISCARD", true);
-    if (!s_on) { return DeckProvider::CleanupDiscardCandidates(s, required_pieces); }
+    if (!CoinSmartDiscardOn()) { return DeckProvider::CleanupDiscardCandidates(s, required_pieces); }
     const std::vector<int> order = CoinCleanupRanking(s);
     const Player& ap = s.ActivePlayer();
     std::vector<int> out;
@@ -96822,6 +96830,8 @@ std::vector<int> DonateProvider::CleanupDiscardShedOrder(
         donatebuckets::ShedOrder(donatebuckets::DonateBucketRank(s, s.active_player_index));
     return CleanupDiscardRankingWithOrder(s, required_pieces, order);
 }
+
+bool DonateProvider::HasCleanupDiscardPolicy(const GameState&) const { return donatebuckets::KeepBucketsOn(); }
 
 std::vector<int> DonateProvider::CleanupDiscardCandidates(
     const GameState& s, const std::vector<std::string>* required_pieces) const
