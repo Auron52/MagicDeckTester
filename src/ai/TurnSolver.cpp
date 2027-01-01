@@ -12,6 +12,9 @@
 #include "TurnSolver.h"
 #include "../duel/DuelSpeed.h"   // duel-speed P6: duelspeed::OverrunBase (the overrun ceiling's base)
 #include "DuelDefenderModel.h"   // duel review set 1 WP-A: the defender's public Wave in the rollout combat
+// s12fix-cyc item 5 (MTG_DUEL_DEF_HAND_CYCLE_FOV): the defender's sampled-hand Force of Vigor at a replaced cycle. Defined in
+// DuelDefenderModel.cpp; declared here and in its unit test, not in DuelDefenderModel.h (kept untouched for the incremental build).
+namespace dueldef { int ApplyDefenderHandForceAtCycle(GameState& s, const CardDefinition& cycled); }
 #include "Blocking.h"            // ctrlblock::AttackerAnswerModelScope (the attacker's own answer to blocks, duel)
 #include "EscStats.h"               // per-thread escalation taken/discarded tallies (diagnostic)
 #include "ContPinScope.h"
@@ -91653,6 +91656,12 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                                      std::vector<Action>* nest) -> bool
     {
         const int me = state.active_player_index;
+        // s12fix-cyc item 5 (DuelDefenderModel.cpp ApplyDefenderHandForceAtCycle, MTG_DUEL_DEF_HAND_CYCLE_FOV): on a duel
+        // side's search, the defender's sampled-hand Force of Vigor answers the cycle before the replacement applies (the
+        // real game's cycle window); every replacer it destroys turns the walk into the caller's plain draw. Never in
+        // human play (the human's line meets the real window).
+        if (state.duel_hex_search && g_play_free_cast_chooser == nullptr)
+        { (void)dueldef::ApplyDefenderHandForceAtCycle(state, sd); }
         const CardDefinition* rep = CycleDrawReplacer(state, me, sd);
         if (rep == nullptr) { return false; }
         CycleWalk w;
