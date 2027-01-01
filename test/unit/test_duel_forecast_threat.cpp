@@ -33,6 +33,7 @@ namespace duel
 {
 std::vector<ForecastTurn> DuelPlayForecastForTest(const SideConfig& ycfg, const AIEngine& yai, const GameState& st, int turns,
                                                   std::uint64_t seed, int gi);   // DuelRunner.cpp
+void DuelFcEotWindowForTest(int v);   // DuelRunner.cpp (s11fix-fcast): -1 flags, 0 off, 1 on
 void DuelForecastViewLibraryForTest(PublicView& xv, const GameState& xst, bool y_reads_lib, std::uint64_t fseed);
 bool DuelCtrResumeCheckForTest(const SideConfig& ycfg, const AIEngine& yai, const GameState& st, int turns,
                                std::uint64_t seed, int gi, std::string fp[3], long long units[2], int& resume_at);   // DuelRunner.cpp
@@ -303,7 +304,23 @@ TEST_CASE("Duel forecast: an extra turn (Emrakul via Unpredictable Cyclone) is p
     for (int k = 0; k < 3; ++k) { FPut(st, "Island", 780 + k); FPut(st, "Mountain", 790 + k); }
     st.players[0].life = 20;
     st.players[1].life = 40;   // two 15-point Emrakul attacks are not lethal, so the forecast runs every round
+    // s11fix-fcast: with the forecast side's end-step window (MTG_DUEL_FC_EOT_WINDOW, default on) the Wraith may be cycled
+    // at the other side's end step, before round 1 (a real line: Emrakul then attacks in the round itself). This case
+    // checks the extra turn's INDEXING, so it pins the window off; the window-on run below only checks Emrakul attacks in
+    // the first round either way.
+    {
+        duel::DuelFcEotWindowForTest(1);
+        const std::vector<duel::ForecastTurn> fw = duel::DuelPlayForecastForTest(y, ai, st, 3, 77, kGi);
+        duel::DuelFcEotWindowForTest(-1);
+        REQUIRE(!fw.empty());
+        std::size_t atk = fw[0].attackers.size();
+        for (const duel::ForecastTurn& e : fw[0].extra) { atk += e.attackers.size(); }
+        MESSAGE("Cyclone combo forecast with the end-step window: ", fw.size(), " rounds, round-1 attackers ", atk);
+        CHECK(atk >= 1);
+    }
+    duel::DuelFcEotWindowForTest(0);
     const std::vector<duel::ForecastTurn> f = duel::DuelPlayForecastForTest(y, ai, st, 3, 77, kGi);
+    duel::DuelFcEotWindowForTest(-1);
     std::string desc;
     for (const duel::ForecastTurn& t : f)
     {
