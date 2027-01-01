@@ -12,7 +12,7 @@ test_s11fix_lethal.cpp; SpellEffects.h is reached through them). Replays ran on 
 | item | verdict | fix |
 |---|---|---|
 | 1 S11__Merfolk__Stompy__01 seq 39-40 (GAME-DECIDING) | CONFIRMED by replay r1: the notional combat's mirror state lost the Island Tide Shaper made of our Turntimber, so lord-granted islandwalk lapsed there and the forecast side's attack hold-back kept EVERY islandwalker home ("opp holds 3 of 3") | `LaMirrorRelink` (DuelChannel.cpp) + `Walk::MirrorActive` links (DuelHold.cpp). Model correction, no lever, always on |
-| 2 S10__Stompy__Merfolk__01 T2 Image | __ITEM2__ | __ITEM2FIX__ |
+| 2 S10__Stompy__Merfolk__01 T2 Image | NOT item 1's cause (no land-type link exists on that board). Replay r2: world 3's Image survival is s10fix-forecast item 2's mechanism. In OUR turn the opponent's block rule trades Stompy's Llanowar Elves with the attacking 1/1 Tide Shaper; the mana-creature removal counterfactual then reads a Stompy that cannot cast Natural Order -> Craterhoof. The Master line's 2/2 Shaper is no even trade, so Stompy keeps the elf there and kills | none (the OTHER side's block heuristic: s10fix-forecast USER question 4, still open) |
 | 3 Terastodon own targets | the own victim ORDER put Forests first and the menu prune admitted K = 0 only (own_kmin = own_kmax = 0: no spare mana for the 4-drop need, not desperate) | `TeraOwnVictimClass`: an own land that enables an opposing landwalk is class 0 (others +1, only while one exists); `TeraMenuPrune` admits that count. Provider order + prune widening; K stays searched |
 | 4 Elderscale floor in Merfolk's lookahead | __ITEM4__ | __ITEM4FIX__ |
 | 5 empty forecast after the lone attacker is bounced | NOT a defect: the notional combat re-declares every untapped forecast-side creature (only `la_held` / `la_sick` stay home); the all-no-win tie at v=100 is that combat killing Merfolk with Archdruid + Priest | none |
@@ -26,7 +26,8 @@ Commits: 0962dc0ac0 (items 1 + 3 code and tests), and this record.
 ## Item 1 (GAME-DECIDING): islandwalk lapsed in the notional combat's mirror state
 
 **Replay r1** (`S11__Merfolk__Stompy__01`, `stop_after_round=3`, `MTG_DUEL_LA_TRACE=1 MTG_DUEL_LA_TRACE_K=0
-MTG_NCK_TRACE=1`; byte-identical to set11 through seq 41, the end of B's r3; B's r3 section extracted to
+MTG_NCK_TRACE=1`; byte-identical to set11 through seq 41, the end of B's r3 (trace steps compared; the stopped game's
+digests a=b711d98405359804 b=19cf18641faf34f3, batch 5304e11a7ba5afe6); B's r3 section extracted to
 `build/scratch/s11fix-lethal/r1/b3.txt`).
 
 - Sample 0's forecast of Merfolk's T4 casts a second Lord of Atlantis and attacks with Speaker, Tide Shaper and Lord
@@ -77,6 +78,43 @@ In B's r3 section no `opp holds 3 of 3` line may follow an `enter` whose ours-bo
 turns should show `combat atk=3 ... us=-2` (11 into 9). The vote should move off "Natural Order, Terastodon destroys
 nothing": with item 3, the Ghalta -> Terastodon put now offers K = 1 on Turntimber #50 (islandwalk off, Tide Shaper
 2/2, an Elephant for us).
+
+---
+
+## Item 2: S10__Stompy__Merfolk__01 T2 (Merfolk's Phantasmal Image vote): not item 1's cause
+
+**By inference first.** Item 1's defect needs a land-type link (a kicked Tide Shaper's Island, a Spreading Seas) to cross
+the mirror. On Merfolk's T2 there is none: its T1 Tide Shaper was cast unkicked (`manaPaid {U}` on one Island, int13j
+trace seq 10), no Seas was cast, and neither the Image nor the Master line makes one.
+
+**Replay r2** (set10 job `S10__Stompy__Merfolk__01` on int13j, `stop_after_round=2`, `MTG_DUEL_LA_TRACE=1
+MTG_DUEL_LA_TRACE_K=3 MTG_NCK_TRACE=1`, no candidate filter; B's r2 section in `build/scratch/s11fix-lethal/r2/b2.txt`).
+Digests a=03745c23cdd4ad8a b=75fa4a2a2038..., batch 6592f0d63b57481c: identical to int13j (the s11fix-repro r1).
+World 3's own search again reads `own k=3 depth=5 win=8 {land=Island + 0:Phantasmal Image@47}`, as in int13j.
+
+Of sample 3's notional T2 turns (Stompy's turn after Merfolk's T2):
+
+| Stompy's board at that turn | turns | Merfolk survives |
+|---|---|---|
+| Llanowar Elves still there | 310 | 16 (the Master line at 1 life) |
+| Llanowar Elves GONE | 305 | 305 |
+
+The Llanowar-less turns read the forecast WITHOUT Stompy's mana elf (`fc_k=1 ... atk=[ Fyndhorn Elves (opp) Priest of
+Titania (opp) ]`, the removal counterfactual): no Natural Order, no Craterhoof, and Merfolk ends at 15-16. On them
+Merfolk's board is the lone Image-Tide Shaper (or nothing): **its own Tide Shaper attacked on T2 and Stompy's
+Llanowar blocked it, a 1/1-for-1/1 trade.** That block is the opponent's block rule in OUR turn
+(`ctrlblock::RulePlan` step 2, "a trade when it is even or better"). It is the exact shape of s10fix-forecast item 2
+(R14__Merfolk__Stompy__02__leafmana), where the rule traded the mana creatures Stompy's lethal turn needed.
+
+Why the weaker line reads better: in the Master line Tide Shaper attacks as a 2/2 (Master's +1/+1), so Llanowar's block
+would only be a chump. The rule does not block, Stompy keeps the elf, and its Craterhoof turn kills Merfolk
+(`combat atk=4 ... us=-4`). The Image line's Shaper attacks as a 1/1, the rule trades, and the counterfactual hands Merfolk
+a Hoof-less Stompy. The real Stompy did not block (int13j seq 23, `blocks: []`).
+
+**Verdict:** the Image pick's 5-vs-4 lead rests on the other side's block heuristic, not on any islandwalk or mirror defect.
+**No fix here.** It is a heuristic in the OTHER side's model, and the s10fix-forecast record already asks the USER about it
+(its question 4). Related lever: `MTG_DUEL_LEAF_MANA` (the block leaf prices mana creatures; default OFF, A/B pending) does
+not touch `RulePlan`'s trade step.
 
 ---
 
