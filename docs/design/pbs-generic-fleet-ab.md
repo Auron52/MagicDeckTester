@@ -114,8 +114,16 @@ the graveyard. The Gods rule 4 with `MTG_GODS_RETRIEVAL_DREDGE` (the USER's stri
 
   Rule 7 = rule 4, except that with Replenish in hand, no land in hand and 2-3 lands in play it takes Loam (if the graveyard has a
   land), else draws normally. Won by turn 5: 61 -> 159; by turn 8: 322 -> 360. Selected as best of several, so confirmation is needed.
-- RUNNING `b3`: rule 7 (leak closed) against today's engine, 600 fresh pairs, seeds 9301100+ (`blind3.sh`, `cmpB3.py`).
-- THEN `n7` (`chain7.sh`): the 550 `nG` games, draw order known, rule 7 + leak closed, budget stop off and on (`cmp7.py`).
+- DONE `b3`: rule 7 (leak closed) against today's engine, fresh seeds 9301100+, draw order hidden: **-0.5509 (SE 0.0630; 110 slower / 278
+  faster), unwon 120 -> 82, 1.155x units**, n=599 (pair bl|01308 missing: today's arm was stopped by the agent after 1.5 h on it).
+- **USER 2027-01-01, on rule 7:** *"I don't think the normal rule was my rule. I suspect dredging loam was the relevant change and the
+  drawing normally might not be? I don't think it is a good idea to draw normally. It would be better to dredge either loam or a big
+  dredger in my estimation."* The record agrees: the USER's November clarification was "use Life from the Loam to recover lands when it
+  can"; the limit of fewer than three lands for Loam in rule 4 was an agent's. So do not call rule 4 "the USER's rule".
+- RUNNING (`chain8.sh`, `cmpB4.py`): three rules with no natural draw at 2-3 lands and no land in hand, same 400 games as `b2`:
+  `8` Replenish held: Loam if the graveyard has a land, else the biggest dredger; `9` Replenish held: Loam whenever it is in the
+  graveyard, else the biggest; `10` is 8 whether or not Replenish is held. Trial code in `GodsDredgeCandidatesForRule`, default unchanged (4).
+- ON HOLD until a rule is chosen: `n7` (`chain7.sh`), budget stop off and on under the new rule.
 - OPEN, USER: keep the strict rule (and close the leak), or let the search choose dredge or draw.
 
 **PBS on Prevent Damage: NOT neutral, not adopted.** All 2,700 pairs +0.0141 turns/game (SE 0.0029; 95% interval
