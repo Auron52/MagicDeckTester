@@ -49,6 +49,10 @@ def gen_job(name, deck, prof, games):
     depth, budget = gen_settings(deck)
     j = {"name": name, "deck": deck, "games": games, "seed": 7001, "depth": depth,
          "budget_ms": budget, "ignore_play_profile": True}
+    # No trial-game bottoming here. Without a keep table each bottom is played out at GENERATION settings, and one
+    # game (Coin Flip, Grozoth) held the whole training batch for over an hour (2027-01-01). The smoke-shaped jobs
+    # still train that code. Training only: no measured game reads this.
+    j["flags"] = {"MTG_BOTTOM_ROLLOUTS": False}
     if prof and os.path.exists(prof):
         j["profile"] = prof
     return j
