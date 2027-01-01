@@ -2,6 +2,23 @@
 
 Continues `handoff-mana-redesign-to-claude-2026-12-31.md`. Read this first after a compaction.
 
+## STATUS 2027-01-01, 02:55 UTC (newest; supersedes the "RESUME HERE" section where they differ)
+
+Everything below is committed in the landing worktree `wip/reviewed-orders-land-20270101`; `tier --both` and the full unit run are going
+(`logs/both-20270101.out`, `build27.log`). Then: per-game audit, accept GT, `check_gt_logs.py`, references check, one push-queue landing.
+
+| Deck | Decision | Fresh games, old -> new |
+|---|---|---|
+| Walls | USER order, default ON | std 2,000: 4.5875 -> 4.5820 (15 faster / 4 slower); 2HG 1,000: 5.0470 -> 5.0440 (5 / 2) |
+| Elves | USER list + Crossroads after the first mana creature + Visionary rule, default ON | std 2,000: 4.1765 -> 4.1645 (24 / 0); 2HG 1,000: 4.5110 -> 4.4890 (25 / 3) |
+| Burn | own-creature targets for Blood and Blaze (searched, no flag); order unchanged | std 4,000: 4.3213 -> 4.3163 (20 / 0); 2HG 2,000: 5.7075 -> 5.6965 (22 / 0) |
+
+- Slower games: Walls 5 of 6 and Elves 3 of 3 tie at d8 b1000 and d8 b0, as do the 25 games the plain Elves list had lost. Walls 2HG
+  19760001 game 930 stays 6 against 5: turn 4 needs Jaddi Offshoot ahead of Birds of Paradise.
+- **Waiting on the USER (both off behind `MTG_ORDER_PROPOSALS=1`, both recommended):** (1) Walls: a non-drawing defender ahead of Birds
+  when nothing else pays (std 0 / 0, 2HG 1 / 0 against the new order); (2) Maze's End: Archdruid's Charm ahead of Sylvan Scrying when
+  only that pays.
+
 ## RESUME HERE (2027-01-01, 01:45 UTC; newer than anything below it)
 
 - **Landing worktree:** `.claude/worktrees/reviewed-orders-land-20270101`, branch `wip/reviewed-orders-land-20270101` (pushed; its last
@@ -54,6 +71,14 @@ Continues `handoff-mana-redesign-to-claude-2026-12-31.md`. Read this first after
   pushed, build23): Blood's own-creature target is a searched variant (`BurnNamesOwnTarget`, `Action::enchant_target`), offered when
   another hand burn needs the opposing creature and a prowess attacker of ours survives. Scenario `burn_blood_own_swiftspear`. A
   completeness fix: no flag. 400 fresh games: every multi-creature board had one Blood kills alone, so joint kills were left alone.
+- **Burn, the USER's follow-ups (2027-01-01, verbatim):** "Blood on our creature for Prowess and Blaze on their creature would do the
+  same thing unless we don't have landfall." "In 1v1 my way around would be better because blood would not hit your face. With landfall
+  it is likely worse, though not necessarily if you are low on life." then the correction "I meant without landfall." "It is likely
+  worse." Read as a comparison with the OTHER split: Blaze on US and our Swiftspear, Blood on their creature. With landfall both give
+  3 + two prowess triggers, but that split costs us 3 life, so the USER's way (Blood ours, Blaze theirs) is better in 1v1. Without
+  landfall the USER's way deals 1 and the other split 3, so the USER's way is likely worse, unless we cannot spare the 1 life.
+  TO DO after build23 passes: with one opposing creature, offer the own target only when it cannot survive to take both burns (landfall:
+  toughness 2 or less; none: toughness 1; count a land drop still open as landfall). Full units on `da6774b36`: 6241 / 6241 pass.
 - **Walls results so far:** variant 5: std 4.5810 (19 / 6), 2HG 5.0450 (6 / 4) against old 4.5875 / 5.0470; +23% CPU. Variants 6, 7, 8
   tie or match old on all 15 shared standard losses at d8 b1000; of 13 slower 2HG games, 12 tie, 930 is 6 (old 5). Full `w6-8` running.
 - **Elves Visionary: implemented on this branch** (`MTG_ELVES_ORDER_VIS_FIRST`, default off): `MihailPayChoices::SourceFirst` pins,

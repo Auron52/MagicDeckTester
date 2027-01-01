@@ -495,7 +495,7 @@ void WallsProvider::ArrangeCastOrder(const GameState& s, const std::vector<Actio
     auto new_battlement = [](const Action& a) { return IsHandCast(a, "Overgrown Battlement"); };
     const bool anchors = FindAt(actions, order, zenith) >= 0 || FindAt(actions, order, arcades) >= 0;
     if (FindAt(actions, order, defender) < 0
-        || (!anchors && !(OrderProposals() == 1 && FindAt(actions, order, new_battlement) >= 0))) { return; }
+        || (!anchors && !(OrderProposals() == 9 && FindAt(actions, order, [](const Action& x) { return IsHandCast(x, "Birds of Paradise"); }) >= 0) && !(OrderProposals() == 1 && FindAt(actions, order, new_battlement) >= 0))) { return; }
     // The board's mana covers the whole line as it stands, so no defender has to fund anything: skip the walk below,
     // which plays the line out on a scratch board (a quarter of the deck's instructions when asked of every line).
     if (AvailableManaPool(s).CanPay(LineCastCostTotal(actions))) { return; }
@@ -572,7 +572,10 @@ void WallsProvider::ArrangeCastOrder(const GameState& s, const std::vector<Actio
             MoveBefore(trial, at, end);
             if (pays(trial)) { order.swap(trial); return; }
         }
-        fund(arcades, funder);
+        // 9 = 6, and when nothing above pays, the defenders may also go ahead of a cast Birds of Paradise (2HG 19760001 game
+        // 930, turn 4: Jaddi Offshoot off the one spare land, then the Battlement's three green for Birds and Arcades).
+        if (!fund(arcades, funder) && OrderProposals() == 9)
+        { fund([](const Action& x) { return IsHandCast(x, "Birds of Paradise"); }, funder); }
         return;
     }
     if (fund(zenith, funder) || fund(arcades, funder) || OrderProposals() != 1) { return; }
