@@ -6802,6 +6802,7 @@ public:
     const char* Name() const override { return "Walls"; }
     // The USER-reviewed complete cast order (2026-12-31), MTG_WALLS_FULL_ORDER; ReviewedCastOrders.cpp.
     int  CastOrderRank(const GameState& s, const CardDefinition& def) const override;
+    int  CastOrderActionRank(const GameState& s, const Action& a, int rank) const override;
     bool CastOrderTotalByName() const override;
     bool OrderOpaqueCastsByRank() const override;
     int  LandDropCastOrderRank() const override;

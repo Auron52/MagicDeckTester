@@ -259,30 +259,33 @@ TEST_CASE("Bruna reviewed order: the first Greaves before the mana creatures, fu
                                        "Glittering Wish" }));
 }
 
-TEST_CASE("Walls reviewed order: Zenith after Arcades, defenders ahead of Zenith only to pay the line")
+TEST_CASE("Walls reviewed order: Zenith last, except for Arcades; defenders ahead of an anchor only to pay the line")
 {
     const WallsProvider prov;
-    const Names order = { "Birds of Paradise", "Arcades, the Strategist", "Green Sun's Zenith", "Overgrown Battlement",
-                          "Shield Sphere", "Jaddi Offshoot", "Perimeter Captain", "Wall of Blossoms", "Wall of Omens",
-                          "Wall of Denial", "Tree of Redemption", "Assault Formation" };
+    const Names order = { "Birds of Paradise", "Arcades, the Strategist", "Shield Sphere", "Perimeter Captain",
+                          "Wall of Omens", "Wall of Denial", "Jaddi Offshoot", "Wall of Blossoms", "Tree of Redemption",
+                          "Overgrown Battlement", "Green Sun's Zenith", "Assault Formation" };
     CheckOrder(prov, heurarm::WALLS_FULL_ORDER, order);
     Arm on(heurarm::WALLS_FULL_ORDER, true);
     CheckCovers(prov, "Walls", order, true);
-    // The review's board: three lands and a ready Battlement. Zenith for X=2 is payable only once Wall of Denial and
-    // Shield Sphere have raised Battlement's output from one to three.
+    // Three lands and a ready Battlement (one green): Zenith for Arcades (X = 4, five mana) is payable only once Shield Sphere
+    // has raised the Battlement to two.
     GameState s = StateFor(prov);
     AddPermanent(s, "Hallowed Fountain", 900);
     AddPermanent(s, "Hallowed Fountain", 901);
     AddPermanent(s, "Forest", 902);
     AddPermanent(s, "Overgrown Battlement", 903);
     Action zenith = Cast("Green Sun's Zenith");
+    zenith.tutor_target = InternedName("Arcades, the Strategist");
+    zenith.chosen_x = 4;
+    zenith.cost.generic = 4;
+    CHECK(Realised(s, { zenith, Cast("Shield Sphere") }) == Names({ "Shield Sphere", "Green Sun's Zenith" }));
+    AddPermanent(s, "Forest", 904);   // five mana without the Sphere: early is affordable, so it is early
+    CHECK(Realised(s, { zenith, Cast("Shield Sphere") }) == Names({ "Green Sun's Zenith", "Shield Sphere" }));
+    zenith.tutor_target = InternedName("Wall of Blossoms");   // any other fetch is last
     zenith.chosen_x = 2;
     zenith.cost.generic = 2;
-    const Names funded = Realised(s, { zenith, Cast("Wall of Denial"), Cast("Shield Sphere") });
-    CHECK(funded.back() == "Green Sun's Zenith");
-    for (int i = 0; i < 6; ++i) { AddPermanent(s, i % 2 ? "Forest" : "Hallowed Fountain", 910 + i); }
-    CHECK(Realised(s, { zenith, Cast("Wall of Denial"), Cast("Shield Sphere") })
-          == Names({ "Green Sun's Zenith", "Shield Sphere", "Wall of Denial" }));
+    CHECK(Realised(s, { zenith, Cast("Shield Sphere") }) == Names({ "Shield Sphere", "Green Sun's Zenith" }));
 }
 
 TEST_CASE("Beasts reviewed order and the two Herald of Ilharg exceptions")
