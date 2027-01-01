@@ -262,3 +262,17 @@ Queued on locks: card-type build -> PGO build (`build-pgo.log`, -> `mtg-7pgo`); 
 bottoming rerun (`coin3.*`, 400 deals a format; order not guaranteed). Then: smoke timed with PGO, including build time; decide
 how the tiers use it; land one batch; Flicker and other drafts need USER review. No suite row cuts proposed yet.
 Windows CI green on `c0b6a5fd4d`.
+
+## 2027-01-01 05:15: regression breakdown (run still going), and next work
+
+Regression passed 60 min with 180 of 576 rows done: 1,668 CPU-min so far (45 min x 32 threads is 1,440 in total).
+Tool: `build/scratch/claude-suitespeed/regbreak.py` (rerun when it ends).
+* **Bottoming by trial games: 432 CPU-min (26%)**: Flicker 168, Donate 44, Recursion 42, Coin Flip 41, Buyback 31,
+  Panglacial 26, Cipher 22, Firebreathing 21, Modern Auras 15. Donate's table and Buyback's rule (both ready) remove 75.
+* **Budget-0 backstop rows: 157 CPU-min, designed for 5.** Games already recorded in GT as abandoned at 2M units
+  (Hinata, Cyclone, Donate, Melira, Creature Giving) cost about 94 of it. Row changes go to the USER first.
+* By deck: Flicker 201, Hinata 166, Creature Giving 104, Five Colour 99, Donate 90, Cantrips 82, Coin Flip 81.
+
+Running: regression (box lock); PGO build waits for it; card-type A/B (agent a0e51255063787a6c; its 19 tests pass) and
+Coin Flip bottoming rerun queued on the box lock; Flicker + Panglacial drafted rules being built default OFF by an agent
+in worktree `colddiag-20270101-claude`, which also carries the CMake hook for `ColdDiagnostics.h`.
