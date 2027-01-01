@@ -2078,3 +2078,23 @@ LIFE_TIE, suspend valuation, vote key 2, Ponder fork, forecast settings, prunes 
 - Fix agents DONE: s11fix-burn (74eeadcb17: SPARE_INSTANT_NOWMODE ON, SPARE_MDFC_LAND_TIE ON, EXPIRING_LAND_TIE ON, SACDRAW guard copied from speed7 OFF), s11fix-repro (a6e88b5b9c), duel-prunes (68a138fde3 verified ON), speed6/7, parworlds2.
 - NEXT: int13k = int13j + s11fix-* + s11fix-repro + duel-prunes + duel-speed2/speed7 (dedupe SACDRAW + PonderHintVerdict copies) + duel-parworlds (+ cfcost if sound) ; build, unit, repros; then set12 / AB as fixes land. Read AB results from set11 when DONE (paired per deal; lever arms on lever-deck side).
 - All 12-31 night USER rulings (land-drop: search fix first + guard prune; idle loses; escalate K on suspicious picks; hold hints; 3-threshold land design; Land Tax/Burgeoning/Archive Trap deferred) are verbatim in logs/duel/set10-review/FIX-BRIEF.md and duel-heuristic-prunes.md.
+
+## Status 2027-01-01 ~22:00Z (pre-compact #3)
+- **Builds, chained in ONE tree** (.claude/worktrees/ctl-int13k, used detached for incremental builds; no ccache, so a header change means a full ~10 h build under load):
+  1. int13k-b (wip/ctl-int13kb 888bbf2175), lane build at 632/713. Script build/scratch/int13kb/build_run.sh, marker logs/build.DONE, binaries mtg-int13kb / mtg-test-int13kb.
+  2. memspike-fix 628adb564a: build/scratch/memspike-fix/chain_build.sh waits on int13kb build.DONE, then binaries mtg-memspike / mtg-test-memspike.
+     Its agent runs the 6-arm identity/RSS check itself (rep/identity.sh).
+  3. int13k-c (wip/ctl-int13kc 72048bd8c3 = int13k-b + memspike + s12fix-vote/ee/fc/fc2): build/scratch/int13kc/chain_build.sh waits on the memspike
+     build.DONE, then build/scratch/int13kc/mtg-int13kc. THEN: unit tests, plus the repros of int13kb-integration.md AND int13kc-integration.md on that one binary
+     (the fc2 repros run twice, with and without MTG_DUEL_DEF_WAVE_RESERVE=1).
+- **int13k-a VALIDATED** (origin/wip/ctl-int13k 25042ee628): 6441/6441 units, parworlds identity OK, repros 6 match + 4 partial/accepted + v4 needs a fixture.
+- **set11**: hit its 20 GB RSS cap at 19:51Z (EE-vs-Cyclone AB games, as the memspike record predicted). Relaunched 19:53Z with --resume and
+  without the EE-Cyclone jobs (manifest.noeec.json; full list manifest.full.json; dropped_eec.txt = 25 jobs to re-run on int13k-c). 137/320 lines at 22:00Z.
+  Waiter wait_done.sh. ALL 10 pairing reviews done (logs/duel/set11-review/*.md).
+- **Fix queue**: logs/duel/set11-review/FIX-QUEUE.md (items 1-29); shared brief FIX-BRIEF.md.
+  Done and pushed, for int13k-d on top of int13k-c: wip/s12fix-cyc 43fb44c869, wip/s12fix-cf ec4b95059d, wip/s12fix-budget 12a1531cd7.
+  Next round: #29 (carry FIT R across forecast games), #17 Stompy threat-rank tie-break, #15 land-swap fixture, #20 LTP FOV_DUMP confirm, #22, fc "next round" items.
+- **Open USER questions** (defaults taken): early-land prune (OFF); EE pitch-bucket (ON); forecast Hexcatchers count (ON, reverses 12-10);
+  Wave counter reserve (OFF, pending repros); FoV 0-counter Vial 2-for-1 options (not built); Cyclone self-Remand prune (OFF, records conflict);
+  cycler hold (nothing); CTR_RESUME (OFF); CF_ALLOW (OFF, mult 64); forecast-only ceiling (not built); full resume identity (not built);
+  FIT_CAL_REUSE (OFF); memspike abandon valve (not built); Stompy keeps/mulligans strong 7s (data only); plus the earlier lists.
