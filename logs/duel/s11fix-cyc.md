@@ -60,6 +60,18 @@ Two separate things, and only the second is a defect of the vote.
    time we could only do that when we can't come to a reliable consensus."* The lever is built and OFF: `MTG_NCK_ADAPT_K`
    (KMAX 16, STEP 4, MARGIN 1) escalates the worlds while a rival is within the margin of the leader. At 1/8 vs 1/8 it would
    escalate to 16, where the expected counts are 2.4 against 0.3.
+   **Replay with the lever ON (build/scratch/s11fix-cyc/R3: int13j, job flags `{"MTG_NCK_ADAPT_K": true}`, stop round 4).**
+   Play matched R1 up to seq 62 (T1 escalated to K=16 with the same pick; T2, T3 and the T4 main-1 vote did not escalate and
+   picked the same). At seq 62 the vote escalated twice (`[nc-k]   adapt ... T4 k0=8 K=16 steps=2`) and the extra eight worlds
+   split the tie: `{Unpredictable Cyclone + Street Wraith}` 3/16 (worlds 4, 12, 14) against `{Brainstorm}` 1/16 (world 4).
+   Summary `K=16 cands=15 rounds=4 pick=2 landtie=0 drtie=0`; the r4 A turn `cpu_ms=663401` (the `#ctt` duplicates are still
+   there in int13j; the item-2 fold removes them). The game then did exactly what the review hoped: the walk went Ponder,
+   Island, Brainsurge, **Emrakul** (extra turn); in the extra turn Brainstorm, a Curator cycle walked into **Ulamog CH**
+   (exiled Merfolk Mistbinder and Master of the Pearl Trident), and Emrakul's attack (annihilator 6, 15 damage) took Merfolk
+   from 16 to 1 with most of its board gone, A at 1 life with Emrakul and Ulamog in play. The replay stops at round 4, so
+   the result is not recorded; in int13j the same game was a Merfolk win on r5.
+   One game is not a verdict. It shows the mechanism: the escalation the USER described separates a ~15% line from a ~2%
+   line that 8 worlds cannot.
 4. **The USER's item-12 ruling fits a provider ORDER key, not built.** *"Wraith should be cycled on our turn if we have a decent
    chance of hitting Emrakul with Cyclone so the opponent doesn't get to go again."* A CycloneDuel hook could rank, among
    candidates exactly tied after every vote key, a plan that casts a Cyclone (or has one out) and cycles a creature first,
@@ -209,8 +221,11 @@ All on the set11 cards (`build/scratch/duel/set11/cards.json`), one thread, `MTG
 2. **Adopt `MTG_NCK_ADAPT_K` for duels?** Seq 62 is a 1-of-8 vs 1-of-8 tie between a ~15% line and a ~2% line; eight worlds
    cannot tell them apart, and the survival key cannot either (an extra turn does not advance the turn number). Your item 14
    ruling (*"we could only do that when we can't come to a reliable consensus"*) is exactly what the lever does (K 8 -> 12 ->
-   16 while a rival is within one win of the leader). It is built and OFF; adopting it needs a held-out A/B on the small set
-   (cost: more worlds only on close votes). Default taken: stays OFF until you rule; I recommend the A/B.
+   16 while a rival is within one win of the leader). It is built and OFF. In the seq-62 replay with it ON the vote went to
+   16 worlds, scored Cyclone + Wraith 3/16 against Brainstorm 1/16, cast the Cyclone, hit Emrakul then Ulamog CH, and left
+   Merfolk at 1 (the game was a loss without it). Adopting it needs a held-out A/B on the small set (cost: more worlds, only
+   on close votes; the seq-62 turn went 455 s -> 663 s before the item-2 fold). Default taken: stays OFF until you rule; I
+   recommend the A/B.
 3. **A "go off now" tie order for Cyclone (not built).** Your item 12 ruling: *"Wraith should be cycled on our turn if we have a
    decent chance of hitting Emrakul with Cyclone so the opponent doesn't get to go again."* A CycloneDuel order key could rank,
    among vote candidates tied on every key, a plan that casts a Cyclone (or has one out) and cycles a creature first, when
