@@ -184,7 +184,11 @@ int MinotaurProvider::CastOrderRank(const GameState& s, const CardDefinition& de
 int MinotaurProvider::CastOrderActionRank(const GameState&, const Action& a, int rank) const
 {
     if (!MinotaurFullOrderOn()) { return rank; }
-    return a.bestow ? RankAt(12) : PutAfterCast(a, rank);
+    if (a.bestow) { return RankAt(12); }
+    // A Ragemonger put goes before a Ragemonger cast: it makes that cast {B}{R} cheaper (regression game
+    // minotaur d5 s2002 124). Every other tie is the cast first.
+    if (a.kind == Action::Kind::ActivateVial && a.card_name.str() == "Ragemonger") { return rank - 1; }
+    return PutAfterCast(a, rank);
 }
 bool MinotaurProvider::CastOrderTotalByName() const { return MinotaurFullOrderOn(); }
 bool MinotaurProvider::OrderOpaqueCastsByRank() const { return MinotaurFullOrderOn(); }
