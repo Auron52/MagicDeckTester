@@ -93482,8 +93482,7 @@ namespace {
 thread_local const std::vector<int>* t_elves_forced   = nullptr;
 thread_local std::size_t             t_elves_forced_n = 0;
 thread_local bool                    t_elves_in_trial = false;
-struct ElvesTrial { int shortfall = 0; int mana_left = 0; };   // steps dropped; mana still available after the line
-thread_local std::unordered_map<std::uint64_t, ElvesTrial> t_elves_short_memo;
+thread_local std::unordered_map<std::uint64_t, int> t_elves_short_memo;
 std::uint64_t ElvesActKey(const Action& a)
 {
     std::uint64_t h = static_cast<std::uint64_t>(a.kind) + 1;
@@ -93511,7 +93510,7 @@ bool ElvesSameIndexSet(const std::vector<int>& a, const std::vector<int>& b)
 // the game reads alone (Grozoth G19, the second units-history carrier after _pab1).
 void ElvesShortMemoClearPerGame() { t_elves_short_memo.clear(); }
 
-static ElvesTrial ElvesTryOrder(const GameState& s, const std::vector<Action>& acts, const std::vector<int>& order)
+int ElvesOrderShortfall(const GameState& s, const std::vector<Action>& acts, const std::vector<int>& order)
 {
     // The trial line: the casts `order` places (in that order), every non-cast action (the line's trailing
     // activations), and a hand cast `order` does not place while the hand still holds a copy for it (an enabler the
@@ -93573,23 +93572,20 @@ static ElvesTrial ElvesTryOrder(const GameState& s, const std::vector<Action>& a
         TurnSolver::ApplyPlan(copy, plan, /*is_pre_combat=*/s.phase != Phase::PostCombatMain);
         t_elves_forced = prev_forced; t_elves_forced_n = prev_n; t_elves_in_trial = prev_in;
     }
-    const ElvesTrial result{ static_cast<int>(drops.size()), AvailableManaPool(copy).Total() };
+    const int shortfall = static_cast<int>(drops.size());
     static const bool s_probe = EnvOn("MTG_ELVES_ORDER_PROBE");   // DIAGNOSTIC: what each trial dropped
     if (s_probe)
     {
         std::string o, d;
         for (int i : order) { o += acts[static_cast<std::size_t>(i)].card_name.str() + "|"; }
         for (const std::string& x : drops) { d += x + "|"; }
-        std::fprintf(stderr, "[elves-trial] turn=%d short=%d left=%d order=%s drops=%s\n", s.turn_number, result.shortfall,
-                     result.mana_left, o.c_str(),
+        std::fprintf(stderr, "[elves-trial] turn=%d short=%d order=%s drops=%s\n", s.turn_number, shortfall, o.c_str(),
                      d.c_str());
     }
     if (t_elves_short_memo.size() > (1u << 15)) { t_elves_short_memo.clear(); }
-    t_elves_short_memo.emplace(key, result);
-    return result;
+    t_elves_short_memo.emplace(key, shortfall);
+    return shortfall;
 }
-int ElvesOrderShortfall(const GameState& s, const std::vector<Action>& acts, const std::vector<int>& order)
-{ return ElvesTryOrder(s, acts, order).shortfall; }
 
 // THE USER-REVIEWED LIST (2026-12-06), one item per line. E = decks/Elves, W = Wellwisher Elves.
 const std::vector<ElvesBaseProvider::ElvesOrderItem>& ElvesBaseProvider::ElvesExplicitOrder()
@@ -93639,6 +93635,17 @@ int ElvesBaseProvider::ElvesOrderKey(const GameState& s, const Action& a) const
     for (const ElvesOrderItem& it : ElvesExplicitOrder())
     { if (!it.ability && (it.decks & me) != 0 && a.card_name.str() == it.name) { return it.rank; } }
     return ElvesBandKey(*d, a);
+}
+
+// MTG_ELVES_ORDER_VIS_FIRST, the USER's rule for Leaf-Crowned Visionary (2027-01-01): "one drops visionary and pays triggers
+// for the 1-drops as they enter and the other does not pay the triggers. If the triggers are paid we need to put the 1-drops
+// after." A declining line keeps the list (1-mana Elves first, so a scaled Elf taps later for more).
+bool ElvesBaseProvider::PayDrawSourceGoesAheadOf(const GameState& s, const Action& a) const
+{
+    static const bool on = EnvOn("MTG_ELVES_ORDER_VIS_FIRST");   // DEFAULT OFF while measured
+    if (!heurarm::Flag(heurarm::ELVES_ORDER_VIS_FIRST, on) || !ElvesCastOrderOn(ElvesDeckBit() == kElvesDeckW)) { return false; }
+    const int k = ElvesOrderKey(s, a);
+    return k >= 20 && k <= 40;   // lines 2-4 of the list
 }
 
 void ElvesBaseProvider::ArrangeCastOrder(const GameState& s, const std::vector<Action>& actions,
@@ -93738,6 +93745,17 @@ void ElvesBaseProvider::ArrangeCastOrder(const GameState& s, const std::vector<A
                          board.c_str());
         }
         order = o;
+        if (!s.scripted_mihail_pay_choice.SourceFirst() || s.scripted_mihail_trigger_ordinal != 0) { return; }
+        // This plan pays to draw off its 1-mana Elves: the Visionary goes directly before the first of them.
+        const auto is = [&](auto pred)
+        { return std::find_if(order.begin(), order.end(), [&](int i) { return pred(actions[static_cast<std::size_t>(i)]); }); };
+        const auto drop = is([&](const Action& a) { return PayDrawSourceGoesAheadOf(s, a); });
+        const auto vis = is([&](const Action& a)
+        {
+            const CardDefinition* d = ElvesActDef(a);
+            return a.kind == Action::Kind::CastFromHand && d != nullptr && d->params.cast_subtype_pay_draw_cost.has_value();
+        });
+        if (drop < vis && vis != order.end()) { std::rotate(drop, vis, vis + 1); }
     };
     // THE CANDIDATES, in ladder order: 1. the list order; 2. the haste rungs; 3. Marwyn one position later at a time;
     // 4. the comparator's order.
@@ -93833,38 +93851,10 @@ void ElvesBaseProvider::ArrangeCastOrder(const GameState& s, const std::vector<A
     // choose (no rung, the comparator's order IS the list order): no trial.
     // =0 -> the hand walk (ElvesOrderPays), byte-identical to the previous build.
     const bool engine = ElvesEnginePayOn() && !t_elves_in_trial;
-    // MTG_ELVES_ORDER_VIS_FIRST, the USER's rule (2027-01-01): Leaf-Crowned Visionary goes ahead of the 1-mana Elves, which
-    // can then draw, unless that taps a scaled mana Elf earlier than it has to ("play the 1-mana elves first, followed by
-    // the visionary with the scaling elf to optimize the mana so we have the most left over for whatever we draw"). So she
-    // takes the earliest place among them that drops nothing more and leaves the most mana after the line.
-    static const bool s_vis = EnvOn("MTG_ELVES_ORDER_VIS_FIRST");
-    auto early_visionary = [&](const std::vector<int>& o) -> std::vector<int>
-    {
-        if (!heurarm::Flag(heurarm::ELVES_ORDER_VIS_FIRST, s_vis)) { return o; }
-        const auto key_at = [&](std::size_t p) { return key[static_cast<std::size_t>(o[p])]; };
-        std::size_t at = 0;
-        while (at < o.size() && actions[static_cast<std::size_t>(o[at])].card_name.str() != "Leaf-Crowned Visionary") { ++at; }
-        if (at == o.size() || key_at(at) == kElvesNoKey) { return o; }
-        std::size_t first = at;
-        while (first > 0 && key_at(first - 1) >= 20 && key_at(first - 1) <= 40) { --first; }   // lines 2-4 of the list
-        if (first == at) { return o; }
-        std::vector<int> best = o;
-        ElvesTrial top;
-        for (std::size_t p = first; p <= at; ++p)
-        {
-            std::vector<int> m = o;
-            m.erase(m.begin() + static_cast<std::ptrdiff_t>(at));
-            m.insert(m.begin() + static_cast<std::ptrdiff_t>(p), o[at]);
-            const ElvesTrial r = ElvesTryOrder(s, actions, m);
-            if (p == first || r.shortfall < top.shortfall
-                || (r.shortfall == top.shortfall && r.mana_left > top.mana_left)) { top = r; best = std::move(m); }
-        }
-        return best;
-    };
     if (engine)
     {
         if (order != ideal) { cand.push_back(order); rung.push_back("comparator"); }
-        if (cand.size() == 1) { take(early_visionary(ideal), "ideal (no rung differs)"); return; }
+        if (cand.size() == 1) { take(ideal, "ideal (no rung differs)"); return; }
         std::size_t best = 0;
         int best_short = -1;
         for (std::size_t c = 0; c < cand.size(); ++c)
@@ -93876,7 +93866,7 @@ void ElvesBaseProvider::ArrangeCastOrder(const GameState& s, const std::vector<A
         }
         static thread_local std::string label;
         label = std::string(rung[best]) + " (engine, short=" + std::to_string(best_short) + ")";
-        take(early_visionary(cand[best]), label.c_str());
+        take(cand[best], label.c_str());
         return;
     }
     // Nothing to fall back to (no haste rung, no Marwyn rung, the comparator's order IS the list order): no walk.

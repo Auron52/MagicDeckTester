@@ -6041,7 +6041,8 @@ static bool PbLazyPonderOn()
 // kFanPayDraw (Elves 2026-11-27, MTG_PB_LAZY_PAYDRAW): the LEAF-CROWNED VISIONARY pay-draw fan (the put-in-hand fold's
 // "where the first payment falls, and how many of that cast's triggers pay"); entry k carries mihail_pay_choice = a
 // fresh Pin(bound) with bits [off_j, off_j + m) set, (j, m) the k-th (group, count) in the eager loop's order. The
-// group sizes are packed four bits each into fan_pin_off (group 0 lowest), their number in fan_pin_w (see Edit).
+// group sizes are packed four bits each into fan_pin_off (group 0 lowest), their number in fan_pin_w (see Edit);
+// kPayDrawSourceFirst added to fan_pin_w marks a fan whose pins are MihailPayChoices::SourceFirst.
 // Land-search pin rows retain the eager ordinal order and encoded optional / Karoo values. A prototype
 // carries its first row so later base-only readers still classify it as an axis variant.
 static bool PbLazyLandSearchOn()
@@ -6093,6 +6094,7 @@ static bool PbLazyTutorFanOn()
 
 enum : char { kFanPutBack = 0, kFanLookTop = 1, kFanPonder = 2,
               kFanProphetsChampion = 3, kFanProphetsSac = 4, kFanCastTrigger = 5, kFanPayDraw = 6, kFanLandSearch = 7, kFanTutorRun = 8, kFanPreparedActions = 9 };
+constexpr int kPayDrawSourceFirst = 1 << 8;   // in a pay-draw fan's fan_pin_w, above its group count (at most 15)
 
 // Prepared tails repeat action records across many subsets. Keep their exact
 // priced capacities when reconstructing a row; shared replay payloads stay shared.
@@ -6340,12 +6342,13 @@ struct PbLazyLayout
         {
             // The eager loop's order: for each group j (s_j triggers), m = 1..s_j. A FRESH choice, as the eager
             // loop assigns one (its spare word is the default's).
-            const int ng = fan_pin_w[f];
+            const int ng = fan_pin_w[f] & (kPayDrawSourceFirst - 1);
             const std::size_t packed = fan_pin_off[f];
             std::size_t bound = 0;
             for (int j = 0; j < ng; ++j) { bound += (packed >> (4 * j)) & 15u; }
             MihailPayChoices choice;
             choice.Pin(bound);
+            if ((fan_pin_w[f] & kPayDrawSourceFirst) != 0) { choice.SetSourceFirst(); }
             std::size_t off = 0;
             int left = k;
             for (int j = 0; j < ng; ++j)
@@ -127352,6 +127355,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             struct PdFan { std::size_t pi; int n; std::size_t packed; int ng; };
             std::vector<PdFan> pd_fans;
             bool pd_packs = pd_lazy;
+            const DecisionProvider& pd_prov = ResolveProvider(state);
             std::vector<TurnSolver::Plan> extra;
             for (std::size_t pd_pi = 0, pd_n = all.size(); pd_pi < pd_n; ++pd_pi)
             {
@@ -127359,9 +127363,36 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 if (p.mihail_pay_choice.IsPinned()) { continue; }
                 std::vector<const CardDefinition*> srcs = live;
                 std::vector<std::size_t> groups;   // per matching cast: the number of triggers it fires
+                // THE SOURCE-FIRST VARIANTS (PayDrawSourceGoesAheadOf): the plan casts the source and casts the deck's order
+                // puts before her. Paying off one of those means casting her first: `ahead` holds their trigger counts
+                // (the board's sources plus her), fanned under a SourceFirst pin after the plan's own fan. In the plan's own
+                // fan those casts come first and only the board's sources see them. Folded fans only: the first payment draws,
+                // and the rest of the phase is re-solved.
+                std::vector<std::size_t> ahead;
+                const bool source_cast = fold && std::any_of(p.actions.begin(), p.actions.end(), [&](const Action& a)
+                {
+                    const CardDefinition* d = a.kind == Action::Kind::CastFromHand ? ActionCastDef(a) : nullptr;
+                    return is_pay_draw(d) && d->card.IsCreature();
+                });
+                const auto goes_after = [&](const Action& a)
+                { return source_cast && a.kind == Action::Kind::CastFromHand && pd_prov.PayDrawSourceGoesAheadOf(state, a); };
+                if (source_cast)
+                {
+                    for (const Action& a : p.actions)
+                    {
+                        const CardDefinition* d = goes_after(a) ? ActionCastDef(a) : nullptr;
+                        if (d == nullptr) { continue; }
+                        std::size_t n = 0;
+                        for (const CardDefinition* sdf : live)
+                        { if (CardHasSubtype(d->card, sdf->params.cast_trigger_subtype)) { ++n; } }
+                        if (n > 0) { groups.push_back(n); }
+                        ahead.push_back(n + 1);
+                    }
+                }
                 for (const Action& a : p.actions)
                 {
                     if (a.kind != Action::Kind::CastFromHand && a.kind != Action::Kind::CastFromGraveyard) { continue; }
+                    if (!ahead.empty() && goes_after(a)) { continue; }   // counted above
                     const CardDefinition* d = ActionCastDef(a);
                     if (!d) { continue; }
                     std::size_t n = 0;
@@ -127370,6 +127401,10 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     if (n > 0) { groups.push_back(n); }
                     if (is_pay_draw(d) && d->card.IsCreature()) { srcs.push_back(d); }
                 }
+                // One fan per pin kind: the plan's own order, then the source-first one.
+                for (const bool first : { false, true })
+                {
+                if (first) { groups.swap(ahead); }
                 std::size_t bound = 0;
                 for (std::size_t g : groups) { bound += g; }
                 if (bound == 0) { continue; }
@@ -127391,7 +127426,8 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     }
                     if (pd_packs)
                     {
-                        pd_fans.push_back(PdFan{ pd_pi, static_cast<int>(bound), packed, static_cast<int>(groups.size()) });
+                        pd_fans.push_back(PdFan{ pd_pi, static_cast<int>(bound), packed,
+                                                 static_cast<int>(groups.size()) + (first ? kPayDrawSourceFirst : 0) });
                         continue;
                     }
                     // A plan that does not pack: every fan recorded so far is emitted eagerly, in order, below.
@@ -127403,12 +127439,14 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     {
                         MihailPayChoices choice;
                         choice.Pin(bound);
+                        if (first) { choice.SetSourceFirst(); }
                         for (std::size_t b = 0; b < m; ++b) { choice.bits[off + b] = 1; }
                         TurnSolver::Plan v = p;
                         v.mihail_pay_choice = choice;
                         extra.push_back(std::move(v));
                     }
                     off += g;
+                }
                 }
             }
             // The fan of base plan pi, entry k (1-based), as the eager loop builds it.

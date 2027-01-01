@@ -37,6 +37,13 @@ Continues `handoff-mana-redesign-to-claude-2026-12-31.md`. Read this first after
   to be optimal." Test (CONFIRMED by the USER: "Yes, that is the correct test for my rule."): Visionary takes the earliest spot that
   still leaves the most mana after the line. decks/Elves plays LEAF-CROWNED Visionary (told to the USER); Elvish Visionary is only
   in the Wellwisher sideboard, unreachable. Count the leftover with the optional {G} draws declined. The unconditional hoist (the V arms of x0/x1/x2) is superseded.
+- **Leaf-Crowned Visionary, the USER's refinement (2027-01-01, verbatim; supersedes the plain "most mana left" test for her):**
+  "Good point on Leaf-Crowned Visionary. That is a little bit different because it depends on what we need more in the line. If we
+  need mana then the critters should go first and if we need cards the Leaf-Crowned Visionary should and then we should pay for the
+  trigger. I guess we can decide if we need mana by what else we are planning to drop in the line, but at some point those different
+  lines will be searched. After all, one drops visionary and pays triggers for the 1-drops as they enter and the other does not pay
+  the triggers. If the triggers are paid we need to put the 1-drops after." So: a plan that pays triggers casts her before the
+  1-mana Elves; a plan that declines them uses the order that leaves the most mana.
 - **Waiting on the USER:** (1) Burn: after a land drop, Blaze first when Blood alone kills the target (rescues regression standard
   244 and 295; 6,000 fresh games 0 / 0; recommended); (2) Maze's End: Archdruid's Charm before Sylvan Scrying when only that pays
   (recommended); (Elves Visionary is answered, above.)
