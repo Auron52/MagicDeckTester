@@ -631,7 +631,8 @@ std::vector<int> CipherProvider::BucketShedOrder(const GameState& s)
             strings |= l.card.m_name == kStrings;
         }
     }
-    const auto mana = [&]() { return regular + 2 * chamber + growth; };
+    int stand_in = 0;                                   // a Ponder in the third mana's place
+    const auto mana = [&]() { return regular + 2 * chamber + growth + stand_in; };
 
     // What the hand holds, before anything is kept: does it make six mana, and is Hidden Strings there?
     int all_mana = mana();
@@ -686,6 +687,29 @@ std::vector<int> CipherProvider::BucketShedOrder(const GameState& s)
             { return in(names, k.NameOf(i)) && (except == nullptr || k.NameOf(i) != *except); }) >= 0 ? 1 : 0;
     };
 
+    // A PONDER TAKES THE PLACE OF A PIECE WE DO NOT HAVE (USER 2027-01-01: "What if we are missing one of the pieces? It should at
+    // least fill in a ponder"), and with two of them and a piece missing, "one replaces the third land and the other
+    // replaces a missing piece. If we are missing another piece that should not be moved behind them in the order. This is
+    // more of a replacement than an insertion in the list." With nothing missing it sits after the first cipher spell.
+    bool no_creature = creature == 0, no_cipher = cipher == 0, no_payoff = payoff == 0;
+    int  in_hand = 0, ponder = 0;
+    for (std::size_t i = 0; i < k.Cards().size(); ++i)
+    {
+        in_hand += k.NameOf(i) == kPonder ? 1 : 0;
+        no_creature &= !in(creatures, k.NameOf(i));
+        no_payoff &= !in(payoffs, k.NameOf(i));
+        no_cipher &= !in(ciphers, k.NameOf(i)) || (k.NameOf(i) == kHands && !target);
+    }
+    const auto take_ponder = [&]()
+    {
+        const bool got = k.TakeNamed(kPonder) >= 0;
+        ponder += got ? 1 : 0;
+        return got;
+    };
+    const auto missing = [&](bool gap) { if (gap) { take_ponder(); } };
+
+    mana_to(2);
+    if (in_hand >= 2 && (no_creature || no_cipher || no_payoff) && mana() == 2 && k.Makes(kU)) { stand_in = take_ponder() ? 1 : 0; }
     mana_to(3);
     for (const unsigned colour : { kU, kG })            // a source of a colour we still cannot make
     {
@@ -694,12 +718,17 @@ std::vector<int> CipherProvider::BucketShedOrder(const GameState& s)
             { return k.NameOf(i) != kChamber && (ColourMask(*k.Cards()[i].def) & colour) != 0; }) >= 0) { ++regular; }
         else { take_chamber(); }
     }
+    missing(mana() < 3 || !k.Makes(kU) || !k.Makes(kG));
     take_of(creatures, creature, 1);
+    missing(creature < 1);
     take_of(ciphers, cipher, 1, target ? nullptr : &kHands);
+    missing(cipher < 1);
+    if (ponder == 0) { take_ponder(); }
     mana_to(4);
+    missing(mana() == 3);
     take_of(payoffs, payoff, 1);
+    missing(payoff < 1);
     take_of(ciphers, cipher, 2);
-    k.TakeNamed(kPonder);
     take_of(creatures, creature, 2);
     mana_to(5);
     take_of(ciphers, cipher, 3);
