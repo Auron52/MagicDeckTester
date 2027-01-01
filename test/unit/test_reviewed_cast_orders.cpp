@@ -262,9 +262,10 @@ TEST_CASE("Bruna reviewed order: the first Greaves before the mana creatures, fu
 TEST_CASE("Walls reviewed order: Zenith last, except for Arcades; defenders ahead of an anchor only to pay the line")
 {
     const WallsProvider prov;
-    const Names order = { "Birds of Paradise", "Arcades, the Strategist", "Shield Sphere", "Perimeter Captain",
+    const Names order = { "Arcades, the Strategist", "Shield Sphere", "Perimeter Captain",
                           "Wall of Omens", "Wall of Denial", "Jaddi Offshoot", "Wall of Blossoms", "Tree of Redemption",
-                          "Overgrown Battlement", "Green Sun's Zenith", "Assault Formation" };
+                          "Overgrown Battlement", "Green Sun's Zenith", "Assault Formation",
+                          "Birds of Paradise" };
     CheckOrder(prov, heurarm::WALLS_FULL_ORDER, order);
     Arm on(heurarm::WALLS_FULL_ORDER, true);
     CheckCovers(prov, "Walls", order, true);
@@ -344,7 +345,30 @@ TEST_CASE("Mill reviewed order: Visions late, after the mill")
 TEST_CASE("Maze's End reviewed order: Summit before Exploration")
 {
     const MazesEndProvider prov;
-    const Names order = { "Amulet of Vigor", "Guild Summit", "Exploration", "Sylvan Scrying", "Archdruid's Charm",
-                          "Burgeoning", "Manabond", "Gates Ablaze" };
+    const Names order = { "Guild Summit", "Exploration", "Sylvan Scrying", "Archdruid's Charm", "Burgeoning", "Manabond",
+                          "Gates Ablaze" };
     CheckOrder(prov, heurarm::MAZES_END_FULL_ORDER, order, -1);
+    CheckOrder(prov, heurarm::MAZES_END_FULL_ORDER,   // an Amulet of Vigor in the line: Charm before Scrying
+               { "Amulet of Vigor", "Guild Summit", "Exploration", "Archdruid's Charm", "Sylvan Scrying", "Burgeoning",
+                 "Manabond", "Gates Ablaze" }, -1);
+    // USER: Charm before Scrying when its land can tap at once (Amulet of Vigor, or a Gate found under a Gond Gate).
+    Arm on(heurarm::MAZES_END_FULL_ORDER, true);
+    const std::vector<Action> pair = { Cast("Archdruid's Charm"), Cast("Sylvan Scrying") };
+    const Names scrying_first = { "Sylvan Scrying", "Archdruid's Charm" };
+    const Names charm_first = { "Archdruid's Charm", "Sylvan Scrying" };
+    GameState s = StateFor(prov);
+    CHECK(Realised(s, pair) == scrying_first);
+    AddPermanent(s, "Gond Gate", 960);   // no Maze's End yet: Charm finds it, and it is not a Gate
+    CHECK(Realised(s, pair) == scrying_first);
+    AddPermanent(s, "Maze's End", 961);  // now Charm finds a Gate, untapped under the Gond Gate
+    CHECK(Realised(s, pair) == charm_first);
+    GameState amulet = StateFor(prov);
+    AddPermanent(amulet, "Amulet of Vigor", 962);   // untaps whatever Charm finds
+    CHECK(Realised(amulet, pair) == charm_first);
+    // USER: lands after Guild Summit when possible. The position is counted, and the deck prefers the later spot.
+    CHECK(TurnSolver::PutsLandfallWatcher(Cast("Guild Summit")));
+    CHECK_FALSE(TurnSolver::PutsLandfallWatcher(Cast("Exploration")));
+    CHECK(prov.LandEntrySpotsRule(s));
+    Arm off(heurarm::MAZES_END_FULL_ORDER, false);
+    CHECK_FALSE(prov.LandEntrySpotsRule(s));
 }

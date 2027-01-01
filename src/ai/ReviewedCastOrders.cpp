@@ -31,9 +31,6 @@ bool IsZombie(const Card& c)
 }
 
 constexpr int RankAt(int position) { return 100 + 2 * position; }
-// MTG_ORDER_PROPOSALS=1: measures the exceptions PROPOSED to the USER (Walls: defenders ahead of Birds; Maze's End).
-// 0 = the reviewed orders.
-int OrderProposals() { static const int v = EnvInt("MTG_ORDER_PROPOSALS", 0); return v; }
 
 template <std::size_t N>
 int ReviewedRank(const GameState& s, const CardDefinition& def, const std::array<const char*, N>& order,
@@ -390,12 +387,12 @@ static bool WallsFullOrderOn()
 
 // The USER, 2027-01-01: every green defender after the others, Overgrown Battlement last of them (its mana is green only,
 // and each defender before it raises a ready one); "Zenith last unless Zenith is searching Arcades"; "we take the arcades GSZ
-// late only if we cannot afford it early".
+// late only if we cannot afford it early"; Birds of Paradise last: "We have no haste, so it cannot tap for mana. It may as
+// well go last because it doesn't help Overgrown Battlement, but can be played by it."
 int WallsProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
 {
     if (!WallsFullOrderOn()) { return DeckProvider::CastOrderRank(s, def); }
     static constexpr std::array<const char*, 12> order = {
-        "Birds of Paradise",
         "Arcades, the Strategist",
         "Shield Sphere",
         "Perimeter Captain",
@@ -406,7 +403,8 @@ int WallsProvider::CastOrderRank(const GameState& s, const CardDefinition& def) 
         "Tree of Redemption",
         "Overgrown Battlement",
         "Green Sun's Zenith",
-        "Assault Formation"
+        "Assault Formation",
+        "Birds of Paradise"
     };
     return ReviewedRank(s, def, order, *this);
 }
@@ -430,7 +428,6 @@ void WallsProvider::ArrangeCastOrder(const GameState& s, const std::vector<Actio
     if (!WallsFullOrderOn() || order.size() < 2) { return; }
     auto zenith = [](const Action& a) { return ZenithForArcades(a); };
     auto arcades = [](const Action& a) { return IsHandCast(a, "Arcades, the Strategist"); };
-    auto birds = [](const Action& a) { return IsHandCast(a, "Birds of Paradise"); };
     auto cheap_defender = [](const Action& a)   // the defenders with no enter-draw: a draw opens a breakpoint
     {
         const CardDefinition* d = DefOf(a);
@@ -440,8 +437,7 @@ void WallsProvider::ArrangeCastOrder(const GameState& s, const std::vector<Actio
     };
     auto defender = [&](const Action& a)
     { return cheap_defender(a) || IsHandCast(a, "Wall of Blossoms") || IsHandCast(a, "Wall of Omens"); };
-    const bool anchors = FindAt(actions, order, zenith) >= 0 || FindAt(actions, order, arcades) >= 0
-                      || (OrderProposals() && FindAt(actions, order, birds) >= 0);
+    const bool anchors = FindAt(actions, order, zenith) >= 0 || FindAt(actions, order, arcades) >= 0;
     if (!anchors || FindAt(actions, order, defender) < 0) { return; }
     // The board's mana covers the whole line as it stands, so no defender has to fund anything: skip the walk below,
     // which plays the line out on a scratch board (a quarter of the deck's instructions when asked of every line).
@@ -516,10 +512,7 @@ void WallsProvider::ArrangeCastOrder(const GameState& s, const std::vector<Actio
         }
         return false;
     };
-    if (fund(arcades) || !OrderProposals()) { return; }
-    // PROPOSAL, not the USER's order: the same ahead of Birds of Paradise (2HG 19760001 game 930, turn 4: Jaddi Offshoot off
-    // the one spare land, then the Battlement's three green for Birds and Arcades).
-    fund(birds);
+    fund(arcades);
 }
 
 // ---- Worldfire -----------------------------------------------------------------------------------------------------
@@ -650,10 +643,12 @@ bool MillProvider::CastOrderTotalByName() const { return MillFullOrderOn(); }
 bool MillProvider::OrderOpaqueCastsByRank() const { return MillFullOrderOn(); }
 
 // ---- Maze's End ----------------------------------------------------------------------------------------------------
-// The land drop's place (after Guild Summit when Summit is payable without it) is the search's, as for Mill.
+// USER: the land drop "preferably after Guild Summit for the extra draw, but can be moved earlier to pay costs"; "should play
+// lands after Guild Summit when possible". LandEntrySpotsRule: the land right after Summit when the casts pay that way,
+// preferred on a tie, with land-first still searched.
 static bool MazesEndFullOrderOn()
 {
-    static const bool on = EnvOn("MTG_MAZES_END_FULL_ORDER"); // DEFAULT OFF: the USER's measured trial
+    static const bool on = EnvOn("MTG_MAZES_END_FULL_ORDER", true); // DEFAULT ON after the 2027-01-01 1500/750 holdout; =0 restores the prior order
     return heurarm::Flag(heurarm::MAZES_END_FULL_ORDER, on);
 }
 
@@ -672,22 +667,64 @@ int MazesEndProvider::CastOrderRank(const GameState& s, const CardDefinition& de
     };
     return ReviewedRank(s, def, order, *this);
 }
+bool MazesEndProvider::LandEntrySpotsRule(const GameState&) const { return MazesEndFullOrderOn(); }
 bool MazesEndProvider::CastOrderTotalByName() const { return MazesEndFullOrderOn(); }
 bool MazesEndProvider::OrderOpaqueCastsByRank() const { return MazesEndFullOrderOn(); }
+
+// Would the land an Archdruid's Charm finds on this board be untapped as it enters, or untap at once? An Amulet of Vigor
+// untaps any land. A Gond Gate does it for a Gate only. The find itself is picked as Charm resolves
+// (Plan::tutor_choice), after the casts are ordered; TutorCandidates ranks Maze's End first while we hold none, a new
+// Gate once we do, so holding one is what says that the find is a Gate.
+static bool CharmLandEntersReady(const GameState& s)
+{
+    bool maze = false;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != s.active_player_index || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr) { continue; }
+        if (d->params.untap_own_permanent_entering_tapped) { return true; }
+        maze = maze || d->params.alt_win_distinct_named_count > 0;
+    }
+    for (const Card& c : s.players[static_cast<std::size_t>(s.active_player_index)].hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        maze = maze || (d != nullptr && d->params.alt_win_distinct_named_count > 0);
+    }
+    static const CardDefinition* const gate = CardDatabase::Instance().Lookup("Gond Gate");
+    return maze && gate != nullptr && GateEntersUntappedByGond(s, *gate, s.active_player_index);
+}
 
 void MazesEndProvider::ArrangeCastOrder(const GameState& s, const std::vector<Action>& actions,
                                         std::vector<int>& order) const
 {
     if (!MazesEndFullOrderOn()) { return; }
-    if (OrderProposals())   // PROPOSAL: Archdruid's Charm ahead of Sylvan Scrying (1 = only when that is what pays)
+    // USER, 2027-01-01: Archdruid's Charm before Sylvan Scrying when its land "is going to be able to tap for mana": with an
+    // Amulet of Vigor (on the battlefield, or cast earlier in this line), or a Gate found under a Gond Gate.
+    const int scry  = FindAt(actions, order, [](const Action& a) { return IsHandCast(a, "Sylvan Scrying"); });
+    const int charm = FindAt(actions, order, [](const Action& a) { return IsHandCast(a, "Archdruid's Charm"); });
+    if (scry >= 0 && charm > scry)
     {
-        const int scry  = FindAt(actions, order, [](const Action& a) { return IsHandCast(a, "Sylvan Scrying"); });
-        const int charm = FindAt(actions, order, [](const Action& a) { return IsHandCast(a, "Archdruid's Charm"); });
-        if (scry >= 0 && charm > scry && (OrderProposals() == 2 || !TurnSolver::OrderPaysSequentially(s, actions, order)))
+        const int amulet = FindAt(actions, order, [](const Action& a) { return IsHandCast(a, "Amulet of Vigor"); });
+        const bool first = (amulet >= 0 && amulet < scry) || CharmLandEntersReady(s);
+        if (first) { MoveBefore(order, charm, scry); }
+    }
+    // PROTOTYPE, not the USER's order (MTG_MAZE_AMULET_WAITS, default OFF): an Amulet of Vigor cast ahead of Guild Summit takes
+    // the mana that would have paid Summit before the land drop, and the land then enters without its draw (2HG 20080001
+    // game 373, turn 4). Amulet waits behind Summit when that is what lets Summit be paid on this board.
+    static const bool amulet_waits = EnvOn("MTG_MAZE_AMULET_WAITS");
+    if (amulet_waits && s.ActivePlayer().lands_played_this_turn < s.ActivePlayer().LandDropsAvailable())
+    {
+        const int am = FindAt(actions, order, [](const Action& a) { return IsHandCast(a, "Amulet of Vigor"); });
+        const int su = FindAt(actions, order, [](const Action& a) { return IsHandCast(a, "Guild Summit"); });
+        if (am >= 0 && su > am)
         {
-            std::vector<int> trial = order;
-            MoveBefore(trial, charm, scry);
-            if (OrderProposals() == 2 || TurnSolver::OrderPaysSequentially(s, actions, trial)) { order.swap(trial); return; }
+            const std::vector<int> before(order.begin(), order.begin() + su + 1);
+            std::vector<int> moved = order;
+            MoveBefore(moved, am, su + 1);
+            const std::vector<int> after(moved.begin(), moved.begin() + su);   // Summit now sits at su - 1
+            if (!TurnSolver::OrderPaysSequentially(s, actions, before) && TurnSolver::OrderPaysSequentially(s, actions, after))
+            { order.swap(moved); }
         }
     }
     // USER: Guild Summit then Exploration, "but also allow for the other if it isn't playable otherwise".

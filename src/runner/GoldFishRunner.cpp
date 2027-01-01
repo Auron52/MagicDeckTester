@@ -2678,6 +2678,7 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
         bool transform = false, tap_steal = false;
         bool land_ability_loss = false;   // Blood Sun (GameState::deck_has_land_ability_loss)
         bool land_wipe = false;           // Jokulhaups / Wildfire (GameState::deck_has_land_wipe)
+        bool land_enter_draw = false;     // Guild Summit (GameState::deck_has_land_enter_draw)
         bool type_statics = false;        // Enchanted Evening / Opalescence (GameState::deck_has_type_statics)
         bool opp_discard_watcher = false; // Tourach (GameState::deck_has_opp_discard_watcher)
         bool player_curses = false, curse_pt = false;   // Curses (GameState::deck_has_player_curses / _curse_pt)
@@ -2807,6 +2808,7 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                 // Wild Pair (B3): its fetch rides the same in-plan pin stream (ResolveWildPairTriggers).
                 if (d->params.cast_creature_enter_tutor_same_total_pt) { land_search = true; }
                 if (!d->params.draw_on_other_subtype_enter.empty()) { subtype_enter_draw = true; }
+                if (DefDrawsOnLandSubtypeEnter(d->params)) { land_enter_draw = true; }
                 if (d->params.reconfigure_cost.has_value())   { reconfigure = true; }
                 if (d->params.equip_grants_double_strike)     { equip_ds_grant = true; }
                 if (d->params.etb_return_equipment_from_gy)   { gy_equipment_return = true; }
@@ -2963,6 +2965,7 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
         // Same discipline (Curses 2026-12-24): a clear bit proves no land wipe can resolve, so the land-position
         // axis stays closed for every deck without one (LandOrderMatters).
         state.deck_has_land_wipe         = garth || land_wipe;
+        state.deck_has_land_enter_draw   = garth || land_enter_draw;
         // THE SELF-GUARD (docs/design/blood-sun-pipeline.md 2.4): a Blood Sun list must not hold a land whose
         // ability Blood Sun removes but no chokepoint gates -- that land would keep playing its ability. Loud, at
         // setup, before any game: the fix is to gate the ability (or drop the land), never to play on.
@@ -3467,6 +3470,7 @@ void GoldFishRunner::StampReachableOpponentRules(GameState& state, const Decklis
     state.deck_has_land_type_grant = state.deck_has_land_type_grant || rules.deck_has_land_type_grant;
     state.deck_has_land_ability_loss = state.deck_has_land_ability_loss || rules.deck_has_land_ability_loss;
     state.deck_has_land_wipe = state.deck_has_land_wipe || rules.deck_has_land_wipe;
+    state.deck_has_land_enter_draw = state.deck_has_land_enter_draw || rules.deck_has_land_enter_draw;
     state.deck_has_land_aura = state.deck_has_land_aura || rules.deck_has_land_aura;
     state.deck_has_land_etb_target = state.deck_has_land_etb_target || rules.deck_has_land_etb_target;
     state.deck_has_land_search = state.deck_has_land_search || rules.deck_has_land_search;

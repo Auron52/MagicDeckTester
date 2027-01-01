@@ -7638,6 +7638,7 @@ public:
     static int MazeWinlessBound(const GameState& s);
     const char* Name() const override { return "MazesEnd"; }
     // The USER-reviewed complete cast order, MTG_MAZES_END_FULL_ORDER; ReviewedCastOrders.cpp.
+    bool LandEntrySpotsRule(const GameState& s) const override;
     int  CastOrderRank(const GameState& s, const CardDefinition& def) const override;
     bool CastOrderTotalByName() const override;
     bool OrderOpaqueCastsByRank() const override;
