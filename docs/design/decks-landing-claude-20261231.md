@@ -190,3 +190,26 @@ Planeswalkers agent: patch written (per-turn main 2 `MTG_PW_M2_RESTRICT`, round-
   at 00:39; a waiter restores all threads once it holds `claude-box.lock`. It lost no work.
 - **Planeswalkers perf agent** passed 250K context and was asked to hand off (`logs/planeswalkers/pwperf-handoff.md` in
   its worktree). Its interim report: cost down a lot, units still about 4x over the bar. Game 3011's unit change is still unexplained.
+
+## 2027-01-01 01:30 — suite speed comes first (USER)
+
+USER: pause other work until smoke (< 15 min) and regression (< 45 min) fit this machine with room to spare (my target:
+about 12 and 35 min). Order: engine slowdowns, land Donate's keep table, discard-based bottoming for costly decks without
+a keep table (Flicker first, its draft needs USER review), and only then specific row cuts, each brought to the USER.
+
+Measured (scratch `build/scratch/claude-suitespeed/`):
+- The 12-31 pooled smoke + regression was 56.1 CPU-hours: 64% decks with a keep table, 19% bottoming in decks without
+  one, 17% their remaining play.
+- Cause 1: the Cantrips landing (`25402952e2`) gave every `cast_scry` card one cast per scry disposition. Hinata,
+  Niv-Mizzet Combo and Donate had no prune for Preordain. Hinata seed 3105 gi 102: about 90 min (T6) -> 88 s, 163,618
+  units (T5) with the twins off. Fix built on the branch below: `MTG_PREORDAIN_SCRY_PRUNE` (provider heuristic, lossy;
+  lands only if the A/B is net <= 0 per deck and the slower games recover; report to the USER).
+- Cause 2: the breakpoint cache re-walked up to 8,192 entries after every nested decision, 23% of the Gods game. Fix:
+  `MTG_BP_SWEEP_LOG` (same evictions; `_VERIFY` aborts on a difference). Not yet built or run at this time.
+- Open: with the walk off, Gods seed 2005 gi 3 still takes 18.1 s against 10.1 s on the 12-28 engine. Switch-by-switch
+  test running (`g-lv-*.err`).
+
+Branch `wip/bucket-optin-20270101-claude` holds both fixes, Donate's validated K17 keep table and the discard-bottoming
+opt-ins. Running: `build-sweep.log` (build), `scry_ab.{out,err,done}` (scry on/off, 1,240 games), PW lock window
+(`claude-land/qual/pw.done`), Curses tie-break. Next: check both fixes, read the A/B, land as one batch with smoke +
+regression GT, then time both tiers on an idle machine.
