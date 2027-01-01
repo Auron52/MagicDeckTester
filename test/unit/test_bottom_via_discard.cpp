@@ -230,7 +230,7 @@ TEST_CASE("MTG_BOTTOM_VIA_DISCARD: no authored policy falls back to HeuristicBot
 // Comparison-only opt-ins (2027-01-01): the provider's authored ranking answers the bottom with no trial game, and the
 // deck does not SHIP it. Donate's policy follows its own lever (default off). Recursion stays out on purpose: its discard
 // buckets shed first what it wants in the graveyard, which a bottom does not deliver.
-TEST_CASE("MTG_BOTTOM_VIA_DISCARD: Buyback, Coin Flip and Donate opt in without shipping it; Recursion does not")
+TEST_CASE("MTG_BOTTOM_VIA_DISCARD: Buyback ships it, Coin Flip and Donate opt in without shipping; Recursion does not")
 {
     EnsureCardsBvd();
     auto load = [](const std::string& name)
@@ -246,7 +246,7 @@ TEST_CASE("MTG_BOTTOM_VIA_DISCARD: Buyback, Coin Flip and Donate opt in without 
             const GameState s = OpeningState(deck, seed);
             const GameState pre = AIEngine::BottomPreGameState(s);
             REQUIRE(ResolveProvider(pre).HasCleanupDiscardPolicy(pre));
-            CHECK_FALSE(ResolveProvider(pre).ShipsBucketBottoming(pre));
+            CHECK(ResolveProvider(pre).ShipsBucketBottoming(pre) == (name == "Buyback"));
             for (int n = 1; n <= 2; ++n)
             {
                 INFO(name << " seed " << seed << " N = " << n);
@@ -266,6 +266,25 @@ TEST_CASE("MTG_BOTTOM_VIA_DISCARD: Buyback, Coin Flip and Donate opt in without 
         const GameState pre = AIEngine::BottomPreGameState(OpeningState(deck, 85001));
         CHECK_FALSE(ResolveProvider(pre).HasCleanupDiscardPolicy(pre));
     }
+}
+
+// A hand card is a NAME-ONLY placeholder in a real game, so a ranking that asks the card itself whether it is a land
+// hears "no". Coin Flip's did: lands fell to the default rank 300 and this one-land hand (seed 2241018) bottomed it.
+TEST_CASE("MTG_BOTTOM_VIA_DISCARD: Coin Flip knows a land in hand when it sees one")
+{
+    EnsureCardsBvd();
+    const Decklist deck = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath("decks/Coin Flip/Coin Flip.cod"));
+    const MulliganProfile prof = LoadDeckProfile(ResolveHeuristicDefaultsPath("decks/Coin Flip/Coin Flip.profile.json"));
+    const GameState s = FixedHandState(deck, 85001, { "Krark, the Thumbless", "Sulfur Falls", "Krark's Thumb", "Fiery Gambit",
+                                                      "Braingeyser", "Krark's Thumb", "Muddle the Mixture" });
+    REQUIRE_FALSE(s.ActivePlayer().hand[1].IsLand());   // the placeholder real play builds
+    ArmScope arm{{heurarm::BOTTOM_VIA_DISCARD, 1}};
+    GameState out = s;
+    RunBottom(prof, s, 2, nullptr, nullptr, &out);
+    std::vector<std::string> kept;
+    for (const Card& c : out.ActivePlayer().hand) { kept.push_back(c.m_name.str()); }
+    CHECK(kept == std::vector<std::string>{ "Krark, the Thumbless", "Sulfur Falls", "Krark's Thumb", "Braingeyser",
+                                            "Muddle the Mixture" });
 }
 
 TEST_CASE("MTG_BOTTOM_BLIND_ROLLOUTS: every trial plays one deterministic blind library, never the real order")

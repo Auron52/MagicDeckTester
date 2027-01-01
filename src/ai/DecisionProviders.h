@@ -7138,8 +7138,8 @@ public:
         const std::vector<std::string>* required_pieces) const override;
     std::vector<int> CleanupDiscardCandidates(const GameState& s,
         const std::vector<std::string>* required_pieces) const override;
-    // MTG_BOTTOM_VIA_DISCARD opt-in (comparison only; ShipsBucketBottoming stays false): MTG_BUYBACK_DISCARD_ORDER live.
-    bool HasCleanupDiscardPolicy(const GameState&) const override;
+    bool HasCleanupDiscardPolicy(const GameState&) const override;   // MTG_BUYBACK_DISCARD_ORDER live
+    bool ShipsBucketBottoming(const GameState&) const override;      // MTG_BUYBACK_BUCKET_BOTTOM && the buckets on
     bool CleanupDiscardShedStable() const override;
     bool PutBackRankingPerCard(const GameState& s) const override;
     std::vector<int> PutBackRanking(const GameState& s, int controller) const override;

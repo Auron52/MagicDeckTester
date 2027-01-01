@@ -1413,6 +1413,7 @@ enum Slot : int
     CG_CROP_ORDER,           // MTG_CG_CROP_ORDER  Creature Giving Q88-Q90: Scrying before Crop, Crop after watchers when payable, then a post-Crop continuation. DEFAULT ON after NC exact replay
     PB_LAZY_DIG,             // MTG_PB_LAZY_DIG: exact dig rows instead of the eager barrier; DEFAULT ON, physical stored-admission A/B
     PB_LAZY_LAND_SCRY,       // MTG_PB_LAZY_LAND_SCRY: exact pooled land-scry rows; DEFAULT ON, representation isolation
+    BUYBACK_BUCKET_BOTTOM,   // MTG_BUYBACK_BUCKET_BOTTOM: pre-keep-table bottoms use the Buyback discard buckets, DEFAULT ON (confounded A/B 2027-01-01); =0 trial games
     COUNT
 };
 
@@ -2770,6 +2771,7 @@ inline const char* Name(int slot)
         "MTG_CG_CROP_ORDER",
         "MTG_PB_LAZY_DIG",
         "MTG_PB_LAZY_LAND_SCRY",
+        "MTG_BUYBACK_BUCKET_BOTTOM",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

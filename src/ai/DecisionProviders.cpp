@@ -41178,6 +41178,15 @@ std::vector<int> BuybackProvider::CleanupDiscardShedOrder(
 bool BuybackProvider::HasCleanupDiscardPolicy(const GameState&) const
 { return BuybackDiscardBucketsOn() && !HumanPlayActive() && !DecisionUnpruned(); }
 
+// The London bottom before this deck has a keep table (USER 2026-12-27: bucket bottoming ships pre-profile, per deck).
+// Confounded A/B 2027-01-01 (MTG_CONFOUND_BOTTOM3, seeds 2241001+, 200 games a format, d5 b20), buckets against trial
+// games: Standard 8 faster / 3 slower, net -5 turns, 13.1 -> 5.6 s/game; 2HG 8 / 2, net -5, 17.6 -> 7.4 s/game.
+bool BuybackProvider::ShipsBucketBottoming(const GameState& s) const
+{
+    static const bool on = EnvOn("MTG_BUYBACK_BUCKET_BOTTOM", true);   // DEFAULT ON; =0 trial games
+    return heurarm::Flag(heurarm::BUYBACK_BUCKET_BOTTOM, on) && HasCleanupDiscardPolicy(s);
+}
+
 std::vector<int> BuybackProvider::CleanupDiscardCandidates(
     const GameState& s, const std::vector<std::string>* required_pieces) const
 {
@@ -41938,7 +41947,7 @@ std::vector<int> CoinFlipProvider::CoinCleanupRanking(const GameState& s) const
         if (c.m_is_staged) { r = 10000; continue; }
         if (cr > 0) { r = 900 + 20 * cr; continue; }
         if (cr < 0) { r = 900; continue; }                     // Gamble filling a role: below the specific tutors
-        if (c.IsLand())
+        if (ZoneCard(c).IsLand())   // a hand card is a name-only placeholder: read the definition, or every land ranks 300
         {
             const int k = seen_land++;
             r = k < lands_to3 ? 860 : (k < lands_to4 ? 830 : (k < lands_to4 + lands_more ? 600 : 100));
