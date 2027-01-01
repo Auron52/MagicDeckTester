@@ -15,6 +15,13 @@
    "id": "839667a3a15d:wip/maze-amulet-20270101",
    "joined": "2027-01-01T14:06:12Z",
    "note": ""
+  },
+  {
+   "branch": "wip/keeporders-20270101-claude",
+   "host": "550a08fdc1f3",
+   "id": "550a08fdc1f3:wip/keeporders-20270101-claude",
+   "joined": "2027-01-01T14:47:37Z",
+   "note": "Firebreathing/Cipher/Flicker keep orders, suite audit speed, profile cache cap"
   }
  ]
 }
