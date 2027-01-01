@@ -2,6 +2,42 @@
 
 Continues `handoff-mana-redesign-to-claude-2026-12-31.md`. Read this first after a compaction.
 
+## USER ANSWERS 2027-01-01, ~05:10 UTC (Walls Birds, Maze's End Charm): both questions ANSWERED, do not re-ask
+
+> 1. Honestly, Birds can go late in the deck and I'm not sure if there is an actual reason to have it early. We have no haste, so it
+> cannot tap for mana. It may as well go last because it doesn't help Overgrown Battlement, but can be played by it. 2. I think that
+> exception is potentially fine. I was trying to figure out if there was a clear exception case here. Maybe just that Archdruid's Charm
+> does go before Sylvan Scrying if we control Gond Gate or Amulet of Vigor? The reason would be that it is going to be able to tap for
+> mana, so it should match or beat even the best case for the other order which is playing the land off Sylvan Scrying.
+
+Later the same hour, on Maze's End:
+
+> Good point on Maze's End. We should only count it as being better than the Scrying first order if we have Amulet, because Gond Gate
+> doesn't impact it. That Maze's End order should play lands after Guild Summit when possible.
+
+Read as: a Charm that fetches Maze's End itself needs an Amulet (it is not a Gate). Lands after Summit: the search never offered that
+position (Guild Summit was not counted as a land-entry watcher; 2HG 364 played Gond Gate before Summit on turn 3), fixed with
+`deck_has_land_enter_draw` and `MazesEndProvider::LandEntrySpotsRule`.
+
+The first cast-order batch LANDED 2027-01-01 06:10 UTC (`f3844bdbf`). This second batch is in worktree `orders-birds-charm-20270101`
+(branch `wip/orders-birds-charm-20270101`), fresh games, old order -> new:
+
+| Deck | Change (default ON) | Standard | 2HG |
+|---|---|---|---|
+| Walls | Birds of Paradise last | 2,000: 4.5980 -> 4.5925 (11 faster / 0 slower) | 1,000: 5.0520 -> 5.0470 (8 / 3) |
+| Maze's End | full order + Charm rule + lands after Summit | 1,500: 5.3120 -> 5.3040 (28 / 16) | 750: 5.2200 -> 5.2187 (11 / 10) |
+
+- Against Birds first, Birds last is level (standard 3 / 2 over 4,000, 2HG 1 / 0 over 2,000) and fixes 2HG 930. All slower Walls games tie at
+  d8 b1000.
+- Maze's End WITHOUT the two rules lost to the old order (25 / 45, 16 / 22): the rules are what make the order good. 25 of its 26 slower
+  games tie at d8 b1000. "Whichever of Charm and Scrying pays" changed no game and is deleted.
+- Charm's find is picked at resolution, so the rule reads the board: an Amulet, or a Gond Gate with a Maze's End already held (Charm then
+  finds a Gate).
+- Known rest: a two-land plan (Exploration out) moves only its last land after Summit.
+- **Waiting on the USER:** may Amulet of Vigor wait until after Guild Summit when casting it first would stop Summit being paid before the
+  land drop? 2HG 20080001 game 373 turn 4: Summit off three lands, Talon Gates (draws), Amulet off Talon Gates = turn 5; Amulet first =
+  turn 6, also at d8 b0. Against the rules above: 2 / 0 standard, 2 / 0 2HG. `MTG_MAZE_AMULET_WAITS=1`, default OFF. Recommended.
+
 ## STATUS 2027-01-01, 02:55 UTC (newest; supersedes the "RESUME HERE" section where they differ)
 
 Everything below is committed in the landing worktree `wip/reviewed-orders-land-20270101`; `tier --both` and the full unit run are going
@@ -523,3 +559,16 @@ Perfect, Unflinching Courage, Steel of the Godhead, Detention Sphere, Colossific
 drawing walls go ahead of Zenith when that is what pays.
 
 **USER:** Yeah, I was actually thinking about Zenith last unless Zenith is searching Arcades. Though arguably Arcades fetch in either spot is the correct move.
+
+## Second batch (Walls Birds last, Maze's End order ON): validation, 2027-01-01 09:35 UTC
+
+- Full unit target 6,242 pass. Smoke + regression: only Walls and Maze's End moved. Searched rows: Maze's End 20 faster / 7 slower, Walls 0 / 0.
+  All 7 slower games tie or beat the old order at d8 b1000. In s1041 game 131 both orders win on 5 at d8 b1000 while ground truth had 4:
+  replaying at d8 b0 (`mz131.log`). Ground truth accepted.
+- **Maze's End, known gap:** on a turn with an extra drop (Exploration), a multi-land plan still plays its first land before Guild Summit
+  (holdout games 33 and 58), missing one Gate draw. Summit, then both lands, stays findable through the draw breakpoint.
+- **Waiting on the USER (not approved, default OFF, `MTG_MAZE_AMULET_WAITS`):** Amulet of Vigor after Guild Summit when casting it first
+  would stop us paying for Summit before the land drop. 2 / 0 standard (1,500), 2 / 0 2HG (750). Put to the USER 2027-01-01, recommended.
+- **Buyback's 20 slower holdout games:** 19 tie at d8 b1000. Standard 612 stays 8 -> 9: turn 2 casts Brainstorm then Whispers of the Muse;
+  the old order cast Whispers, Brainstorm, Windswept Heath (shuffle), Whispers. d8 b0 running (`bb612b0.log`); if it stays 9, bring the
+  USER the example with a proposed exception.

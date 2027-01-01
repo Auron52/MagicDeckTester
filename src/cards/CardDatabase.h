@@ -7213,6 +7213,14 @@ inline bool DefHasTargetedLandfall(const CardParams& p)
         && (!p.landfall_target_subtype.empty() || p.landfall_target_any_creature);
 }
 
+// Draws when a LAND of a named land subtype enters (Guild Summit: Gate). A land played after it draws, one played before
+// does not. Gate is the only land subtype a printed card of this shape names (Kili's Dwarf / Equipment are never lands).
+inline bool DefDrawsOnLandSubtypeEnter(const CardParams& p)
+{
+    for (const std::string& st : p.draw_on_other_subtype_enter) { if (st == "Gate") { return true; } }
+    return false;
+}
+
 inline bool DefHasLandfallTrigger(const CardParams& p)
 {
     return p.landfall_creates_tokens > 0

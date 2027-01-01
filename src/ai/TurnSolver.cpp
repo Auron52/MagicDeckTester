@@ -46634,7 +46634,9 @@ bool TurnSolver::PutsLandfallWatcher(const Action& a)
                             // A LAND WIPE counts too (Curses 2026-12-24: Jokulhaups, Wildfire): a land played after it
                             // survives it, one played before it does not.
                             || d->params.destroy_all_artifacts_creatures_lands
-                            || d->params.each_player_sacrifices_lands > 0);
+                            || d->params.each_player_sacrifices_lands > 0
+                            // GUILD SUMMIT: a Gate played after it draws a card.
+                            || DefDrawsOnLandSubtypeEnter(d->params));
 }
 
 // ---- The reveal outlet's position (Martyr of Sands; see TurnSolver.h) ------------------------------
@@ -135880,6 +135882,20 @@ static PrefixProbeGuard PositionPrefixProbeGuard(const GameState& state, const T
     return PrefixProbeGuard::None;
 }
 
+// Do the plan's hand casts, in the order the apply runs them, pay up to and including its last land-entry watcher
+// (PutsLandfallWatcher) on `state` as it stands, before the plan's land?
+static bool CastsThroughLastWatcherPay(const GameState& state, const TurnSolver::Plan& p)
+{
+    std::vector<int> ord;
+    for (int i = 0; i < static_cast<int>(p.actions.size()); ++i)
+    { if (p.actions[static_cast<std::size_t>(i)].kind == Action::Kind::CastFromHand) { ord.push_back(i); } }
+    std::stable_sort(ord.begin(), ord.end(), [&](int x, int y)
+    { return CastOrderLess(state, p.actions[static_cast<std::size_t>(x)], p.actions[static_cast<std::size_t>(y)]); });
+    ApplyDeckCastArrangement(state, p.actions, ord);
+    while (!ord.empty() && !TurnSolver::PutsLandfallWatcher(p.actions[static_cast<std::size_t>(ord.back())])) { ord.pop_back(); }
+    return !ord.empty() && TurnSolver::OrderPaysSequentially(state, p.actions, ord);
+}
+
 static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const GameState& state,
                                                                     bool is_pre_combat,
                                                                     PbLazyLayout* pb_lazy = nullptr,
@@ -138739,6 +138755,12 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
             TRACE("landslot", "T%d base land=%s casts=%zu watchers=%d probed=%d payable=%d",
                   state.turn_number, p.land_to_play.c_str(), p.actions.size(), w,
                   probed ? 1 : 0, payable);
+            // GUILD SUMMIT (USER: "should play lands after Guild Summit when possible"). Summit draws, so its plans are never
+            // probed (a breakpoint is a Blanket guard) -- but its breakpoint opens after its own payment, so whether the
+            // casts up to it pay without the land is a plain payment question. When they do, the spot after the last
+            // Summit goes ahead of land-first in the list (the preference on a tie); every position stays.
+            const bool summit_late = two_spots && !probed && w > 0 && state.deck_has_land_enter_draw
+                                  && CastsThroughLastWatcherPay(state, p);
             const bool prefer_late = two_spots && probed;
             // The deck's latest-spot preference picks the latest position that drops nothing.
             int latest = payable;
@@ -138761,6 +138783,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
                 }
                 after.push_back(std::move(v));
             }
+            if (summit_late) { std::swap(all[i], after.back()); }   // k == payable == w was emitted last
         }
         TRACE("landafter", "T%d land position -> %zu after-casts + %zu mid-sequence variants (%zu land options, %zu unpayable-prefix positions not emitted)",
               state.turn_number, n_after, after.size() - n_after, offered_lands.size(), n_slot_pruned);

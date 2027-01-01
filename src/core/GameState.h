@@ -1733,6 +1733,10 @@ struct GameState
     // the wipe survives it -- the Blood Sun precedent. DEFAULT TRUE: an unstamped state (a unit test, the scenario
     // harness before its stamp) keeps the position axis, the only-err-true rule.
     bool                     deck_has_land_wipe : 1          = true;
+    // A GATE-ENTRY DRAW (Guild Summit, DefDrawsOnLandSubtypeEnter; USER 2027-01-01: "That Maze's End order should play lands
+    // after Guild Summit when possible"). Same contract as the land wipe's bit: DECK CONSTANT, never folded, opens the
+    // land-POSITION axis only. Not deck_has_landfall, which would also close the land-order and multi-land folds.
+    bool                     deck_has_land_enter_draw : 1    = true;
     // Does the deck hold an upkeep SAC-TUTOR (CardParams::upkeep_sac_tutor_creatures: Defense of the Heart)?
     // DECK CONSTANT, stamped by StampDeckTraits (mainboard + sideboard, Garth holding it open); gates the
     // searched put-list fan (MTG_DOTH_AXIS) so every deck without one never walks its battlefield for a
@@ -2943,9 +2947,11 @@ inline void ImportBattlefield(GameState& dst, const GameState& src)
 // A LAND WIPE (deck_has_land_wipe: Jokulhaups, Wildfire; Curses 2026-12-24): a land played after the wipe resolves
 // survives it and one played before it does not, so the land before / after that cast is a real choice too
 // (TurnSolver::PutsLandfallWatcher counts the wipe cast as the position's watcher).
+// A GATE-ENTRY DRAW (deck_has_land_enter_draw: Guild Summit): a Gate played after it draws a card.
 inline bool LandOrderMatters(const GameState& s)
 {
-    return s.deck_has_landfall || s.deck_has_scry_watcher || s.deck_has_land_ability_loss || s.deck_has_land_wipe;
+    return s.deck_has_landfall || s.deck_has_scry_watcher || s.deck_has_land_ability_loss || s.deck_has_land_wipe
+        || s.deck_has_land_enter_draw;
 }
 
 // PROLIFERATE CANDIDATE (Bloated Contaminator, Beasts G): a permanent (`bf` = battlefield index) or a player (`player`
