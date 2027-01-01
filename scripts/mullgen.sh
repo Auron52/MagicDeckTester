@@ -207,7 +207,9 @@ status_report(){
 # pooled table and is what inline_ab shows.
 run_ab(){
   local mode="$1" tag="$2" base="$3" per="$4" atag="$5" btag="$6"; shift 6
-  local abdir=logs/keepmodel_exh_${mode}_${KEY}
+  # Keep the A/B scratch under this run's output root. A caller can stage OUT
+  # onto the build volume without leaving large sibling per-game logs on 9p.
+  local abdir=$OUT/keepmodel_exh_${mode}_${KEY}
   local dirs=() r delta se
   for (( r = 0; r < MAX_ROUNDS; r++ )); do
     local rd="${abdir}_r$((r+1))"
@@ -246,7 +248,7 @@ run_ab(){
 # do next"). A rejected profile is precisely when the detail matters most -- the mean is the gate,
 # but deciding what to DO next (raise R? fix the heuristic? one bad seed?) needs the spread.
 inline_ab(){
-  local mode="$1" title="$2" abdir=logs/keepmodel_exh_${1}_${KEY}
+  local mode="$1" title="$2" abdir=$OUT/keepmodel_exh_${1}_${KEY}
   log ""
   log "########## $title ##########"
   # The POOLED table covers every round that was run; each round's own REPORT.txt is kept beside it
@@ -461,7 +463,7 @@ PY
     log "keep (exhaustive vs static) delta: ${dk}t  (negative = exhaustive wins)"
     # The exhaustive table is normally FAR ahead of the static rules (user, 2026-10-08: "it shouldn't
     # even be close"), so a keep check that did NOT stop early is a finding in itself, whatever it says.
-    if [ "${KM_EARLY_STOP:-1}" = 1 ] && [ ! -e "logs/keepmodel_exh_keep_${KEY}_r1/EARLY_STOP.txt" ]; then
+    if [ "${KM_EARLY_STOP:-1}" = 1 ] && [ ! -e "$OUT/keepmodel_exh_keep_${KEY}_r1/EARLY_STOP.txt" ]; then
       log "NOTE: the keep check did NOT stop early -- the new table is not clearly ahead of the static"
       log "      rules, and it usually is by a wide margin. Read the per-seed table below before trusting it."
     fi
