@@ -1,0 +1,34 @@
+{
+  "_comment": [
+    "Shrines (2026-12-27, part 1). Sanctum of All must put Infinite Rage in the first upkeep and Cleansing Fire in the additional one (Paradox Haze): the fourth Shrine makes Rage deal exactly 4. The other order, or either decline, does not kill on turn 4. Entered from a second main phase with nothing to cast: the empty-second-main shortcut must not take the puts unsearched."
+  ],
+  "deck": "decks/Shrines/Shrines.cod",
+  "on_the_play": true,
+  "active_life": 20,
+  "turn": 3,
+  "opponent_life": 4,
+  "resume_at": "main2",
+  "battlefield": [
+    {
+      "name": "Sanctum of All"
+    },
+    {
+      "name": "Sanctum of Fruitful Harvest"
+    },
+    {
+      "name": "Paradox Haze"
+    }
+  ],
+  "hand": [],
+  "library_filler": "Forest",
+  "library_size": 30,
+  "depth": 3,
+  "budget_ms": 0,
+  "max_turns": 6,
+  "library_top": [
+    "Honden of Cleansing Fire",
+    "Honden of Infinite Rage"
+  ],
+  "expect_win_turn": 4,
+  "expect_opponent_life": 0
+}

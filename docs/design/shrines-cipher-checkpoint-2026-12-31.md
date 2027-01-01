@@ -1,0 +1,77 @@
+# Shrines / Cipher / Panglacial Ramp checkpoint (Claude, from 2026-12-31 08:50 UTC)
+
+Picks up `handoff-codex-to-claude-2026-12-31.md`. Owner: one Claude session. Worktree `.claude/worktrees/shrines-land`,
+branch `shrines-int`, pushed as `origin/wip/shrines-int-20261231`. `origin/shrines-land` (2551cd976) is the untouched
+pre-integration copy.
+
+## Done
+- **Integration.** `shrines-land` squashed onto the current shared branch (it was 194 commits behind). 66 conflict hunks:
+  both sides' crossing pins, folds and ability modes kept; `ForcedDiscardMode::OpponentChooses` folded into the shared
+  branch's identical `OwnerChooses`; the ladder-aspiration game check dropped because `p18ab` is now cleared per game.
+- **Cipher, fourth combat copy.** `kCombatDigMaxOrdinals` 3 -> 4. The pin is an int32, so four 4-bit ranks fit below the
+  proliferate half at bit 16. On the WIP branch the focused suite passed 18/18 cases, 565 assertions. The fix and its fixture
+  are ported here (not yet run here): `test_cipher.cpp` is on the shared branch now, so nothing waits on the Cantrips branch.
+- The Cipher *viewer* commits (98bc291f1, 9a841d6c4, 275f95006, a1a8ad2b7) stay with the active owner of
+  `wip/cantrips-ckpt-20261228`; they are not on the shared branch and are not duplicated here.
+
+## Shrines cost: what the 0.715x is made of
+The gate is wall time (USER 2026-12-27 / 12-28), so 0.715x is a real failure; the 0.332x units ratio does not excuse it.
+- A few games carry it. Regression d5 b20, mismatch-sweep wall: seed 2006 gi 4 2,123 s, seed 3007 gi 4 889 s,
+  seed 2013 gi 11 371 s, of about 5,180 s for all 50 games.
+- Seed 2013 gi 11 (old source): one turn-1 pass took 120.7 s of about 130 s and was then ABORTED at the priced ceiling. It
+  refused 101.5M subset visits after that ceiling had tripped. The shared branch now ends such a walk
+  (`MTG_BP_PRICED_STOP_WALK`, 2026-12-28); Hinata had the same waste, so the ratio has to be re-measured, not inferred.
+- About 38% of that game is `CastDominanceFold`, mostly its payability questions.
+
+## State at 2026-12-31 ~09:55 UTC
+- Merged Release build passes. Unit tests on it: `mtg-cipher-test` 13/13 (452 assertions, fourth copy included),
+  `mtg-shrines-test` 256/256 (44,943 assertions).
+- Baseline, 50 gated d5 b20 games, merged source before the two cuts below (`build/scratch/claude/shr50_int1.out`, binary
+  `mtg.int1`): 65.8 CPU s/game (unit tests compiled alongside), 47,468 units/game. Seed 2006 gi 4 is 30%, seed 3007 gi 4 13%;
+  eight games are about 80%.
+- Two cuts, verified below (`src/ai/TurnSolver.cpp`):
+  1. `MTG_CASTDOM_CHAIN` (default ON): in `CastDominanceFold`, a plan already dropped by a payable plan needs no payer question
+     of its own (dominance is transitive). Seed 2013 gi 11 asked 826,154; the fold was 44% of that game.
+  2. `FanEdgeStop`: `BoundaryChooseByRollout` and `BoundaryChooseCrossingLandsByRollout` stop after the first crossing when
+     `ProvenNoWinThrough` holds before the crossing. The end-step crossing is about 35% of seed 2006 and 64% of seed 3007.
+- Seen, not touched: `linepay` is about 33% of seed 3026 gi 23. Shared payment code; the USER leaves it to the mana agent unless
+  it is a regression, and nothing shows that it is.
+
+## Result of the two cuts (2026-12-31 10:32 UTC, source `65f3225c22`, binary `mtg.int2`)
+- 50 gated d5 b20 games: 65.8 -> 43.0 CPU s/game, 47,468 -> 47,452 units/game, average win turn 6.640 both ways, no win turn
+  and no play digest moved. The "before" run shared the box with a compile, so the real gain is smaller, estimated ~20%.
+- 24 fresh d3 b10 games (seeds 7100+g) with both verifiers on: `[edge-bound]` 47,954 checked, UNSOUND=0; `[castdom-verify]`
+  2,203,181 answers and 183,917 folds checked, ANSWER_MISMATCH=0, FOLD_MISMATCH=0; chain_extra=68 (a count, not an error).
+
+## cost30: not passed (stopped 2026-12-31 ~13:45 UTC), and why
+- Release, source `5feb890f7d`: Shrines 129.2 s/game against Hinata's ~177-183, so 0.71-0.73x with one Hinata game unfinished.
+  Stopped by the agent: only an outlier of 3.3 h in that game could have reached 0.65x. Raw output: `build/scratch/claude/gate30_raw/`.
+- The same 50 Shrines games took 43 s/game without Hinata, at identical units. Cause: the shared plan-cache pool
+  (`plancache`, 619 MB on this 10.9 GB / 12-thread box) was held by Hinata's games. Shrines needs ~13 MB a game, got nothing,
+  and re-derived its continuation lists on every visit. Direct test: a 64 KB pool takes seed 2015 from 4.3 s to 27.5 s and
+  seed 2023 from 9.0 s to 31.4 s, same digests and units; a 50 MB pool does not bind.
+- Fix (`d9eaac6098`): each worker owns a floor of the pool and only holdings beyond it compete (`MTG_PLAN_POOL_FLOOR`, default ON;
+  `membudget::PoolAdmits`), and the pool is sized from what tier 1 really reserves (`MTG_PLAN_CACHE_TIER1`, default ON:
+  619 MB -> 1,134 MB here; a 23.5 GB / 32-worker box and big-RAM boxes keep their size). Wall-only: no unit or digest moved.
+- Unit tests on it: `mtg-cipher-test` 13/13, `mtg-shrines-test` 260/260 (4 new, `test_plan_pool_floor.cpp`).
+- Mixed check (`mix.json`: the 50 games beside six heavy Hinata games): 49 games 2,008 s, against ~4,700 s for the same games in
+  cost30 and 1,694 s alone; pool peak 1,085 of 1,134 MB. Seed 2006 gi 4 was still running when this was written.
+
+## cost31: PASS (2026-12-31 18:09 UTC)
+- Release, source `12f19a8a95`, whole box: Shrines 90.2 s/game (d5 b20, 50 games) against Hinata 160.6 s/game (d5 b30, 300 games)
+  = **0.561x wall** (0.564x CPU, 0.330x units; limit 0.65x). `logs/shrines/cost31.log`; recorded in `test/suite_cost.json`.
+- The same run is a regression tier for the two decks: Hinata 6/6 identical to ground truth, 8 new Shrines rows, not accepted yet.
+- Scenarios 932/932 (`build/scratch/claude/scen31.log`).
+- Full mixed check (50 Shrines games beside six heavy Hinata games): 3,023 s total, against 6,460 s in cost30; no digest or unit moved.
+
+## Running
+`build/scratch/claude/tie32.sh` (log `tie32.log`, pid `tie32.pid`, holds `build/.heavy.lock`): tie-break sample, 1,000 fresh pairs
+-> `logs/shrines/tiebreak32.log`, then smoke for every deck -> `smoke32.log`.
+
+## Next
+1. Read the tie-break verdict. If the default stands, accept the Shrines regression rows from the cost31 run
+   (`regression.sh --regression --deck=shrines --accept`), then smoke rows; run regression for the remaining decks.
+2. `verify_deck.py`, then the push queue (join, rebase, land), carrying the Cipher fix. Full overnight GT is the periodic run's.
+3. Panglacial Ramp: GT after bucket bottoming, `mullgen.sh run 'decks/Panglacial Ramp' fast`, then `valueleaf.sh run`.
+4. Modern Auras mulligan profile (USER 2026-12-31): `mullgen.sh run 'decks/Modern Auras' fast`.
+5. Cipher: no mulligan profile or value leaf (USER). Its ledger is updated for the fourth copy.

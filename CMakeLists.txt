@@ -491,6 +491,7 @@ add_executable(mtg-test
     test/unit/test_sea_gorger.cpp
     test/unit/test_sea_sin_dies.cpp
     test/unit/test_provider_heuristic_required.cpp
+    test/unit/test_plan_pool_floor.cpp
     test/unit/test_keep_table.cpp
     test/unit/test_probe_carry_gate.cpp
     test/unit/test_angels_tribal.cpp
@@ -753,6 +754,8 @@ add_executable(mtg-test
     test/unit/test_mazes_end.cpp
     test/unit/test_mazes_end_i2.cpp
     test/unit/test_mazes_end_i3.cpp
+    test/unit/test_shrines.cpp
+    test/unit/test_shrines_rest.cpp
     test/unit/test_mazes_end_i4.cpp
     test/unit/test_mazes_end_p1d.cpp
     test/unit/test_mazes_end_summit_pay.cpp
@@ -856,6 +859,14 @@ add_executable(mtg-curses-landwipe-test EXCLUDE_FROM_ALL
     test/unit/test_free_turns.cpp)   # its lock-trait checks for the wipes
 target_link_libraries(mtg-curses-landwipe-test PRIVATE mtg-core doctest::doctest)
 
+# Focused Shrines tests: the deck's own files plus the shared files its engine work touches.
+add_executable(mtg-shrines-test EXCLUDE_FROM_ALL
+    test/unit/test_shrines.cpp test/unit/test_shrines_rest.cpp test/unit/test_panglacial_ramp.cpp
+    test/unit/test_mana_payment.cpp test/unit/test_pirates_provider.cpp test/unit/test_donate_control.cpp
+    test/unit/test_land_search.cpp test/unit/test_black_drain_removal.cpp test/unit/test_shadowborn_int3.cpp
+    test/unit/test_bottom_via_discard.cpp test/unit/test_pay_refine.cpp test/unit/test_plan_pool_floor.cpp)
+target_link_libraries(mtg-shrines-test PRIVATE mtg-core doctest::doctest)
+
 # The test target has a large PCH and each concurrent GCC frontend consumed
 # over 1 GiB in measured parallel builds on a 23 GiB host (2026-11-30).
 # Retain the build's -j<nproc> setting; bound only these memory-heavy compiles.
@@ -883,6 +894,7 @@ add_executable(mtg-regression-test EXCLUDE_FROM_ALL
     test/unit/test_courser.cpp
     test/unit/test_mana_oracle.cpp
     test/unit/test_tutor_fail_to_find.cpp
+    test/unit/test_plan_pool_floor.cpp
     test/unit/test_keep_table.cpp
     test/unit/test_provider_heuristic_required.cpp
     test/unit/test_rollout_cut_store.cpp

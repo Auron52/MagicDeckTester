@@ -913,6 +913,7 @@ TEST_CASE("Panglacial Ramp: a shock land keeps the 2 life only when its mana can
     CHECK(saved);
 }
 
+// The USER's cleanup-discard buckets (2026-12-27; MTG_PANGLACIAL_BUCKET_DISCARD).
 TEST_CASE("Panglacial Ramp cleanup discard: four mana, one Debt, one Wake, one Exploration")
 {
     auto shed = [](const std::vector<std::string>& perms, const std::vector<std::string>& hand)

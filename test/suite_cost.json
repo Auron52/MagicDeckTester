@@ -1,7 +1,7 @@
 {
  "_metric": "play_setting_real_v4",
  "_multiple": 0.65,
- "_note": "Per-deck suite cost, written by scripts/suite_gate.py (cost rule: CLAUDE.md 'THE COST RULE'). cost_per_game_units / cost_per_game_ms = REAL work per game (minus bottom_work= / bottom_msec=, the mulligan-bottom trials) on the deck's standard PLAY rows at its SHIPPED play setting (play.depth / play.budget_ms: the enabled value_play block, else d5 b20); GATED_CURRENCY in suite_gate.py picks which is gated. d3b10_* = the same-shape secondary figure. shapes = per-shape pooled sums; total_core_ms = the whole tier for that deck, bottoming included. Rule: the gated figure <= _multiple x hinata's, both measured in the same run (USER 2026-12-24 / 12-26). An entry whose cost_metric is not _metric is STALE and ignored.",
+ "_note": "Per-deck suite cost, written by scripts/suite_gate.py (cost rule: CLAUDE.md 'THE COST RULE'). cost_per_game_units / cost_per_game_ms = REAL work per game (minus bottom_work= / bottom_msec=, the mulligan-bottom trials) on the deck's standard PLAY rows at its SHIPPED play setting (play.depth / play.budget_ms: the enabled value_play block, else d5 b20); cost_per_game_cpu_ms = real thread CPU (minus bottom_cpu_msec=; null on older binaries). suite_gate.py's v6 mode picks what is gated: wall by default, units with --contended (plus a time sanity check: >= 1.0x fails, >= 0.8x re-measure). d3b10_* = the same-shape secondary figure. shapes = per-shape pooled sums; total_core_ms = the whole tier for that deck, bottoming included. Rule: the gated figure <= _multiple x hinata's, both measured in the same run (USER 2026-12-24 / 12-26). An entry whose cost_metric is not _metric is STALE and ignored.",
  "decks": {
   "cantrips": {
    "cost_metric": "play_setting_real_v4",
@@ -65,12 +65,14 @@
   },
   "hinata": {
    "cost_metric": "play_setting_real_v4",
-   "cost_per_game_ms": 61438.4233,
-   "cost_per_game_units": 79351.18,
-   "d3b10_ms_per_game": 26771.3467,
+   "cost_per_game_cpu_ms": 158138.0967,
+   "cost_per_game_cpu_ms_est": 158138.0772,
+   "cost_per_game_ms": 160629.9333,
+   "cost_per_game_units": 143953.4,
+   "d3b10_ms_per_game": 103837.84,
    "d3b10_shape": "hinata_regression_d3_b10",
-   "d3b10_units_per_game": 48581.84,
-   "jobs": 7,
+   "d3b10_units_per_game": 116094.4133,
+   "jobs": 6,
    "key": "hinata",
    "play": {
     "budget_ms": 30,
@@ -78,49 +80,43 @@
     "value_play": true
    },
    "play_shape": "hinata_regression_play_d5_b30",
+   "play_wall_per_cpu": 1.0158,
    "shapes": {
-    "hinata2hg_regression_play_d5_b30": {
-     "bottom_ms": 0,
-     "bottom_ms_per_game": 0.0,
-     "bottom_units": 0,
-     "bottom_units_per_game": 0.0,
-     "games": 75,
-     "ms": 3510992,
-     "ms_per_game": 46813.2267,
-     "real_ms_per_game": 46813.2267,
-     "real_units_per_game": 81585.7333,
-     "units": 6118930,
-     "units_per_game": 81585.7333
-    },
     "hinata_regression_d3_b10": {
+     "bottom_cpu": 1,
      "bottom_ms": 0,
      "bottom_ms_per_game": 0.0,
      "bottom_units": 0,
      "bottom_units_per_game": 0.0,
+     "cpu": 7605779,
      "games": 75,
-     "ms": 2007851,
-     "ms_per_game": 26771.3467,
-     "real_ms_per_game": 26771.3467,
-     "real_units_per_game": 48581.84,
-     "units": 3643638,
-     "units_per_game": 48581.84
+     "ms": 7787838,
+     "ms_per_game": 103837.84,
+     "real_cpu_ms_per_game": 101410.3733,
+     "real_ms_per_game": 103837.84,
+     "real_units_per_game": 116094.4133,
+     "units": 8707081,
+     "units_per_game": 116094.4133
     },
     "hinata_regression_play_d5_b30": {
-     "bottom_ms": 150,
-     "bottom_ms_per_game": 0.5,
+     "bottom_cpu": 5,
+     "bottom_ms": 11,
+     "bottom_ms_per_game": 0.0367,
      "bottom_units": 0,
      "bottom_units_per_game": 0.0,
+     "cpu": 47441434,
      "games": 300,
-     "ms": 18431527,
-     "ms_per_game": 61438.4233,
-     "real_ms_per_game": 61438.4233,
-     "real_units_per_game": 79351.18,
-     "units": 23805354,
-     "units_per_game": 79351.18
+     "ms": 48188991,
+     "ms_per_game": 160629.97,
+     "real_cpu_ms_per_game": 158138.0967,
+     "real_ms_per_game": 160629.9333,
+     "real_units_per_game": 143953.4,
+     "units": 43186020,
+     "units_per_game": 143953.4
     }
    },
    "tier": "regression",
-   "total_core_ms": 25676891,
+   "total_core_ms": 76094838,
    "value_sidecar": true
   },
   "modernauras": {
@@ -228,6 +224,62 @@
    },
    "tier": "regression",
    "total_core_ms": 6264988,
+   "value_sidecar": false
+  },
+  "shrines": {
+   "cost_metric": "play_setting_real_v4",
+   "cost_per_game_cpu_ms": 89133.86,
+   "cost_per_game_cpu_ms_est": 89133.8602,
+   "cost_per_game_ms": 90169.8,
+   "cost_per_game_units": 47452.1,
+   "d3b10_ms_per_game": 38878.96,
+   "d3b10_shape": "shrines_regression_d3_b10",
+   "d3b10_units_per_game": 25583.48,
+   "jobs": 8,
+   "key": "shrines",
+   "play": {
+    "budget_ms": 20,
+    "depth": 5,
+    "value_play": false
+   },
+   "play_shape": "shrines_regression_play_d5_b20",
+   "play_wall_per_cpu": 1.0116,
+   "shapes": {
+    "shrines_regression_d3_b10": {
+     "bottom_cpu": 0,
+     "bottom_ms": 0,
+     "bottom_ms_per_game": 0.0,
+     "bottom_units": 0,
+     "bottom_units_per_game": 0.0,
+     "cpu": 962010,
+     "games": 25,
+     "ms": 971974,
+     "ms_per_game": 38878.96,
+     "real_cpu_ms_per_game": 38480.4,
+     "real_ms_per_game": 38878.96,
+     "real_units_per_game": 25583.48,
+     "units": 639587,
+     "units_per_game": 25583.48
+    },
+    "shrines_regression_play_d5_b20": {
+     "bottom_cpu": 1,
+     "bottom_ms": 1,
+     "bottom_ms_per_game": 0.02,
+     "bottom_units": 0,
+     "bottom_units_per_game": 0.0,
+     "cpu": 4456694,
+     "games": 50,
+     "ms": 4508491,
+     "ms_per_game": 90169.82,
+     "real_cpu_ms_per_game": 89133.86,
+     "real_ms_per_game": 90169.8,
+     "real_units_per_game": 47452.1,
+     "units": 2372605,
+     "units_per_game": 47452.1
+    }
+   },
+   "tier": "regression",
+   "total_core_ms": 5505242,
    "value_sidecar": false
   },
   "zombies": {

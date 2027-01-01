@@ -34,6 +34,7 @@ inline constexpr std::string_view kManaKeys[] = {
     "creature_mana_only", "mana_colors_of_controlled_subtype", "mana_colors_of_graveyard_legends",
     "mana_per_other_controlled_subtype", "mana_per_creature_feeder_generic", "mana_per_creature_subtype",
     "mana_per_devotion",  // Nykthos: the {2}, {T} mode adds mana, so Blood Sun leaves it intact
+    "mana_per_own_enchantment",   // Serra's Sanctum: its one ability is a mana ability
     "sac_for_mana_amount", "sac_for_mana_color", "sac_for_mana_victim_land_subtype",
     "energy_per_colored_tap", "tap_opponent_lifegain",
     "mdfc_back_name", "mdfc_back_produces",            // which face is played: the card, not a land ability

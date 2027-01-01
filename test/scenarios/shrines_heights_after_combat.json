@@ -1,0 +1,38 @@
+{
+  "_comment": [
+    "Shrines (2026-12-27, part 2). shrines_heights_cheats_rage with a Pridemate that can attack: it swings for 2 first, then Shattered Heights discards Infinite Rage in the second main (the damage goes to the spent attacker). Sanctum of All puts it back and it deals 3 in Paradox Haze's additional upkeep: 5. Discarding before combat costs the attack."
+  ],
+  "deck": "decks/Shrines/Shrines.cod",
+  "on_the_play": true,
+  "active_life": 20,
+  "turn": 3,
+  "opponent_life": 5,
+  "resume_at": "main1",
+  "battlefield": [
+    {
+      "name": "Sanctum of All"
+    },
+    {
+      "name": "Sanctum of Shattered Heights"
+    },
+    {
+      "name": "Paradox Haze"
+    },
+    {
+      "name": "Mountain"
+    },
+    {
+      "name": "Ajani's Pridemate"
+    }
+  ],
+  "hand": [
+    "Honden of Infinite Rage"
+  ],
+  "library_filler": "Forest",
+  "library_size": 30,
+  "depth": 3,
+  "budget_ms": 0,
+  "max_turns": 7,
+  "expect_win_turn": 4,
+  "lands_played_this_turn": 1
+}
