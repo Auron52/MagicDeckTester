@@ -107,8 +107,11 @@ Fix: `MTG_DUEL_EOT_SACBURN_DEFER` (OpponentResponses.cpp BurnOptions): in the En
 (`!w.mana`) aimed at a creature with no damage and temp toughness >= 0 is not offered. Not human menus. DEFAULT OFF: not
 strictly sound (an opponent permanent with an upkeep trigger that punishes us before our main is not excluded; the engine
 has no generic "has an upkeep trigger" read), so it needs an A/B and the USER. Unit test (unrun, syntax only):
-test_s11fix_sb.cpp "item 2". R2 (MTG_FOV_DUMP replay of the game to round 3) is queued to confirm the wait branch's
-forecast does not kill the Archdruid; result pending at the time of writing.
+test_s11fix_sb.cpp "item 2". **Confirmed by R2** (MTG_FOV_DUMP, build/scratch/s11fix-sb/R2/err.txt lines 520-556): every forecast ply ran at
+`x_ms=12 y_ms=12`. In the PASS branch Burn's own-turn copy (y1) spent its turn deploying Lavamancer + a second Swiftspear
+and never Fireblasted the Archdruid (Stompy's x1 still holds it, and adds a second one); in the Fireblast branch Burn's y1
+has NO land (both Mountains gone, no land drawn) and a dead hand. The window preferred the shot on leaf tier because the
+wait branch's copy, at 12 ms a decision, did not re-find the kill -- the dominance the lever encodes.
 Repro (combined build): S11__MBurn__Stompy__00 stop_after_round 3: B's r3 EndStep `[duel-resp]` menu offers
 "Fireblast (sacrificing two Mountains) -> Elvish Archdruid" and picks it; with MTG_DUEL_EOT_SACBURN_DEFER=1 the menu has
 no such option.

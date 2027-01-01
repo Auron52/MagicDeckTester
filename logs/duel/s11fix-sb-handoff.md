@@ -12,7 +12,9 @@ logs/duel/s11fix-sb.md. Syntax script: `bash logs/duel/s11fix-sb-syntax.sh <tu>`
 - e09c554249 record C, 3
 - e7276671ed item 2: MTG_DUEL_EOT_SACBURN_DEFER (OFF) + unit test (unrun)
 
-## Remaining, in order
+## STATUS 2027-01-01 02:xx: ALL remaining steps below DONE (R1/R2 read; record updated). Nothing open.
+
+## Remaining, in order (historical)
 1. R1 result (S11__Stompy__MBurn__00 to round 3; traces NCK/TERA/FSW(T3)/LA/FC): confirm item 1(a) -- was
    `Natural Order>Ghalta, Stampede Tyrant@TD<mountains>` in the T3 [fsw] pass-1 menu (expected yes: TeraMenuPrune's
    fast_land_margin admits lands at opp_lands <= 3) and why pass 2 kept only 4 options; item 1(b) -- `[fc-trace]` samples
