@@ -254,3 +254,20 @@ value.
    cracked fetch at seq 31), exactly as SolveWithLookahead's root already does under that ruling. Default: ON (the same
    ruling at one more site); say if the vote should rank only true twins (then the swap needs a twin per tied leader:
    raise MTG_NCK_LAND_SWAP_CAP).
+
+### Trace replay result (s11fix-vote2, 2027-01-01 00:06 UTC)
+
+`build/scratch/s11fix-vote2/A/err.txt` (int13j binary, MTG_FSW_TRACE=1 MTG_FSW_TURN=3, S11__MBurn__EE__00
+stop_after_round 3) reproduced the original vote exactly (`[nc-k] seed=11500031 T3 ... cands=7 ... pick=0
+changed=1`, line 251712).
+
+- **`land=Forest;Enchantress's Presence,Utopia Sprawl` IS in the menu** (~500 `[fsw]` T3 lines at d1-d5 across
+  the worlds). No menu completeness defect; nothing to fix in EnumeratePlansWithLand.
+- In the one world that finds a win (T7), `land=Forest;Enchantress's Presence,Utopia Sprawl@41,Wild Growth@41`
+  reads **tail=7**, the same as the best Foothills lines of that world (line 196274). In every other world all
+  four shapes (Forest/Foothills x O-Ring/Presence, + Sprawl) read tail=16 (no win).
+- So a Forest twin ties the Foothills leaders on survival/win turn, and the EOT-crack price plus the vote's
+  own-life tie (items 5+4b above) are what make it rank first. Caveat: the Forest twin of the PICKED
+  candidate (O-Ring + Sprawl) read tail=16 in that world, but only after best=7 was already set, so that
+  reading can be a bound cut rather than a real "no win". The combined build's `MTG_NCK_TRACE` land-swap
+  line gives the exact scored value.
