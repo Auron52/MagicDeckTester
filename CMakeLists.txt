@@ -575,6 +575,7 @@ add_executable(mtg-test
     test/unit/test_s12fix_ee.cpp  # s12fix-ee: Wave vs a team-benefit enters trigger, bucket pitch, aura spread
     test/unit/test_s12fix_fc.cpp  # s12fix-fc: the opponent-turn model (Seas islandize stamp in the lookahead, forecast Hexcatcher)
     test/unit/test_s12fix_fc2.cpp  # s12fix-fc2: the forecast side's Wave in the lookahead (fading upkeep, refill sync, loop reserve lever)
+    test/unit/test_s12fix_tiefix.cpp  # s12fix-tiefix: Stompy threat tiers (removal order), land-swap twin fixture (S11__MBurn__EE__00 seq 31)
     test/unit/test_s9fix_suspend.cpp  # s9fix-suspend: the upkeep suspended-burn / rebound nodes vote over the duel's K samples (MTG_DUEL_SUSPEND_KVOTE)
     test/unit/test_s10fix_exec.cpp  # s10fix-exec: breakpoint = phase re-search on a blind duel real turn, clean-loop tutor arm, SWL pass 0 never rolled back
     test/unit/test_s9fix_gatetest.cpp  # slow-merfolk sweep-axis gate: no "sweep anyway" variant on an armed board without a Purity / Tamanoa-class engine

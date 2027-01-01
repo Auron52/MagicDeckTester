@@ -22,6 +22,10 @@ public:
     // flyers / on defence, Apex Altisaur vs significant creature value, Terastodon vs key noncreature permanents or a
     // combo within land reach); at least two targets kept; human play and the unpruned gate untouched.
     std::vector<std::string> TutorCandidates(const GameState& s, int controller, const CardParams& pp) const override;
+    // ST1 (s12fix-tiefix item 17; docs/design/duel-threat-tiers-draft.md section 7; MTG_DUEL_STOMPY_THREAT, DEFAULT ON):
+    // this deck's OWN threat tiers, read by the opponent's removal ORDER (DuelBase OrderByThreat / ThreatKey, behind
+    // MTG_DUEL_THREAT_ORDER). An order only: every target stays searched; ties of the search keep going to the first.
+    int ThreatTier(const GameState& s, int perm_index, const ThreatCtx& ctx) const override;
 
 protected:
     bool TutorOffersRefillBody() const override;
