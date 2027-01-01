@@ -88,3 +88,14 @@ regression, every deck, each with `--resume-batch`. After another restart, run t
 3. Panglacial Ramp: `mullgen.sh run 'decks/Panglacial Ramp' fast`, then `valueleaf.sh run 'decks/Panglacial Ramp'`.
 4. Modern Auras mulligan profile (USER 2026-12-31): `mullgen.sh run 'decks/Modern Auras' fast`.
 5. Cipher: no mulligan profile or value leaf (USER). Its ledger is updated for the fourth copy.
+
+## Tier audit on the merged source (2027-01-01)
+
+Runner: `build/scratch/claude/tiers36.sh` (smoke, then regression; resumable; rerun it after a container restart).
+`MTG_BUILD_JOBS=2` is exported there: uncapped 12-job builds ran this box out of memory on 2026-12-31.
+
+- `gods2hg_smoke_d5_s1001` gi3 (T8 both ways): `MTG_PAY_SPARE_COUNTER` (4ecdbb0ee2). With it at 0 the game equals GT.
+- `buyback2hg_smoke_d5_s1001` gi16 (no win both ways): `MTG_PAY_AURA_WASTE` (same commit). With it at 0 the game equals GT.
+- `panglacial*`: expected from `MTG_PANGLACIAL_BUCKET_BOTTOM` (USER-adopted); replay with it at 0 running.
+- `grozoth_regression_d5_s3003`: changed digest, same average; not attributed yet (Gemstone Mine deck, so
+  `MTG_PAY_SPARE_COUNTER` is the first suspect).
