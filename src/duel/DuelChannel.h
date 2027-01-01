@@ -1496,6 +1496,14 @@ bool FcAddAffordAdmits(const SearchBudget* budget, bool paid, long long price);
 // (S10r__Cyclone__EE__00 round 1, Enchanted Evening's forecasts of Unpredictable Cyclone): 71% of the addition games'
 // units are such prefix rounds. It plays no fewer games and no shorter ones: every set still gets exactly its own game.
 bool FcAddResumeOn();
+// s12fix-budget (FIX-QUEUE #28; MTG_DUEL_FC_CARRY_LEARNED, DEFAULT ON; live only under MTG_DUEL_CTR_RESUME): the forecast's
+// per-turn cache scope keeps the hybrid's learned cost model (TurnSolver::HybridLearnedState: the FIT pass's R) across the
+// forecast's turns, and each turn snapshot carries it. Without it the scope made every FIT deck (Unpredictable Cyclone, Merfolk,
+// Midrange Burn) recalibrate R at the first decision of EVERY forecast turn: a d1 leafless + d1 rollout pass charged to the
+// decision (S10r__Cyclone__EE__00 r1: that turn-2 decision 33,938 -> 70,011 units; the measured +28% units per forecast game
+// of MTG_DUEL_CTR_RESUME), and a different R, so a different FIT depth and forecast output. Carried, R is what the default
+// forecast (no scope) has at each turn: a sound fold of repeated work, and one channel fewer by which the scope moves play.
+bool FcCarryLearnedOn();
 // The pure parts (the unit test's seam): a set's cache key (RemovalCounterfactual's: (num, dest, pos) in the set's order),
 // the latest entry round of its additions (0: none), and its parent's key (the key without the additions entering at `at`).
 std::vector<std::array<int, 3>> FcSetKey(const std::vector<ForecastRemoval>& removed);
