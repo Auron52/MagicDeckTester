@@ -41943,7 +41943,7 @@ static bool CoinSmartDiscardOn()
     static const bool on = EnvOn("MTG_COIN_SMART_DISCARD", true);
     return on;
 }
-bool CoinFlipProvider::HasCleanupDiscardPolicy(const GameState&) const { return CoinSmartDiscardOn(); }
+bool CoinFlipProvider::HasCleanupDiscardPolicy(const GameState&) const { return BucketsV2On() || CoinSmartDiscardOn(); }
 
 std::vector<int> CoinFlipProvider::CoinCleanupRanking(const GameState& s) const
 {
@@ -42057,6 +42057,7 @@ std::vector<int> CoinFlipProvider::CoinCleanupRanking(const GameState& s) const
 std::vector<int> CoinFlipProvider::CleanupDiscardShedOrder(
     const GameState& s, const std::vector<std::string>* required_pieces) const
 {
+    if (BucketsV2On()) { return CleanupDiscardRankingWithOrder(s, required_pieces, BucketShedOrder(s)); }
     if (!CoinSmartDiscardOn()) { return DeckProvider::CleanupDiscardShedOrder(s, required_pieces); }
     return CoinCleanupRanking(s);
 }
@@ -42064,8 +42065,8 @@ std::vector<int> CoinFlipProvider::CleanupDiscardShedOrder(
 std::vector<int> CoinFlipProvider::CleanupDiscardCandidates(
     const GameState& s, const std::vector<std::string>* required_pieces) const
 {
-    if (!CoinSmartDiscardOn()) { return DeckProvider::CleanupDiscardCandidates(s, required_pieces); }
-    const std::vector<int> order = CoinCleanupRanking(s);
+    if (!BucketsV2On() && !CoinSmartDiscardOn()) { return DeckProvider::CleanupDiscardCandidates(s, required_pieces); }
+    const std::vector<int> order = CleanupDiscardShedOrder(s, required_pieces);
     const Player& ap = s.ActivePlayer();
     std::vector<int> out;
     for (int i : order)

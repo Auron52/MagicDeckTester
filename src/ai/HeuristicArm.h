@@ -1433,6 +1433,9 @@ enum Slot : int
     FIREBREATHING_BUCKET_BOTTOM,  // MTG_FIREBREATHING_BUCKET_BOTTOM: pre-keep-table bottoms by that policy (needs the discard flag). DEFAULT ON; =0 trial games
     CIPHER_BUCKET_DISCARD,     // MTG_CIPHER_BUCKET_DISCARD: Cipher cleanup discard by the USER-reviewed order (2027-01-01, DiscardKeepLines.cpp). DEFAULT ON; =0 the generic rule
     CIPHER_BUCKET_BOTTOM,      // MTG_CIPHER_BUCKET_BOTTOM: pre-keep-table bottoms by that policy (needs the discard flag). DEFAULT ON; =0 trial games
+    COIN_BUCKETS_V2,           // MTG_COIN_BUCKETS_V2: Coin Flip cleanup discard (and MTG_BOTTOM_VIA_DISCARD bottoms) by the repaired keep order (DiscardKeepLines.cpp) instead of CoinCleanupRanking. DEFAULT OFF, the USER's call
+    CONFOUND_FLIPS,            // MTG_CONFOUND_FLIPS: TEST LEVER beside MTG_CONFOUND_BOTTOM3: also re-key the coin tape after the bottoming decision. The confound alone hides the draws but not the flips, and a trial game reads both. DEFAULT OFF
+    COIN_X1, COIN_X2, COIN_X3, COIN_X4,   // TEMPORARY variants of COIN_BUCKETS_V2 (removed before landing)
     COUNT
 };
 
@@ -2810,6 +2813,9 @@ inline const char* Name(int slot)
         "MTG_FIREBREATHING_BUCKET_BOTTOM",
         "MTG_CIPHER_BUCKET_DISCARD",
         "MTG_CIPHER_BUCKET_BOTTOM",
+        "MTG_COIN_BUCKETS_V2",
+        "MTG_CONFOUND_FLIPS",
+        "MTG_COIN_X1", "MTG_COIN_X2", "MTG_COIN_X3", "MTG_COIN_X4",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

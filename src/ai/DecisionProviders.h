@@ -8185,6 +8185,11 @@ public:
     std::vector<int> CleanupDiscardShedOrder(
         const GameState& s, const std::vector<std::string>* required_pieces) const override;
     std::vector<int> CoinCleanupRanking(const GameState& s) const;
+    // MTG_COIN_BUCKETS_V2 (DEFAULT OFF, DiscardKeepLines.cpp): the repaired keep order, in place of CoinCleanupRanking.
+    static bool BucketsV2On();
+    static const std::vector<std::string>& BucketShedNames();        // first to go first; every mainboard card once
+    static std::vector<int> BucketShedOrder(const GameState& s);     // hand indices, first to go first; staged omitted
+    bool CleanupDiscardShedStable() const override;
     bool OfferDuplicateLegendCast(const GameState& s, int controller,
                                   const CardDefinition& def) const override;
     int YusriFlipCount(const GameState& s, const Permanent& source, int max_count) const override;

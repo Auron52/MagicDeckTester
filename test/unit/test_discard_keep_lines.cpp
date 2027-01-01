@@ -156,6 +156,15 @@ void CheckWorked(const KlDeck& kd, const Names& hand, const Names& bottom2)
     CHECK(trials == 0);
 }
 
+const KlDeck kCoin{ "decks/Coin Flip/Coin Flip.cod", "decks/Coin Flip/Coin Flip.profile.json",
+                    heurarm::COIN_BUCKETS_V2, heurarm::BOTTOM_VIA_DISCARD };
+const auto Coin = [](Names h, const Names& b = {}, const Names& o = {}) { return Shed<CoinFlipProvider>(std::move(h), b, o); };
+const std::string Thumb = "Krark's Thumb", Stitch = "Stitch in Time", Krark = "Krark, the Thumbless", Gamb = "Gamble";
+const std::string Fiery = "Fiery Gambit", Chance = "Chance Encounter", Mtn = "Mountain", Bluffs = "Cascade Bluffs";
+const std::string Falls = "Sulfur Falls", Vents = "Steam Vents", Orch = "Forbidden Orchard", Tav = "Tavern Scoundrel";
+const std::string Efr = "Frenetic Efreet", Mud = "Muddle the Mixture", Gey = "Braingeyser", Rec = "Imperial Recruiter";
+const std::string Reef = "Shivan Reef", Yus = "Yusri, Fortune's Flame";
+
 const std::string TG = "Temple Garden", OT = "Overgrown Tomb", BP = "Breeding Pool", KV = "Krosan Verge";
 const std::string WH = "Windswept Heath", VC = "Verdant Catacombs", MR = "Misty Rainforest", AC = "Azorius Chancery";
 const std::string F = "Forest", P = "Plains", S = "Swamp", I = "Island";
@@ -179,7 +188,8 @@ TEST_CASE("Keep lines: the shed order lists every mainboard card exactly once")
 {
     for (const auto& [kd, names] : { std::pair<KlDeck, Names>{ kFlick, FlickerProvider::BucketShedNames() },
                                     std::pair<KlDeck, Names>{ kFire, FirebreathingProvider::BucketShedNames() },
-                                    std::pair<KlDeck, Names>{ kCiph, CipherProvider::BucketShedNames() } })
+                                    std::pair<KlDeck, Names>{ kCiph, CipherProvider::BucketShedNames() },
+                                    std::pair<KlDeck, Names>{ kCoin, CoinFlipProvider::BucketShedNames() } })
     {
         std::set<std::string> deck;
         for (const Card& c : DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath(kd.deck)).mainboard) { deck.insert(c.m_name.str()); }
@@ -372,4 +382,29 @@ TEST_CASE("Cipher: the first cipher spell, Hands of Binding's target, and Stolen
     CHECK(Ciph({ SI, LT, Inv }, three) == Names{ SI, LT, Inv });
     CHECK(Ciph({ SI, LT, Inv }, { BP, BP, BP, BP, Cham }) == Names{ LT, SI, Inv });         // six mana
     CHECK(Ciph({ SI, LT, HS, Inv }, { BP, BP, BP, BP, Cham }) == Names{ LT, SI, HS, Inv }); // still behind Hidden Strings
+}
+
+// Bottoming is judged as a set: the USER's picks in any order.
+void CheckCoinRef(const Names& hand, const Names& bottomed)
+{
+    const GameState s = KlOpening(kCoin, hand);
+    const KlArms arms{ kCoin.discard, kCoin.bottom };
+    int trials = 0;
+    Names got = KlBottom(kCoin, s, static_cast<int>(bottomed.size()), trials), want = bottomed;
+    std::sort(got.begin(), got.end());
+    std::sort(want.begin(), want.end());
+    CHECK(got == want);
+    CHECK(trials == 0);
+}
+
+TEST_CASE("Coin Flip V2: the USER's own eight bottoms in the saved references, with no trial games")
+{
+    CheckCoinRef({ Gamb, Mtn, Gey, Mtn, Mud, Efr, Falls }, { Gamb, Mtn });            // s10
+    CheckCoinRef({ Thumb, Gamb, Chance, Chance, Falls, Efr, I }, { Thumb });          // s1
+    CheckCoinRef({ Tav, Gey, Stitch, Fiery, Bluffs, Fiery, Falls }, { Fiery, Fiery, Stitch });   // s2
+    CheckCoinRef({ Gey, Chance, Orch, Reef, Gey, Falls, Tav }, { Chance });           // s3
+    CheckCoinRef({ Thumb, Thumb, Stitch, Falls, Vents, Gamb, Tav }, { Thumb });       // s4
+    CheckCoinRef({ I, I, Mud, Mud, Orch, Tav, Rec }, { Mud });                        // s6
+    CheckCoinRef({ Tav, Stitch, Gey, Mud, Falls, Mtn, Fiery }, { Mud, Fiery });       // s7
+    CheckCoinRef({ Thumb, Efr, Mtn, Mtn, Thumb, I, Chance }, { Thumb });              // s8
 }

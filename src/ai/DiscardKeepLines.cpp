@@ -668,3 +668,99 @@ std::vector<int> CipherProvider::CleanupDiscardCandidates(
     if (!HasCleanupDiscardPolicy(s)) { return DeckProvider::CleanupDiscardCandidates(s, required_pieces); }
     return OneShed(s, required_pieces, BucketShedOrder(s));
 }
+
+// ---- Coin Flip -------------------------------------------------------------------------------------------------------
+// MTG_COIN_BUCKETS_V2 (DEFAULT OFF, the USER's call): the 2026-12-28 draft repaired. It keeps the USER's 2026-12-10
+// rulings (quoted at CoinFlipProvider::CoinCleanupRanking) and adds the 2027-01-01 one on cards that find a card: "What if
+// we are missing one of the pieces? It should at least fill in a ponder." / "This is more of a replacement than an
+// insertion in the list." So the tutor that finds a missing piece takes that piece's own line.
+// Reads our hand and board and the opponent's public board; never the library, the coin tape or a spawn schedule.
+
+const std::vector<std::string>& CoinFlipProvider::BucketShedNames()
+{
+    static const std::vector<std::string> names = {
+        "Krark's Thumb", "Chance Encounter", "Mountain", "Island", "Cascade Bluffs", "Sulfur Falls", "Shivan Reef",
+        "Steam Vents", "Forbidden Orchard", "Braingeyser", "Frenetic Efreet", "Tavern Scoundrel", "Stitch in Time",
+        "Fiery Gambit", "Yusri, Fortune's Flame", "Krark, the Thumbless", "Gamble", "Imperial Recruiter",
+        "Muddle the Mixture" };
+    return names;
+}
+
+std::vector<int> CoinFlipProvider::BucketShedOrder(const GameState& s)
+{
+    static const std::vector<InternedName> order = Intern(BucketShedNames());
+    static const InternedName kThumb("Krark's Thumb"), kChance("Chance Encounter"), kBluffs("Cascade Bluffs");
+    static const InternedName kOrchard("Forbidden Orchard"), kGeyser("Braingeyser"), kEfreet("Frenetic Efreet");
+    static const InternedName kTavern("Tavern Scoundrel"), kStitch("Stitch in Time"), kFiery("Fiery Gambit");
+    static const InternedName kYusri("Yusri, Fortune's Flame"), kKrark("Krark, the Thumbless"), kGamble("Gamble");
+    static const InternedName kRecruiter("Imperial Recruiter"), kMuddle("Muddle the Mixture");
+    constexpr unsigned kR = 1u << static_cast<int>(Color::Red);
+
+    KeepLines k(s, order, { { kU, 0 }, { kR, 0 }, { kU, 1 }, { kR, 1 } });
+    const auto in_hand = [&](const InternedName& n)
+    {
+        int c = 0;
+        for (std::size_t i = 0; i < k.Cards().size(); ++i) { c += k.NameOf(i) == n ? 1 : 0; }
+        return c;
+    };
+    int efreet_ours = CountOurs(s, { kEfreet });
+    for (const Permanent& p : s.phased_out_permanents)   // it phases back in at our next untap
+    { efreet_ours += p.controller_index == s.active_player_index && Named(p, kEfreet) ? 1 : 0; }
+    const bool tavern_ours = CountOurs(s, { kTavern }) > 0, thumb_ours = CountOurs(s, { kThumb }) > 0;
+    const bool chance_ours = CountOurs(s, { kChance }) > 0;
+
+    // One card per role: the piece, else the tutor that finds it. The role with the fewest finders chooses first, and
+    // Gamble (its discard is random) takes what the specific tutors leave open.
+    struct Role { bool filled; InternedName card; bool has = false; };
+    Role tavern{ tavern_ours, kTavern }, efreet{ efreet_ours > 0, kEfreet }, kill{ false, kGeyser };
+    int muddles = in_hand(kMuddle), recruiters = in_hand(kRecruiter), gambles = in_hand(kGamble);
+    for (Role* r : { &tavern, &efreet, &kill }) { r->has = !r->filled && in_hand(r->card) > 0; }
+    const auto find = [](Role& r, int& have, const InternedName& tutor)
+    { if (!r.filled && !r.has && have > 0) { --have; r.card = tutor; r.has = true; } };
+    find(efreet, recruiters, kRecruiter);
+    find(kill, muddles, kMuddle);
+    find(tavern, muddles, kMuddle);
+    find(tavern, recruiters, kRecruiter);
+    for (Role* r : { &efreet, &kill, &tavern }) { find(*r, gambles, kGamble); }
+    const auto take_role = [&](const Role& r) { if (!r.filled && r.has) { k.TakeNamed(r.card); } };
+
+    // Cascade Bluffs alone makes only {C}, so it is never the first coloured land while another one is there.
+    const auto lands_to = [&](int want)
+    {
+        while (k.Lands() < want)
+        {
+            if (k.ColouredLands() == 0 && k.TakeLand([&](std::size_t i) { return k.NameOf(i) != kBluffs; }) >= 0) { continue; }
+            if (k.TakeLand() < 0) { break; }
+        }
+    };
+
+    bool fiery_live = in_hand(kOrchard) > 0 || CountOurs(s, { kOrchard, kRecruiter, kKrark, kYusri }) > 0;
+    for (const Permanent& p : s.battlefield)
+    { fiery_live |= p.controller_index != s.active_player_index && (p.card.IsCreature() || p.is_animated); }
+    const bool backup = !chance_ours && in_hand(kChance) > 0
+        && (in_hand(kGeyser) == 0 || (!tavern_ours && in_hand(kTavern) == 0));
+    const bool flips = in_hand(kStitch) > 0 || (fiery_live && in_hand(kFiery) > 0);
+    const bool weak_flips = in_hand(kFiery) > 0 || in_hand(kKrark) + in_hand(kYusri) + CountOurs(s, { kKrark, kYusri }) > 0;
+
+    lands_to(2);
+    take_role(kill);
+    take_role(tavern);
+    take_role(efreet);
+    lands_to(3);
+    if (backup) { k.TakeNamed(kChance); lands_to(4); }
+    k.TakeNamed(kStitch);
+    if (!thumb_ours && flips) { k.TakeNamed(kThumb); }
+    if (fiery_live) { k.TakeNamed(kFiery); }
+    k.TakeNamed(kGeyser);
+    if (k.Lands() < 7) { lands_to(k.Lands() + 1); }
+    if (!thumb_ours && !flips && weak_flips) { k.TakeNamed(kThumb); }
+    if (!tavern_ours) { k.TakeNamed(kTavern); }
+    return k.Shed();
+}
+
+bool CoinFlipProvider::BucketsV2On()
+{
+    static const bool on = EnvOn("MTG_COIN_BUCKETS_V2");   // DEFAULT OFF until the USER adopts it
+    return heurarm::Flag(heurarm::COIN_BUCKETS_V2, on);
+}
+bool CoinFlipProvider::CleanupDiscardShedStable() const { return !BucketsV2On(); }
