@@ -2098,3 +2098,14 @@ LIFE_TIE, suspend valuation, vote key 2, Ponder fork, forecast settings, prunes 
   Wave counter reserve (OFF, pending repros); FoV 0-counter Vial 2-for-1 options (not built); Cyclone self-Remand prune (OFF, records conflict);
   cycler hold (nothing); CTR_RESUME (OFF); CF_ALLOW (OFF, mult 64); forecast-only ceiling (not built); full resume identity (not built);
   FIT_CAL_REUSE (OFF); memspike abandon valve (not built); Stompy keeps/mulligans strong 7s (data only); plus the earlier lists.
+
+## Status 2027-01-01 ~23:40Z
+- int13k-b build FAILED at the mtg-test link (DuelFcEotWindowForTest defined inside an anonymous namespace, DuelRunner.cpp). mtg linked:
+  saved as build/scratch/int13kb/mtg-int13kb (sha256 ded99ab8...). Separate memspike / int13k-c builds SKIPPED.
+- wip/ctl-int13kd 8a6672e432 = int13k-c + s12fix-cyc/cf/budget + link fix. BUILDING in ctl-int13k (lane 2 slots, full ~723 steps):
+  build/scratch/int13kd/build_now.sh -> logs/build.DONE, binaries mtg-int13kd / mtg-test-int13kd. Record logs/duel/int13kd-integration.md.
+- wip/ctl-int13ke 1cc4760de5 = int13k-d + s12fix-tiefix (#17 STOMPY_THREAT ON, #15 LandSwap fixture) + s12fix-fitr (#29 FC_R_CARRY OFF)
+  + s12fix-calzero (#30 FIT_CAL_ZERO OFF). Syntax + link-risk clean. Chained build: build/scratch/int13ke/chain_build.sh (after int13kd DONE).
+- Memspike agent runs its identity arms inside mtg-int13kd (MTG_PB_LAZY_CANDS=1 vs 0) once int13kd is built.
+- Next: validator for int13k-d (units + int13kb/kc/kd repro lists); then int13k-e validation; set 11 (144/320 at 22:37Z) continues.
+- New USER Qs: STOMPY_THREAT keep ON?; FC_R_CARRY ON after verify?; FIT_CAL_ZERO ON if zero_same==zero_verified?
