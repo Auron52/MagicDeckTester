@@ -21,6 +21,11 @@
 namespace dueldef
 {
 thread_local const GameState* t_ah_real = nullptr;   // set by DuelRunner around a side's real turn (trace only)
+// S12FIX-FC2 (d3; MTG_DUEL_DEF_WAVE_RESERVE, ApplyDefenderAttackerExile below): the number of the defender's upkeeps
+// before the first of its turns with an Opalescence on its board, read off this sample (its dealt hand, its development
+// forecast), 0 = none shown. Registered by the duel library (duel/DuelChannel.cpp DefenderLoopUpkeepsForModel); null
+// without it. Declared there and in the unit test, not in DuelDefenderModel.h (kept untouched for the incremental build).
+int (*g_loop_upkeeps)(const GameState& s) = nullptr;
 
 const CardDefinition* ProjectionBaseDef(const Permanent& p)
 {
@@ -347,44 +352,87 @@ int ApplyDefenderAttackerExile(GameState& s, std::vector<int>& atk_idx, int& dec
     for (const int i : atk_idx) { ids.push_back(s.battlefield[static_cast<std::size_t>(i)].card.m_number); }
     const std::vector<int> decl_nums = DeclaredNumbers(s, atk_idx, declared_n);
 
+    // S12FIX-FC2 (d3; logs/duel/s12fix-fc2.md; MTG_DUEL_DEF_WAVE_RESERVE, DEFAULT OFF -- a model of the defender's CHOICE,
+    // a lever for its A/B and the USER's call, USER question Q3). THE DEFENDER KEEPS ITS WAVE'S LAST COUNTERS FOR THE LOOP.
+    // The picks below spend a counter on every attacker whose exile removes damage, until the counters run out, so a
+    // Wave that would have looped next turn is drained: S10r__Merfolk__EE__00 r4 (seq 46-50), the model took EE's Wave
+    // from 5 to 0 over Merfolk's T4 and T5 attacks in every T5-T6 lookahead turn that had a Wave and an Opalescence
+    // (11853 of 11853), while the real Enchanted Evening exiled 2 of 3 attackers, kept 3 counters, cast Opalescence and
+    // looped at its next turn. With the lever on, when this sample shows the defender's Opalescence arriving (its dealt
+    // hand holds one, or its development forecast puts one on its board: g_loop_upkeeps, the number
+    // of its upkeeps before that turn) and the loop is not live yet, the most-charged Wave keeps
+    //     reserve = upkeeps + 1 (the self-exile) + groves (one Sterling Grove to exile first)
+    // counters -- exactly what the loop needs once fading has taken its counters (the real EE kept 3 = 1 + 1 + 1) -- and
+    // only the rest is spent. Not kept when it cannot help (two or more Groves: no loop; the Wave already below the
+    // reserve: the loop is out of reach), and never when this combat would then kill the defender (its unblocked damage
+    // after the reserved picks reaches its life): facing lethal it spends everything, as before. Only the spend changes:
+    // every line is still offered, the capacity (DefenderShowsAnswer) is unchanged.
+    static const bool s_reserve_on = EnvOn("MTG_DUEL_DEF_WAVE_RESERVE");   // DEFAULT OFF
+    int reserve = 0, keeper = 0;   // keeper = the reserving Wave's card number
+    if (s_reserve_on && !ans.loop && g_loop_upkeeps != nullptr)
+    {
+        const int upkeeps = g_loop_upkeeps(s);
+        int groves = 0, most = 0;
+        for (const Permanent& p : s.battlefield)
+        {
+            if (p.controller_index != def) { continue; }
+            const CardDefinition* d = ProjectionBaseDef(p);
+            if (d == nullptr) { continue; }
+            if (d->params.grants_other_enchantments_shroud) { ++groves; }
+            if (d->params.fade_exile_target_creature && p.fade_counters > most) { most = p.fade_counters; keeper = p.card.m_number; }
+        }
+        if (upkeeps > 0 && groves <= 1 && most >= upkeeps + 1 + groves) { reserve = upkeeps + 1 + groves; }
+    }
+
     // The defender's picks, best first. A candidate is any creature of ours the Wave may target (an attacker, or a
     // creature at home whose leaving shrinks the attack: a lord). Its worth is the damage its leaving removes, measured
     // by taking it off the battlefield for the count (a lord's grant goes with it). Ties: the attacker over a creature at
     // home, then the higher combat value, then battlefield order. Without the loop a pick must remove damage (a spent
     // counter on a creature that deals none is no answer); under the loop every attacker goes (the always-sweep).
-    std::vector<int> alive = ids;   // attackers still counted
+    std::vector<int> alive;   // attackers still counted
     std::vector<int> picks;
-    while (static_cast<int>(picks.size()) < ans.capacity)
+    const auto choose = [&](int cap)
     {
-        const int base = IncomingDamage(s, alive);
-        if (base <= 0 && !ans.loop) { break; }
-        int best_num = 0, best_gain = -1, best_atk = -1, best_val = -1;
-        for (int bi = 0; bi < static_cast<int>(s.battlefield.size()); ++bi)
+        alive = ids;
+        picks.clear();
+        while (static_cast<int>(picks.size()) < cap)
         {
-            const Permanent& q = s.battlefield[static_cast<std::size_t>(bi)];
-            if (q.controller_index != me) { continue; }
-            const int num = q.card.m_number;
-            if (std::find(picks.begin(), picks.end(), num) != picks.end()) { continue; }
-            if (!FadeExileTargetLegal(s, q, def)) { continue; }
-            const bool attacking = std::find(alive.begin(), alive.end(), num) != alive.end();
-            if (ans.loop && !attacking) { continue; }   // the loop sweeps the attack itself
-            const int val = std::max(0, CombatPowerOf(q, s)) + std::max(0, LethalToughness(q, s));
-            // Off the battlefield for the count, then back in place (nothing else reads `s` meanwhile).
-            Permanent held = std::move(s.battlefield[static_cast<std::size_t>(bi)]);
-            s.battlefield.erase(s.battlefield.begin() + bi);
-            std::vector<int> rest;
-            for (const int n : alive) { if (n != num) { rest.push_back(n); } }
-            const int gain = base - IncomingDamage(s, rest);
-            s.battlefield.insert(s.battlefield.begin() + bi, std::move(held));
-            if (!ans.loop && gain <= 0) { continue; }
-            const bool better = gain != best_gain ? gain > best_gain
-                              : (attacking ? 1 : 0) != best_atk ? attacking
-                              : val > best_val;
-            if (better) { best_num = num; best_gain = gain; best_atk = attacking ? 1 : 0; best_val = val; }
+            const int base = IncomingDamage(s, alive);
+            if (base <= 0 && !ans.loop) { break; }
+            int best_num = 0, best_gain = -1, best_atk = -1, best_val = -1;
+            for (int bi = 0; bi < static_cast<int>(s.battlefield.size()); ++bi)
+            {
+                const Permanent& q = s.battlefield[static_cast<std::size_t>(bi)];
+                if (q.controller_index != me) { continue; }
+                const int num = q.card.m_number;
+                if (std::find(picks.begin(), picks.end(), num) != picks.end()) { continue; }
+                if (!FadeExileTargetLegal(s, q, def)) { continue; }
+                const bool attacking = std::find(alive.begin(), alive.end(), num) != alive.end();
+                if (ans.loop && !attacking) { continue; }   // the loop sweeps the attack itself
+                const int val = std::max(0, CombatPowerOf(q, s)) + std::max(0, LethalToughness(q, s));
+                // Off the battlefield for the count, then back in place (nothing else reads `s` meanwhile).
+                Permanent held = std::move(s.battlefield[static_cast<std::size_t>(bi)]);
+                s.battlefield.erase(s.battlefield.begin() + bi);
+                std::vector<int> rest;
+                for (const int n : alive) { if (n != num) { rest.push_back(n); } }
+                const int gain = base - IncomingDamage(s, rest);
+                s.battlefield.insert(s.battlefield.begin() + bi, std::move(held));
+                if (!ans.loop && gain <= 0) { continue; }
+                const bool better = gain != best_gain ? gain > best_gain
+                                  : (attacking ? 1 : 0) != best_atk ? attacking
+                                  : val > best_val;
+                if (better) { best_num = num; best_gain = gain; best_atk = attacking ? 1 : 0; best_val = val; }
+            }
+            if (best_num == 0) { break; }
+            picks.push_back(best_num);
+            alive.erase(std::remove(alive.begin(), alive.end(), best_num), alive.end());
         }
-        if (best_num == 0) { break; }
-        picks.push_back(best_num);
-        alive.erase(std::remove(alive.begin(), alive.end(), best_num), alive.end());
+    };
+    choose(ans.capacity - reserve);
+    if (reserve > 0 && IncomingDamage(s, alive) >= s.players[static_cast<std::size_t>(def)].life)
+    {
+        reserve = 0;   // d3: facing lethal the defender spends everything
+        choose(ans.capacity);
     }
     if (picks.empty()) { return 0; }
 
@@ -396,13 +444,15 @@ int ApplyDefenderAttackerExile(GameState& s, std::vector<int>& atk_idx, int& dec
     for (const int target : picks)
     {
         int wi = -1;
+        // d3: the spendable counters of a Wave -- all of them, less the reserve on the keeping Wave.
+        const auto spendable = [&](const Permanent& w) { return w.fade_counters - (w.card.m_number == keeper ? reserve : 0); };
         for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
         {
             const Permanent& w = s.battlefield[static_cast<std::size_t>(i)];
-            if (w.controller_index != def || w.fade_counters < 1) { continue; }
+            if (w.controller_index != def || spendable(w) < 1) { continue; }
             const CardDefinition* d = ProjectionBaseDef(w);
             if (d == nullptr || !d->params.fade_exile_target_creature) { continue; }
-            if (wi < 0 || w.fade_counters > s.battlefield[static_cast<std::size_t>(wi)].fade_counters) { wi = i; }
+            if (wi < 0 || spendable(w) > spendable(s.battlefield[static_cast<std::size_t>(wi)])) { wi = i; }
         }
         if (wi < 0) { break; }
         Permanent& w = s.battlefield[static_cast<std::size_t>(wi)];
