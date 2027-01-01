@@ -17120,11 +17120,19 @@ int ModernAurasLandRank(const Card& c)
 
 bool ModernAurasProvider::CleanupDiscardShedStable() const
 { return !ModernAurasBucketDiscardOn(); }
+bool ModernAurasProvider::HasCleanupDiscardPolicy(const GameState&) const
+{ return ModernAurasBucketDiscardOn() && !HumanPlayActive() && !DecisionUnpruned(); }
 
 std::vector<int> ModernAurasProvider::CleanupDiscardCandidates(
     const GameState& s, const std::vector<std::string>* required_pieces) const
 {
     if (!ModernAurasBucketDiscardOn()) { return DeckProvider::CleanupDiscardCandidates(s, required_pieces); }
+    if (KeepLinesOn())
+    {
+        std::vector<int> r = CleanupDiscardRankingWithOrder(s, required_pieces, BucketShedOrder(s));
+        if (r.size() > 1) { r.resize(1); }
+        return r;
+    }
     const int me = s.active_player_index;
     const Player& ap = s.players[me];
     const int n = static_cast<int>(ap.hand.size());
@@ -92145,6 +92153,13 @@ static bool BloodSunBucketDiscardOn()
     return heurarm::Flag(heurarm::BLOODSUN_BUCKET_DISCARD, on);
 }
 bool BloodSunProvider::CleanupDiscardShedStable() const { return !BloodSunBucketDiscardOn(); }
+bool BloodSunProvider::HasCleanupDiscardPolicy(const GameState&) const
+{ return BloodSunBucketDiscardOn() && !HumanPlayActive() && !DecisionUnpruned(); }
+bool BloodSunProvider::ShipsBucketBottoming(const GameState& s) const
+{
+    static const bool on = EnvOn("MTG_BLOODSUN_BUCKET_BOTTOM");   // DEFAULT OFF, A/B
+    return heurarm::Flag(heurarm::BLOODSUN_BUCKET_BOTTOM, on) && HasCleanupDiscardPolicy(s);
+}
 
 std::vector<int> BloodSunProvider::CleanupDiscardCandidates(
     const GameState& s, const std::vector<std::string>* required_pieces) const

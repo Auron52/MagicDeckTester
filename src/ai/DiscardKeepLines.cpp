@@ -763,3 +763,192 @@ std::vector<int> CipherProvider::CleanupDiscardCandidates(
     if (!HasCleanupDiscardPolicy(s)) { return DeckProvider::CleanupDiscardCandidates(s, required_pieces); }
     return OneShed(s, required_pieces, BucketShedOrder(s));
 }
+
+// ---- Modern Auras (A/B) ----------------------------------------------------------------------------------------------
+// The USER-approved buckets (2026-12-12: one hexproof attacker, at most three lands, at least three Auras, useful spare
+// Auras over spare attackers and lands, Path to Exile first) as one full order. Daybreak Coronet is a useful Aura only
+// beside another one. With no attacker, Dryad Arbor or a fetchland that finds it takes the attacker's place.
+
+const std::vector<std::string>& ModernAurasProvider::BucketShedNames()
+{
+    static const std::vector<std::string> names = {
+        "Path to Exile", "Silhana Ledgewalker", "Gladecover Scout", "Slippery Bogle", "Dryad Arbor", "Plains", "Forest",
+        "Wooded Foothills", "Windswept Heath", "Horizon Canopy", "Razorverge Thicket", "Temple Garden", "Spirit Link",
+        "Keen Sense", "Spider Umbra", "Hyena Umbra", "Spirit Mantle", "Unflinching Courage", "Daybreak Coronet", "Rancor",
+        "Ethereal Armor" };
+    return names;
+}
+
+std::vector<int> ModernAurasProvider::BucketShedOrder(const GameState& s)
+{
+    static const std::vector<InternedName> order = Intern(BucketShedNames());
+    static const InternedName kCoronet("Daybreak Coronet"), kArbor("Dryad Arbor");
+    static const InternedName kSpider("Spider Umbra"), kHyena("Hyena Umbra");
+    static const std::vector<InternedName> attackers =
+        Intern({ "Slippery Bogle", "Gladecover Scout", "Silhana Ledgewalker" });
+    static const std::vector<InternedName> fetches = Intern({ "Windswept Heath", "Wooded Foothills" });
+    static const bool s_late = EnvOn("MTG_MODERN_AURAS_LAND3_LATE"), s_last = EnvOn("MTG_MODERN_AURAS_LAND3_LAST");
+    static const bool s_cheap = EnvOn("MTG_MODERN_AURAS_CHEAP");   // all DEFAULT OFF, A/B only
+    const bool late = heurarm::Flag(heurarm::MODERN_AURAS_LAND3_LATE, s_late);
+    const bool last = heurarm::Flag(heurarm::MODERN_AURAS_LAND3_LAST, s_last);
+    const bool cheap = heurarm::Flag(heurarm::MODERN_AURAS_CHEAP, s_cheap);
+    const auto in = [](const std::vector<InternedName>& v, const InternedName& n)
+    { return std::find(v.begin(), v.end(), n) != v.end(); };
+    const auto rank_of = [&](const char* n)
+    { return static_cast<int>(std::find(order.begin(), order.end(), InternedName(n)) - order.begin() + 1) * 10; };
+
+    KeepLines k(s, order, { { kG, 0 }, { kW, 0 }, { kW, 1 } });
+    int attacker = CountOurs(s, attackers), auras = 0;
+    for (const Permanent& p : s.battlefield)
+    {
+        const CardDefinition* d = p.controller_index == s.active_player_index && !p.def_absent ? DefOf(p.card) : nullptr;
+        auras += d != nullptr && d->params.is_aura ? 1 : 0;
+    }
+    const auto aura = [&](std::size_t i) { return k.Cards()[i].def != nullptr && k.Cards()[i].def->params.is_aura; };
+    int other = auras;                                  // Auras besides a Coronet in hand
+    for (std::size_t i = 0; i < k.Cards().size(); ++i)
+    {
+        other += aura(i) && k.NameOf(i) != kCoronet ? 1 : 0;
+        if (cheap && k.NameOf(i) == kHyena)  { k.SetRank(i, rank_of("Unflinching Courage") + 6); }
+        if (cheap && k.NameOf(i) == kSpider) { k.SetRank(i, rank_of("Unflinching Courage") + 5); }
+    }
+    for (std::size_t i = 0; other == 0 && i < k.Cards().size(); ++i)   // a Coronet with nothing to go beside
+    { if (k.NameOf(i) == kCoronet) { k.SetRank(i, rank_of("Path to Exile") + 5); } }
+
+    const auto lands_to = [&](int want) { while (k.Lands() < want && k.TakeLand() >= 0) {} };
+    const auto auras_to = [&](int want)
+    {
+        while (auras < want
+               && k.Take([&](std::size_t i) { return aura(i) && (k.NameOf(i) != kCoronet || auras > 0); }) >= 0) { ++auras; }
+    };
+    if (attacker == 0 && k.Take([&](std::size_t i) { return in(attackers, k.NameOf(i)); }) < 0 && k.TakeNamed(kArbor) < 0)
+    { k.TakeLand([&](std::size_t i) { return in(fetches, k.NameOf(i)); }); }
+    lands_to(2);
+    if (!late && !last) { lands_to(3); }
+    auras_to(2);
+    if (!last) { lands_to(3); }
+    auras_to(3);
+    lands_to(3);
+    return k.Shed();
+}
+
+bool ModernAurasProvider::KeepLinesOn()
+{
+    static const bool on = EnvOn("MTG_MODERN_AURAS_KEEP_LINES");   // DEFAULT OFF, A/B
+    return heurarm::Flag(heurarm::MODERN_AURAS_KEEP_LINES, on);
+}
+bool ModernAurasProvider::ShipsBucketBottoming(const GameState& s) const
+{
+    static const bool on = EnvOn("MTG_MODERN_AURAS_BUCKET_BOTTOM");   // DEFAULT OFF, A/B
+    return heurarm::Flag(heurarm::MODERN_AURAS_BUCKET_BOTTOM, on) && HasCleanupDiscardPolicy(s);
+}
+
+// ---- Green Stompy (DRAFT, USER review pending) -----------------------------------------------------------------------
+// The December draft (wip/bucket-drafts-20261227, discard-bucket-drafts-costly-suite.md) as one full order. Creatures in
+// play do not fill a threat line (USER 2026-10-10: "you can always add more creatures"); lands and accelerants do.
+
+const std::vector<std::string>& GreenStompyProvider::BucketShedNames()
+{
+    static const std::vector<std::string> names = {
+        "Exploration", "Lightning Greaves", "Forest", "Mosswort Bridge", "Utopia Sprawl", "Wild Growth", "Arbor Elf",
+        "Overwhelming Stampede", "Rancor", "Forgotten Ancient", "Indrik Stomphowler", "Kitchen Finks", "Kalonian Tusker",
+        "Garruk, Caller of Beasts", "Thrun, the Last Troll", "Leatherback Baloth", "Silvos, Rogue Elemental",
+        "Primordial Hydra", "Primalcrux", "Gigantosaurus" };
+    return names;
+}
+
+std::vector<int> GreenStompyProvider::BucketShedOrder(const GameState& s)
+{
+    static const std::vector<InternedName> order = Intern(BucketShedNames());
+    static const InternedName kForest("Forest"), kGreaves("Lightning Greaves"), kRancor("Rancor");
+    static const InternedName kHydra("Primordial Hydra");
+    static const std::vector<InternedName> accelerants = Intern({ "Arbor Elf", "Wild Growth", "Utopia Sprawl" });
+    static const std::vector<InternedName> legends =
+        Intern({ "Thrun, the Last Troll", "Silvos, Rogue Elemental", "Garruk, Caller of Beasts" });
+    static const std::vector<InternedName> threats(order.begin() + 9, order.end());   // Forgotten Ancient and up
+    static const bool s_lands = EnvOn("MTG_GREEN_STOMPY_LANDS"), s_ramp = EnvOn("MTG_GREEN_STOMPY_RAMP");
+    static const bool s_big = EnvOn("MTG_GREEN_STOMPY_BIG"), s_greaves = EnvOn("MTG_GREEN_STOMPY_GREAVES");   // DEFAULT OFF, A/B
+    const bool lands_first = heurarm::Flag(heurarm::GREEN_STOMPY_LANDS, s_lands);
+    const bool ramp = heurarm::Flag(heurarm::GREEN_STOMPY_RAMP, s_ramp);
+    const bool big = heurarm::Flag(heurarm::GREEN_STOMPY_BIG, s_big);
+    const bool early_greaves = heurarm::Flag(heurarm::GREEN_STOMPY_GREAVES, s_greaves);
+    const auto in = [](const std::vector<InternedName>& v, const InternedName& n)
+    { return std::find(v.begin(), v.end(), n) != v.end(); };
+
+    KeepLines k(s, order, {});
+    int accel = CountOurs(s, accelerants), greaves = CountOurs(s, { kGreaves });
+    bool forest = CountOurs(s, { kForest }) > 0;
+    int sources = k.Lands() + accel;                    // what the hand and board make once it is all down
+    for (std::size_t i = 0; i < k.Cards().size(); ++i)
+    { sources += k.Cards()[i].land || in(accelerants, k.NameOf(i)) ? 1 : 0; }
+
+    std::vector<char> dead(k.Cards().size(), 0);        // a second copy of a legend, in play or in hand
+    for (const InternedName& l : legends)
+    {
+        bool have = CountOurs(s, { l }) > 0;
+        for (std::size_t i = 0; i < k.Cards().size(); ++i)
+        {
+            if (k.NameOf(i) != l) { continue; }
+            if (have) { dead[i] = 1; k.SetRank(i, 5); }
+            have = true;
+        }
+    }
+    const auto mv = [&](std::size_t i)
+    { return k.NameOf(i) == kHydra ? 4 : k.Cards()[i].def->card.m_mana_cost.ManaValue(); };   // the Hydra at X = 2
+    bool heavy = false;                                 // a kept threat of five mana or more, for the Greaves
+    const auto threat = [&]()
+    {
+        const int got = k.Take([&](std::size_t i) { return in(threats, k.NameOf(i)) && dead[i] == 0; },
+                               [&](std::size_t i) { return big || mv(i) <= sources + 2 ? 1 : 0; });
+        heavy |= got >= 0 && mv(static_cast<std::size_t>(got)) >= 5;
+    };
+    const auto lands_to = [&](int want)
+    {
+        while (k.Lands() < want)
+        {
+            // The first land is a Forest: untapped, and what Arbor Elf and Utopia Sprawl need.
+            const int got = forest ? k.TakeLand() : k.Take([&](std::size_t i) { return k.Cards()[i].land; },
+                                                           [&](std::size_t i) { return k.NameOf(i) == kForest ? 1 : 0; });
+            if (got < 0) { break; }
+            forest = true;
+        }
+    };
+    const auto accel_to = [&](int want)
+    { while (accel < want && k.Take([&](std::size_t i) { return in(accelerants, k.NameOf(i)); }) >= 0) { ++accel; } };
+    const auto take_greaves = [&]() { if (greaves == 0 && heavy) { greaves += k.TakeNamed(kGreaves) >= 0 ? 1 : 0; } };
+
+    lands_to(lands_first ? 3 : 2);
+    accel_to(ramp ? 2 : 1);
+    threat();
+    if (early_greaves) { take_greaves(); }
+    lands_to(3);
+    threat();
+    accel_to(2);
+    lands_to(4);
+    take_greaves();
+    k.TakeNamed(kRancor);
+    threat();
+    threat();
+    lands_to(5);
+    return k.Shed();
+}
+
+bool GreenStompyProvider::BucketDiscardOn()
+{
+    static const bool on = EnvOn("MTG_GREEN_STOMPY_BUCKET_DISCARD");   // DEFAULT OFF: USER review pending
+    return heurarm::Flag(heurarm::GREEN_STOMPY_BUCKET_DISCARD, on);
+}
+bool GreenStompyProvider::HasCleanupDiscardPolicy(const GameState&) const
+{ return BucketDiscardOn() && !HumanPlayActive() && !DecisionUnpruned(); }
+bool GreenStompyProvider::ShipsBucketBottoming(const GameState& s) const
+{
+    static const bool on = EnvOn("MTG_GREEN_STOMPY_BUCKET_BOTTOM");   // DEFAULT OFF; USER review pending
+    return heurarm::Flag(heurarm::GREEN_STOMPY_BUCKET_BOTTOM, on) && HasCleanupDiscardPolicy(s);
+}
+bool GreenStompyProvider::CleanupDiscardShedStable() const { return !BucketDiscardOn(); }
+std::vector<int> GreenStompyProvider::CleanupDiscardCandidates(
+    const GameState& s, const std::vector<std::string>* required_pieces) const
+{
+    if (!HasCleanupDiscardPolicy(s)) { return DeckProvider::CleanupDiscardCandidates(s, required_pieces); }
+    return OneShed(s, required_pieces, BucketShedOrder(s));
+}

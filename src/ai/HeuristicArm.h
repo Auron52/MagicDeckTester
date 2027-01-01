@@ -1434,6 +1434,18 @@ enum Slot : int
     FIREBREATHING_BUCKET_BOTTOM,  // MTG_FIREBREATHING_BUCKET_BOTTOM: pre-keep-table bottoms by that policy (needs the discard flag). DEFAULT ON; =0 trial games
     CIPHER_BUCKET_DISCARD,     // MTG_CIPHER_BUCKET_DISCARD: Cipher cleanup discard by the USER-reviewed order (2027-01-01, DiscardKeepLines.cpp). DEFAULT ON; =0 the generic rule
     CIPHER_BUCKET_BOTTOM,      // MTG_CIPHER_BUCKET_BOTTOM: pre-keep-table bottoms by that policy (needs the discard flag). DEFAULT ON; =0 trial games
+    MODERN_AURAS_BUCKET_BOTTOM, // MTG_MODERN_AURAS_BUCKET_BOTTOM: Modern Auras: pre-keep-table bottoms by its discard policy (the USER-approved buckets of 2026-12-12, or the keep lines below). DEFAULT OFF; A/B 2027-01-01
+    MODERN_AURAS_KEEP_LINES,    // MTG_MODERN_AURAS_KEEP_LINES: Modern Auras: the discard policy as one full order of keep lines (DiscardKeepLines.cpp). DEFAULT OFF; A/B
+    MODERN_AURAS_LAND3_LATE,    // MTG_MODERN_AURAS_LAND3_LATE: Modern Auras keep lines: the third land after the second Aura. DEFAULT OFF; A/B
+    MODERN_AURAS_LAND3_LAST,    // MTG_MODERN_AURAS_LAND3_LAST: Modern Auras keep lines: the third land after the third Aura. DEFAULT OFF; A/B
+    MODERN_AURAS_CHEAP,         // MTG_MODERN_AURAS_CHEAP: Modern Auras keep lines: the one-mana Umbras above Spirit Mantle and Unflinching Courage. DEFAULT OFF; A/B
+    BLOODSUN_BUCKET_BOTTOM,     // MTG_BLOODSUN_BUCKET_BOTTOM: Blood Sun: pre-keep-table bottoms by the USER's B14 buckets (needs MTG_BLOODSUN_BUCKET_DISCARD). DEFAULT OFF; A/B 2027-01-01
+    GREEN_STOMPY_BUCKET_DISCARD,// MTG_GREEN_STOMPY_BUCKET_DISCARD: Green Stompy: cleanup discard by the drafted keep lines (DiscardKeepLines.cpp). DEFAULT OFF; draft, USER review pending
+    GREEN_STOMPY_BUCKET_BOTTOM, // MTG_GREEN_STOMPY_BUCKET_BOTTOM: Green Stompy: pre-keep-table bottoms by that policy (needs the discard flag). DEFAULT OFF
+    GREEN_STOMPY_LANDS,         // MTG_GREEN_STOMPY_LANDS: Green Stompy keep lines: three lands before the first accelerant and threat. DEFAULT OFF; A/B
+    GREEN_STOMPY_RAMP,          // MTG_GREEN_STOMPY_RAMP: Green Stompy keep lines: the second accelerant before the first threat. DEFAULT OFF; A/B
+    GREEN_STOMPY_BIG,           // MTG_GREEN_STOMPY_BIG: Green Stompy keep lines: threats by size alone, not by how soon they can be cast. DEFAULT OFF; A/B
+    GREEN_STOMPY_GREAVES,       // MTG_GREEN_STOMPY_GREAVES: Green Stompy keep lines: Lightning Greaves right after the first threat. DEFAULT OFF; A/B
     COUNT
 };
 
@@ -2812,6 +2824,18 @@ inline const char* Name(int slot)
         "MTG_FIREBREATHING_BUCKET_BOTTOM",
         "MTG_CIPHER_BUCKET_DISCARD",
         "MTG_CIPHER_BUCKET_BOTTOM",
+        "MTG_MODERN_AURAS_BUCKET_BOTTOM",
+        "MTG_MODERN_AURAS_KEEP_LINES",
+        "MTG_MODERN_AURAS_LAND3_LATE",
+        "MTG_MODERN_AURAS_LAND3_LAST",
+        "MTG_MODERN_AURAS_CHEAP",
+        "MTG_BLOODSUN_BUCKET_BOTTOM",
+        "MTG_GREEN_STOMPY_BUCKET_DISCARD",
+        "MTG_GREEN_STOMPY_BUCKET_BOTTOM",
+        "MTG_GREEN_STOMPY_LANDS",
+        "MTG_GREEN_STOMPY_RAMP",
+        "MTG_GREEN_STOMPY_BIG",
+        "MTG_GREEN_STOMPY_GREAVES",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
