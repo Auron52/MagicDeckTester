@@ -2,29 +2,41 @@
 
 Continues `handoff-mana-redesign-to-claude-2026-12-31.md`. Read this first after a compaction.
 
-## State (23:20 UTC)
+## State (2027-01-01, 00:55 UTC)
 
-- Worktree: `.claude/worktrees/firebreathing-reviewed-order-codex-20261231` (reuse it). Branch `wip/reviewed-orders-20261231`,
-  pushed. NOTHING is on the shared branch yet.
+- Worktree `.claude/worktrees/firebreathing-reviewed-order-codex-20261231`, branch `wip/reviewed-orders-20261231`, pushed.
+  NOTHING is on the shared branch yet. At 23:52 UTC the shared branch had no new commits and the queue was empty.
 - **Default ON:** Kithkin, Merfolk, Minotaur, Zombies, Bruna, Beasts, Mill, Firebreathing, Buyback, plus Burn's landfall
   rule. **Default OFF:** Walls and Maze's End (each waits on the USER's answer about one exception, below), Worldfire.
-- **Units on build14:** 5,967 / 5,967 pass (the 5,966 count was stderr splitting a line; `scripts/unit_par.sh` fixed).
-- **Tier (smoke + regression, build14)** still running: background task `byl09ebyx`, log `tier2.log`, 144 of 918 jobs at
-  23:14. `gtaudit.py` compares finished jobs with committed ground truth.
-- **ENGINE BUG FOUND (not the cast order):** the plan-dedup keys in `TurnSolver.cpp` left out Extraplanar Lens's and Isochron
-  Scepter's imprint choice, so "imprint" merged into "decline" and Lens entered as a blank at any budget (the Semblance Anvil
-  defect of 2026-12-13). Found from firebreathing2hg_regression_d5_s2002 game 30 (old 6, reviewed 7, also at d4 b0 and
-  d5 b0). Fixed in both keys (`#IM`), scenario `firebreathing_lens_imprint_battle_rage`. NOT YET VERIFIED: background task
-  `bqfws23b7` builds it (build15 -> `mtg-b15`), then runs the scenario and both slower Firebreathing games (2HG 30, standard
-  s3003 114: 6 -> 8) on b14 and b15 at d4 b0. It moves Firebreathing, Extra Turns and Creatureless Burn: their tier rows on
-  build14 are superseded.
-- **Inherited changes:** the shared landing of 2026-12-31 (d91469a08..18845d766) moved play without accepting other decks'
-  regression ground truth. Proven for Cantrips (`MTG_TRUNC_PASS_KEEP` off) and all 12 Cipher / Coin Flip / Melira /
-  Panglacial games: the 12-30 23:29 binary plays ground truth, the 12-31 03:02 one plays our tier. Cyclone (4 slower),
-  Gods, Green Stompy are being checked the same way (`bisrun.sh`, task `b5904prkq`, `bisrun.log`). Report slower inherited
-  games to the USER; they are not from this branch.
-- **Our slower tier games so far:** Buyback std s3003 9 and smoke 21 tie at d8 b1000; the two Firebreathing games above.
-- **Also running:** `ts1` d8 b0 replays (task `bxhevbc9r`); Firebreathing holdout d8 b0 (PID 160338, 149633).
+- **Tier (smoke + regression, build14) DONE**, NOT accepted. Copies in scratch: `tier-wins/`, `tier-manifest.json`,
+  `tier-batch.log` (`gtaudit.py`, `bis.py`, `attrib.py` read those). `test/logs/{smoke,regression}` still hold the run.
+- **Lens / Scepter imprint fix: VERIFIED.** Scenario passes on b15, fails on b14; both slower Firebreathing tier games (2HG
+  s2002 30, std s3003 114) tie on b15 at d4 b0. Fresh seeds, b14 -> b15: Extra Turns std 600 34 faster / 11 slower (4.7767 ->
+  4.7333), 2HG 300 20 / 0 (4.8367 -> 4.7633); Creatureless Burn std 1,000 3 / 4, 2HG 500 3 / 6. All 21 slower games tie at d8
+  b1000. Units +12% Creatureless Burn, +18-23% Extra Turns; Extra Turns std CPU read +85% on a shared box: re-measure
+  (instructions) and cut it if real. The viewer's menus were the same rows on one Lens and one Scepter board.
+- **Inherited changes, PROVEN:** every changed game of a deck that is not ours, except Burn's and Cantrips d0 34 (the known
+  `18845d766` flag), plays our tier on the 12-31 03:02 binary, which has no branch work. Inherited slower searched games: Cyclone
+  4, Maze's End 4 (order OFF), Extra Turns 3, Gods 1. Report them; they are not from this branch.
+- **Our slower searched tier games:**
+  - Mill (game 2 in three rows): ties at d8 b1000 and d8 b0. Buyback (2): tie at d8 b1000; d8 b0 in `ts1.log`.
+  - Minotaur d5 s2002 124: FIXED. A Ragemonger Vial put now goes before a Ragemonger cast (it makes the cast cheaper). The
+    cast-first tie was the agent's extension of the USER's Kithkin rule. Needs a unit case; report it to the USER.
+  - **Kithkin d5 s2002 107 and 121 (4 -> 5, also at d8 b0): OPEN, BLOCKS Kithkin.** The T4 win (Figure of Destiny to 4/4)
+    is unfindable with the order ON at any budget. Scenarios: scratch `k2.py` (turn 1, d4 b0), `k3.py` variant `t2`
+    (turn 2, d3 b0); turn-3 boards do not reproduce it (Mimic's chosen type cannot be staged). Hook bisect (`komask.patch`,
+    binary `mtg-b16t`, `MTG_TMP_KO_MASK`): the win returns only with rank, put-after-cast AND name tie all off; any ONE of
+    them loses it. So having any non-default order hides the line (look for a fold or condemnation gated on that), not
+    a position in the list. Smallest losing board: `k6.py` variant `oneG` (`sc/x_oneG.1.json`): turn 2, Plains + Vial (1
+    charge), hand Plains, Knight of Meadowgrain, ONE Goldmeadow Stalwart, Mimic, Figure, opponent 17, d3 b0 (4 -> 5). Without
+    the Goldmeadow, or without the Knight, both orders tie. Winning turn 3: cast Goldmeadow, put Knight, level Figure
+    (Goldmeadow must reveal the Knight while it is still in hand).
+  - **Burn d5 s3003 244 and 295 (4 -> 5), smoke d0 605:** the two searched ones stay slower at d8 b0 under the USER's landfall
+    rule. Lone opposing 2/2 after a land drop: Blood first kills it and Blaze has no target; Blaze first wins. The USER's
+    rule STAYS ON. To measure and then ASK: after landfall, Blood first unless Blood alone kills the target.
+- **Running:** `im_b14` / `im_b15` Firebreathing rows (task `bbhw67u0a`; b15 also compares old and reviewed order; `im-games/`),
+  `ts1` Buyback d8 b0 (task `bxhevbc9r`).
+- Codex's Firebreathing d8 b0 replays were stopped (they played with the imprint bug); finished rows are kept.
 - Scratch: `build/scratch/claude-20261231/` (`STATUS.md` = running log). Session timer `bb7bcab6` (2-hourly): delete it when
   the runs are reported. `.claude/worktrees/reviewed-orders-batch-20261231` is a partial checkout; leave it.
 
@@ -105,22 +117,21 @@ seeds (`MTG_NC_SEARCH=1 MTG_NC_K=4 MTG_NC_DEPTH=1`), after smoke and regression.
 
 ## Next
 
-1. Read task `bqfws23b7`: the scenario must pass and both Firebreathing games should tie. If one does not, trace it.
-   Check the viewer / human menu still labels the Lens and Scepter variants apart (more rows now survive the dedup).
-2. Paired before/after of the imprint fix (`mtg-b14` against `mtg-b15`) on fresh seeds for the three decks, cost included.
-   It is a completeness fix: no flag, no adoption test, but explain slower games. The old Firebreathing holdout and its
-   d8 b0 replays were played with the bug, so redo the order's paired check on b15.
-3. When the tier ends: `gtaudit.py`, `attrib.py` / `bisrun.sh` for every change, accept, then rerun the three decks' rows on
-   b15 with `--deck=` and accept those. `check_gt_logs.py`, references check, full units on the final build.
-4. Land one batch through `scripts/push_queue.py`; watch CI in the background and report Windows.
-5. Buyback's 20 slower holdout games (`bb2s.json`), Worldfire's large non-clairvoyant run (`wf/ncbig.json`, about 66
-   thread-hours): both manifests ready, not started.
-6. Maybe later: a `LensImprintValueBonus` for Firebreathing, so ties and depth 0 prefer the imprint (Extra Turns has one).
-7. Open USER questions: the Walls and Maze's End exceptions; the Elves order (Visionary right after Crossroads; Crossroads
+1. Root-cause the Kithkin loss above; add a scenario; check whether other decks' orders hit the same gate.
+2. Burn amendment behind `MTG_ORDER_PROPOSALS`, paired check, then ask the USER.
+3. Firebreathing old vs reviewed order on b15 (`im-games/`): slower games at d8.
+4. Extra Turns CPU cost of the imprint fix, by instruction count.
+5. Final build: unit case for the Ragemonger tie, `scripts/unit_par.sh`, all scenarios, references check. Then smoke + regression
+   rows for every deck changed since build14 (Firebreathing, Extra Turns, Creatureless Burn, Minotaur, Kithkin), accept all,
+   `check_gt_logs.py`, and land ONE batch through `scripts/push_queue.py`; watch CI in the background and report Windows.
+6. Buyback's 20 slower holdout games (`bb2s.json`), Worldfire's large non-clairvoyant run (`wf/ncbig.json`, about 66
+   thread-hours): both ready, not started.
+7. Maybe later: a `LensImprintValueBonus` for Firebreathing, so ties and depth 0 prefer the imprint (Extra Turns has one).
+8. Open USER questions: the Walls and Maze's End exceptions; the Elves order (Visionary right after Crossroads; Crossroads
    last unless a mana creature in the line can use haste).
-8. Closing report also names: Bruna's agent-chosen Aura sequence; the cast-before-put tie rule used for Merfolk and Minotaur;
-   Fractured Sanity cycling and Mutavault animation are not ranked casts.
-9. Later: payer life (1v1-only default), PHANTOM folds (re-measure after the orders land).
+9. Closing report also names: Bruna's agent-chosen Aura sequence; the cast-before-put tie rule used for Merfolk and Minotaur
+   (and the Ragemonger exception); Fractured Sanity cycling and Mutavault animation are not ranked casts.
+10. Later: payer life (1v1-only default), PHANTOM folds (re-measure after the orders land).
 
 ## The USER's answers, verbatim (extracted from the Codex transcript)
 
