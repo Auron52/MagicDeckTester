@@ -61,6 +61,18 @@ Magus of the Bazaar (T5 Replenish) and the stop-on arm holds it to T4 (T6). The 
 construction, so the stop-off arm should also miss T5 at d8 b0: a suspected separate search gap, NOT yet confirmed. Running `nE`:
 d3 / d4 b0 with both arms, d5 / d6 b0 stop off, and stop off at 4x / 16x. Landing with an unrecovered game is the USER's call.
 
+**2027-01-01 12:47 UTC: z0232 budget ladder (`nF`, depth 6, pre-rebase gods-pbs build).** Win turn by budget in ms:
+
+| | 20 (shipped) | 40 | 80 | 160 |
+|---|---|---|---|---|
+| stop off (today) | 5 | 8 | 8 | 8 |
+| stop on | 6 | 6 | 6 | 6 |
+
+Today's search finds turn 5 only at exactly the shipped budget and is two turns slower than the stop-on arm at 40-160 ms. So losing
+turn 5 on this game does not need the stop. Why more budget does not keep turn 5 (here, or at d8 b0) is NOT established. 320/1280 ms
+are still running. Recommendation to the USER: do not hold Gods for z0232; the strict recovery bar is unmet, so it is the USER's call.
+Replays: still 17 of 25 (16 recovered), 8 running.
+
 **PBS on Prevent Damage: NOT neutral, not adopted.** All 2,700 pairs +0.0141 turns/game (SE 0.0029; 95% interval
 [+0.0084, +0.0198]; 50 slower, 12 faster), 0.645x units, 0.586x CPU. The final 1,600 alone (seeds 110000+g): +0.0187
 (SE 0.0040; 36 / 6). The first 500 pairs (+0.0020) were a favourable sample. The USER's condition was "very close to
