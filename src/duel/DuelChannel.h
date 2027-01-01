@@ -17,6 +17,7 @@
 #include <map>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -1267,6 +1268,15 @@ struct ForecastRemovalAlt
     std::vector<std::string> add_counted;
 };
 struct ForecastLazy;   // S8FIX LAZYFC (below)
+// s12fix-fitr (FIX-QUEUE #29; MTG_DUEL_FC_R_CARRY, below): a forecast game's learned FIT R as plain values (TurnSolver::FitRGet):
+// the game key it was learned under, R (units per rollout leaf) and its sample count. n = 0: no FIT decision learned R.
+struct FcFitR
+{
+    std::string key;
+    double R = 0.0;
+    int n = 0;
+    bool Valid() const { return n > 0 && R > 0.0 && !key.empty(); }
+};
 // S8FIX LAZYFC (logs/duel/s8fix-lazyfc.md; MTG_FCAST_LAZY, DEFAULT ON, =0 plays every main forecast up front as before).
 // A Forecast made by MakeForecast is a STUB plus its lazy state: the stub always holds base_turn, horizon, start and the
 // dealt hand (det_hand / det_hidden / det_hand_on / det_hand_dealt -- the cheap determinisation, made up front because
@@ -1325,6 +1335,9 @@ struct Forecast
     // g_defender_hand, ai/DuelDefenderModel.h ApplyDefenderHandForce) in EVERY main forecast, also when no card of the
     // other side reads this side's hand (det_hand_on false: the hidden-hand readers above stay off and det_hidden empty).
     bool det_hand_dealt = false;
+    // s12fix-fitr (MTG_DUEL_FC_R_CARRY / _VERIFY): the FIT R the MAIN game held when it ended (PlayForecast, det_out); read
+    // through Content() by the forecaster at the end of its half-turn (FcFitRHarvest). Recorded whatever the lever says.
+    FcFitR fit_r;
 };
 // S8FIX LAZYFC: a MakeForecast forecast's lazy state, shared by every copy of the stub. `deferred` is fixed before the
 // forecast is shared (false: the content was computed up front and the stub is the content; only `read` is used).
@@ -1504,6 +1517,21 @@ bool FcAddResumeOn();
 // of MTG_DUEL_CTR_RESUME), and a different R, so a different FIT depth and forecast output. Carried, R is what the default
 // forecast (no scope) has at each turn: a sound fold of repeated work, and one channel fewer by which the scope moves play.
 bool FcCarryLearnedOn();
+// s12fix-fitr (FIX-QUEUE #29; MTG_DUEL_FC_R_CARRY, DEFAULT OFF: a play change, USER question; DuelRunner.cpp "THE FIT R CARRY").
+// Every development forecast game counted as a new game, so a FIT deck's model (Unpredictable Cyclone, Merfolk, Midrange Burn)
+// recalibrated R at the first FIT decision of EVERY forecast game -- main, removal / counter / addition counterfactuals alike --
+// 38% of the forecast decisions' overrun (logs/duel/s12fix-budget.md section 1). With the lever the forecaster carries, from one
+// half-turn to its next, the R its world-0 main forecast game ended with, and every forecast game of the next half-turn (all K
+// main games and every counterfactual built from them) starts with it instead of calibrating. Inside a forecast game the R also
+// survives the end-step window's cache clear (ForecastEndStepWindow). Inert at an unlimited budget (the FIT walk needs a finite
+// one) and never fewer or shorter forecasts: only the calibration pass goes. MTG_DUEL_FC_R_CARRY_VERIFY (diagnostic): play as
+// today, and each forecast game's first FIT decision prints the carried R, its own calibrated R, and the FIT depth each picks.
+bool FcRCarryOn();
+bool FcRCarryVerifyOn();
+// The carry's harvest (the pure part): `fc` is the world-0 main forecast of the half-turn that just ended. Its main game's R
+// when that game was played and learned one; otherwise `prev` (a half-turn whose world 0 was never read, or whose model made
+// no FIT decision, keeps the older carry). Only world 0, so the value never depends on which other worlds a vote read.
+FcFitR FcFitRHarvest(const std::optional<Forecast>& fc, const FcFitR& prev);
 // The pure parts (the unit test's seam): a set's cache key (RemovalCounterfactual's: (num, dest, pos) in the set's order),
 // the latest entry round of its additions (0: none), and its parent's key (the key without the additions entering at `at`).
 std::vector<std::array<int, 3>> FcSetKey(const std::vector<ForecastRemoval>& removed);

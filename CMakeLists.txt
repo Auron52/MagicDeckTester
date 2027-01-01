@@ -577,6 +577,7 @@ add_executable(mtg-test
     test/unit/test_s12fix_fc2.cpp  # s12fix-fc2: the forecast side's Wave in the lookahead (fading upkeep, refill sync, loop reserve lever)
     test/unit/test_s12fix_cf.cpp  # s12fix-cf: addition prefix resume (MTG_DUEL_FC_ADD_RESUME), permissive CF allowance (MTG_DUEL_CF_ALLOW)
     test/unit/test_s12fix_budget.cpp  # s12fix-budget: forecast resume carries the FIT R (MTG_DUEL_FC_CARRY_LEARNED), FIT reuses the calibration's d1 pass (MTG_FIT_CAL_REUSE)
+    test/unit/test_s12fix_fitr.cpp  # s12fix-fitr: forecast games carry the FIT R across half-turns instead of recalibrating (MTG_DUEL_FC_R_CARRY, OFF; _VERIFY)
     test/unit/test_s9fix_suspend.cpp  # s9fix-suspend: the upkeep suspended-burn / rebound nodes vote over the duel's K samples (MTG_DUEL_SUSPEND_KVOTE)
     test/unit/test_s10fix_exec.cpp  # s10fix-exec: breakpoint = phase re-search on a blind duel real turn, clean-loop tutor arm, SWL pass 0 never rolled back
     test/unit/test_s9fix_gatetest.cpp  # slow-merfolk sweep-axis gate: no "sweep anyway" variant on an armed board without a Purity / Tamanoa-class engine

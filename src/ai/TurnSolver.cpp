@@ -132511,6 +132511,32 @@ inline thread_local double g_single_reserve_R = 120.0;
 inline thread_local std::string g_single_R_key;
 inline thread_local double      g_single_R      = 0.0;    // 0 = unlearned this game
 inline thread_local int         g_single_R_n    = 0;
+// s12fix-fitr (MTG_DUEL_FC_R_CARRY, DuelChannel.h FcRCarryOn; see FitRSeed below): a development forecast game may start with
+// the FIT R its forecaster carried from an earlier forecast game of the same duel instead of calibrating it again.
+//   t_pending: the game was seeded (apply) and its first FIT decision has not run yet -- counts the calibrations skipped.
+//   t_shadow*: MTG_DUEL_FC_R_CARRY_VERIFY -- the carried R is only remembered; the game calibrates as today and its first
+//              lazy FIT decision prints the carried R next to the calibrated one and the FIT depth each would pick.
+// All cleared by HybridLearnedStateClear (so by every ClearPerGameCaches), like the R they stand beside.
+namespace fitrcarry
+{
+inline thread_local bool        t_pending = false;
+inline thread_local bool        t_shadow = false;
+inline thread_local std::string t_shadow_key;
+inline thread_local double      t_shadow_R = 0.0;
+inline std::atomic<long long>   g_seeded{0}, g_skipped{0}, g_verified{0}, g_same_dpass{0}, g_both_fallback{0}, g_cut{0},
+                                g_cal_units{0};
+struct Reporter
+{
+    ~Reporter()
+    {
+        if (g_seeded.load() == 0 && g_verified.load() == 0) { return; }
+        std::fprintf(stderr, "[fitr-carry] total seeded=%lld skipped=%lld verified=%lld same_dpass=%lld both_d1=%lld cal_cut=%lld "
+                     "cal_units=%lld\n", g_seeded.load(), g_skipped.load(), g_verified.load(), g_same_dpass.load(),
+                     g_both_fallback.load(), g_cut.load(), g_cal_units.load());
+    }
+};
+inline Reporter g_reporter;
+}
 struct ConstantLeafPassGuard
 {
     bool prev;
@@ -133397,6 +133423,9 @@ static void HybridLearnedStateClear()
     g_emul_key.clear();
     g_single_R_key.clear();
     g_esc_R = 0.0;
+    fitrcarry::t_pending = false;   // s12fix-fitr: a seed (or its verify shadow) belongs to the game it was given to
+    fitrcarry::t_shadow = false;
+    fitrcarry::t_shadow_key.clear();
 }
 // s12fix-budget (FIX-QUEUE #28; TurnSolver.h HybridLearnedState): the same set as a value, for a forecast's per-turn cache scope
 // and its turn snapshot. Every field, not just the keys HybridLearnedStateClear empties: a snapshot restored on another thread
@@ -133423,6 +133452,38 @@ void TurnSolver::RestoreHybridLearnedState(const HybridLearnedState& s)
     g_single_R_n = s.single_R_n;
     g_emul_key = s.emul_key; g_single_R_key = s.single_R_key;
 }
+// s12fix-fitr (FIX-QUEUE #29; MTG_DUEL_FC_R_CARRY, DuelRunner.cpp "THE FIT R CARRY"): the FIT walk's learned R alone, as plain
+// values. FitRGet reads this thread's (key, R, n) -- n = 0 when no FIT decision of the current game has learned R. FitRSeed
+// gives a game that has just been cleared (ClearPerGameCaches) a carried R: with `apply`, the game key, R and count are set as
+// if this game had calibrated them, so its first FIT decision finds R learned (the key check in FullSearchLineHybrid keeps it
+// only when the game's own key equals `key`; any other game resets it and calibrates as before) and skips the calibration;
+// without `apply` (MTG_DUEL_FC_R_CARRY_VERIFY) nothing the search reads changes -- the value is only remembered, for the
+// verify line the first lazy FIT decision prints.
+void TurnSolver::FitRGet(std::string& key, double& R, int& n)
+{
+    key = g_single_R_key; R = g_single_R; n = g_single_R_n;
+}
+void TurnSolver::FitRSeed(const std::string& key, double R, int n, bool apply)
+{
+    if (key.empty() || n <= 0 || !(R > 0.0)) { return; }
+    if (apply)
+    {
+        g_single_R_key = key; g_single_R = R; g_single_R_n = n;
+        fitrcarry::t_pending = true;
+        fitrcarry::g_seeded.fetch_add(1, std::memory_order_relaxed);
+    }
+    else
+    {
+        fitrcarry::t_shadow = true; fitrcarry::t_shadow_key = key; fitrcarry::t_shadow_R = R;
+    }
+}
+// The same three values put back without counting a seed: a forecast game's own R across an internal cache clear.
+void TurnSolver::FitRPut(const std::string& key, double R, int n)
+{
+    if (key.empty() || n <= 0 || !(R > 0.0)) { return; }
+    g_single_R_key = key; g_single_R = R; g_single_R_n = n;
+}
+long long TurnSolver::FitRCarrySkipsForTest() { return fitrcarry::g_skipped.load(); }
 
 // ==== THE SEARCH QUERIES THE COMBO OFF RULE ==============================================//
 // USER, 2026-09-11: *"The key here is that the sooner the Combo Off line kicks in the better. The
@@ -146710,15 +146771,23 @@ TurnSolver::SearchLine TurnSolver::FullSearchLineHybrid(const GameState& state, 
     bool cal_ran = false, cal_line_ok = false;
     SearchLine cal_line;
     long long cal_h1_units = 0;
+    long long cal_total_units = 0;   // s12fix-fitr verify: the whole calibration (leafless + rollout halves)
     auto calibrate_single_R = [&]()
     {
         cal_ran = false; cal_line_ok = false;
+        // s12fix-fitr (MTG_DUEL_FC_R_CARRY): the first FIT decision of a forecast game seeded with a carried R skips here.
+        if (g_single_R_n != 0 && fitrcarry::t_pending)
+        {
+            fitrcarry::t_pending = false;
+            fitrcarry::g_skipped.fetch_add(1, std::memory_order_relaxed);
+        }
         if (g_single_R_n != 0 || depth < 1) { return; }
         SingleRCalibration cal = CalibrateSingleR(state, max_turns, second_main, tt, budget);
         calib_cut_now = cal.cut;
         cal_ran = true;
         cal_line_ok = !cal.cut && !cal.line.truncated && cal.h1 > 0;
         cal_h1_units = cal.h1;
+        cal_total_units = cal.t1 + cal.h1;
         if (cal_line_ok) { cal_line = std::move(cal.line); }
         const long long t1 = cal.t1, h1 = cal.h1, l1 = cal.l1;
         const bool cal_cut = cal.cut;
@@ -146734,7 +146803,11 @@ TurnSolver::SearchLine TurnSolver::FullSearchLineHybrid(const GameState& state, 
     if (single_mode >= 1)
     {
         const std::string rkey = valuearm::t_deck_key + '|' + valuearm::t_arm.value_profile + '|' + std::to_string(state.game_seed);
-        if (g_single_R_key != rkey) { g_single_R_key = rkey; g_single_R = 0.0; g_single_R_n = 0; }
+        if (g_single_R_key != rkey)
+        {
+            g_single_R_key = rkey; g_single_R = 0.0; g_single_R_n = 0;
+            fitrcarry::t_pending = false;   // s12fix-fitr: a carried R under another key is not this game's; it calibrates
+        }
         // mode 1 (RESERVE) needs R BEFORE the probe -- its start gate reads g_single_reserve_R to
         // decide which passes to admit -- so only FIT (mode 2) can defer.
         if (!(s_fit_lazy_r && single_mode == 2)) { calibrate_single_R(); }
@@ -146976,7 +147049,23 @@ TurnSolver::SearchLine TurnSolver::FullSearchLineHybrid(const GameState& state, 
                 return line;
             }
             bool cal_reusable = false;   // s12fix-budget #27: the lazy calibration ran just now and left a reusable d1 line
+            // s12fix-fitr verify: what the walk would have had left with a carried R (no calibration in this decision).
+            const long long fitr_rem_pre = std::max<long long>(0, budget->Remaining());
             if (s_fit_lazy_r && single_mode == 2) { calibrate_single_R(); cal_reusable = cal_ran && cal_line_ok; }
+            // s12fix-fitr (MTG_DUEL_FC_R_CARRY_VERIFY, diagnostic): this game was handed a carried R it did not apply and has
+            // just calibrated its own. A calibration its ceiling cut ends the decision below (the probe's line is kept);
+            // with the carry that decision would have run its FIT pass instead -- reported as cut=1.
+            const bool fitr_verify = fitrcarry::t_shadow && cal_ran && fitrcarry::t_shadow_key == g_single_R_key;
+            if (fitr_verify && calib_cut_now)
+            {
+                fitrcarry::t_shadow = false;
+                fitrcarry::g_verified.fetch_add(1, std::memory_order_relaxed);
+                fitrcarry::g_cut.fetch_add(1, std::memory_order_relaxed);
+                fitrcarry::g_cal_units.fetch_add(cal_total_units, std::memory_order_relaxed);
+                std::fprintf(stderr, "[fitr-carry] verify job=%s T%d cut=1 R_carry=%.1f R_cal=- rem_pre=%lld cal_units=%lld\n",
+                             heurarm::t_job_name ? heurarm::t_job_name : "-", state.turn_number, fitrcarry::t_shadow_R,
+                             fitr_rem_pre, cal_total_units);
+            }
             // A calibration its ceiling stopped has shown that ONE d1 rollout pass already costs more than the
             // proportional allowance (25 x the budget) here, and every FIT depth runs at least that pass; letting the
             // FIT pass and then the heuristic escalation each take a fresh 25x allowance after it spent more than the
@@ -147062,6 +147151,27 @@ TurnSolver::SearchLine TurnSolver::FullSearchLineHybrid(const GameState& state, 
                                  state.turn_number, committed, dpass, R, rem, budget->Used(), budget->Limit(), gate, fit_gate_ladder ? 1 : 0);
                     for (int d = 1; d <= dtop; ++d) { std::fprintf(stderr, " d%d=%.0f(c%.0f,l%.0f)", d, ecost[d] + R * eleaf[d], ecost[d], eleaf[d]); }
                     std::fprintf(stderr, "\n");
+                }
+                // s12fix-fitr verify: the same walk (and the same fidelity floor) with the carried R against what was left
+                // BEFORE the calibration -- the FIT depth this decision would have picked with MTG_DUEL_FC_R_CARRY on.
+                if (fitr_verify && !calib_cut_now)
+                {
+                    const double gate_c = kStartGateAlpha * (fit_alpha > 0.0 ? fit_alpha : 1.0) * static_cast<double>(fitr_rem_pre);
+                    int dc = 1;
+                    for (int d = dtop; d >= 1; --d)
+                    {
+                        const double est_c = ecost[d] + fitrcarry::t_shadow_R * eleaf[d];
+                        if (ecost[d] > 0.0 && est_c <= gate_c) { dc = d; break; }
+                    }
+                    if (nck::t_fsh_nest == 1 && g_rollout_nest == 0) { dc = nck::FloorFitDepthPast(dc, dtop, depth, nck::t_fit_floor); }
+                    fitrcarry::t_shadow = false;
+                    fitrcarry::g_verified.fetch_add(1, std::memory_order_relaxed);
+                    if (dc == dpass) { fitrcarry::g_same_dpass.fetch_add(1, std::memory_order_relaxed); }
+                    if (dc == 1 && dpass == 1) { fitrcarry::g_both_fallback.fetch_add(1, std::memory_order_relaxed); }
+                    fitrcarry::g_cal_units.fetch_add(cal_total_units, std::memory_order_relaxed);
+                    std::fprintf(stderr, "[fitr-carry] verify job=%s T%d cut=0 R_carry=%.1f R_cal=%.1f rem_pre=%lld rem_post=%.0f "
+                                 "dpass_cal=%d dpass_carry=%d cal_units=%lld\n", heurarm::t_job_name ? heurarm::t_job_name : "-",
+                                 state.turn_number, fitrcarry::t_shadow_R, R, fitr_rem_pre, rem, dpass, dc, cal_total_units);
                 }
             }
             // TIGHTER GATE, now that dpass is known: the affordable depth may be shallower than d1, so a

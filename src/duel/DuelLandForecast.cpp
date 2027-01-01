@@ -141,6 +141,16 @@ bool FcAddAffordAdmits(const SearchBudget* budget, bool paid, long long price)
 // play setting).
 bool FcAddResumeOn() { static const bool v = EnvOn("MTG_DUEL_FC_ADD_RESUME", true); return v; }
 bool FcCarryLearnedOn() { static const bool v = EnvOn("MTG_DUEL_FC_CARRY_LEARNED", true); return v; }   // s12fix-budget #28
+// s12fix-fitr #29 (DuelChannel.h FcRCarryOn): a play change (the FIT walk picks its depth from R, and the skipped calibration no
+// longer spends the decision's budget), so DEFAULT OFF until its verify count, an A/B and the USER's call.
+bool FcRCarryOn() { static const bool v = EnvOn("MTG_DUEL_FC_R_CARRY"); return v; }
+bool FcRCarryVerifyOn() { static const bool v = EnvOn("MTG_DUEL_FC_R_CARRY_VERIFY"); return v; }
+FcFitR FcFitRHarvest(const std::optional<Forecast>& fc, const FcFitR& prev)
+{
+    if (!fc || !fc->Played()) { return prev; }
+    const FcFitR& r = fc->Content().fit_r;
+    return r.Valid() ? r : prev;
+}
 std::vector<std::array<int, 3>> FcSetKey(const std::vector<ForecastRemoval>& removed)
 {
     std::vector<std::array<int, 3>> key;

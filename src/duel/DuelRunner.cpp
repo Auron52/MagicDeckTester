@@ -3863,6 +3863,9 @@ struct Side
     // holds taken at the opponent's, the end-step syncs run, and the windows' search CPU (a scratch thread's).
     int sw_own_n = 0, sw_own_sweep = 0, sw_opp_n = 0, sw_opp_hold = 0, sw_syncs = 0;
     long long sw_cpu_us = 0;
+    // s12fix-fitr (MTG_DUEL_FC_R_CARRY, "THE FIT R CARRY" above PlayForecast): the FIT R this side's last half-turn's world-0
+    // main forecast of the other side ended with; the next half-turn's forecast games start with it.
+    FcFitR fitr_carry;
 };
 
 // The per-job thread-local settings a batch worker sets before building an engine, set on the side's own thread.
@@ -4597,6 +4600,12 @@ static int ForecastEndStepWindow(GameState& st, const AIEngine& ai, const char* 
         const int width = hold::ForecastEndStepWidth(st);
         if (width <= 1) { break; }
         const long long c0 = ThisThreadCpuUs();
+        // s12fix-fitr (MTG_DUEL_FC_R_CARRY): the forecast game's FIT R as it stood before the candidates' playouts, put back
+        // after the clear below (which drops what the playouts left, as it always did) so the game's next FIT decision does not
+        // recalibrate. Off: the clear forgets R, exactly as before.
+        FcFitR keep_r;
+        const bool keep_fitr = FcRCarryOn() && !FcRCarryVerifyOn();
+        if (keep_fitr) { TurnSolver::FitRGet(keep_r.key, keep_r.R, keep_r.n); }
         std::vector<BoundaryKey> keys(static_cast<std::size_t>(width));
         for (int c = 0; c < width; ++c)
         {
@@ -4627,6 +4636,7 @@ static int ForecastEndStepWindow(GameState& st, const AIEngine& ai, const char* 
         }
         // A candidate playout's cache entries must not leak into the forecast's own turn (as SearchBoundary clears).
         TurnSolver::ClearPerGameCaches();
+        if (keep_fitr && keep_r.Valid()) { TurnSolver::FitRPut(keep_r.key, keep_r.R, keep_r.n); }
         const int pick = BoundaryBest(keys);
         if (s_trace)
         {
@@ -4646,6 +4656,58 @@ static int ForecastEndStepWindow(GameState& st, const AIEngine& ai, const char* 
         ++taken;
     }
     return taken;
+}
+
+// THE FIT R CARRY (s12fix-fitr, FIX-QUEUE #29; MTG_DUEL_FC_R_CARRY, DEFAULT OFF; DuelChannel.h FcRCarryOn).
+// WHAT IT REMOVES. A FIT deck's model (value_play ladder "single": Unpredictable Cyclone, Merfolk, Midrange Burn) calibrates its
+// R -- units per rollout leaf, the price the FIT walk puts on a rollout pass -- at the first FIT decision of each GAME: a d1
+// leafless pass plus a d1 rollout pass from the root, charged to that decision and exempt from its start gate. Every forecast
+// game is a new game (PlayForecast clears the per-game caches first), so every one of them paid it: S10r__Cyclone__EE__00 r1,
+// the 8 main forecasts of Cyclone, 296,529 of 1,062,319 units (28%; 38% of the units past the decisions' limits), and the same
+// again in every counterfactual game played from the start (logs/duel/s12fix-budget.md section 1).
+// WHAT IT DOES. The forecaster keeps, per side (Side::fitr_carry), the R its world-0 main forecast game ENDED with (PlayForecast
+// records it in the forecast, Forecast::fit_r), harvested at the end of its half-turn (FcFitRHarvest). The next half-turn's
+// MakeForecast hands it to every game it builds -- each K main game and every counterfactual made from one (removal, counter,
+// land / mana / hand / addition set) -- through FcFitRScope, and PlayForecast seeds the cleared game with it
+// (TurnSolver::FitRSeed): the first FIT decision finds R learned and skips the calibration; each FIT pass then refines R as it
+// does today. The key check in FullSearchLineHybrid still resets a seed whose key (deck, value profile, game seed) is not the
+// game's own, so a seed can only reach the model it was learned by.
+// DETERMINISM. The seed is frozen when the half-turn's forecasts are made, identical for every game of that half-turn, and
+// comes from ONE game (world 0's main game of the previous half-turn: a pure function of its frozen inputs) read at a serial
+// point of the duel driver. No game's seed depends on which thread ran what, nor on which other worlds a vote read.
+// WHY OFF. It is not an identity: (1) R is a previous forecast's estimate, not this position's d1 measurement, so where a depth
+// is affordable the walk can pick another one; (2) the budget the calibration spent stays with the decision (the FIT pass runs
+// on what the probe left, where today it often ran on an exhausted budget, its in-search enumerations stopping at Exhausted());
+// (3) a calibration its 25x ceiling would cut no longer ends the decision on the probe's line. What it cannot do: make a line
+// unfindable at a large budget (the FIT walk and the calibration exist only at a finite budget), or shorten / drop a forecast.
+// The first half-turn of a duel has no carry and calibrates exactly as before. MTG_DUEL_FC_R_CARRY_VERIFY (diagnostic, play
+// unchanged) seeds nothing, remembers the carry, and prints at each seeded game's first FIT decision `[fitr-carry] verify
+// R_carry= R_cal= rem_pre= rem_post= dpass_cal= dpass_carry= cal_units=` (and a total line at exit): the depth-pick agreement.
+thread_local std::shared_ptr<const FcFitR> t_fc_fitr;
+struct FcFitRScope
+{
+    std::shared_ptr<const FcFitR> prev;
+    explicit FcFitRScope(std::shared_ptr<const FcFitR> v) : prev(std::move(t_fc_fitr)) { t_fc_fitr = std::move(v); }
+    ~FcFitRScope() { t_fc_fitr = std::move(prev); }
+    FcFitRScope(const FcFitRScope&) = delete;
+    FcFitRScope& operator=(const FcFitRScope&) = delete;
+};
+// TEST HOOK (DuelPlayForecastFitRForTest): -1 = the flags; 0 = off, 1 = apply, 2 = verify, for this thread. Play never sets it.
+thread_local int t_fitr_force = -1;
+// The seed (or its verify shadow) for the game this thread is starting; called right after the game-start clear.
+static void FcFitRApply()
+{
+    const FcFitR* r = t_fc_fitr.get();
+    if (r == nullptr || !r->Valid()) { return; }
+    const int mode = t_fitr_force >= 0 ? t_fitr_force : (FcRCarryVerifyOn() ? 2 : (FcRCarryOn() ? 1 : 0));
+    if (mode == 2) { TurnSolver::FitRSeed(r->key, r->R, r->n, /*apply=*/false); }
+    else if (mode == 1) { TurnSolver::FitRSeed(r->key, r->R, r->n, /*apply=*/true); }
+}
+// The carry a half-turn's forecasts are made with (null: none yet, or the lever off).
+static std::shared_ptr<const FcFitR> FcFitRFor(const Side& X)
+{
+    if (!(FcRCarryOn() || FcRCarryVerifyOn()) || !X.fitr_carry.Valid()) { return nullptr; }
+    return std::make_shared<const FcFitR>(X.fitr_carry);
 }
 
 // One forecast game: `turns` turns of Y from `st` (X's board projected in), its hidden zones determinised with `seed`,
@@ -4698,6 +4760,10 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
     }   // rs == nullptr
     const SearchedPlayScope sp_scope(ai);   // the forecast engine's own flag, never the pooled thread's (above)
     TurnSolver::ClearPerGameCaches();
+    // s12fix-fitr (THE FIT R CARRY above): a game played from its start takes the carried R. A resumed game does not: it starts
+    // from the recorded game's turn k, where (under MTG_DUEL_FC_CARRY_LEARNED) the restore below gives it the R that game held
+    // then -- the carry's own descendant -- and without that lever the recorded game's per-turn scope had forgotten it too.
+    if (rs == nullptr) { FcFitRApply(); }
     // s12fix-budget #28: a resumed game starts with the learned cost model the recorded game carried into that turn.
     const bool carry_learned = turn_scope && FcCarryLearnedOn();
     if (rs != nullptr && carry_learned) { TurnSolver::RestoreHybridLearnedState(rs->learned); }
@@ -4939,6 +5005,8 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
     t_cast_rec = saved_rec;
     duelhook::t_fc_cast_record = saved_record;
     if (stats != nullptr) { stats[0] = t_lookahead.hook_calls; stats[1] = t_lookahead.kills; stats[2] = gamework::Used(); }
+    // s12fix-fitr: the main game's R at its end (FcFitRHarvest reads it; recorded whatever the lever says, nothing reads it then).
+    if (det_out != nullptr) { TurnSolver::FitRGet(det_out->fit_r.key, det_out->fit_r.R, det_out->fit_r.n); }
     if (record != nullptr)
     {
         const std::lock_guard<std::mutex> lk(record->mu);
@@ -5167,6 +5235,30 @@ std::vector<ForecastTurn> DuelPlayForecastForTest(const SideConfig& ycfg, const 
     return f;
 }
 
+// TEST ENTRY (test_s12fix_fitr.cpp): one forecast game of Y from `st` as PlayForecast plays a MAIN game (it records its FIT R),
+// on a fresh thread prepared as MakeForecast prepares its scratch thread, with `seed_r` as the carried R (null: none) and the
+// carry forced to `mode` (0 off, 1 apply, 2 verify). Out: the game's recorded R, its turns fingerprint and its game units.
+void DuelPlayForecastFitRForTest(const SideConfig& ycfg, const AIEngine& yai, const GameState& st, int turns, std::uint64_t seed,
+                                 int gi, const FcFitR* seed_r, int mode, FcFitR& out_r, std::string& fp, long long& units)
+{
+    std::thread t([&]
+    {
+        t_fitr_force = mode;
+        const FcFitRScope scope(seed_r != nullptr ? std::make_shared<const FcFitR>(*seed_r) : nullptr);
+        PrepareForecastThread(ycfg, gi);
+        Forecast rec;
+        long long st3[3] = { 0, 0, 0 };
+        const std::vector<ForecastTurn> f = PlayForecast(ycfg, yai, st, turns, seed, /*abandon_units=*/0, 0, st3, nullptr,
+                                                         nullptr, &rec);
+        TurnSolver::ClearPerGameCaches();
+        out_r = rec.fit_r;
+        fp = FcFingerprint(f);
+        units = st3[2];
+        t_fitr_force = -1;
+    });
+    t.join();
+}
+
 // TEST ENTRY (test_duel_forecast_threat.cpp): MTG_DUEL_CTR_RESUME's identity (FcSnap above), forced on for this thread.
 // On one thread prepared as MakeForecast prepares its scratch thread: the forecast game of Y from `st`, recorded; a chain
 // returning (to hand) the first spell of the first forecast turn after the first that casts one; that chain's replay from
@@ -5355,16 +5447,18 @@ static std::shared_ptr<const ForecastCounterAlts> CounterAltsFor(const SideConfi
                                                                  std::shared_ptr<const GameState> st, int turns,
                                                                  std::uint64_t seed, long long abandon_units, int gi,
                                                                  long long* lazy_cpu_us, int sample,
-                                                                 std::shared_ptr<FcSnapStore> snaps = nullptr)
+                                                                 std::shared_ptr<FcSnapStore> snaps = nullptr,
+                                                                 std::shared_ptr<const FcFitR> fitr = nullptr)
 {
     auto c = std::make_shared<ForecastCounterAlts>();
-    c->make = [ycfg, yai, st, turns, seed, abandon_units, gi, lazy_cpu_us, sample, snaps](const std::vector<int>& chain)
+    c->make = [ycfg, yai, st, turns, seed, abandon_units, gi, lazy_cpu_us, sample, snaps, fitr](const std::vector<int>& chain)
     {
         ForecastCounterAlts::Made m;
         duelcost::Acc* const dc_sink = &duelcost::t_acc;   // duel-speed (LOG ONLY): the READER's accumulator
         PooledThread t;
         t.Run([&]
         {
+            const FcFitRScope fitr_scope(fitr);   // s12fix-fitr: the forecast's carried FIT R (THE FIT R CARRY)
             const long long l0 = ThisThreadCpuUs();
             // MTG_DUEL_CTR_RESUME: the loop index of the first struck forecast turn (a strike code's turn is 1-based), when
             // the recorded game holds a snapshot there; -1 = play from the start.
@@ -5526,8 +5620,11 @@ static long long SideCpuSoFarUs(Side& x)
 static void FillForecast(Forecast& fc, const SideConfig* ycp, const AIEngine& yai_main,
                          const std::shared_ptr<const AIEngine>& yai_shared, const GameState& st0, bool hh, int turns,
                          std::uint64_t seed, long long abandon_units, int gi, bool with_alt, long long* lazy_cpu_us,
-                         int sample)
+                         int sample, const std::shared_ptr<const FcFitR>& fitr = nullptr)
 {
+    // s12fix-fitr (THE FIT R CARRY above PlayForecast): the main game and the alternatives played here on this thread take the
+    // carry from this scope; every lazy game below captures `fitr` and opens the same scope on its own scratch thread.
+    const FcFitRScope fitr_scope(fitr);
     const auto yai_of = [&]() -> std::shared_ptr<const AIEngine>
     { return yai_shared ? yai_shared : std::make_shared<const AIEngine>(yai_main); };
     // MTG_DUEL_CTR_RESUME (FcSnap above): the main forecast records its turn-start snapshots for its counter replays.
@@ -5558,7 +5655,7 @@ static void FillForecast(Forecast& fc, const SideConfig* ycp, const AIEngine& ya
         if (yai)
         {
             fc.ctr = CounterAltsFor(ycp, yai, std::make_shared<const GameState>(st0), turns, seed, abandon_units, gi,
-                                    lazy_cpu_us, sample, main_snaps);
+                                    lazy_cpu_us, sample, main_snaps, fitr);
         }
         for (std::size_t i = 0; i < st0.battlefield.size(); ++i)
         {
@@ -5587,13 +5684,14 @@ static void FillForecast(Forecast& fc, const SideConfig* ycp, const AIEngine& ya
                 // reading decision pays under MTG_FCAST_CF_CHARGE. Recording them changes nothing in the game.
                 fa = ForecastAlt::MakeLazyMetered(fa.num,
                                            [ycfg, yai, alt_st, turns, seed, abandon_units, gi, lazy_cpu_us, sample,
-                                            alt_snaps](long long* units)
+                                            alt_snaps, fitr](long long* units)
                 {
                     std::vector<ForecastTurn> out;
                     duelcost::Acc* const dc_sink = &duelcost::t_acc;   // duel-speed (LOG ONLY): the READER's accumulator
                     PooledThread t;
                     t.Run([&]
                     {
+                        const FcFitRScope fitr_scope(fitr);   // s12fix-fitr
                         const long long l0 = ThisThreadCpuUs();
                         PrepareForecastThread(*ycfg, gi);
                         long long stats[3] = { 0, 0, 0 };
@@ -5607,7 +5705,7 @@ static void FillForecast(Forecast& fc, const SideConfig* ycp, const AIEngine& ya
                     return out;
                 });
                 fa.ctr = CounterAltsFor(ycfg, yai, alt_st, turns, seed, abandon_units, gi, lazy_cpu_us, sample,
-                                        alt_snaps);   // H5 (after MakeLazy, which builds a fresh alternative)
+                                        alt_snaps, fitr);   // H5 (after MakeLazy, which builds a fresh alternative)
             }
             else { fa.turns = PlayForecast(*ycp, yai_main, std::move(alt), turns, seed, abandon_units, sample); }
             fc.alt.push_back(std::move(fa));
@@ -5678,7 +5776,7 @@ static void FillForecast(Forecast& fc, const SideConfig* ycp, const AIEngine& ya
                 if (main_snaps)
                 { resume_reg->stores.emplace(std::vector<std::array<int, 3>>{}, FcAddResumeReg::Entry{ main_snaps, {} }); }
             }
-            ra->make_u = [ycfg, yai, base_st, turns, seed, abandon_units, gi, lazy_cpu_us, sample, resume_reg]
+            ra->make_u = [ycfg, yai, base_st, turns, seed, abandon_units, gi, lazy_cpu_us, sample, resume_reg, fitr]
                          (const std::vector<ForecastRemoval>& removed, long long* units)
             {
                 GameState alt = *base_st;
@@ -5755,6 +5853,7 @@ static void FillForecast(Forecast& fc, const SideConfig* ycp, const AIEngine& ya
                 PooledThread t;
                 t.Run([&]
                 {
+                    const FcFitRScope fitr_scope(fitr);   // s12fix-fitr
                     const long long l0 = ThisThreadCpuUs();
                     PrepareForecastThread(*ycfg, gi);
                     long long stats[3] = { 0, 0, 0 };
@@ -5828,9 +5927,11 @@ static void FillForecast(Forecast& fc, const SideConfig* ycp, const AIEngine& ya
 // per-game caches are cleared first, as at any game start). The copy's opponent (X) is passive: X's board as it stands.
 // `lazy_cpu_us` receives the CPU of the counterfactuals computed later, on first read (X's thread adds it there), and under
 // MTG_FCAST_LAZY the CPU of the deferred main game; `cpu_us` = the CPU spent here (with the lever: the dealt hand only).
+// `fitr` (s12fix-fitr, THE FIT R CARRY above PlayForecast): the forecaster's carried FIT R, frozen here for every game of this
+// forecast (null: none -- every game calibrates as before).
 Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv, int base_turn, int turns,
                       std::uint64_t seed, long long abandon_units, int gi, bool with_alt, long long& cpu_us,
-                      long long* lazy_cpu_us, int sample = 0)
+                      long long* lazy_cpu_us, int sample = 0, std::shared_ptr<const FcFitR> fitr = nullptr)
 {
     Forecast fc;
     fc.base_turn = base_turn;
@@ -5855,7 +5956,8 @@ Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv,
         const bool hh = oppdiscard::DuelHiddenHandOn() && (Y.st.duel_send_zones & kZoneHand) != 0;
         if (!lazy)
         {
-            FillForecast(fc, Y.cfg, *Y.ai, nullptr, st0, hh, turns, seed, abandon_units, gi, with_alt, lazy_cpu_us, sample);
+            FillForecast(fc, Y.cfg, *Y.ai, nullptr, st0, hh, turns, seed, abandon_units, gi, with_alt, lazy_cpu_us, sample,
+                         fitr);
         }
         else
         {
@@ -5877,7 +5979,7 @@ Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv,
             ForecastLazy* const lz = fc.lazy.get();
             lz->deferred = true;
             lz->make = [ycp = Y.cfg, yai, st_c, hh, start = fc.start, base_turn, turns, seed, abandon_units, gi, with_alt,
-                        lazy_cpu_us, sample, lz](Forecast& body)
+                        lazy_cpu_us, sample, lz, fitr](Forecast& body)
             {
                 body.base_turn = base_turn;
                 body.horizon = turns;
@@ -5889,7 +5991,7 @@ Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv,
                     const long long l0 = ThisThreadCpuUs();
                     PrepareForecastThread(*ycp, gi);
                     FillForecast(body, ycp, *yai, yai, *st_c, hh, turns, seed, abandon_units, gi, with_alt, lazy_cpu_us,
-                                 sample);
+                                 sample, fitr);
                     TurnSolver::ClearPerGameCaches();
                     const long long d = ThisThreadCpuUs() - l0;
                     lz->cpu_us = d;
@@ -8741,6 +8843,9 @@ DuelResult RunDuel(const DuelConfig& cfg)
             Y.fov_cpu_x_us += Y.resp.fov_cpu_x_us;
             Y.fov_cpu_y_us += Y.resp.fov_cpu_y_us;
             Y.fov_cpu_pitch_us += Y.resp.fov_cpu_pitch_us;
+            // s12fix-fitr (THE FIT R CARRY above PlayForecast): every read of this half-turn's forecasts is done (they die with
+            // this scope); keep the R world 0's main game ended with for X's next half-turn.
+            if (FcRCarryOn() || FcRCarryVerifyOn()) { X.fitr_carry = FcFitRHarvest(fc, X.fitr_carry); }
             if (cfg.log)
             {
                 // FCOST O1: cpu_ms = the active side's CPU over this half-turn (its own search, its forecast of the other
