@@ -470,6 +470,7 @@ add_executable(mtg-test
     test/unit/test_bloodsun_nestedbp.cpp
     test/unit/test_bloodsun_step7.cpp
     test/unit/test_bloodsun_perf.cpp
+    test/unit/test_memspike_lazy.cpp
     test/unit/test_counter_list.cpp
     test/unit/test_batch_partial.cpp
     test/unit/test_duel.cpp
