@@ -95,7 +95,13 @@ TEST_CASE("Land scry storage: live scry surveil and watcher choices match eager 
     }
     bool scry_control_copy = false;
     CHECK(TurnSolver::LazySubdecisionStorageMatchesForTest(s, true, input, nullptr, nullptr, &scry_control_copy));
+#if defined(__GLIBCXX__)
+    // Positive witness only: a copied std::string sheds its spare capacity exactly in libstdc++; MSVC rounds it up, so
+    // the witness cannot arise there. The equality checks above run on every platform.
     if (p.land_to_play == "Temple of Mystery" && expect_scry) { CHECK(scry_control_copy); }
+#else
+    (void)scry_control_copy;
+#endif
     heurarm::t_arm[heurarm::PB_LAZY_LAND_SCRY] = 0;
     std::size_t old_lazy = 0;
     const auto old = TurnSolver::LazySubdecisionAxesViewForTest(s, true, input, old_lazy);
@@ -164,5 +170,11 @@ TEST_CASE("Land scry storage: mixed initial legend and later whole-list consumer
     { ScryCast(s, initial, "Brainstorm"); }
     bool legacy_copy_growth = false;
     CHECK(TurnSolver::LazySubdecisionStorageMatchesForTest(s, is_pre_combat, {initial, sc}, nullptr, &legacy_copy_growth));
+#if defined(__GLIBCXX__)
+    // Positive witness only: a copied std::string sheds its spare capacity exactly in libstdc++; MSVC rounds it up, so
+    // the witness cannot arise there. The equality checks above run on every platform.
     if (expect_legacy_copy_growth) { CHECK(legacy_copy_growth); }
+#else
+    (void)legacy_copy_growth; (void)expect_legacy_copy_growth;
+#endif
 }
