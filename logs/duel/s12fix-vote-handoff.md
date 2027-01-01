@@ -1,7 +1,7 @@
 # s12fix-vote handoff (context ~310K; parent asked for a stop)
 
 Branch `wip/s12fix-vote` (worktree .claude/worktrees/s12fix-vote), base origin/wip/ctl-int13kb 888bbf2175.
-Record with the mechanisms, fixes, flags, repros and USER question: logs/duel/s12fix-vote.md (complete for all three items).
+Syntax check: PASSED (test_s12fix_vote.cpp + AIEngine.cpp, RC=0). Record with the mechanisms, fixes, flags, repros and USER question: logs/duel/s12fix-vote.md (complete for all three items).
 
 ## Done
 - Item 2 (idle yield): MTG_NCK_IDLE_NOM2 / MTG_NCK_IDLE_LANDONLY / MTG_NCK_IDLE_LAND_FIRST, all ON (USER-ruled ORDER).
@@ -12,7 +12,7 @@ Record with the mechanisms, fixes, flags, repros and USER question: logs/duel/s1
 - Commits: d06afbcaae (code + tests + record), then the commit carrying this handoff (lead-plan empty guard + record update).
 
 ## Remaining, in order
-1. SYNTAX CHECK PENDING. Queued in the lane at 15:56 UTC (box_lane pid 1337598, script build/scratch/s12fix-vote/syn.sh):
+1. SYNTAX CHECK PASSED (rc=0, both files; the pending note below is kept for the record). Queued in the lane at 15:56 UTC (box_lane pid 1337598, script build/scratch/s12fix-vote/syn.sh):
    `g++ -fsyntax-only` of test/unit/test_s12fix_vote.cpp and src/ai/AIEngine.cpp. DONE marker:
    build/scratch/s12fix-vote/syn.DONE (`rc=0` = pass), log build/scratch/s12fix-vote/syn.log. It reads the worktree files at
    run time, so it checks the final commit. If rc != 0: fix the error in NcK.h / AIEngine.cpp / the test and re-run
