@@ -39683,8 +39683,9 @@ static std::vector<int> GodsDiscardOrder(const GameState& s, int controller)
     std::vector<int> tiers(pl.hand.size());
     for (int i = 0; i < static_cast<int>(pl.hand.size()); ++i)
     { tiers[static_cast<std::size_t>(i)] = GodsDiscardTier(pl, i, protected_replenish, gods_first); }
-    // Dredge trials 11 and 13-15: keep the one Loam we want to cast. It ranks above the draw spells and
-    // below lands and the protected Replenish; every other card keeps its place.
+    // Dredge trials 11 and 13-15: keep the one Loam we want to cast. It ranks above lands
+    // (USER 2027-01-01: "I would keep the loam you need over 1 extra land. We can just bring it back
+    // along with friends with loam.") and below the protected Replenish; every other card keeps its place.
     const int dredge_rule = GodsDredgeRule(true);
     if ((dredge_rule == 11 || (dredge_rule >= 13 && dredge_rule <= 15))
         && GodsLoamWanted(s, controller, dredge_rule == 11 || dredge_rule == 14))
@@ -39692,8 +39693,8 @@ static std::vector<int> GodsDiscardOrder(const GameState& s, int controller)
         bool kept = false;
         for (std::size_t i = 0; i < tiers.size(); ++i)
         {
-            if (!kept && pl.hand[i].m_name == "Life from the Loam") { tiers[i] = 8; kept = true; }
-            else if (tiers[i] >= 8) { ++tiers[i]; }
+            if (!kept && pl.hand[i].m_name == "Life from the Loam") { tiers[i] = 9; kept = true; }
+            else if (tiers[i] >= 9) { ++tiers[i]; }
         }
     }
     std::stable_sort(out.begin(), out.end(), [&](int a, int b)
