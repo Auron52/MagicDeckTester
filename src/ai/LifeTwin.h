@@ -216,4 +216,39 @@ inline void PoolTwins(std::vector<std::vector<int>>& vals, const std::vector<Roo
         }
     }
 }
+
+// THE LAND-SWAP TWIN's search (s11fix-vote2 item A; AIEngine NC-K vote, MTG_NCK_LAND_SWAP, DEFAULT ON, =0 off). Moved out
+// of AIEngine.cpp unchanged (s12fix-tiefix item 15) so a unit fixture of S11__MBurn__EE__00 seq 31 can exercise it
+// directly: the int13k-a repro of that seq no longer reaches the board (the game diverges at EE's T1).
+// LandSwapOn: read on every call (not cached) so a unit test can set the flag; the vote reads it once per decision.
+inline bool LandSwapOn() { return EnvOn("MTG_NCK_LAND_SWAP", true); }
+// For a leader plan `P` of world view `wv` whose land choice costs `p_life` (> 0: the fetch's life, or the root apply's
+// life lost and owed), every root plan of `wv`'s own enumeration that makes the same plays (SpellsKey) on ANOTHER land
+// group of the hand, in the vote's order (nck::LandSwapOrder: one per group, basics first, then other non-fetch lands,
+// then another fetch / target / entry mode). A fetch that costs at least `p_life` is never offered, nor a land from the
+// library top or the graveyard. Empty when the lever is off or `p_life` <= 0. Nothing is pruned: the caller ADDS these
+// as candidates and scores them on every world.
+inline std::vector<nck::LandSwapCand> LandSwapTwins(const GameState& wv, const TurnSolver::Plan& P, int p_life,
+                                                    bool is_pre_combat)
+{
+    if (!LandSwapOn() || p_life <= 0 || !P.land_decided || P.land_to_play.empty()) { return {}; }
+    const std::uint64_t sk = SpellsKey(P, wv);
+    const std::string pg = nck::LandSwapGroup(P);
+    std::vector<nck::LandSwapCand> found;
+    for (TurnSolver::Plan& q : TurnSolver::EnumerateMainPlans(wv, is_pre_combat))
+    {
+        if (!q.land_decided || q.land_to_play.empty() || q.land_from_top || q.land_from_gy) { continue; }
+        const CardDefinition* qd = CardDatabase::Instance().Lookup(q.land_to_play);
+        const int q_fetch_life = qd != nullptr ? qd->params.land_search_activation_life_cost : 0;
+        if (q_fetch_life > 0 && q_fetch_life >= p_life) { continue; }   // cannot be cheaper
+        if (SpellsKey(q, wv) != sk) { continue; }
+        nck::LandSwapCand lc;
+        lc.group = nck::LandSwapGroup(q);
+        if (lc.group == pg) { continue; }
+        lc.rank = (qd != nullptr && qd->card.HasSupertype(Supertype::Basic)) ? 0 : q_fetch_life > 0 ? 2 : 1;
+        lc.plan = std::move(q);
+        found.push_back(std::move(lc));
+    }
+    return nck::LandSwapOrder(std::move(found));
+}
 }  // namespace lifetwin

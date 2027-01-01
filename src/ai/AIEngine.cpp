@@ -7157,9 +7157,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             // decision, each up to K restricted searches charged to the decision's extra units. A fetch is not
                             // offered as the swap of a pick that cost no more life than that fetch will.
                             {
-                                static const bool s_land_swap = EnvOn("MTG_NCK_LAND_SWAP", true);
                                 static const int s_swap_cap = std::max(1, EnvInt("MTG_NCK_LAND_SWAP_CAP", 2));
-                                if (s_land_swap && !HumanPlayActive())
+                                if (lifetwin::LandSwapOn() && !HumanPlayActive())
                                 {
                                     std::vector<std::size_t> full;
                                     for (std::size_t c = 0; c < cand.size() && c < values.size(); ++c)
@@ -7199,23 +7198,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                         if (p_life <= 0) { continue; }
                                         const int w = (line_k[c] < K) ? line_k[c] : 0;
                                         const GameState& wv = views[static_cast<std::size_t>(w)];
-                                        const std::uint64_t sk = lifetwin::SpellsKey(P, wv);
-                                        std::vector<nck::LandSwapCand> found;
-                                        for (TurnSolver::Plan& q : TurnSolver::EnumerateMainPlans(wv, is_pre_combat_main))
-                                        {
-                                            if (!q.land_decided || q.land_to_play.empty() || q.land_from_top || q.land_from_gy) { continue; }
-                                            const CardDefinition* qd = CardDatabase::Instance().Lookup(q.land_to_play);
-                                            const int q_fetch_life = qd != nullptr ? qd->params.land_search_activation_life_cost : 0;
-                                            if (q_fetch_life > 0 && q_fetch_life >= p_life) { continue; }   // cannot be cheaper
-                                            if (lifetwin::SpellsKey(q, wv) != sk) { continue; }
-                                            nck::LandSwapCand lc;
-                                            lc.group = nck::LandSwapGroup(q);
-                                            if (lc.group == nck::LandSwapGroup(P)) { continue; }
-                                            lc.rank = (qd != nullptr && qd->card.HasSupertype(Supertype::Basic)) ? 0 : q_fetch_life > 0 ? 2 : 1;
-                                            lc.plan = std::move(q);
-                                            found.push_back(std::move(lc));
-                                        }
-                                        for (const nck::LandSwapCand& lc : nck::LandSwapOrder(std::move(found)))
+                                        // s12fix-tiefix item 15: the search moved unchanged to lifetwin::LandSwapTwins (unit fixture).
+                                        for (const nck::LandSwapCand& lc : lifetwin::LandSwapTwins(wv, P, p_life, is_pre_combat_main))
                                         {
                                             if (static_cast<int>(cand.size() - swap_from) >= s_swap_cap) { break; }
                                             const std::string tk = nck::RootKey(lc.plan, &wv);
