@@ -178509,8 +178509,11 @@ static BpEnumEntry* BpEnumEntryFor(const GameState& state, bool is_pre_combat,
             bpuse::g_raw_keys.insert(raw);
             bpuse::g_full_keys.insert(key);
         }
-        // MTG_BP_CACHE_KEEP_CURRENT (DEFAULT ON; =0 restores clear-on-full every time; orchard-walk-cost 2026-12-28).
-        // A full cache used to be CLEARED, entries the running decision was still reading included. Now it evicts only
+        // MTG_BP_CACHE_KEEP_CURRENT (DEFAULT OFF since 2027-01-01: a full cache is CLEARED; =1 is the 2026-12-28 rule below).
+        // OFF because the rule starves pooled runs: once the current decision's entries fill the shared pool, every later
+        // list of that decision is refused and re-derived on every visit. All-deck panel, 88 decks x 6 games, same digests:
+        // 1,894 CPU-s with the rule, 1,403 without (Niv 294 -> 45, Coin Flip 60 -> 12, Buyback 120 -> 62).
+        // WITH THE RULE (=1): a full cache evicts only
         // the entries the current decision has neither stored nor served (used_epoch, stamped at the store and at every
         // hit), releasing exactly their bytes; when nothing is left to evict, the new list is refused (served from the
         // scratch entry below, exactly as a list too big for the pool is) and the resident ones stay.
@@ -178529,7 +178532,7 @@ static BpEnumEntry* BpEnumEntryFor(const GameState& state, bool is_pre_combat,
         { s_sweep_seen_epoch = g_decision_epoch; s_sweep_needed = true; }
         const bool bp_cap_full0 = cache.size() >= (obs_retain ? ObserverBpCap() : bp_enum_cap);
         const bool bp_over = bp_cap_full0 || !plancache::Fits(psz);   // ONE admission probe, as before (Refused / REFUSE_MOD)
-        static const bool s_keep_current = EnvOn("MTG_BP_CACHE_KEEP_CURRENT", true);
+        static const bool s_keep_current = EnvOn("MTG_BP_CACHE_KEEP_CURRENT");
         const bool bp_keep_current = bp_over && s_keep_current;
         if (bp_keep_current && (!s_sweep_once || s_sweep_needed))
         {
