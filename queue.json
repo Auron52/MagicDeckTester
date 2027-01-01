@@ -1,16 +1,8 @@
 {
  "entries": [
   {
-   "branch": "shrines-int",
-   "head_since": "2027-01-01T12:39:24Z",
-   "heartbeat": "2027-01-01T19:47:27Z",
-   "host": "a7c2d36c718e",
-   "id": "a7c2d36c718e:shrines-int",
-   "joined": "2027-01-01T12:39:24Z",
-   "note": ""
-  },
-  {
    "branch": "wip/maze-amulet-20270101",
+   "head_since": "2027-01-01T19:47:55Z",
    "host": "839667a3a15d",
    "id": "839667a3a15d:wip/maze-amulet-20270101",
    "joined": "2027-01-01T14:06:12Z",
@@ -22,6 +14,13 @@
    "id": "550a08fdc1f3:wip/keeporders-20270101-claude",
    "joined": "2027-01-01T14:47:37Z",
    "note": "Firebreathing/Cipher/Flicker keep orders, suite audit speed, profile cache cap"
+  },
+  {
+   "branch": "shrines-int",
+   "host": "a7c2d36c718e",
+   "id": "a7c2d36c718e:shrines-int",
+   "joined": "2027-01-01T19:47:55Z",
+   "note": ""
   }
  ]
 }
