@@ -14909,8 +14909,20 @@ static bool ScaledLandCreaturePersists(const GameState& state, const CardDefinit
 // second Aura shared the first one's: BoardNumbersUnique then refused the walk its line backtracker (pass 2), while the
 // apply, whose Auras carry real numbers, restarts and pays. Two Wild Growths and Sanctum of All over five lands was on
 // no menu at any budget for that reason alone. The number is the same on every restart of one walk.
-static void NumberWalkAura(const GameState& cp, Permanent& aura)
-{ if (aura.card.m_number == 0) { aura.card.m_number = 2000000000 + static_cast<int>(cp.battlefield.size()); } }
+//
+// Only for a line with at most two land Auras (`line_auras`). With more, the Auras keep number 0 and the walk answers on
+// its first pass, as it did before. KNOWN GAP (docs/design/land-aura-lines-of-three.md): such a line that only the
+// backtracker can pay is not offered. Eldrazi Displacer Flicker's combo turn holds 24-36 cards, the lines of three and
+// more Auras run to thousands at 10-20 ms of backtracking each, and four d0 games of seed 2002 went from about a minute to
+// over twenty (gi 601, 775, 938, 941).
+static int LineLandAuras(const std::vector<Action>& cands, const std::vector<int>& line)
+{
+    return static_cast<int>(std::count_if(line.begin(), line.end(), [&](int j)
+    { const Action& a = cands[static_cast<std::size_t>(j)];
+      return a.kind == Action::Kind::CastFromHand && a.def != nullptr && a.def->params.is_land_aura; }));
+}
+static void NumberWalkAura(const GameState& cp, Permanent& aura, int line_auras)
+{ if (aura.card.m_number == 0 && line_auras <= 2) { aura.card.m_number = 2000000000 + static_cast<int>(cp.battlefield.size()); } }
 
 // A walk pays its casts in one fixed order, and a land Aura's mana pays only for what comes after it. When no payment makes
 // the walk's line in that order (AuraLineProvablyShort, in_order), the line backtracker cannot either, so the failed walk
@@ -15336,7 +15348,7 @@ static bool SubsetPayableWithFiltersWalk(const GameState& state, const std::vect
                     ap.controller_index = cp.active_player_index;
                     ap.owner_index      = cp.active_player_index;
                     ap.aura_attached_to = host;
-                    NumberWalkAura(cp, ap);
+                    NumberWalkAura(cp, ap, LineLandAuras(cands, sel));
                     StampWalkAuraColor(cp, a, *def, ap);
                     cp.battlefield.push_back(ap);
                 }
@@ -17302,7 +17314,7 @@ static bool SeqWalkFixedOrderImpl(const GameState& state, const std::vector<Acti
                 aura.owner_index      = permission_card ? CardOwnerPlayer(*permission_card, cp.active_player_index)
                                                        : cp.active_player_index;
                 aura.aura_attached_to = host;
-                NumberWalkAura(cp, aura);
+                NumberWalkAura(cp, aura, LineLandAuras(cands, ord));
                 StampWalkAuraColor(cp, a, def, aura);
                 cp.battlefield.push_back(aura);
             }

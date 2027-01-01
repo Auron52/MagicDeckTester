@@ -184,3 +184,11 @@ move. The merge had duplicated their declarations in `DecisionProviders.h` and `
 - tiers40 was STOPPED at 21:14 UTC: gi775 still ran over 40 min with that build. The proof gave no answer on lines with five or more land Auras and on
   lines that also activate a creature (Displacer, Essence Depleter): 20,142 of 24,591 second passes were left on gi24. Both are now handled
   (build running; `b40.sh`, then `bis/ab.sh`, then gi775 by `bis/t775.sh`). Relaunch `tiers40.sh` once gi775 is fine.
+
+### EDF fixed; tiers40 running on the final code (2027-01-01 23:57 UTC)
+
+- The numbering fix now applies only to lines with at most two new land Auras (`NumberWalkAura`); longer lines are as before our work (gap and remedy:
+  `land-aura-lines-of-three.md`). With it gi775 54 s, gi601 56 s, gi938 46 s, gi941 51 s, all playing as mtg.9 does. 0 wrong skips.
+- Gods gi46 T6 -> T7: no d8 b0 recovery, and that is not ours: d4 and d5 b0 find no win on the 2026-12-27 build either, d3 b0 wins on T5 everywhere
+  (`gods-unbudgeted-misses-win.md`). Say so in the accept note.
+- Running: `tiers40.sh` (see above), this session holding the lease. Then: audit, accept both tiers, `check_gt_logs.py`, land, watch Windows CI.
