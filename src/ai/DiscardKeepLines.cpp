@@ -390,7 +390,7 @@ std::vector<int> FlickerProvider::CleanupDiscardCandidates(
 // that I would get Temur Battle rage or the second threat and then another land before lightning bolt."
 // On the ramp: "the best is actually a combination. Something like Myriad Landscape + Explanar Lens is the best. I would try
 // not to have 2 Myriad Landscape because too more than one can clog up the land drops." "Extraplanar lens is also poor in
-// multiples."
+// multiples." "if we had space for a fair amount of mountains I would prefer the lens over bauble."
 // Spec: docs/design/discard-bucket-drafts-firebreathing-cipher.md.
 
 const std::vector<std::string>& FirebreathingProvider::BucketShedNames()
@@ -438,11 +438,12 @@ std::vector<int> FirebreathingProvider::BucketShedOrder(const GameState& s)
         return true;
     };
     bool have_bauble = CountOurs(s, { kBauble }) > 0;
+    constexpr int kManyMountains = 4;   // three are left after the Lens takes one: six mana
     const auto take_ramp = [&]()
     {
         if (!have_myriad && take_as_ramp(kMyriad)) { return true; }
-        // The Lens completes a combination; alone, the Bauble is the better first ramp card.
-        if (!have_lens && (have_myriad || have_bauble) && take_as_ramp(kLens)) { return true; }
+        // The Lens completes a combination, and is the better card with plenty of Mountains; else the Bauble comes first.
+        if (!have_lens && (have_myriad || have_bauble || land >= kManyMountains) && take_as_ramp(kLens)) { return true; }
         if (take_as_ramp(kBauble)) { have_bauble = true; return true; }
         if (!have_lens && take_as_ramp(kLens)) { return true; }
         return take_as_ramp(kBraid);
@@ -477,12 +478,19 @@ std::vector<int> FirebreathingProvider::BucketShedOrder(const GameState& s)
     k.TakeNamed(kBolt);
     if (raged) { take_threat(2); }
     k.TakeNamed(kStorm);
-    // State rule: a spare Lens, then a spare Myriad, goes before the surplus Mountains.
+    // State rule: a spare Lens, then a spare Myriad, goes before the surplus Mountains. With plenty of Mountains a first Lens
+    // is kept over the Bauble here too.
     const int after_first = 10;   // behind Pyroclasm, the first entry
     for (std::size_t i = 0; i < k.Cards().size(); ++i)
     {
         if (k.Cards()[i].kept) { continue; }
-        if (k.NameOf(i) == kLens)   { if (have_lens)   { k.SetRank(i, after_first + 3); } have_lens = true; }
+        if (k.NameOf(i) == kLens)
+        {
+            if (have_lens) { k.SetRank(i, after_first + 3); }
+            else if (land >= kManyMountains)
+            { k.SetRank(i, static_cast<int>(std::find(order.begin(), order.end(), kBauble) - order.begin() + 1) * 10 + 5); }
+            have_lens = true;
+        }
         if (k.NameOf(i) == kMyriad) { if (have_myriad) { k.SetRank(i, after_first + 6); } have_myriad = true; }
     }
     return k.Shed();
