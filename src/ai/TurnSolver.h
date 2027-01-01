@@ -3211,6 +3211,11 @@ public:
     // MTG_FIT_CAL_REUSE (the FIT pass reuses the calibration's d1 rollout pass; DEFAULT OFF) is on.
     static long long FitCalibrationCountForTest();
     static bool FitCalReuseOnForTest();
+    // s12fix-calzero (MTG_FIT_CAL_ZERO): override the flag (-1 = env, 0 off, 1 on), read it, and count the calibrations that
+    // deferred their rollout half so far in this process (unit test).
+    static void SetFitCalZeroForTest(int v);
+    static bool FitCalZeroOnForTest();
+    static long long FitCalZeroDeferredForTest();
     // s12fix-fitr (FIX-QUEUE #29; MTG_DUEL_FC_R_CARRY, DuelRunner.cpp "THE FIT R CARRY"): the FIT walk's learned R alone --
     // this thread's game key, R and sample count (n = 0: not learned in this game) -- read at a forecast game's end, and
     // given to a freshly cleared forecast game: `apply` = the game starts with it as if it had calibrated it (its first FIT

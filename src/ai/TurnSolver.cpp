@@ -146179,11 +146179,13 @@ namespace
 
 // FSLineWin whose line may be COMMITTED: if it ended at an order-free memo reuse, re-search with the
 // shortcut off (warm interior memo) so the replayed line is complete. See the ladder's fill-in.
+// `first_over` (s12fix-calzero): whether the FIRST search overran (before any fill-in) -- the calibration's cut test.
 static TurnSolver::SearchLine FSLineWinComplete(const GameState& state, int depth, int max_turns, int cutoff,
                                                 bool second_main, TranspositionTable* tt, FSLineCache* lc,
-                                                SearchBudget* budget)
+                                                SearchBudget* budget, bool* first_over = nullptr)
 {
     TurnSolver::SearchLine out = FSLineWin(state, depth, max_turns, cutoff, second_main, tt, lc, budget);
+    if (first_over != nullptr) { *first_over = budget != nullptr && budget->Overrun(); }
     if (out.truncated && !(budget && budget->Overrun()))
     {
         const long long fi0 = budget ? budget->Used() : 0;
@@ -146239,7 +146241,14 @@ static int TakeAtForCommitted(const std::vector<int>& take_at, int committed)
 // rollouts, both on fresh caches, charged to `budget`. `cut` = a ceiling stopped it (then it measured nothing).
 // `line` (s12fix-budget #27, MTG_FIT_CAL_REUSE): the rollout half's line -- a d1 rollout pass from the root, the same search a
 // FIT pass at depth 1 runs next (FitCalReuseOn below).
-struct SingleRCalibration { long long t1 = 0, h1 = 0, l1 = 0; bool cut = false; TurnSolver::SearchLine line; };
+struct SingleRCalibration
+{
+    long long t1 = 0, h1 = 0, l1 = 0; bool cut = false; TurnSolver::SearchLine line;
+    // s12fix-calzero (MTG_FIT_CAL_ZERO, see FitCalZeroOn): the rollout half was NOT run because the leafless half saw no
+    // leaf on an exhausted budget; `lim` = the ceiling that half would have run under (the FIT block runs it later).
+    bool deferred = false; long long lim = 0;
+    bool zero = false;   // the leafless half saw no leaf on an exhausted budget (deferred or not): MTG_FIT_CAL_REUSE_VERIFY's zero=1
+};
 // ---- THE FIT PASS REUSES THE CALIBRATION'S d1 ROLLOUT PASS (s12fix-budget, FIX-QUEUE #27) ---------------------------------
 // MTG_FIT_CAL_REUSE (DEFAULT OFF: a play change until its verify count and A/B; see logs/duel/s12fix-budget.md section 1).
 // THE WASTE. A FIT deck's first FIT decision of a game runs the R calibration lazily, just before the FIT walk: a d1 leafless
@@ -146263,14 +146272,15 @@ static bool FitCalReuseOn() { static const bool v = EnvOn("MTG_FIT_CAL_REUSE"); 
 static bool FitCalReuseVerifyOn() { static const bool v = EnvOn("MTG_FIT_CAL_REUSE_VERIFY"); return v; }
 namespace fitcalreuse
 {
-inline std::atomic<long long> g_reused{0}, g_verified{0}, g_same{0}, g_saved_units{0};
+inline std::atomic<long long> g_reused{0}, g_verified{0}, g_same{0}, g_saved_units{0}, g_zero_verified{0}, g_zero_same{0};
 struct Reporter
 {
     ~Reporter()
     {
         if (g_reused.load() == 0 && g_verified.load() == 0) { return; }
-        std::fprintf(stderr, "[fit-cal-reuse] total reused=%lld verified=%lld same=%lld saved_units=%lld\n", g_reused.load(),
-                     g_verified.load(), g_same.load(), g_saved_units.load());
+        std::fprintf(stderr, "[fit-cal-reuse] total reused=%lld verified=%lld same=%lld saved_units=%lld zero_verified=%lld "
+                     "zero_same=%lld\n", g_reused.load(), g_verified.load(), g_same.load(), g_saved_units.load(),
+                     g_zero_verified.load(), g_zero_same.load());
     }
 };
 inline Reporter g_reporter;
@@ -146290,8 +146300,74 @@ inline std::string LineSig(const TurnSolver::SearchLine& l)
     return o;
 }
 }
+// ---- A CALIBRATION THAT CAN LEARN NOTHING DOES NOT PAY ITS ROLLOUT HALF TWICE (s12fix-calzero, FIX-QUEUE #30) -----------------
+// MTG_FIT_CAL_ZERO (DEFAULT OFF: a play change in one case, see below; USER question in logs/duel/s12fix-calzero.md).
+// THE CASE. The lazy calibration runs at the first FIT decision of a game whatever is left of the budget (no start gate: it is
+// called unconditionally before the FIT walk). In a forecast game of Unpredictable Cyclone the leafless probe regularly stops
+// at exactly the limit (its constant-leaf passes stop at exhaustion), so the calibration starts with nothing left. Its leafless
+// half is a constant-leaf pass too (ConstantLeafPassGuard): it stops at its first plan loop and counts l1 = 0 leaves. Its
+// rollout half is NOT (only ForceHeuristicLeafGuard): a full d1 rollout pass from the root, each leaf a SimulateToEnd to
+// max_turns, bounded only by the 25x ceiling. With l1 = 0 the R formula cannot use that cost (R = the prior, whatever h1 is),
+// and Remaining() is 0 either way, so the walk picks dpass = 1: the FIT pass then searches the SAME d1 rollout pass again on
+// the TT the calibration just warmed. b0 (S10r__Cyclone__EE__00, EE's forecasts of Cyclone): 3 of 8 calibrations in round 1
+// and 7 of 15 in round 2 started exhausted; 5+3 of them then repeated the pass (107,680 + 339,803 units = 10.1% / 7.8% of
+// Cyclone's forecast units in those half-turns), the other 2 hit the calibration's ceiling (450,002 / 450,665 units), which
+// ends the decision on the probe's line.
+// THE FOLD. When the leafless half counted no leaf AND the budget is exhausted after it, the lazy calibration stops there
+// (R = the prior, exactly as today) and hands its rollout half to the FIT block as `deferred` with the ceiling it would have
+// run under. The walk's inputs are unchanged (R = the prior either way; Remaining() = 0 either way), so it picks the same
+// dpass. Then (FullSearchLineHybrid's FIT block):
+//   * dpass == 1 (and not fit_gate "ladder"): the FIT pass IS the deferred half -- the same search (state, depth 1, tt, a
+//     fresh line cache, the same Used() at its start, the calibration's ceiling). Over the ceiling: today's cut stop exactly
+//     (the probe's line, no anytime keep, no escalation; identical units). Completed: its line is the calibration's rollout
+//     line, and R is refined from its cost as after any FIT pass -- exactly what MTG_FIT_CAL_REUSE's fold would commit. Today
+//     commits the SECOND search instead (same tree, warmer TT / id hints), so this is the one place play can move: the same
+//     identity question as MTG_FIT_CAL_REUSE, measured by MTG_FIT_CAL_REUSE_VERIFY's zero=1 lines (s12fix-calzero tag).
+//   * anything else (dpass > 1 by the common-fidelity floor, fit_gate "ladder"): the deferred half runs right before the FIT
+//     loop, at the same state, Used() and ceiling as in place -- byte-identical to today, including its cut stop.
+// The only other channel: the decision's later ceilings (the priced per-decision ceiling MTG_DECISION_PRICED_X, the per-game
+// meter) see fewer units spent, so a FIT pass that tripped one today only because of the repeated pass may complete. That is
+// re-pricing (inert at an unlimited budget: the FIT walk and the calibration run only at a finite budget).
+// Lazy FIT calibrations only (the up-front calibration of RESERVE / non-lazy runs before the probe on a fresh budget).
+static int g_fit_cal_zero_override = -1;   // unit seam: -1 env | 0 off | 1 on
+static bool FitCalZeroOn()
+{
+    static const bool v = EnvOn("MTG_FIT_CAL_ZERO");
+    return g_fit_cal_zero_override >= 0 ? g_fit_cal_zero_override != 0 : v;
+}
+namespace fitcalzero
+{
+inline std::atomic<long long> g_deferred{0}, g_as_fit{0}, g_as_fit_cut{0}, g_late{0}, g_late_cut{0}, g_unrun{0};
+struct Reporter
+{
+    ~Reporter()
+    {
+        if (g_deferred.load() == 0) { return; }
+        std::fprintf(stderr, "[fit-cal-zero] total deferred=%lld as_fit=%lld as_fit_cut=%lld late=%lld late_cut=%lld unrun=%lld\n",
+                     g_deferred.load(), g_as_fit.load(), g_as_fit_cut.load(), g_late.load(), g_late_cut.load(), g_unrun.load());
+    }
+};
+inline Reporter g_reporter;
+}
+// The calibration's rollout half on its own: d1 on rollouts from the root, fresh line cache, under the absolute ceiling `lim`
+// (the enclosing ceiling is restored after). Shared by CalibrateSingleR and the deferred run (s12fix-calzero).
+static void CalibrateSingleRRolloutHalf(const GameState& state, int max_turns, bool second_main, TranspositionTable* tt,
+                                        SearchBudget* budget, long long lim, SingleRCalibration& cal)
+{
+    const long long saved = budget ? budget->OverrunLimit() : 0;
+    if (budget != nullptr) { budget->SetOverrunLimit(lim); }
+    {
+        ForceHeuristicLeafGuard _h(true);
+        FSLineCache c2; const long long u0 = budget ? budget->Used() : 0;
+        cal.line = FSLineWin(state, 1, max_turns, max_turns + 1, second_main, tt, &c2, budget);
+        cal.h1 = (budget ? budget->Used() : 0) - u0;
+        cal.cut = budget != nullptr && budget->Overrun();
+    }
+    if (budget != nullptr) { budget->SetOverrunLimit(saved); }
+    cal.deferred = false;
+}
 static SingleRCalibration CalibrateSingleR(const GameState& state, int max_turns, bool second_main,
-                                           TranspositionTable* tt, SearchBudget* budget)
+                                           TranspositionTable* tt, SearchBudget* budget, bool allow_defer = false)
 {
     // CALIBRATION pass: d1 leafless then d1 rollout, both on fresh caches, charged to the decision.
     // THE PROPORTIONAL OVERRUN CEILING, as every other pass of this decision has it (duel sweep S1, 2026-12-23).
@@ -146311,25 +146387,30 @@ static SingleRCalibration CalibrateSingleR(const GameState& state, int max_turns
         if (cal_saved > 0) { lim = std::min(lim, cal_saved); }
         budget->SetOverrunLimit(lim);
     }
-    long long t1 = 0, h1 = 0, l1 = 0;
-    TurnSolver::SearchLine rline;   // the rollout half's line (s12fix-budget #27)
+    SingleRCalibration cal;
+    cal.lim = budget ? budget->OverrunLimit() : 0;   // the ceiling both halves run under
     {
         ForceConstantLeafGuard _c(true); ConstantLeafPassGuard _p(true);
         FSLineCache c1; const long long u0 = budget ? budget->Used() : 0; const long long lv0 = g_fs_leaf_evals;
         (void)FSLineWin(state, 1, max_turns, max_turns + 1, second_main, tt, &c1, budget);
-        t1 = (budget ? budget->Used() : 0) - u0; l1 = g_fs_leaf_evals - lv0;
+        cal.t1 = (budget ? budget->Used() : 0) - u0; cal.l1 = g_fs_leaf_evals - lv0;
         cal_cut = budget != nullptr && budget->Overrun();
     }
-    if (!cal_cut)
+    cal.cut = cal_cut;
+    cal.zero = !cal_cut && cal.l1 == 0 && budget != nullptr && budget->ExhaustedQuiet();
+    // s12fix-calzero: nothing measured and nothing left -- hand the rollout half to the FIT block (see FitCalZeroOn).
+    // ExhaustedQuiet: this test must not move the budget-read counters (budgetbind) the search's caches key on.
+    if (allow_defer && cal.zero)
     {
-        ForceHeuristicLeafGuard _h(true);
-        FSLineCache c2; const long long u0 = budget ? budget->Used() : 0;
-        rline = FSLineWin(state, 1, max_turns, max_turns + 1, second_main, tt, &c2, budget);
-        h1 = (budget ? budget->Used() : 0) - u0;
-        cal_cut = budget != nullptr && budget->Overrun();
+        cal.deferred = true;
+        fitcalzero::g_deferred.fetch_add(1, std::memory_order_relaxed);
+    }
+    else if (!cal_cut)
+    {
+        CalibrateSingleRRolloutHalf(state, max_turns, second_main, tt, budget, cal.lim, cal);
     }
     if (budget != nullptr) { budget->SetOverrunLimit(cal_saved); }
-    return { t1, h1, l1, cal_cut, std::move(rline) };
+    return cal;
 }
 long long TurnSolver::FitCalibrationCountForTest() { return CalibCount().load(); }   // s12fix-budget (unit test)
 bool TurnSolver::FitCalReuseOnForTest() { return FitCalReuseOn(); }                  // s12fix-budget (unit test)
@@ -146341,6 +146422,28 @@ bool DuelSweepS1CalibrateSingleRForTest(const GameState& state, int max_turns, S
     out[0] = c.t1; out[1] = c.h1; out[2] = c.l1;
     return c.cut;
 }
+// s12fix-calzero unit seams (test_s12fix_calzero.cpp declares them). The lazy calibration with deferral allowed or not:
+// out = { t1, h1, l1, cut, deferred, zero, lim, win }; sig = the rollout half's line (fitcalreuse::LineSig; empty if not run).
+void S12fixCalZeroCalibrateForTest(const GameState& state, int max_turns, SearchBudget* budget, bool allow_defer,
+                                   long long out[8], std::string& sig)
+{
+    const SingleRCalibration c = CalibrateSingleR(state, max_turns, false, nullptr, budget, allow_defer);
+    out[0] = c.t1; out[1] = c.h1; out[2] = c.l1; out[3] = c.cut ? 1 : 0; out[4] = c.deferred ? 1 : 0; out[5] = c.zero ? 1 : 0;
+    out[6] = c.lim; out[7] = c.line.win_turn;
+    sig = (c.deferred || c.h1 == 0) ? std::string() : fitcalreuse::LineSig(c.line);
+}
+// The deferred rollout half run late (the FIT block's non-dpass-1 route): out = { h1, cut, win }.
+void S12fixCalZeroRolloutHalfForTest(const GameState& state, int max_turns, SearchBudget* budget, long long lim,
+                                     long long out[3], std::string& sig)
+{
+    SingleRCalibration c;
+    CalibrateSingleRRolloutHalf(state, max_turns, false, nullptr, budget, lim, c);
+    out[0] = c.h1; out[1] = c.cut ? 1 : 0; out[2] = c.line.win_turn;
+    sig = fitcalreuse::LineSig(c.line);
+}
+void TurnSolver::SetFitCalZeroForTest(int v) { g_fit_cal_zero_override = v; }
+bool TurnSolver::FitCalZeroOnForTest() { return FitCalZeroOn(); }
+long long TurnSolver::FitCalZeroDeferredForTest() { return fitcalzero::g_deferred.load(); }
 
 // MTG_ESC_FIT_CROSSOVER (default OFF pending the A/B): make the single/FIT pass honour the measured
 // crossover. The FIT path replaces `line` UNCONDITIONALLY and returns early, so it never reaches the
@@ -146772,9 +146875,14 @@ TurnSolver::SearchLine TurnSolver::FullSearchLineHybrid(const GameState& state, 
     SearchLine cal_line;
     long long cal_h1_units = 0;
     long long cal_total_units = 0;   // s12fix-fitr verify: the whole calibration (leafless + rollout halves)
-    auto calibrate_single_R = [&]()
+    // s12fix-calzero (MTG_FIT_CAL_ZERO): this decision's lazy calibration deferred its rollout half (see FitCalZeroOn);
+    // cal_defer_lim = the ceiling that half runs under, wherever the FIT block runs it.
+    bool cal_deferred = false;
+    long long cal_defer_lim = 0;
+    bool cal_zero = false;   // this decision's calibration saw no leaf on an exhausted budget (MTG_FIT_CAL_REUSE_VERIFY zero=)
+    auto calibrate_single_R = [&](bool lazy)
     {
-        cal_ran = false; cal_line_ok = false;
+        cal_ran = false; cal_line_ok = false; cal_deferred = false;
         // s12fix-fitr (MTG_DUEL_FC_R_CARRY): the first FIT decision of a forecast game seeded with a carried R skips here.
         if (g_single_R_n != 0 && fitrcarry::t_pending)
         {
@@ -146782,9 +146890,12 @@ TurnSolver::SearchLine TurnSolver::FullSearchLineHybrid(const GameState& state, 
             fitrcarry::g_skipped.fetch_add(1, std::memory_order_relaxed);
         }
         if (g_single_R_n != 0 || depth < 1) { return; }
-        SingleRCalibration cal = CalibrateSingleR(state, max_turns, second_main, tt, budget);
+        SingleRCalibration cal = CalibrateSingleR(state, max_turns, second_main, tt, budget, lazy && FitCalZeroOn());
         calib_cut_now = cal.cut;
         cal_ran = true;
+        cal_deferred = cal.deferred;
+        cal_defer_lim = cal.lim;
+        cal_zero = cal.zero;
         cal_line_ok = !cal.cut && !cal.line.truncated && cal.h1 > 0;
         cal_h1_units = cal.h1;
         cal_total_units = cal.t1 + cal.h1;
@@ -146810,7 +146921,7 @@ TurnSolver::SearchLine TurnSolver::FullSearchLineHybrid(const GameState& state, 
         }
         // mode 1 (RESERVE) needs R BEFORE the probe -- its start gate reads g_single_reserve_R to
         // decide which passes to admit -- so only FIT (mode 2) can defer.
-        if (!(s_fit_lazy_r && single_mode == 2)) { calibrate_single_R(); }
+        if (!(s_fit_lazy_r && single_mode == 2)) { calibrate_single_R(false); }
     }
     const auto single_R_now = [&]() -> double
     { return (g_single_R_n > 0) ? g_single_R : ((escalation_r > 0.0) ? escalation_r : 120.0); };
@@ -147051,7 +147162,7 @@ TurnSolver::SearchLine TurnSolver::FullSearchLineHybrid(const GameState& state, 
             bool cal_reusable = false;   // s12fix-budget #27: the lazy calibration ran just now and left a reusable d1 line
             // s12fix-fitr verify: what the walk would have had left with a carried R (no calibration in this decision).
             const long long fitr_rem_pre = std::max<long long>(0, budget->Remaining());
-            if (s_fit_lazy_r && single_mode == 2) { calibrate_single_R(); cal_reusable = cal_ran && cal_line_ok; }
+            if (s_fit_lazy_r && single_mode == 2) { calibrate_single_R(true); cal_reusable = cal_ran && cal_line_ok; }
             // s12fix-fitr (MTG_DUEL_FC_R_CARRY_VERIFY, diagnostic): this game was handed a carried R it did not apply and has
             // just calibrated its own. A calibration its ceiling cut ends the decision below (the probe's line is kept);
             // with the carry that decision would have run its FIT pass instead -- reported as cut=1.
@@ -147182,10 +147293,47 @@ TurnSolver::SearchLine TurnSolver::FullSearchLineHybrid(const GameState& state, 
             // beats a leafless one), so nothing is ever skippable.
             if (xo_live && dpass < xo_need)
             {
+                if (cal_deferred) { cal_deferred = false; fitcalzero::g_unrun.fetch_add(1, std::memory_order_relaxed); }
                 FitSkips().fetch_add(1, std::memory_order_relaxed);
                 if (out_committed_depth) { *out_committed_depth = committed; }
                 RecordIdDepth(committed);
                 return line;
+            }
+            // s12fix-calzero (MTG_FIT_CAL_ZERO; see FitCalZeroOn): the calibration deferred its rollout half. At dpass 1 (not
+            // fit_gate "ladder") the FIT pass below IS that half (cal_as_fit). Otherwise run it here, exactly as in place:
+            // nothing has searched or charged since the calibration, so the state, Used() and ceiling are the ones it had.
+            bool cal_as_fit = false;
+            if (cal_deferred)
+            {
+                cal_deferred = false;
+                if (dpass == 1 && !fit_gate_ladder)
+                {
+                    cal_as_fit = true;
+                    fitcalzero::g_as_fit.fetch_add(1, std::memory_order_relaxed);
+                }
+                else
+                {
+                    SingleRCalibration late;
+                    CalibrateSingleRRolloutHalf(state, max_turns, second_main, tt, budget, cal_defer_lim, late);
+                    fitcalzero::g_late.fetch_add(1, std::memory_order_relaxed);
+                    calib_cut_now = late.cut;
+                    cal_line_ok = !late.cut && !late.line.truncated && late.h1 > 0;
+                    cal_h1_units = late.h1;
+                    cal_total_units += late.h1;
+                    if (cal_line_ok) { cal_line = std::move(late.line); }
+                    cal_reusable = cal_line_ok;
+                    p16::Rec('C', 1, late.h1, 0, late.cut ? 1 : 0, 0, 0);   // MTG_P16_TRACE: the deferred rollout half
+                    CalibUnits().fetch_add(late.h1, std::memory_order_relaxed);
+                    // R stays the prior: l1 == 0, exactly as in place. A cut ends the decision as the in-place cut does.
+                    if (late.cut)
+                    {
+                        fitcalzero::g_late_cut.fetch_add(1, std::memory_order_relaxed);
+                        FitSkips().fetch_add(1, std::memory_order_relaxed);
+                        if (out_committed_depth) { *out_committed_depth = committed; }
+                        RecordIdDepth(committed);
+                        return line;
+                    }
+                }
             }
             static const bool s_sres_anytime = EnvOn("MTG_ID_ANYTIME", true);
             // P12b parity lever MTG_FIT_CLIMB_CACHE (default OFF; only read under fit_gate "ladder"): the climb keeps the
@@ -147220,10 +147368,32 @@ TurnSolver::SearchLine TurnSolver::FullSearchLineHybrid(const GameState& state, 
                 FSLineCache attempt_cache;
                 const long long pr_before_fit = workctr::t_priced;
                 const long long used_before = budget->Used();
-                budget->SetOverrunLimit(SearchBudget::SatAdd(used_before, SearchBudget::SatMulD(s_sres_mult, budget->EffectiveLimit())));
+                // s12fix-calzero: the deferred calibration half runs as this pass -- under ITS ceiling and on the calibration's
+                // tt (which may be null where single_tt1 is a local table), as it would have in place.
+                const bool as_cal = cal_as_fit;
+                cal_as_fit = false;
+                const long long enclosing_lim = budget->OverrunLimit();
+                budget->SetOverrunLimit(as_cal ? cal_defer_lim
+                                               : SearchBudget::SatAdd(used_before, SearchBudget::SatMulD(s_sres_mult, budget->EffectiveLimit())));
                 const long long p16_l0 = p16::t_leaf_units;   // MTG_P16_TRACE (print-only)
-                hl = FSLineWinComplete(state, dpass, max_turns, max_turns + 1, second_main, single_tt1, &attempt_cache, budget);
+                bool first_over = false;
+                hl = FSLineWinComplete(state, dpass, max_turns, max_turns + 1, second_main, as_cal ? tt : single_tt1, &attempt_cache,
+                                       budget, &first_over);
                 const bool over = budget->Overrun();
+                if (as_cal && first_over)
+                {
+                    // The calibration's ceiling cut it: the in-place cut's stop, exactly -- the enclosing ceiling restored, the
+                    // probe's line kept (no anytime keep, no step, no escalation).
+                    budget->SetOverrunLimit(enclosing_lim);
+                    p16::Rec('F', dpass, budget->Used() - used_before, p16::t_leaf_units - p16_l0, 1, hl.win_turn, 0);
+                    if (EnvOn("MTG_P12_FIT_TRACE")) { std::fprintf(stderr, "[p12fit]   CALZERO-CUT dpass=%d units=%lld\n", dpass, budget->Used() - used_before); }
+                    fitcalzero::g_as_fit_cut.fetch_add(1, std::memory_order_relaxed);
+                    calib_cut_now = true;
+                    FitSkips().fetch_add(1, std::memory_order_relaxed);
+                    if (out_committed_depth) { *out_committed_depth = committed; }
+                    RecordIdDepth(committed);
+                    return line;
+                }
                 budget->SetOverrunLimit(0);
                 p16::Rec('F', dpass, budget->Used() - used_before, p16::t_leaf_units - p16_l0, over ? 1 : 0, hl.win_turn, 0);
                 g_sres_units.fetch_add(budget->Used() - used_before, std::memory_order_relaxed);
@@ -147260,9 +147430,13 @@ TurnSolver::SearchLine TurnSolver::FullSearchLineHybrid(const GameState& state, 
                 const bool same = fitcalreuse::LineSig(hl) == fitcalreuse::LineSig(cal_line);
                 fitcalreuse::g_verified.fetch_add(1, std::memory_order_relaxed);
                 if (same) { fitcalreuse::g_same.fetch_add(1, std::memory_order_relaxed); }
-                std::fprintf(stderr, "[fit-cal-reuse] verify job=%s T%d same=%d win=%d/%d units_fit=%lld units_cal=%lld\n",
+                // s12fix-calzero: zero=1 marks the calibrations MTG_FIT_CAL_ZERO defers (no leaf, exhausted budget); in those the
+                // fold's line is exactly what MTG_FIT_CAL_ZERO commits, so their same= rate is that flag's identity rate too.
+                if (cal_zero) { fitcalreuse::g_zero_verified.fetch_add(1, std::memory_order_relaxed); }
+                if (cal_zero && same) { fitcalreuse::g_zero_same.fetch_add(1, std::memory_order_relaxed); }
+                std::fprintf(stderr, "[fit-cal-reuse] verify job=%s T%d same=%d win=%d/%d units_fit=%lld units_cal=%lld zero=%d\n",
                              heurarm::t_job_name ? heurarm::t_job_name : "-", state.turn_number, same ? 1 : 0, hl.win_turn,
-                             cal_line.win_turn, fit_pass_units, cal_h1_units);
+                             cal_line.win_turn, fit_pass_units, cal_h1_units, cal_zero ? 1 : 0);
             }
             // FIT GATE = THE LADDER'S RULE (value_play.fit_gate "ladder" / MTG_FIT_GATE_LADDER; P12 prototype,
             // default OFF). The affordability walk above is a FLOOR, not the answer: it prices a rollout pass at
