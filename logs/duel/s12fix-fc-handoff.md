@@ -74,3 +74,7 @@ Stop with `kill <lane pid>` only if they become superseded (they are own experim
 ## USER rulings relied on (from the set10 and set11 FIX-BRIEFs)
 
 No greedy pick in the search window; prunes need data AND USER agreement; optimise win probability; the duel is non-clairvoyant; "I don't think cutting the forecast games or turns is a particularly good idea because it misses too much" (never fewer or shorter forecasts); speed target median ~5-10 s, at most 60 s per move; determinism; "do nothing more" stays offered at every root.
+
+## Status update (18:30 UTC)
+
+r2 FINISHED rc=0 (r2/DONE): read r2/err.txt for the item-11 analysis. r1 started 16:44 and is still running. syntax still queued.
