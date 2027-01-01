@@ -1,4 +1,4 @@
-// KEEP-LINE DISCARD POLICY: Flicker.
+// KEEP-LINE DISCARD POLICIES: Flicker, Firebreathing (spec and rulings at its block below; same two-flag shape).
 //
 // Spec: docs/design/discard-bucket-drafts-panglacial-flicker-grozoth.md, the agent's
 // draft reordered by the USER (2027-01-01, quoted at the lines). Both flags are DEFAULT ON:
@@ -377,6 +377,103 @@ bool FlickerProvider::ShipsBucketBottoming(const GameState& s) const
 }
 bool FlickerProvider::CleanupDiscardShedStable() const { return !BucketDiscardOn(); }
 std::vector<int> FlickerProvider::CleanupDiscardCandidates(
+    const GameState& s, const std::vector<std::string>* required_pieces) const
+{
+    if (!HasCleanupDiscardPolicy(s)) { return DeckProvider::CleanupDiscardCandidates(s, required_pieces); }
+    return OneShed(s, required_pieces, BucketShedOrder(s));
+}
+
+// ---- Firebreathing ---------------------------------------------------------------------------------------------------
+// USER 2027-01-01: "we should start with 3 mana sources, ideally 2 land and one ramp, get a threat and then look for 5 mana
+// sources, 3 land and 2 ramp ideally. Myriad Landscape is moreso a ramp card in this deck particularly. [...] I wouldn't try
+// to separate lands and ramp too much. They are mana sources first and split within the bucket in an optimal manner. After
+// that I would get Temur Battle rage or the second threat and then another land before lightning bolt."
+// Spec: docs/design/discard-bucket-drafts-firebreathing-cipher.md.
+
+const std::vector<std::string>& FirebreathingProvider::BucketShedNames()
+{
+    static const std::vector<std::string> names = {
+        "Pyroclasm", "Snow-Covered Mountain", "Braid of Fire", "Extraplanar Lens", "Myriad Landscape", "Comet Storm",
+        "Temur Battle Rage", "Lightning Bolt", "Wayfarer's Bauble", "Akroma, Angel of Fury", "Inferno of the Star Mounts",
+        "Inferno Titan", "Skyship Stalker", "Moltensteel Dragon" };
+    return names;
+}
+
+std::vector<int> FirebreathingProvider::BucketShedOrder(const GameState& s)
+{
+    static const std::vector<InternedName> order = Intern(BucketShedNames());
+    static const InternedName kRage("Temur Battle Rage"), kBolt("Lightning Bolt"), kStorm("Comet Storm");
+    static const InternedName kMyriad("Myriad Landscape");
+    static const std::vector<InternedName> ramps =      // best first
+        Intern({ "Myriad Landscape", "Wayfarer's Bauble", "Extraplanar Lens", "Braid of Fire" });
+    static const std::vector<InternedName> threats =    // the best is nearest the end of the shed order
+        Intern({ "Moltensteel Dragon", "Skyship Stalker", "Inferno Titan", "Inferno of the Star Mounts", "Akroma, Angel of Fury" });
+
+    KeepLines k(s, order, {});
+    int ramp = CountOurs(s, ramps), threat = CountOurs(s, threats), land = 0;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != s.active_player_index || p.def_absent) { continue; }
+        const CardDefinition* d = DefOf(p.card);
+        land += d != nullptr && d->card.IsLand() && !Named(p, kMyriad) ? 1 : 0;
+    }
+    const auto take_land = [&]()
+    {
+        const bool got = k.TakeLand([&](std::size_t i) { return k.NameOf(i) != kMyriad; }) >= 0;
+        land += got ? 1 : 0;
+        return got;
+    };
+    const auto take_ramp = [&]()
+    {
+        for (const InternedName& n : ramps) { if (k.TakeNamed(n) >= 0) { ++ramp; return true; } }
+        return false;
+    };
+    // One bucket of mana sources: the ideal split first, then whatever there is.
+    const auto sources_to = [&](int want, int ideal_lands, int ideal_ramp)
+    {
+        while (land + ramp < want)
+        {
+            if (land < ideal_lands && take_land()) { continue; }
+            if (ramp < ideal_ramp && take_ramp()) { continue; }
+            if (!take_land() && !take_ramp()) { break; }
+        }
+    };
+    const auto take_threat = [&](int upto)
+    {
+        if (threat >= upto) { return false; }
+        const bool got = k.Take([&](std::size_t i)
+            { return std::find(threats.begin(), threats.end(), k.NameOf(i)) != threats.end(); }) >= 0;
+        threat += got ? 1 : 0;
+        return got;
+    };
+    const auto take_rage = [&]() { return threat > 0 && k.TakeNamed(kRage) >= 0; };   // it needs a creature
+
+    sources_to(3, 2, 1);
+    take_threat(1);
+    sources_to(5, 3, 2);
+    const bool raged = take_rage();
+    if (!raged) { take_threat(2); }
+    sources_to(6, 6, 2);               // "another land"
+    k.TakeNamed(kBolt);
+    if (raged) { take_threat(2); }
+    k.TakeNamed(kStorm);
+    return k.Shed();
+}
+
+bool FirebreathingProvider::BucketDiscardOn()
+{
+    static const bool on = EnvOn("MTG_FIREBREATHING_BUCKET_DISCARD", true);   // DEFAULT ON (the USER's order, 2027-01-01)
+    return heurarm::Flag(heurarm::FIREBREATHING_BUCKET_DISCARD, on);
+}
+bool FirebreathingProvider::HasCleanupDiscardPolicy(const GameState&) const
+{ return BucketDiscardOn() && !HumanPlayActive() && !DecisionUnpruned(); }
+bool FirebreathingProvider::ShipsBucketBottoming(const GameState& s) const
+{
+    static const bool on = EnvOn("MTG_FIREBREATHING_BUCKET_BOTTOM", true);   // DEFAULT ON; =0 trial games
+    return heurarm::Flag(heurarm::FIREBREATHING_BUCKET_BOTTOM, on) && HasCleanupDiscardPolicy(s);
+}
+bool FirebreathingProvider::CleanupDiscardShedStable() const { return !BucketDiscardOn(); }
+std::vector<int> FirebreathingProvider::CleanupDiscardCandidates(
     const GameState& s, const std::vector<std::string>* required_pieces) const
 {
     if (!HasCleanupDiscardPolicy(s)) { return DeckProvider::CleanupDiscardCandidates(s, required_pieces); }
