@@ -234,3 +234,31 @@ Landed `c0b6a5fd4d`: Windows CI fix (two libstdc++-only capacity witnesses in `t
 
 Curses tie-break: 116 better / 63 worse, net -82 turns of 12,000; keep the default ON. PW lock window 1 vs 2: 1 / 1 of 200, no
 difference (USER's call; unchanged). Still owed: Curses `verify_deck.py` and its play sweep.
+
+## 2027-01-01 04:55 — suite speed: cause found, PGO next
+
+**Why smoke is slow.** Smoke CPU on this box: 129 min (Dec 6, 275 rows, PGO) -> 188 (Dec 11, PGO) -> 356 (Dec 24, Release) ->
+526 (Dec 28) -> 657 (Jan 1, 353 rows). History tool: scratch `hist.py`. Same games (`ver_el8.json`, same digest), one thread,
+on a FULLY LOADED box: Dec 6 PGO 45G cycles, Dec 5 Release 86G, now Release 135G; idle box, now Release 51G. 67% of cycles under
+load are front-end stalls (47% idle). So: (1) PGO is worth ~1.9x under load (measured on the December engine only); (2) the
+engine is ~1.45x slower per step since Dec 5, spread over hundreds of small functions plus twice the state copying
+(text 22 -> 28.5 MB, GameState 1800 -> 2112 bytes); (3) ~160 CPU-min is bottoming in decks without a keep table.
+No gain: large pages for text; `MTG_BP_CACHE_KEEP_CURRENT=0` (smoke 657 -> 657 min, 353 digests equal; the 26% panel gain was
+Grozoth starving the pool). Small gain: `src/core/ColdDiagnostics.h` force-included (cold fprintf/fputs/getenv), 3-7% under
+load, same digest; worktree `colddiag-20270101-claude`, uncommitted, needs a CMake hook.
+
+**Regression** (timed from 03:54 with builds alongside) was past 53 min and waiting on Hinata seed 3003 gi 102 = `--seed 3105
+--game-index 102`: ~90 min alone by default, 57 with the cache rule off, 41 with a 2 GB plan cache, all T6 at 680,248 units.
+It alone can hold the tier over the limit. Profile THIS game next (the earlier profile was another game under a charge).
+
+**Committed, not landed**, `wip/bucket-optin-20270101-claude` @ `1d86bc1f53`: Donate K17 table, discard-set memo, Buyback bucket
+bottoming default ON, cache rule default OFF, Coin Flip land fix (hand cards are name-only placeholders: every land ranked 300
+instead of 860, in live discards too; bottoming tests 4/4). Do not edit src there while the PGO build runs.
+
+**Card-type fixes** (~40 sites, many decks' rules): `wip/handtype-20270101-claude` @ `95a574b5f9`, handoff
+`logs/handtype/handoff.md`; 16/19 tests pass, an agent is repairing the tests and then runs the old/new comparison.
+
+Queued on locks: card-type build -> PGO build (`build-pgo.log`, -> `mtg-7pgo`); regression -> card-type comparison / Coin
+bottoming rerun (`coin3.*`, 400 deals a format; order not guaranteed). Then: smoke timed with PGO, including build time; decide
+how the tiers use it; land one batch; Flicker and other drafts need USER review. No suite row cuts proposed yet.
+Windows CI green on `c0b6a5fd4d`.
