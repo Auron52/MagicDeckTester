@@ -408,3 +408,18 @@ Exploration (38 games, +23 turns), a Wurm (37, +18), a Debt (22, +16). Flicker: 
 Thragtusk still lean against the draft, on few games.
 
 Data: `logs/flicker-buckets/`.
+
+## Measurement of the USER's two orders (2027-01-01, engine mtg-next2)
+
+One-option bottoming by the order versus trial-game bottoming, mulligan games, shipped play settings. "Hidden": neither side sees
+the next draws. Negative = the order wins sooner.
+
+| Deck | Format | Hidden: n, faster / slower, turns/game (se) | Library visible: turns/game (se) | CPU s/game |
+|---|---|---|---|---|
+| Flicker | standard | 200, 20 / 14, -0.035 (0.030) | +0.230 (0.045) | 39.5 -> 3.0 |
+| Flicker | 2HG | 200, 14 / 16, +0.010 (0.027) | +0.150 (0.036) | 120.1 -> 8.2 |
+| Panglacial | standard | 100, 21 / 5, -0.210 (0.062) | +0.270 (0.047) | 38.3 -> 2.4 |
+| Panglacial | 2HG | 100, 28 / 9, -0.280 (0.085) | +0.280 (0.051) | 40.3 -> 2.6 |
+
+Games kept at seven (Flicker, 200 per format, cleanup discard only): 0 / 0 standard, 4 faster / 0 slower 2HG. No significant
+loss with the draws hidden, so both orders ship ON.
