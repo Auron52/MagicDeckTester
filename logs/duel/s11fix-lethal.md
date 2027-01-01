@@ -19,7 +19,8 @@ test_s11fix_lethal.cpp; SpellEffects.h is reached through them). Replays ran on 
 | parent (b) S11__Merfolk__MBurn__00 r7 seq 103 | same mechanism as item 1 (a Spreading Seas on Burn's Mountain: its aura and Island links named Burn's land in Burn's numbering, which the mirror renumbers) | covered by item 1's fix |
 | parent (a) S11__Merfolk__MBurn__00 r5 seq 75 | NOT this mechanism: Merfolk's own attack is judged in its own state, where its Seas' Island holds; the attack lines' lost worlds come from elsewhere (not replayed) | none |
 
-Commits: 0962dc0ac0 (items 1 + 3 code and tests), and this record.
+Commits: 0962dc0ac0 (items 1 + 3 code and tests), b61bcca6ae (relink only non-zero links: no per-permanent FindBf on the
+notional-combat hot path), and the record commits after them. Three lane replays (r1-r3), one build-free syntax check.
 
 ---
 
