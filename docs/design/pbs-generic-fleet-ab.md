@@ -129,13 +129,16 @@ the graveyard. The Gods rule 4 with `MTG_GODS_RETRIEVAL_DREDGE` (the USER's stri
   draw cards to fix that, dredging loam will usually add one there and if we can afford to wait a turn (particularly if we have a land
   drop this turn) dredging Troll or Imp seems often better because we will pretty much guarantee that when loam dredges there will be at
   least a couple of lands in the graveyard."*
+- **USER 2027-01-01, take Loam early:** *"getting loam early is probably the safest since it gives the search the options it needs. As long
+  as we continue to dredge I don't think the order matters otherwise, so in that case we are best getting loam when we can and then hold
+  it if we don't want to cast this turn."*
 - RUNNING (`chain11.sh`, `cmpB4.py`): same 400 games as `b2`, draw order hidden, leak closed; default unchanged (4). "Needs lands" = two or
   more lands in play, fewer than four in play plus hand; "land drop" = a land in hand or already played this turn.
-  `11` = needs lands and no Loam in hand: dredge Loam if the graveyard has a land or there is no land drop this turn; otherwise the
-  biggest dredger (Loam only if alone). The wanted Loam is kept from our discards once the graveyard has a land.
-  `12` = 11 without that protection. `13` = 11 with rule 7's ordinary draw in place of Troll / Imp (does drawing add anything?).
-  `14` = 11, but any land drop this turn prefers Troll / Imp, even with a land in the graveyard. A winner needs fresh seeds (`b3`'s),
-  and a count of how often a kept Loam is cast that turn, later, or never (split by land drop).
+  **`15` = the USER's rule:** needs lands and no Loam in hand: dredge Loam, and keep it from our discards while lands are needed;
+  otherwise the biggest dredger (Loam only if alone). `12` = 15 without that protection. `13` = 15 with rule 7's ordinary draw in place
+  of Troll / Imp (does drawing add anything?). `11` = 15, but with a land drop and no land in the graveyard, Troll / Imp first. `14` =
+  any land drop takes Troll / Imp first. A winner needs fresh seeds (`b3`'s), and a count of how often a kept Loam is cast that turn,
+  later, or never (split by land drop).
 - ON HOLD until a rule is chosen: `n7` (`chain7.sh`), budget stop off and on under the new rule.
 - OPEN, USER: keep the strict rule (and close the leak), or let the search choose dredge or draw.
 
