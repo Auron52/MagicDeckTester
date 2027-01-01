@@ -182,6 +182,12 @@ if(MSVC)
     target_compile_options(mtg-core PUBLIC /bigobj /utf-8 /EHsc /permissive-)
 endif()
 
+# Lay the diagnostic print branches out away from the hot code (src/core/ColdDiagnostics.h; GCC/Clang attributes).
+# Layout only: games are byte-identical. The compiler's depfile tracks the header.
+if(CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang)$")
+    target_compile_options(mtg-core PRIVATE "SHELL:-include \"${CMAKE_CURRENT_SOURCE_DIR}/src/core/ColdDiagnostics.h\"")
+endif()
+
 # /STACK:8388608 -- an 8 MB stack RESERVE, the Linux default (ulimit -s 8192), so a Windows binary
 # recurses as deep as the Linux one every limit was sized on. Windows reserves 1 MB per thread
 # otherwise, and std::thread workers inherit the executable's reserve, so this covers the batch
