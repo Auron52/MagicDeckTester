@@ -133,3 +133,20 @@ Upstream ported the USER's Panglacial buckets from this work unchanged (d9d06dd2
 move. The merge had duplicated their declarations in `DecisionProviders.h` and `HeuristicArm.h`; removed.
 - Runner is now `build/scratch/claude/tiers38.sh` (`tiers38.status`, `*38.log`), replacing tiers37. Audit with
   `python3 build/scratch/claude/bis/audit2.py <tier> <out.json>` (known = same play as `audit1/`).
+- 13:02 UTC: build OK. This session is head of the push queue and HOLDS it until landed (USER 2027-01-01: "I would rather block the queue if we
+  have to over spinning uselessly"). `push_queue.py keepalive --pid` runs beside tiers38; if the chain stops, renew by hand within 45 min.
+- Binary for tracing this base: `build/scratch/claude/mtg.int6`; replay script `bis/arm6.sh`.
+- Smoke started 13:16 UTC, nothing reused; another session has waited behind us in the queue since 14:06.
+- `buyback2hg_smoke_d5_s1001`, no win before or after: gi16 equals GT with both payment rules at 0. gi7 is NOT traced: it differs from GT with all
+  16 non-Shrines switches off. mtg.9 and mtg.10 both play it as the GT before f3844bdbf5 (the reviewed cast orders), so it is an unswitched
+  change of ours that shows only with those orders.
+- Plan: after smoke, regression on the changed decks plus Shrines before landing, the remaining decks right after.
+
+### Smoke accepted 16:20 UTC; scoped regression running
+
+- Smoke: 321 equal, 32 changed, 4 new. 505 of 514 changed games equal the audited old-base result; of the other 9, 2 equal GT with the payment rules
+  off and 7 (buyback gi7 in 3 rows, 2 buyback d0, 2 beasts d0) are untraced with the same win turn. No new slower game.
+- Two sessions wait behind us, so the full regression was stopped within a minute and replaced by `build/scratch/claude/tiers39.sh`
+  (status `tiers39.status`, log `regression39.log`): the decks in `sel.txt`, 18% of the tier's work. NOT run before landing: the decks in `rest.txt`.
+- Before the rest run: move `test/logs/regression/wins/hinata_regression_d{3,5}_s30001.abandoned` aside (old markers, 2026-12-31) so those rows are played.
+- After landing: rest of regression, `verify_deck.py` in full, Shrines overnight entry rows, then the Panglacial Ramp mulligan profile.

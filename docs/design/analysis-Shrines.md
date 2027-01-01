@@ -229,6 +229,10 @@ sweep says nothing about whether the search plays these seeds better or worse. P
   (`rc=70`, 200 plans, 4,288 orders folded) in 9.08 seconds (`logs/shrines/replay_slow_menus17.log`, `menu{9103,9114}_17.out`). The earlier mtg.16
   seed-9111 T6 replay took 36.95 wall seconds. These replays are below the viewer's 120-second timeout, but 9103 and 9111 still miss the
   handoff's 20-second target, so the timing flag is not cleared.
+  Retimed 2027-01-01 on the merged build (src a68dbc0722), same choice streams, two replays at once: 9103 4.7 s, 9111 6.9 s, 9114 1.6 s. Each
+  returns the same menu as before (equal `plans_total` and `orders_folded`), so these three meet the target. 9101 and 9105 have no saved stream
+  and were not retimed. Still open: seed 9403 T9 from the Codex sweep, 32 s (was 60 s). It has 18,067 distinct plans after folding 8,325 orders,
+  and its profile is flat (largest symbol 5.4%), mostly payment.
 
 **Fixed:**
 
