@@ -7889,7 +7889,9 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                 const duelprov::OpponentProfile* opp = ResolveProvider(views[0]).DuelOpponent();
                                 // One main this turn: no searched post-combat main (the search's lines carry none either).
                                 const bool one_main = !m_search_post_combat && nck::IdleNoMain2On();
-                                const TurnSolver::Plan& lead_plan = cline[agg_idx[static_cast<std::size_t>(best)]].phases.front().plan;
+                                static const TurnSolver::Plan k_no_plan{};
+                                const TurnSolver::SearchLine& lead_line = cline[agg_idx[static_cast<std::size_t>(best)]];
+                                const TurnSolver::Plan& lead_plan = lead_line.phases.empty() ? k_no_plan : lead_line.phases.front().plan;
                                 for (std::size_t i = 0; i < n; ++i)
                                 {
                                     if (cline[agg_idx[i]].phases.empty()) { keep[i] = 0; continue; }

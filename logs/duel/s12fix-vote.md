@@ -134,9 +134,13 @@ So the branch is a distinct, sometimes useful state; an identity fold does not a
 only when the islandize adds an unrestricted {U} or removes a pain cost) would be lossy by construction and saves little,
 since the own-land variants already come last; I recommend leaving it. Not built.
 
-## Replay (int13k-a, before int13k-b's binary existed)
+## Replay: NOT run
 
-See the section appended below once the run finishes.
+I queued one trace replay of S10r__Stompy__EE__01 (stop_after_round 3, MTG_NCK_TRACE=1) on int13k-a, since int13k-b's binary
+was still building. At 16:01 UTC the lane held four int13k-a repro replays, the int13k-b build (2 slots) and several fix
+agents' jobs ahead of it, and int13k-a's rounds 1-2 need not reproduce set11's positions anyway. So I withdrew it (my own
+job; it had not started). The mechanism above rests on the code and the set11 trace: the yield's main-1 exclusion and the
+equal-wins requirement, both read at the IdleRival site. The parent's int13k-c repro (above) is the check.
 
 ## USER questions (defaults taken)
 
