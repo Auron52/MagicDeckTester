@@ -20985,7 +20985,13 @@ int BurnProvider::CastOrderActionRank(const GameState& s, const Action& a, int r
     if (!BurnOrderEnabled() || !BurnBloodFirstEnabled() || a.kind != Action::Kind::CastFromHand) { return rank; }
     const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
     if (d == nullptr || d->params.death_trigger_damage <= 0) { return rank; }
-    if (FindBurnKillTarget(s, s.active_player_index, d->params.damage) < 0) { return rank; }
+    const int ti = FindBurnKillTarget(s, s.active_player_index, d->params.damage);
+    if (ti < 0) { return rank; }
+    // PROPOSED to the USER, measured with MTG_ORDER_PROPOSALS=1 (default 0 = the USER's rule): after a land drop, Blaze
+    // still goes first when Blood alone would kill the target, because Blaze would then have no target left
+    // (burn regression d5 s3003 games 244 and 295: a lone 2/2).
+    static const bool s_propose = EnvInt("MTG_ORDER_PROPOSALS", 0) >= 1;
+    if (s_propose && s.battlefield[static_cast<std::size_t>(ti)].EffectiveToughness() <= d->params.damage) { return rank; }
     return LandEnteredUnderControlThisTurn(s, s.active_player_index) ? rank - 1 : rank;
 }
 bool BurnProvider::OrderOpaqueCastsByRank() const { return BurnOrderEnabled(); }
