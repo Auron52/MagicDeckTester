@@ -5846,6 +5846,17 @@ public:
     std::vector<std::string> FetchSearchCandidates(const GameState& s, int controller, const CardParams& fetch_pp,
                                                    const std::vector<std::string>& ranked) const override;
     int  OnPlayFetchWidth(const GameState& s, const CardDefinition& fetch) const override;
+    // THE DRAFTED KEEP-LINE DISCARD POLICY (DiscardKeepLines.cpp; docs/design/discard-bucket-drafts-panglacial-flicker-
+    // grozoth.md). MTG_PANGLACIAL_BUCKET_DISCARD = the cleanup discard, MTG_PANGLACIAL_BUCKET_BOTTOM = London bottoming
+    // before a keep table. Both DEFAULT OFF until the USER approves the draft. The two statics are for the unit tests.
+    static bool BucketDiscardOn();
+    static const std::vector<std::string>& BucketShedNames();        // first to go first; every mainboard card once
+    static std::vector<int> BucketShedOrder(const GameState& s);     // hand indices, first to go first; staged omitted
+    std::vector<int> CleanupDiscardCandidates(
+        const GameState& s, const std::vector<std::string>* required_pieces) const override;
+    bool CleanupDiscardShedStable() const override;
+    bool HasCleanupDiscardPolicy(const GameState&) const override;
+    bool ShipsBucketBottoming(const GameState&) const override;
 };
 
 // WILD PAIR (W/B/G creature-toolbox: Wild Pair fetches a creature of the same total power + toughness off every
@@ -7018,6 +7029,17 @@ public:
     // The HELD-DROP CAST FOLD (perf pass 14; the proof is at DecisionProviders.cpp FlickerHoldLandFoldArmed).
     bool HoldLandFoldArmed(const GameState& s, std::vector<std::string>& hand_lands) const override;
     bool HoldLandCastsFoldable(const GameState& s, const std::vector<Action>& casts) const override;
+    // THE DRAFTED KEEP-LINE DISCARD POLICY (DiscardKeepLines.cpp; docs/design/discard-bucket-drafts-panglacial-flicker-
+    // grozoth.md). MTG_FLICKER_BUCKET_DISCARD = the cleanup discard, MTG_FLICKER_BUCKET_BOTTOM = London bottoming
+    // before a keep table. Both DEFAULT OFF until the USER approves the draft. The two statics are for the unit tests.
+    static bool BucketDiscardOn();
+    static const std::vector<std::string>& BucketShedNames();        // first to go first; every mainboard card once
+    static std::vector<int> BucketShedOrder(const GameState& s);     // hand indices, first to go first; staged omitted
+    std::vector<int> CleanupDiscardCandidates(
+        const GameState& s, const std::vector<std::string>* required_pieces) const override;
+    bool CleanupDiscardShedStable() const override;
+    bool HasCleanupDiscardPolicy(const GameState&) const override;
+    bool ShipsBucketBottoming(const GameState&) const override;
 };
 
 // Test hook: FlickerProvider's "need this turn" predicate (DecisionProviders.cpp ReadFlickerFetchCtx).

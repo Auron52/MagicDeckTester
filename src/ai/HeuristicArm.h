@@ -1425,6 +1425,10 @@ enum Slot : int
     BUYBACK_FULL_ORDER,       // MTG_BUYBACK_FULL_ORDER  USER-reviewed complete Buyback cast order (docs/design/buyback-order-review-2026-12-29.md). Default: at its EnvOn read
     BUYBACK_BUCKET_BOTTOM,   // MTG_BUYBACK_BUCKET_BOTTOM: pre-keep-table bottoms use the Buyback discard buckets, DEFAULT ON (confounded A/B 2027-01-01); =0 trial games
     CAST_SCRY_OPT_IN,         // MTG_CAST_SCRY_OPT_IN  the cast-scry twin post-pass twins a NON-burn cast_scry (Preordain / Opt draw spells, Loran's Escape's base cast) only for a provider that opts in (DecisionProvider::SearchesNonBurnCastScry; Cantrips). Burn (Magma Jet) and the Ring-tempt scry are unaffected. DEFAULT ON (h102 prototype 2026-12-28); =0 twins every cast_scry spell (25402952e)
+    PANGLACIAL_BUCKET_DISCARD, // MTG_PANGLACIAL_BUCKET_DISCARD: Panglacial Ramp cleanup discard by the drafted keep lines (DiscardKeepLines.cpp). DEFAULT OFF, awaiting the USER
+    PANGLACIAL_BUCKET_BOTTOM,  // MTG_PANGLACIAL_BUCKET_BOTTOM: pre-keep-table bottoms by that policy (needs the discard flag). DEFAULT OFF = trial games
+    FLICKER_BUCKET_DISCARD,    // MTG_FLICKER_BUCKET_DISCARD: Flicker cleanup discard by the drafted keep lines (DiscardKeepLines.cpp). DEFAULT OFF, awaiting the USER
+    FLICKER_BUCKET_BOTTOM,     // MTG_FLICKER_BUCKET_BOTTOM: pre-keep-table bottoms by that policy (needs the discard flag). DEFAULT OFF = trial games
     COUNT
 };
 
@@ -2794,6 +2798,10 @@ inline const char* Name(int slot)
         "MTG_BUYBACK_FULL_ORDER",
         "MTG_BUYBACK_BUCKET_BOTTOM",
         "MTG_CAST_SCRY_OPT_IN",
+        "MTG_PANGLACIAL_BUCKET_DISCARD",
+        "MTG_PANGLACIAL_BUCKET_BOTTOM",
+        "MTG_FLICKER_BUCKET_DISCARD",
+        "MTG_FLICKER_BUCKET_BOTTOM",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

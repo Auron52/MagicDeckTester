@@ -149,7 +149,11 @@ add_library(mtg-core STATIC
     src/deck/DeckLoader.cpp
     src/ai/AIEngine.cpp
     src/ai/ProviderHeuristicRequired.cpp
+<<<<<<< HEAD
     src/ai/ReviewedCastOrders.cpp
+=======
+    src/ai/DiscardKeepLines.cpp
+>>>>>>> 4e7efd6ec6 (Panglacial Ramp and Flicker: drafted keep-line discard policies and bucket bottoming, all four flags default off)
     src/ai/ManaPayment.cpp
     src/ai/ManaOracle.cpp
     src/ai/LinePayProbe.cpp
@@ -809,6 +813,7 @@ add_executable(mtg-test
     test/unit/test_wildpair_rulings.cpp
     test/unit/test_wildpair_discard.cpp
     test/unit/test_triple_discard.cpp
+    test/unit/test_discard_keep_lines.cpp
     test/unit/test_triple_tutor_sequencing.cpp
     test/unit/test_orchard_prefix_pool.cpp
     test/unit/test_legend_keep_storage.cpp
@@ -828,6 +833,10 @@ target_link_libraries(mtg-cast-scry-test PRIVATE mtg-core doctest::doctest)
 add_executable(mtg-cipher-test EXCLUDE_FROM_ALL
     test/unit/cantrips_main.cpp test/unit/test_cipher.cpp)
 target_link_libraries(mtg-cipher-test PRIVATE mtg-core doctest::doctest)
+# The drafted keep-line discard policies (Panglacial Ramp, Flicker).
+add_executable(mtg-keepline-test EXCLUDE_FROM_ALL
+    test/unit/cantrips_main.cpp test/unit/test_discard_keep_lines.cpp)
+target_link_libraries(mtg-keepline-test PRIVATE mtg-core doctest::doctest)
 add_executable(mtg-orchard-prefix-test EXCLUDE_FROM_ALL
     test/unit/cantrips_main.cpp test/unit/test_orchard_prefix_pool.cpp test/unit/test_legend_keep_storage.cpp)
 target_link_libraries(mtg-orchard-prefix-test PRIVATE mtg-core doctest::doctest)
