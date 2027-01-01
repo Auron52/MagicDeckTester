@@ -50,8 +50,8 @@ def gen_job(name, deck, prof, games):
     j = {"name": name, "deck": deck, "games": games, "seed": 7001, "depth": depth,
          "budget_ms": budget, "ignore_play_profile": True}
     # No trial-game bottoming here. Without a keep table each bottom is played out at GENERATION settings, and one
-    # game (Coin Flip, Grozoth) held the whole training batch for over an hour (2027-01-01). The smoke-shaped jobs
-    # still train that code. Training only: no measured game reads this.
+    # game (Coin Flip, Grozoth) held the whole training batch for over an hour (2027-01-01). The d0 smoke-shaped
+    # jobs still train that code. Training only: no measured game reads this.
     j["flags"] = {"MTG_BOTTOM_ROLLOUTS": False}
     if prof and os.path.exists(prof):
         j["profile"] = prof
@@ -88,6 +88,11 @@ def main():
                 j["budget_ms"] = budget                   # the deck's value_play block drives the depth
             else:
                 j.update(depth=depth, budget_ms=budget if depth > 0 else 0, ignore_play_profile=True)
+            if depth > 0:
+                # Same reason as gen_job: two Coin Flip games held 24 of 34 training minutes, 99% of it trial-game
+                # bottoms (2027-01-01). A trial is a full game, so its search code is trained by the games themselves,
+                # and the d0 rows still run the bottoming code.
+                j["flags"] = {"MTG_BOTTOM_ROLLOUTS": False}
             jobs.append(j)
         for key in sorted(files):
             if os.path.exists(files[key]):

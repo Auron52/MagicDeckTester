@@ -1,6 +1,6 @@
 # Keep-order drafts: Firebreathing and Cipher
 
-2027-01-01. Firebreathing: reordered by the USER and built. Cipher: a DRAFT for review, not implemented. Each drives the cleanup discard and the London bottom
+2027-01-01. Firebreathing: reordered by the USER and built. Cipher: reviewed by the USER with changes, and built. Each drives the cleanup discard and the London bottom
 before a keep table (shape: `discard-bucket-drafts-panglacial-flicker-grozoth.md`). Everything counts our battlefield first.
 Evidence: the USER's own bottoms in `references/`, the profiles' card scores (first-copy effect, noisy), and the approved cast orders.
 
@@ -54,24 +54,45 @@ Shed order for everything else, first to go at the top:
 14. Moltensteel Dragon
 <!-- end -->
 
-## Cipher
+## Cipher (REVIEWED BY THE USER 2027-01-01; the built order)
 
 Replaces the 2026-12-24 proposal in `analysis-Cipher.md` (that one still named Venomthrope).
 
+USER: *"For Cipher we should prefer wild growth and regular lands if we can manage it. If there is no Wild Growth the bounceland
+would be fine to keep, if there is we should keep it only if there aren't alternatives or we can keep an additional non-bounceland.
+Having both can be pretty good if we have hidden strings. Either way the combination should be deprioritized since they don't work
+super well together. I agree with the rest of the order. I think the first cipher spell should come before Sentinel Tower, though I
+probably would not put hands of binding there unless there are creatures to target already out. Stolen Identity indeed should go over
+last thoughts when we can produce the 6 for it. The spell is very strong in this deck, just kind of slow."*
+
+On the Chamber: *"actually pretty solid to good when we have hidden strings because it untaps for more mana. However, it is kind of a
+negative when we have Wild Growth so it is a mixed bag."*
+
+Mana, in the order it is kept: two regular lands (blue and green covered first), the first Wild Growth, further regular lands, further
+Wild Growths, then Simic Growth Chamber. The Chamber counts two and is never the only land. Beside a Wild Growth it is kept for the
+first three mana only when nothing else is left, and past three only with a second regular land or Hidden Strings in hand; a spare one
+is then shed right after Aetherflux Reservoir. With Hidden Strings (in hand or encoded) and no Wild Growth, the first Chamber comes
+right after the two regular lands, and a spare one is the last spare land to go.
+
 Keep order, first kept first:
-1. Mana to three: an untapped land first, then lands and Wild Growth. Growth Chamber counts two and is never the only land; Wild Growth
-   counts one once a land is kept.
+1. Mana to three.
 2. A source of blue or green that we still cannot make.
 3. First creature: Invisible Stalker, Silhana Ledgewalker.
-4. First cipher spell: Hidden Strings, Last Thoughts, Stolen Identity, Hands of Binding.
+4. First cipher spell: Hidden Strings, Last Thoughts, Stolen Identity; Hands of Binding only while an opposing creature is out.
 5. Mana to four.
 6. First payoff: Sentinel Tower, Aetherflux Reservoir.
-7. Second cipher spell, same order as line 4.
+7. Second cipher spell: Hidden Strings, Last Thoughts, Stolen Identity, Hands of Binding.
 8. First Ponder.
 9. Second creature.
 10. Mana to five.
-11. Third cipher spell.
+11. Third cipher spell, same order as line 7.
 12. Mana to six.
+
+With six mana between the battlefield and the hand, Stolen Identity goes above Last Thoughts (below Hidden Strings) everywhere.
+
+Agent's readings: "creatures to target" means the opponent's (the card cannot target ours), and the limit is on line 4 only, which
+also matches the USER's saved bottom in reference s2; Stolen Identity stays below Hidden Strings at six mana; a spell already encoded
+on a creature counts as a cipher spell we have.
 
 Shed order for everything else, first to go at the top:
 <!-- order:Cipher -->

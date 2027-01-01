@@ -1,5 +1,5 @@
-// The USER's keep orders for Flicker and Firebreathing (src/ai/DiscardKeepLines.cpp; specs
-// docs/design/discard-bucket-drafts-*.md). All four flags are DEFAULT ON.
+// The USER's keep orders for Flicker, Firebreathing and Cipher (src/ai/DiscardKeepLines.cpp; specs
+// docs/design/discard-bucket-drafts-*.md). All six flags are DEFAULT ON.
 //
 // Every expectation is derived by hand from the draft. Each position is checked with name-only hand cards, as a real
 // game holds them, AND with full cards, and with the hand reversed: the three must agree.
@@ -108,6 +108,10 @@ const KlDeck kFire{ "decks/Firebreathing/Firebreathing.cod", "decks/Firebreathin
                     heurarm::FIREBREATHING_BUCKET_DISCARD, heurarm::FIREBREATHING_BUCKET_BOTTOM };
 const auto Fire = [](Names h, const Names& b = {}) { return Shed<FirebreathingProvider>(std::move(h), b); };
 
+const KlDeck kCiph{ "decks/Cipher/Cipher.cod", "decks/Cipher/Cipher.profile.json",
+                    heurarm::CIPHER_BUCKET_DISCARD, heurarm::CIPHER_BUCKET_BOTTOM };
+const auto Ciph = [](Names h, const Names& b = {}, const Names& o = {}) { return Shed<CipherProvider>(std::move(h), b, o); };
+
 // A game set up from the real decklist with exactly this opening hand.
 GameState KlOpening(const KlDeck& kd, const Names& hand)
 {
@@ -165,12 +169,17 @@ const std::string Mt = "Snow-Covered Mountain", Myr = "Myriad Landscape", Baub =
 const std::string Braid = "Braid of Fire", Molt = "Moltensteel Dragon", Stalk = "Skyship Stalker", Titan = "Inferno Titan";
 const std::string Star = "Inferno of the Star Mounts", Akr = "Akroma, Angel of Fury", Rage = "Temur Battle Rage";
 const std::string Bolt = "Lightning Bolt", Storm = "Comet Storm", Pyro = "Pyroclasm";
+const std::string Cham = "Simic Growth Chamber", Sanc = "Botanical Sanctum", Tarn = "Scalding Tarn", WG = "Wild Growth";
+const std::string Inv = "Invisible Stalker", Ledge = "Silhana Ledgewalker", HS = "Hidden Strings", LT = "Last Thoughts";
+const std::string SI = "Stolen Identity", HB = "Hands of Binding", Tower = "Sentinel Tower", Aeth = "Aetherflux Reservoir";
+const std::string Pond = "Ponder";
 }   // namespace
 
 TEST_CASE("Keep lines: the shed order lists every mainboard card exactly once")
 {
     for (const auto& [kd, names] : { std::pair<KlDeck, Names>{ kFlick, FlickerProvider::BucketShedNames() },
-                                    std::pair<KlDeck, Names>{ kFire, FirebreathingProvider::BucketShedNames() } })
+                                    std::pair<KlDeck, Names>{ kFire, FirebreathingProvider::BucketShedNames() },
+                                    std::pair<KlDeck, Names>{ kCiph, CipherProvider::BucketShedNames() } })
     {
         std::set<std::string> deck;
         for (const Card& c : DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath(kd.deck)).mainboard) { deck.insert(c.m_name.str()); }
@@ -324,4 +333,43 @@ TEST_CASE("Firebreathing: the ramp is a combination; a second Myriad Landscape o
     CHECK(Fire({ Baub, Lens, Titan }, { Mt, Mt, Mt, Mt, Mt, Mt }) == Names{ Baub, Lens, Titan });
     CHECK(Fire({ Baub, Lens }, { Mt, Mt, Mt, Braid, Braid }) == Names{ Lens, Baub });                         // few: the Bauble
     CHECK(Fire({ Mt, Lens, Myr }, { Mt, Mt, Mt, Mt, Mt, Lens }) == Names{ Lens, Mt, Myr });                   // the board's copy counts
+}
+
+TEST_CASE("Cipher: the USER's own bottoms in the saved references, with no trial games")
+{
+    CheckWorked(kCiph, { I, Cham, WG, Ledge, Ledge, LT, Pond }, { Ledge, Pond });   // s1: bottomed these two
+    CheckWorked(kCiph, { I, BP, Ledge, Ledge, HB, Tower, Aeth }, { Aeth, Ledge });  // s2: bottomed the Reservoir
+    CheckWorked(kCiph, { MR, Tarn, WG, Inv, LT, Tower, Aeth }, { Aeth, Tower });    // s3: bottomed the Reservoir
+}
+
+TEST_CASE("Cipher: regular lands and Wild Growth first; the bounceland beside a Wild Growth goes last")
+{
+    CHECK(Ciph({ BP, BP, BP, WG, Cham }) == Names{ Cham, BP, WG, BP, BP });                 // four mana without it, then it fits
+    CHECK(Ciph({ BP, WG, Cham, Inv }) == Names{ Inv, Cham, WG, BP });                       // no alternative for three mana
+    CHECK(Ciph({ BP, WG, WG, Cham, Inv, Ledge, LT }) == Names{ Cham, Ledge, LT, Inv, WG, WG, BP });       // one regular land: not past three
+    CHECK(Ciph({ BP, WG, WG, Cham, Inv, Ledge, HS }) == Names{ Ledge, Cham, HS, Inv, WG, WG, BP });       // Hidden Strings: kept for four
+    CHECK(Ciph({ BP, BP, WG, Cham, Inv, Ledge, LT }) == Names{ Ledge, Cham, LT, Inv, WG, BP, BP });       // a second regular land: kept for four
+    CHECK(Ciph({ BP, BP, Cham, Inv }) == Names{ Inv, Cham, BP, BP });                       // no Wild Growth: fine to keep
+    CHECK(Ciph({ Cham, Inv }) == Names{ Cham, Inv });                                       // never the only land
+}
+
+TEST_CASE("Cipher: Hidden Strings without a Wild Growth puts the bounceland above a third regular land")
+{
+    const Names six{ BP, BP, BP, BP, BP, BP };
+    CHECK(Ciph({ BP, BP, BP, Cham, Inv, HS }) == Names{ BP, HS, Inv, Cham, BP, BP });
+    CHECK(Ciph({ BP, BP, BP, Cham, Inv, LT }) == Names{ Cham, LT, Inv, BP, BP, BP });
+    CHECK(Ciph({ Cham, MR, HS }, six) == Names{ MR, Cham, HS });                            // a spare one too
+    CHECK(Ciph({ Cham, MR, LT }, six) == Names{ Cham, MR, LT });
+    CHECK(Ciph({ Cham, MR, HS }, { BP, BP, BP, BP, BP, BP, WG }) == Names{ Cham, MR, HS }); // not beside a Wild Growth
+}
+
+TEST_CASE("Cipher: the first cipher spell, Hands of Binding's target, and Stolen Identity at six mana")
+{
+    const Names three{ BP, BP, BP };
+    CHECK(Ciph({ HB, Tower, Inv }, three) == Names{ HB, Tower, Inv });                      // nothing to target: after the Tower
+    CHECK(Ciph({ HB, Tower, Inv }, three, { Bloss }) == Names{ Tower, HB, Inv });
+    CHECK(Ciph({ LT, Tower, Inv }, three) == Names{ Tower, LT, Inv });
+    CHECK(Ciph({ SI, LT, Inv }, three) == Names{ SI, LT, Inv });
+    CHECK(Ciph({ SI, LT, Inv }, { BP, BP, BP, BP, Cham }) == Names{ LT, SI, Inv });         // six mana
+    CHECK(Ciph({ SI, LT, HS, Inv }, { BP, BP, BP, BP, Cham }) == Names{ LT, SI, HS, Inv }); // still behind Hidden Strings
 }
