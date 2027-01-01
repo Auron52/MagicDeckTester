@@ -172,3 +172,12 @@ move. The merge had duplicated their declarations in `DecisionProviders.h` and `
   `MTG_AURA_LINE_BOUND_VERIFY=1` (must print VERIFY_MISMATCH=0).
 - Accept v3 only if: `bis/ab.sh` shows the same play as mtg.int6 at near mtg.9's time; gi775 takes about a minute; all Shrines and Cipher unit tests pass.
 - Then: commit, take our queue turn, rebase, build, smoke, scoped regression (`sel.txt` decks), audit, accept, land, watch Windows CI.
+
+### v3 works; rebased onto 533d16c726, tiers rerunning (2027-01-01 21:12 UTC)
+
+- First v3 run had 91 wrong skips: the filter-aware walk pays the land Auras first, and the proof was given the plain cast order. Fixed, with a test on
+  both walks. Now 0 wrong skips in ~23,700, play identical, about 1.5x faster than mtg.int6 on gi971 and gi411, still 1.15-1.75x mtg.9.
+- This session holds the push-queue lease. Runner: `build/scratch/claude/tiers40.sh` (`tiers40.status`; logs `build40t.log`, `smoke40.log`,
+  `regression40.log`): build, Cipher + Shrines unit tests, full smoke, regression on the `sel.txt` decks. Binary `mtg.int8`.
+- The earlier smoke acceptance was dropped in the rebase (GT = upstream's); smoke must be accepted again. Audit with `bis/audit2.py` against `audit1/`.
+- Landing needs gi775 (`edf_regression_d0_s2002`) to finish in reasonable time and the Gods gi46 d8 b0 replay to win on T6.
