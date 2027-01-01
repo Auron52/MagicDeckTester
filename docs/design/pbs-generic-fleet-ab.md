@@ -104,10 +104,18 @@ the graveyard. The Gods rule 4 with `MTG_GODS_RETRIEVAL_DREDGE` (the USER's stri
   (`stall/`): none cast Replenish, 33 ended on fewer than four lands, 20 held Replenish, 27 had five or fewer cards left in the library.
   Rule 4 dredges on every draw from two lands up, so a hand short of its fourth land mills its library away. The leaked ordinary
   draws were finding those lands. The November blind gain was measured WITH the leak.
-- RUNNING `b2`: 400 pairs (the first 400 `b1` seeds), leak closed, existing alternatives: `r6` (`MTG_GODS_DREDGE_RULE=6`: draws at <2
-  lands, near-empty library, or 3 Gods without Replenish), `r7` (rule 4, but seeks a land when Replenish is in hand and lands are
-  2-3), `r4n` (rule 4 with `MTG_GODS_RETRIEVAL_DREDGE=0`). `blind2.sh`, compare with `cmpB2.py`. A screen only: a winner needs fresh
-  seeds, then a PBS re-check under it.
+- DONE `b2` screen (400 pairs, the first 400 `b1` seeds, draw order hidden, stop off, leak closed), each against today's engine:
+  | dredge rule | turns/game | SE | slower / faster | unwon (today 78) | units |
+  |---|---|---|---|---|---|
+  | 4 on every draw (from `b1`) | -0.1175 | 0.0883 | 122 / 168 | 119 | 0.829x |
+  | 4, draw at 3 Gods (`r4n`) | -0.4275 | 0.0878 | 95 / 198 | 79 | 0.878x |
+  | 6 | -0.6575 | 0.0817 | 76 / 210 | 57 | 0.680x |
+  | **7** | **-0.7925** | 0.0749 | 60 / 234 | **40** | 0.839x |
+
+  Rule 7 = rule 4, except that with Replenish in hand, no land in hand and 2-3 lands in play it takes Loam (if the graveyard has a
+  land), else draws normally. Won by turn 5: 61 -> 159; by turn 8: 322 -> 360. Selected as best of several, so confirmation is needed.
+- RUNNING `b3`: rule 7 (leak closed) against today's engine, 600 fresh pairs, seeds 9301100+ (`blind3.sh`, `cmpB3.py`).
+- THEN `n7` (`chain7.sh`): the 550 `nG` games, draw order known, rule 7 + leak closed, budget stop off and on (`cmp7.py`).
 - OPEN, USER: keep the strict rule (and close the leak), or let the search choose dredge or draw.
 
 **PBS on Prevent Damage: NOT neutral, not adopted.** All 2,700 pairs +0.0141 turns/game (SE 0.0029; 95% interval
