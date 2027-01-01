@@ -394,9 +394,9 @@ struct CondemnRule
 // A big deck's exhaustive keep/bottom profile is ~167 MB; a recipe/A-B manifest can reference dozens of
 // distinct profiles. Loading them all up front (the old Job-holds-profile design) OOMs. This cache loads
 // each profile at most once while it stays resident and evicts the least-recently-used beyond a small cap
-// (MTG_BATCH_PROFILE_CACHE, default 3). Because the work list is sorted so a profile's games are
-// contiguous (see the stable_sort below), the resident set at any instant is ~1 profile (2 briefly at a
-// boundary), so a cap of 3 yields essentially one load per distinct profile with no reload thrash.
+// (MTG_BATCH_PROFILE_CACHE, default 128). Because the work list is sorted so a profile's games are
+// contiguous within one weight (see the stable_sort below), a job's games share one load; the cap covers a
+// whole tier's decks because weights interleave them.
 //
 // get() returns a shared_ptr so a worker that grabbed a handle keeps its profile alive even if the cache
 // evicts it meanwhile. Loads are serialised under the cache mutex (see get()): the profile's own big
@@ -507,7 +507,9 @@ std::size_t ProfileCacheCap()
         long v = std::atol(e);
         if (v > 0) { return static_cast<std::size_t>(v); }
     }
-    return 3;   // small: a big profile is ~167 MB, and the sort keeps the resident set ~1-2 anyway
+    // Every deck of a tier stays loaded: the keep tables live in shared on-disk storage, so a loaded profile is small
+    // (69 decks resident: +8 MB over a cap of 3), and a manifest whose weights interleave decks reloaded them all the time.
+    return 128;
 }
 
 // HEARTBEAT: periodically write the slowest games to disk, RUNNING ones included.
