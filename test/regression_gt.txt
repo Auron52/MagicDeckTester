@@ -1,4 +1,4 @@
-# Regression ground truth -- commit e8ec22ba9  date 2027-01-01
+# Regression ground truth -- commit af93c75b2  date 2027-01-01
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # accepted-with-regressions (overnight, 2026-12-05): Beasts exhaustive keep adoption (fast K=23): ~6000 changed games attributed to mulligan count / bottom choice / bottom order; 19 same-hand games (smoke 1, regression 1, overnight 17) all reproduce their old play with lookahead bottoming (MTG_EXHAUSTIVE_BOTTOM=0), i.e. bottoming-method residue; searched slower/faster smoke 6/4, regression 17/13, overnight 288/276; paired keep A/B -0.077t 4/4 seeds and confounded bottoming A/B -0.025t 7/7
 # accepted-with-regressions (overnight, 2026-12-05): Beasts play setting d5/b30 (USER 2026-12-05; sparse ladder; play rows re-tuned 20->30 in all tiers): searched slower 0 / faster 19 (smoke 1, regression 3, overnight 15), 60 play changes; held-out b30 vs b20 std -0.0055 t/g (44/0) at 1.34x units, 2HG -0.0085 (17/0) at 1.47x. Overnight d3 s5005/s7007: 3 same-turn digest changes reproduce with the old sidecar on this binary = upstream engine (storage-lands/Worldfire commits), not b30
@@ -7,8 +7,8 @@
 # accepted-with-regressions (overnight, 2026-12-09): Keep Mana keep-table adoption (K=17 fast): every changed game attributed by keep_adoption_attribution.py to a mulligan-count/bottom/bottom-order change; the 7 same-hand games reproduce the table-OFF digest under MTG_EXHAUSTIVE_BOTTOM=0 (bottoming-method residue). Net faster on every tier.
 # accepted-with-regressions (overnight, 2026-12-15): CMC Burn K17 user bucket merges: all 25 cases improve; all 14325 physical games replayed, 6968 mull-count + 4212 bottom + 212 order-only changes, 0 unexplained; 581 searched slowdowns all changed starting hands (483 mull-count, 98 bottom). KEEP -0.207750t and confound3 BOTTOM -0.181750t pass. Regression/overnight measured source c9aec00fb0c0af967049a904d9ab6256edc08f6b; current 25e8bfb96a4b328d3ea800ba13ae843796f99181 smoke reproduces all 1175 CMC turns/digests exactly; later Buyback/Anvil/Scepter/Ascension/suspend changes not remeasured in preserved deeper tiers. See docs/design/cmc-burn-mulligan-adoption-20261215-codex.md and physical-parity-reviewed.json.
 # accepted-with-regressions (overnight, 2026-12-15): CMC Burn canonical leafless d6/b20/single/relaxed-alpha play policy: all 25 current-source cases/14325 physical games reviewed; 21 searched slower games all recover at4x/16x, net +15 turns (d0 0/10000, d3 +10/1725, solo play +4/2100, 2HG +1/500). All214 changed games exact proper old/no-sidecar and new paired traces, same openings/mulligans. Smoke units .690x (solo play .561x, 2HG .582x, d3 1.150x); documented cost/quality trade retained. Learned model DISABLED; no trust depth. All25cases now measured on source25e8bfb96a4b328d3ea800ba13ae843796f99181, superseding the previous CMC deeper-tier source limit. See docs/design/cmc-burn-valueleaf-adoption-20261215-codex.md.
-# accepted-with-regressions (smoke, 2027-01-01): USER-reviewed cast orders batch 2027-01-01: every slower searched game (24 distinct) recovers at d8 b1000; net faster per deck except Mill and Walls 2HG (+1 turn each, recover at d8)
-# accepted-with-regressions (regression, 2027-01-01): USER-reviewed cast orders batch 2027-01-01: every slower searched game (24 distinct) recovers at d8 b1000; net faster per deck except Mill and Walls 2HG (+1 turn each, recover at d8)
+# accepted-with-regressions (smoke, 2027-01-01): USER cast orders: Walls Birds of Paradise last; Maze's End reviewed order ON with Charm-before-Scrying and lands-after-Summit rules. Only Walls and Maze's End moved. Searched: Maze's End 20 faster / 7 slower, all 7 tie or beat the old order at d8 b1000; Walls 0 / 0.
+# accepted-with-regressions (regression, 2027-01-01): USER cast orders: Walls Birds of Paradise last; Maze's End reviewed order ON with Charm-before-Scrying and lands-after-Summit rules. Only Walls and Maze's End moved. Searched: Maze's End 20 faster / 7 slower, all 7 tie or beat the old order at d8 b1000; Walls 0 / 0.
 # Key: <deck>_<mode>_d<depth>_s<seed> = <avg>[/<play_digest>]   (avg = mean turn-to-win, unwon = max_turns+1)
 # Modes: smoke (<15m), regression (<45m), overnight (full sweep; host-dependent); seeds disjoint.
 
@@ -21,10 +21,10 @@ zombies_smoke_d0_s1001=4.6050/7af5239d6e7ed436
 zombies_smoke_d3_s1001=4.3400/635024113ec6c036
 zombies_smoke_d5_s1001=4.2900/a0ef07a463a66c45
 zombies2hg_smoke_d5_s1001=4.8400/dbcf31c6325cf7ff
-mazesend_smoke_d0_s1001=6.4990/9698745397a5ae67
-mazesend_smoke_d3_s1001=4.9000/070b70ddbd6a1acb
-mazesend_smoke_d5_s1001=5.1000/c995bdf7e3e21878
-mazesend2hg_smoke_d5_s1001=4.9000/e5718c4823d01815
+mazesend_smoke_d0_s1001=6.5000/af2e4605924f3eb5
+mazesend_smoke_d3_s1001=4.9000/bb2f628cdbf03357
+mazesend_smoke_d5_s1001=5.1000/3f3464e2adfbb298
+mazesend2hg_smoke_d5_s1001=4.9333/15234b7773e67357
 worldfire_smoke_d0_s1001=7.4690/02c5a518ad29875a
 worldfire_smoke_d3_s1001=4.6000/3b578557c5416864
 worldfire_smoke_d5_s1001=4.2750/5785cbb0ea2492f1
@@ -340,10 +340,10 @@ treefolk_smoke_d0_s1001=5.8260/b4780428f4dfce20
 treefolk_smoke_d3_s1001=5.2400/4ecd3c7fa6b8a81b
 treefolk_smoke_d5_s1001=5.2300/18443fc9c6fef9f2
 treefolk2hg_smoke_d3_s1001=5.7000/98b60858266b715f
-walls_smoke_d0_s1001=5.5610/e00c6066fcb45d3f
-walls_smoke_d3_s1001=4.8000/e19865d8a55631cb
-walls_smoke_d5_s1001=4.6800/c7f340dbb827bd0a
-walls2hg_smoke_d5_s1001=5.3200/ea8f8ae2c7251b9c
+walls_smoke_d0_s1001=5.5610/b4af50a2ff0aeb50
+walls_smoke_d3_s1001=4.8000/008a15ddea6ad0d5
+walls_smoke_d5_s1001=4.6800/1d743225e1d62889
+walls2hg_smoke_d5_s1001=5.3200/0dbaded8854e2681
 blackdrain_smoke_d0_s1001=5.9600/40f9bed896651137
 blackdrain_smoke_d3_s1001=5.6000/b280b67eecf70e15
 blackdrain_smoke_d5_s1001=5.5500/02d70ca54b8a9c67
@@ -375,7 +375,7 @@ modernauras_regression_d3_s2002=5.0667/76f71704112192b0
 modernauras_regression_d5_s2002=4.7333/54b649e7090b2d42
 modernauras_regression_d5_s3003=4.7833/a82091789805c6de
 modernauras2hg_regression_d5_s2002=5.4667/0da22b4e0d57865a
-mazesend_regression_d5_s1041=5.3370/8aedc5d4de200476
+mazesend_regression_d5_s1041=5.2717/edc2dff4291e2cb1
 gods_regression_d3_s1021=5.4000/3b22f219cf12e606
 gods_regression_d5_s1011=5.2750/0612f72afaafdde0
 gods2hg_regression_d5_s1011=5.2000/8274aa1d4861ff98
@@ -389,10 +389,10 @@ zombies_regression_d3_s2002=4.4000/8a4a8227f4156fd9
 zombies_regression_d5_s2002=4.3333/7e39d27edfe02c8a
 zombies_regression_d5_s3003=4.2267/b6141dd53e67a164
 zombies2hg_regression_d5_s2002=5.0133/dbaaca9b8921eeaa
-mazesend_regression_d0_s2002=6.5240/2565a05cb8ce4c0d
-mazesend_regression_d3_s2002=5.4667/3ac7fbcdfaa89f2d
-mazesend_regression_d5_s2002=5.3587/b3bf5ae2548b4a87
-mazesend_regression_d5_s3003=5.3667/bff3f8ddcc616678
+mazesend_regression_d0_s2002=6.5150/334e9188cf2a9c2c
+mazesend_regression_d3_s2002=5.4667/95a4c92a0bc92a48
+mazesend_regression_d5_s2002=5.3370/1ea485793cf25b0f
+mazesend_regression_d5_s3003=5.3400/b62c3db3bc694011
 worldfire_regression_d0_s2002=7.5480/e07dae1c86e10179
 worldfire_regression_d3_s2002=4.3333/0fb86a2b54f8ebff
 worldfire_regression_d5_s2002=4.2500/a1594ad95b643bf2
@@ -466,8 +466,8 @@ wildpair_regression_d3_s30301=4.6667/320f24e00e090e25
 wildpair_regression_d5_s30301=4.6667/320f24e00e090e25
 mazesend_regression_d3_s30121=5.0000/e2dafed5a9ca8ba6
 mazesend_regression_d5_s30121=5.0000/e2dafed5a9ca8ba6
-mazesend_regression_d3_s30081=6.0000/b15c9d3fd1c65a13
-mazesend_regression_d5_s30081=6.0000/b15c9d3fd1c65a13
+mazesend_regression_d3_s30081=6.0000/8eb00b4b67f2b4c8
+mazesend_regression_d5_s30081=6.0000/8eb00b4b67f2b4c8
 mill_regression_d0_s2002=6.2000/3ed77597bda4216f
 mill_regression_d3_s2002=5.2000/f4b4d78eafa43141
 mill_regression_d5_s2002=5.2000/f537a016e5f92c5e
@@ -903,11 +903,11 @@ treefolk_regression_d3_s2002=5.2133/f22cb1b734eb7dc9
 treefolk_regression_d5_s2002=5.2400/d75b20a090fc5cc0
 treefolk_regression_d5_s3003=5.2400/5b1500dfbb8ba045
 treefolk2hg_regression_d5_s2002=5.6333/ba3dc5c8bcb849f3
-walls_regression_d0_s2002=5.5510/df21a45092debb47
-walls_regression_d3_s2002=4.6200/dee676b19e9983c9
-walls_regression_d5_s2002=4.5600/888e301ebba25bd6
-walls_regression_d5_s3003=4.6133/3357ea098cc215ba
-walls2hg_regression_d5_s2002=5.0267/e89428902aae36ba
+walls_regression_d0_s2002=5.5550/96b05f3b2890b640
+walls_regression_d3_s2002=4.6200/462e2e7b9e530eb0
+walls_regression_d5_s2002=4.5600/258512da77c65417
+walls_regression_d5_s3003=4.6133/5301bb8a2970a5d1
+walls2hg_regression_d5_s2002=5.0267/270454199ebf69d7
 blackdrain_regression_d0_s2002=5.9320/f128ddcf7f7569cd
 blackdrain_regression_d3_s2002=5.3400/45a3e0e6715888f9
 blackdrain_regression_d5_s2002=5.4333/4c05d165ede4a55d
@@ -934,8 +934,8 @@ laststand_regression_d0_s2002=7.3290/9e57171fa8b61b61
 laststand_regression_d3_s2002=5.3333/e527061b5cc04b12
 laststand_regression_d5_s2002=5.2000/9e1cb840404ec2a2
 laststand_regression_d5_s3003=5.4000/271dce87b2312658
-walls_regression_d3_s30071=4.4000/065bd50ebd719457
-walls_regression_d5_s30071=4.4000/065bd50ebd719457
+walls_regression_d3_s30071=4.4000/e26bc3b1a254907a
+walls_regression_d5_s30071=4.4000/e26bc3b1a254907a
 blackdrain_regression_d3_s30091=5.2000/7594105c9957ebe3
 blackdrain_regression_d5_s30091=5.2000/7594105c9957ebe3
 shades_regression_d3_s30081=5.4000/854617f970f93704
