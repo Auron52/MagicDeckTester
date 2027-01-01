@@ -93,3 +93,22 @@ the exact site that drops the token in the probe is not yet located. Added print
 (SearchBlocks: each declaration's leaf and the defender's creatures after the probe) for the combined build.
 Repro: S11__MBurn__Stompy__01 stop_after_round 4, MTG_DUEL_BLOCK_TRACE=1: the r4 `[block-trace]` cand=1 line lists the
 defender's creatures; `Vaultborn Tyrant(tok)` absent = the probe drops the dies trigger.
+
+## Item 2 (S11__MBurn__Stompy__00 seq 39): end-step Fireblast at the Archdruid, two tapped Mountains -- lever added, DEFAULT OFF
+
+Window keys (r3, Stompy's end step): pass `8/0/13/10/-2974/-94/129` vs "Fireblast (sacrificing two Mountains) ->
+Elvish Archdruid" `8/0/15/-55/4021/17/43`: same outcome/won, the shot won on leaf tier alone. The 'wait' branch is
+credited only if Burn's forecast copy re-finds the Archdruid kill on its own turn at the window's decision price
+(FovForecastMs; the same starved-copy mechanism as item C). Nothing the opponent can do changes between its end step and
+our main phase, and waiting lets Burn TAP both Mountains first and sacrifice them tapped (+RR), draw, and keep the face
+shot open, so the end-step shot is dominated -- except where this turn's state makes it lethal only now (damage marked,
+or a negative until-EOT toughness; both clear at cleanup).
+Fix: `MTG_DUEL_EOT_SACBURN_DEFER` (OpponentResponses.cpp BurnOptions): in the EndStep window, the land-sacrifice-only way
+(`!w.mana`) aimed at a creature with no damage and temp toughness >= 0 is not offered. Not human menus. DEFAULT OFF: not
+strictly sound (an opponent permanent with an upkeep trigger that punishes us before our main is not excluded; the engine
+has no generic "has an upkeep trigger" read), so it needs an A/B and the USER. Unit test (unrun, syntax only):
+test_s11fix_sb.cpp "item 2". R2 (MTG_FOV_DUMP replay of the game to round 3) is queued to confirm the wait branch's
+forecast does not kill the Archdruid; result pending at the time of writing.
+Repro (combined build): S11__MBurn__Stompy__00 stop_after_round 3: B's r3 EndStep `[duel-resp]` menu offers
+"Fireblast (sacrificing two Mountains) -> Elvish Archdruid" and picks it; with MTG_DUEL_EOT_SACBURN_DEFER=1 the menu has
+no such option.
