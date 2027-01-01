@@ -191,6 +191,50 @@ TEST_CASE("Land-put credit: one credit per pick CLASS, front class first; basics
     }
 }
 
+TEST_CASE("Land-put credit: Nature's Lore for a shock land funds a second spell, and a tapland pick stays reachable")
+{
+    LoadCardsGaps();
+    // Three Forests untapped, Nature's Lore and Rampant Growth in hand: four mana of cost on three lands.
+    auto board = [](int life)
+    {
+        GameState s = FreshG();
+        for (int i = 1; i <= 3; ++i) { PutG(s, "Forest", i, false); }
+        HandG(s, "Nature's Lore", 20);
+        HandG(s, "Rampant Growth", 21);
+        LibG(s, "Breeding Pool", 50);
+        LibG(s, "Ketria Triome", 51);
+        LibG(s, "Island", 52);
+        for (int i = 0; i < 12; ++i) { LibG(s, "Avenger of Zendikar", 60 + i); }
+        s.players[0].life = life;
+        s.players[0].lands_played_this_turn = 1;
+        return s;
+    };
+    const GameState s = board(20);
+    const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, /*is_pre_combat=*/true);
+    const TurnSolver::Plan* both = nullptr;
+    bool triome = false;
+    for (const TurnSolver::Plan& p : plans)
+    {
+        const Action* lore = CastOf(p, "Nature's Lore");
+        if (lore == nullptr) { continue; }
+        if (CastOf(p, "Rampant Growth") != nullptr) { both = &p; continue; }
+        GameState end = s;
+        TurnSolver::ApplyPlan(end, p, /*is_pre_combat=*/true);
+        triome = triome || CountBf(end, "Ketria Triome") == 1;
+    }
+    REQUIRE_MESSAGE(both != nullptr, "Nature's Lore (Breeding Pool) + Rampant Growth was not enumerated");
+    CHECK(triome);
+    GameState end = s;
+    TurnSolver::ApplyPlan(end, *both, /*is_pre_combat=*/true);
+    CHECK(CountBf(end, "Breeding Pool") == 1);
+    CHECK(CountBf(end, "Island") == 1);
+    CHECK(end.players[0].life == 18);
+    // At 2 life the shock land can only enter tapped: nothing to credit.
+    const GameState low = board(2);
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(low, true))
+    { CHECK_FALSE((CastOf(p, "Nature's Lore") != nullptr && CastOf(p, "Rampant Growth") != nullptr)); }
+}
+
 TEST_CASE("Land-put credit: Search for Tomorrow then Rampant Growth off the fetched Forest is enumerated, hoisted, and realised identically by the rollout and the executor")
 {
     LoadCardsGaps();

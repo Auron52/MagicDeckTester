@@ -536,10 +536,12 @@ inline std::vector<std::vector<std::string>> LandSearchPicks(const GameState& s,
 // pin then indexes the restricted list). The variants partition the pick space, so every pick stays
 // reachable -- the colour split simply replaces the in-plan pin's colour fan for this cast.
 //
-// FAIL TOWARD NOT CREDITING. A pick is credited only when every battlefield land of it is a BASIC with
-// no enters-tapped rule (AddSourceToPool's own credit for it); one uncreditable pick (a non-basic, a
-// tapland, nothing to find) withdraws the credit from the whole cast, so a basic-only untapped search is
-// the only shape credited today. No basic in the library -> no credit at all.
+// FAIL TOWARD NOT CREDITING. A pick is credited only when every battlefield land of it makes its mana this
+// turn (LandSearchLandCreditable): a basic, or a nonbasic with a basic land type that would enter UNTAPPED on
+// this board (a shock land whose life can be paid; Keep Mana, Nature's Lore for Breeding Pool, then a second
+// spell off it). The picks that are not (a Triome, a shock land at 2 life) keep an UNCREDITED variant of the
+// cast beside the credited ones (Action::land_put_plain), so every pick stays reachable. Two nonbasics whose
+// taps project to the same pool (a wild unit each) share a class; the walk pays with the class's front land.
 // MTG_LANDPUT_CROSS_CREDIT (DEFAULT ON; =0 -> the pre-F1 play, the A/B arm): the bonuses a plan ESTABLISHES
 // reach the lands it fetches -- LandSearchCreditFilter's fallback below and TurnSolver's LandPutCrossCredit /
 // XMaxSamePlanExactCredit. A correctness fix (Hydras Claude-play sweep F1, 2026-11-11); per-job slot so the
@@ -556,6 +558,19 @@ inline bool LandSearchPutsUntapped(const CardDefinition& d)
         && p.land_search_count - p.land_search_to_hand >= 1
         && (d.card.IsInstant() || d.card.IsSorcery());
 }
+// Does this land make its mana the turn a search puts it in? A nonbasic needs a basic land type (an intrinsic free
+// tap) and the entry the real resolution takes (LandWouldEnterTapped is EnterLand's own predicate). Not a creature
+// land (Dryad Arbor is summoning sick).
+inline bool LandSearchLandCreditable(const GameState& s, const CardDefinition& d, int ctrl)
+{
+    if (d.params.enters_tapped || d.params.enters_tapped_with_depletion > 0 || d.params.produces.empty()) { return false; }
+    if (IsBasicLandCard(d)) { return true; }
+    if (d.card.IsCreature() || d.params.etb_bounce_land) { return false; }
+    static const char* const kTypes[] = { "Plains", "Island", "Swamp", "Mountain", "Forest" };
+    bool typed = false;
+    for (const char* t : kTypes) { typed = typed || CardHasSubtype(d.card, t); }
+    return typed && !LandWouldEnterTapped(s, EffectiveLandDef(s, d), true, ctrl);
+}
 inline bool LandSearchPickCredit(const GameState& s, const LandSearchSpec& spec,
                                  const std::vector<const CardDefinition*>& pick, ManaPool& out,
                                  int ctrl = -1)
@@ -568,9 +583,7 @@ inline bool LandSearchPickCredit(const GameState& s, const LandSearchSpec& spec,
     for (int i = 0; i < bf; ++i)
     {
         const CardDefinition* d = pick[static_cast<std::size_t>(i)];
-        if (d == nullptr || !IsBasicLandCard(*d) || d->params.enters_tapped
-            || d->params.enters_tapped_with_depletion > 0 || d->params.produces.empty())
-        { return false; }
+        if (d == nullptr || !LandSearchLandCreditable(s, *d, ctrl)) { return false; }
         AddSourceToPool(out, s, *d);
         // GLOBAL LAND-TAP BONUSES (Vernal Bloom / Gauntlet / Nissa's static) already live: the fetched
         // untapped basic's first tap fires them too (CR 106.12a), so its credit is its WHOLE tap. The def
@@ -583,16 +596,27 @@ inline bool LandSearchPickCredit(const GameState& s, const LandSearchSpec& spec,
     return out.Total() > 0;
 }
 // The distinct credits of every legal pick, in pick-list order (the provider's front pick's credit
-// first). EMPTY when any pick is uncreditable or nothing is legal (see above).
-inline std::vector<ManaPool> LandSearchCreditGroups(const GameState& s, int ctrl, const LandSearchSpec& spec)
+// first). EMPTY when no pick is creditable or nothing is legal. `plain` / `front_plain`: some pick / the front
+// pick earns no credit (the caller keeps an uncredited variant for those).
+inline std::vector<ManaPool> LandSearchCreditGroups(const GameState& s, int ctrl, const LandSearchSpec& spec,
+                                                    bool* plain = nullptr, bool* front_plain = nullptr)
 {
+    if (plain) { *plain = false; }
+    if (front_plain) { *front_plain = false; }
+    bool first = true;
     std::vector<ManaPool> out;
     const landsearchmemo::Slot& ms = LandSearchMemoSlot(s, ctrl, spec);
     ManaPool c;
     for (const std::vector<const CardDefinition*>& pd : ms.pick_defs)
     {
-        if (!LandSearchPickCredit(s, spec, pd, c, ctrl)) { out.clear(); return out; }
-        if (std::find(out.begin(), out.end(), c) == out.end()) { out.push_back(c); }
+        const bool credited = LandSearchPickCredit(s, spec, pd, c, ctrl);
+        if (!credited)
+        {
+            if (plain) { *plain = true; }
+            if (front_plain && first) { *front_plain = true; }
+        }
+        else if (std::find(out.begin(), out.end(), c) == out.end()) { out.push_back(c); }
+        first = false;
     }
     return out;
 }
