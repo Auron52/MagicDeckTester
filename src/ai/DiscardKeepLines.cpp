@@ -49,6 +49,29 @@ unsigned CostColours(const ManaCost& c)
          | (c.red > 0 ? 1u << static_cast<int>(Color::Red) : 0u) | (c.green > 0 ? kG : 0u);
 }
 
+// The coloured pips of a cost that `sources` (one colour mask per mana) cannot pay, each source paying one pip.
+int UnpaidPips(const ManaCost& c, const std::vector<unsigned>& sources)
+{
+    std::vector<unsigned> pips;
+    const auto add = [&](int n, unsigned colour) { for (int i = 0; i < n; ++i) { pips.push_back(colour); } };
+    add(c.white, kW); add(c.blue, kU); add(c.black, kB); add(c.red, 1u << static_cast<int>(Color::Red)); add(c.green, kG);
+    std::vector<int> payer(sources.size(), -1);          // the pip each source pays (augmenting paths)
+    std::vector<char> seen;
+    const auto pay = [&](const auto& self, int pip) -> bool
+    {
+        for (std::size_t i = 0; i < sources.size(); ++i)
+        {
+            if (seen[i] || (sources[i] & pips[static_cast<std::size_t>(pip)]) == 0) { continue; }
+            seen[i] = 1;
+            if (payer[i] < 0 || self(self, payer[i])) { payer[i] = pip; return true; }
+        }
+        return false;
+    };
+    int unpaid = 0;
+    for (int p = 0; p < static_cast<int>(pips.size()); ++p) { seen.assign(sources.size(), 0); unpaid += pay(pay, p) ? 0 : 1; }
+    return unpaid;
+}
+
 // The n-th source of `colour` (n = 0 the first): one step of a deck's colour order for the land lines.
 struct ColourSlot { unsigned colour; int nth; };
 
@@ -252,6 +275,13 @@ std::vector<int> FlickerProvider::BucketShedOrder(const GameState& s)
     // The mana and colours of our board plus the lands and Birds kept so far (Chancery makes two).
     int      mana = 0;
     unsigned colours = 0;
+    std::vector<unsigned> sources;         // one colour mask per mana; a two-mana land pays one of each of its colours
+    const auto count_source = [&](const CardDefinition& d, std::vector<unsigned>& into)
+    {
+        const unsigned m = ColourMask(d);
+        if (d.params.produces_amount < 2) { into.push_back(m); return; }
+        for (unsigned left = m; left != 0; left &= left - 1) { into.push_back(left & (~left + 1)); }
+    };
     for (const Permanent& p : s.battlefield)
     {
         if (p.controller_index != s.active_player_index || p.def_absent) { continue; }
@@ -259,6 +289,7 @@ std::vector<int> FlickerProvider::BucketShedOrder(const GameState& s)
         if (d == nullptr || (!d->card.IsLand() && !Named(p, kBirds))) { continue; }
         mana += std::max(1, d->params.produces_amount);
         colours |= ColourMask(*d);
+        count_source(*d, sources);
     }
     const auto add_source = [&](int taken)
     {
@@ -266,9 +297,13 @@ std::vector<int> FlickerProvider::BucketShedOrder(const GameState& s)
         const CardDefinition& d = *k.Cards()[static_cast<std::size_t>(taken)].def;
         mana += std::max(1, d.params.produces_amount);
         colours |= ColourMask(d);
+        count_source(d, sources);
     };
-    const auto missing = [&](std::size_t i)   // colours of the cost no source of ours makes
+    static const bool s_colour_cast = EnvOn("MTG_FLICKER_COLOUR_CAST", true);   // DEFAULT ON (the USER's definition)
+    const bool colour_cast = heurarm::Flag(heurarm::FLICKER_COLOUR_CAST, s_colour_cast);
+    const auto missing = [&](std::size_t i)   // the part of its coloured cost our sources cannot pay
     {
+        if (colour_cast) { return UnpaidPips(k.Cards()[i].def->card.m_mana_cost, sources); }
         unsigned m = CostColours(k.Cards()[i].def->card.m_mana_cost) & ~colours;
         int n = 0;
         for (; m != 0; m &= m - 1) { ++n; }
@@ -319,9 +354,40 @@ std::vector<int> FlickerProvider::BucketShedOrder(const GameState& s)
     }
     // COLOUR COVERAGE (USER 2027-01-01: "total mana, but also colour coverage. Very occasionally we'll need to keep buckets
     // open when we are missing important colours."): past the count, the first mana bucket stays open for one source of
-    // each of green, white and blue that nothing of ours makes yet; a land first, else a Birds we can cast.
+    // each colour we are missing; a land first, else a Birds we can cast. USER on "missing": "we are missing enough colours on
+    // the field to cast a creature in the deck even if we leverage all of our mana sources" -- so Acidic Slime asks for two
+    // green sources, and Soulherder and Reflector Mage for a white and a blue one at the same time.
+    static const std::vector<ManaCost> creature_costs = []
+    {
+        std::vector<ManaCost> out;
+        for (const std::string& n : BucketShedNames())
+        {
+            const CardDefinition* d = CardDatabase::Instance().Lookup(n);
+            if (d != nullptr && d->card.IsCreature()) { out.push_back(d->card.m_mana_cost); }
+        }
+        return out;
+    }();
+    const auto shortage = [&](const std::vector<unsigned>& have)
+    {
+        int n = 0;
+        for (const ManaCost& c : creature_costs) { n += UnpaidPips(c, have); }
+        return n;
+    };
     const auto cover_colours = [&]()
     {
+        while (colour_cast)
+        {
+            const int short_now = shortage(sources);
+            if (short_now == 0) { return; }
+            const int t = k.TakeLand([&](std::size_t i)
+            {
+                std::vector<unsigned> with = sources;
+                count_source(*k.Cards()[i].def, with);
+                return shortage(with) < short_now;
+            });
+            add_source(t);
+            if (t < 0 && !((colours & kG) != 0 && birds())) { return; }
+        }
         for (unsigned want = (kG | kW | kU) & ~colours; want != 0; want = (kG | kW | kU) & ~colours)
         {
             const int t = k.TakeLand([&](std::size_t i) { return (ColourMask(*k.Cards()[i].def) & want) != 0; });

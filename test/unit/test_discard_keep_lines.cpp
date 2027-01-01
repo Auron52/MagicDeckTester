@@ -275,6 +275,15 @@ TEST_CASE("Flicker: the USER's order, 2027-01-01")
     // Chancery is two mana: with two lands it reaches four, so the Forest is only the fifth.
     CHECK(Flick({ TG, BP, F, AC, Pan }) == Names{ F, Pan, AC, BP, TG });
 }
+TEST_CASE("Flicker: a colour is missing while some creature in the deck cannot have its coloured cost paid")
+{
+    const std::string Spara = "Spara's Headquarters";
+    CHECK(Flick({ F, I, Pan, Herder }, { TG, I, P }) == Names{ I, Pan, Herder, F });       // one green source: Acidic Slime needs two
+    CHECK(Flick({ I, F, Pan, Herder }, { F, F, Spara }) == Names{ F, Pan, Herder, I });    // one land cannot make white and blue at once
+    CHECK(Flick({ I, F, Pan, Herder }, { F, F, AC }) == Names{ F, I, Pan, Herder });       // Chancery makes both: nothing missing
+    const KlArms off({}, { heurarm::FLICKER_COLOUR_CAST });
+    CHECK(Flick({ F, I, Pan, Herder }, { TG, I, P }) == Names{ I, Pan, F, Herder });
+}
 TEST_CASE("Flicker: a second Birds goes after a fourth land, before a fifth one and after every piece")
 {
     CHECK(Flick({ TG, BP, F, P, I, Birds, Birds, Herder, Bloss })
