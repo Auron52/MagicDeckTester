@@ -124,11 +124,18 @@ the graveyard. The Gods rule 4 with `MTG_GODS_RETRIEVAL_DREDGE` (the USER's stri
   lands. It is not great as a dredger on its own."* Trials 8-10 (never run) were dropped for it.
 - Found while coding it: `GodsDiscardTier` discards Loam third, after Troll and Imp and before any God, so a Loam dredged during
   Looting / Study / Magus usually goes straight back to the graveyard.
-- RUNNING (`chain11.sh`, `cmpB4.py`): same 400 games as `b2`, draw order hidden, leak closed. `11` = one Loam, from two lands up, when lands
-  in play plus hand are under four and the graveyard has a land, and that Loam is kept from our discards; otherwise the biggest
-  dredger, so Loam when it is the only one there (USER 2027-01-01: *"We use it for dredge only when there is no other option because it
-  is the worst at it. We keep it in hand if we want to cast it due to lacking lands etc. and have the means to do so."*). `12` = 11 without the discard protection. `13` = 11 but with rule 7's
-  ordinary draw in place of Troll / Imp, to show whether drawing adds anything. Default unchanged (4). A winner needs fresh seeds (`b3`'s).
+- **USER 2027-01-01, last resort:** *"We use it for dredge only when there is no other option because it is the worst at it. We keep it in
+  hand if we want to cast it due to lacking lands etc. and have the means to do so."* **No land in the graveyard:** *"the answer is not to
+  draw cards to fix that, dredging loam will usually add one there and if we can afford to wait a turn (particularly if we have a land
+  drop this turn) dredging Troll or Imp seems often better because we will pretty much guarantee that when loam dredges there will be at
+  least a couple of lands in the graveyard."*
+- RUNNING (`chain11.sh`, `cmpB4.py`): same 400 games as `b2`, draw order hidden, leak closed; default unchanged (4). "Needs lands" = two or
+  more lands in play, fewer than four in play plus hand; "land drop" = a land in hand or already played this turn.
+  `11` = needs lands and no Loam in hand: dredge Loam if the graveyard has a land or there is no land drop this turn; otherwise the
+  biggest dredger (Loam only if alone). The wanted Loam is kept from our discards once the graveyard has a land.
+  `12` = 11 without that protection. `13` = 11 with rule 7's ordinary draw in place of Troll / Imp (does drawing add anything?).
+  `14` = 11, but any land drop this turn prefers Troll / Imp, even with a land in the graveyard. A winner needs fresh seeds (`b3`'s),
+  and a count of how often a kept Loam is cast that turn, later, or never (split by land drop).
 - ON HOLD until a rule is chosen: `n7` (`chain7.sh`), budget stop off and on under the new rule.
 - OPEN, USER: keep the strict rule (and close the leak), or let the search choose dredge or draw.
 
