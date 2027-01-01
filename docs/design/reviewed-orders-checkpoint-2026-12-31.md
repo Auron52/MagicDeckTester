@@ -44,14 +44,23 @@ Continues `handoff-mana-redesign-to-claude-2026-12-31.md`. Read this first after
   lines will be searched. After all, one drops visionary and pays triggers for the 1-drops as they enter and the other does not pay
   the triggers. If the triggers are paid we need to put the 1-drops after." So: a plan that pays triggers casts her before the
   1-mana Elves; a plan that declines them uses the order that leaves the most mana.
-- **Waiting on the USER:** (1) Burn: after a land drop, Blaze first when Blood alone kills the target (rescues regression standard
-  244 and 295; 6,000 fresh games 0 / 0; recommended); (2) Maze's End: Archdruid's Charm before Sylvan Scrying when only that pays
-  (recommended); (Elves Visionary is answered, above.)
-
-## State (2027-01-01, 01:45 UTC)
-
-- Worktree `.claude/worktrees/firebreathing-reviewed-order-codex-20261231`, branch `wip/reviewed-orders-20261231`, pushed.
-  NOTHING is on the shared branch yet. At 23:52 UTC the shared branch had no new commits and the queue was empty.
+- **BURN: ANSWERED, and the question was wrong (2027-01-01).** The USER: "I'm guessing it is some kind of adjustment to our
+  targeting? If they both kill one creature we cannot cast the other, but then the plan isn't valid in the first place unless we
+  choose a different target." "I don't get how the cast order comes into this beyond casting the less damage first." "what we target
+  with them could need to be different." "The bigger issue within a line is ensuring blood or a follow-up spell can kill its target."
+  "And that a creature survives long enough to absorb the damage, but still dies at the end." (On an earlier TURN they can see Blaze
+  first with landfall; within a line either order deals the 3.) In 244 / 295 the T4 win is Blaze on their creature and Blood on OUR
+  Swiftspear for prowess. The order exception is withdrawn and removed; do not ask again. Fix (landing worktree, committed, not
+  pushed, build23): Blood's own-creature target is a searched variant (`BurnNamesOwnTarget`, `Action::enchant_target`), offered when
+  another hand burn needs the opposing creature and a prowess attacker of ours survives. Scenario `burn_blood_own_swiftspear`. A
+  completeness fix: no flag. 400 fresh games: every multi-creature board had one Blood kills alone, so joint kills were left alone.
+- **Walls results so far:** variant 5: std 4.5810 (19 / 6), 2HG 5.0450 (6 / 4) against old 4.5875 / 5.0470; +23% CPU. Variants 6, 7, 8
+  tie or match old on all 15 shared standard losses at d8 b1000; of 13 slower 2HG games, 12 tie, 930 is 6 (old 5). Full `w6-8` running.
+- **Elves Visionary: implemented on this branch** (`MTG_ELVES_ORDER_VIS_FIRST`, default off): `MihailPayChoices::SourceFirst` pins,
+  `DecisionProvider::PayDrawSourceGoesAheadOf`, source-first rows in the pay-draw fan; unit test in `test_elves.cpp`. build22 ->
+  `mtg-b22`. Then run `x0/x1/x2.json` with `mtg-b22` (`MTG_ELVES_XROADS_POS=0/1/2`, `--game-log-dir x-games`; V arms = the rule), then
+  `x?d8.json`.
+- **Waiting on the USER:** only Maze's End: Archdruid's Charm before Sylvan Scrying when only that pays (recommended).
 - **Default ON:** Kithkin, Merfolk, Minotaur, Zombies, Bruna, Beasts, Mill, Firebreathing, Buyback, plus Burn's landfall
   rule. **Default OFF:** Walls and Maze's End (each waits on the USER's answer about one exception, below), Worldfire.
 - **Tier (smoke + regression, build14) DONE**, NOT accepted. Copies in scratch: `tier-wins/`, `tier-manifest.json`,
