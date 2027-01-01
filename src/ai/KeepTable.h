@@ -576,7 +576,8 @@ inline void MarkUsed(const std::filesystem::path& p)
 struct CollectOptions
 {
     uint64_t cap_bytes = 0;            // size cap on the directory; 0 = unbounded (no LRU eviction)
-    double   space_fraction = 0.25;    // the cap is also <= this share of (cache + free space); 0 = off
+    double   space_fraction = 0.5;     // the cap is also <= this share of (cache + free space); 0 = off
+    bool     check_sources = true;     // false = the size cap and old temps only: no ref is checked against its sidecar
     std::chrono::seconds tmp_max_age{ 24 * 3600 };   // a build temp this old is a dead process's partial
     std::chrono::seconds orphan_grace{ 3600 };       // an unreferenced table must have been idle this long
     std::chrono::seconds lru_min_idle{ 600 };        // the cap never evicts a table used this recently
@@ -626,6 +627,7 @@ inline CollectStats Collect(const std::filesystem::path& dir, const std::set<std
     auto remove = [&](const Entry& e) { std::error_code rec; return fs::remove(e.p, rec) && !rec; };
 
     std::set<uint64_t> live;
+    if (!o.check_sources) { refs.clear(); }   // one stat per ref on the sidecar's filesystem: ~2 ms each over 9p
     for (const Entry& e : refs)
     {
         Ref r;
@@ -654,6 +656,7 @@ inline CollectStats Collect(const std::filesystem::path& dir, const std::set<std
         }
         if (protect.count(e.name)) { total += e.size; continue; }
         bool orphan = false;
+        if (o.check_sources)   // without the live set nothing can be called an orphan
         {
             std::ifstream is;
             Header h;
@@ -700,7 +703,7 @@ inline CollectStats Collect(const std::filesystem::path& dir, const std::set<std
 // Why 64: the content-keyed working set is ~13 GB per generation of the whole deck set (FiveColour 3.2 GB
 // is the largest table), so 64 GB holds ~5 distinct generations at once -- every branch a busy machine
 // plausibly plays in a day -- while staying ~6% of this 1 TB disk. Collect() also clamps the cap to a
-// quarter of (cache + free space), so a smaller disk (the viewer's Windows machine) or a disk filling for
+// half of (cache + free space), so a smaller disk (the viewer's Windows machine) or a disk filling for
 // other reasons shrinks the cache instead of running out: the 2026-11-03 failure was ENOSPC.
 inline uint64_t CacheCapBytes()
 {
@@ -718,23 +721,28 @@ inline std::set<std::string> ProtectedTables(const std::string* add = nullptr)
     return s;
 }
 
-// Sweep `dir`, at most once an hour across all processes (a `.gc-stamp` file's mtime), or always when
+// Sweep `dir`, at most once an hour across all processes (a `.gc-stamp` file's mtime), plus a size-cap pass when
 // `force` (after a build, the moment the cache just grew by a whole table). The stamp keeps a launch's
 // cost at one stat: the harness and the viewer start many processes.
+// The forced pass inside the hour does NOT re-check the refs (CollectOptions::check_sources): that is one stat per ref on
+// the checkout's filesystem. 2027-01-01: 5,470 refs over 9p made it ~20 s per built table, and a smoke launch that had
+// to build 40 tables spent over 15 minutes in it on one thread while every worker waited.
 inline void MaybeCollect(const std::filesystem::path& dir, bool force)
 {
     namespace fs = std::filesystem;
     const fs::path stamp = dir / ".gc-stamp";
     const auto now = fs::file_time_type::clock::now();
     std::error_code ec;
-    if (!force)
+    const auto t = fs::last_write_time(stamp, ec);
+    const bool recent = !ec && t <= now && now - t < std::chrono::hours(1);
+    if (recent && !force) { return; }
+    if (!recent)
     {
-        const auto t = fs::last_write_time(stamp, ec);
-        if (!ec && t <= now && now - t < std::chrono::hours(1)) { return; }
+        { std::ofstream touch(stamp, std::ios::app); }
+        fs::last_write_time(stamp, now, ec);
     }
-    { std::ofstream touch(stamp, std::ios::app); }
-    fs::last_write_time(stamp, now, ec);
     CollectOptions o;
+    o.check_sources = !recent;
     o.cap_bytes = CacheCapBytes();
     const CollectStats st = Collect(dir, ProtectedTables(), o, now);
     if (st.removed() > 0)

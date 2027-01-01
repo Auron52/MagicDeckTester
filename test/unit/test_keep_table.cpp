@@ -505,6 +505,23 @@ TEST_CASE("keep table cache sweep: orphans, stale temps, and LRU eviction over t
         CHECK(Exists(tb)); CHECK(Exists(tc)); CHECK(Exists(t_fresh));
         CHECK(st.total_after == o.cap_bytes);
     }
+    SUBCASE("the after-build pass checks no sidecar: old temps and the cap only")
+    {
+        o.check_sources = false;
+        o.cap_bytes = 0;
+        const keeptable::CollectStats st = keeptable::Collect(cache, {}, o);
+        CHECK(st.removed_tmp == 1);
+        CHECK(st.removed_ref == 0);
+        CHECK(st.removed_orphan == 0);   // no live set was read, so nothing may be called unreferenced
+        CHECK(Exists(t_unref)); CHECK(Exists(t_gone));
+        CHECK(Exists(cache / keeptable::RefFileName(gone.string())));
+        // The size cap still binds, least recently used first.
+        o.cap_bytes = st.total_after - 1;
+        const keeptable::CollectStats st2 = keeptable::Collect(cache, {}, o);
+        CHECK(st2.removed_lru == 1);
+        CHECK_FALSE(Exists(ta));
+        CHECK(st2.total_after <= o.cap_bytes);
+    }
     SUBCASE("a table used just before the sweep is the most recent, not the least")
     {
         keeptable::MarkUsed(ta);   // the loader stamps every table it opens
