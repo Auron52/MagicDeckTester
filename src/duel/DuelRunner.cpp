@@ -6031,6 +6031,16 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
     // then X once more when the window closes on X's turn (manifest "fov_window_close": "opp").
     const std::string sched = FovForecastSchedule(yc.fov_turns, yc.fov_close_opp);
     const int kPlies = static_cast<int>(sched.size()) - 1;
+    // S11FIX-FCAST item 3 (MTG_DUEL_FOV_LAST_PLY_WIN, DEFAULT ON: a scoring bug fix; =0 = the old keys). `won` is "the
+    // plies of the forecast left when the responder won (earlier = larger); else 0", counted as kPlies - ply, so a win ON
+    // the schedule's last ply (Y's last forecast turn, "XYXY": ply 3; or the closing X ply) scored won = 0 -- exactly "no
+    // win" -- and the leaf's outcome stayed 1 (neither). Every window's HOLD branch, whose kill comes on the responder's
+    // LATER turn, lost its wins this way while the act-now branch's earlier kills counted (set11: S11__MBurn__Stompy__00
+    // seq 39, the end-step Fireblast: the pass branch killed Stompy on y2 in 4 of 8 worlds, all read as neither; item C's
+    // after-blockers Blaze: the pass branch killed Cyclone on y2 in all 8). The ply itself now counts as left: won =
+    // kPlies - ply + 1 >= 1 for every win, one more for every win than before (the order among wins is unchanged).
+    static const bool s_last_ply_win = EnvOn("MTG_DUEL_FOV_LAST_PLY_WIN", true);
+    const int kWinBase = s_last_ply_win ? kPlies + 1 : kPlies;
     GameState xs = probe;
     const int probe_turn = probe.turn_number;   // the agreement metric's turn (AgreeLines)
     Given xg = *r.x_given;
@@ -6077,7 +6087,7 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
     auto x_after = [&](int ply)
     {
         if (OpponentHasLost(xs)) { y_lost = 1; }
-        else if (SideLost(xs)) { won = kPlies - ply; }
+        else if (SideLost(xs)) { won = kWinBase - ply; }
         stop = stop || y_lost != 0 || won != 0 || gamework::Abandoned();
     };
     PooledThread fx, fy;
@@ -6218,7 +6228,7 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
             yv = Snapshot(*ys);
             with_lib(yv, *ys, r.x_reads_lib, 2 * k + 1);
             if (SideLost(*ys)) { y_lost = 1; }
-            else if (OpponentHasLost(*ys)) { won = kPlies - (2 * k + 1); }
+            else if (OpponentHasLost(*ys)) { won = kWinBase - (2 * k + 1); }
             if (s_dump) { FovDump(r, k == 0 ? "y1" : k == 1 ? "y2" : "y3+", *ys, 0); }
             stop = stop || y_lost != 0 || won != 0 || gamework::Abandoned();
             ycpu += ThisThreadCpuUs() - c0;
