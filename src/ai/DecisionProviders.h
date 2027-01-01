@@ -7026,9 +7026,9 @@ public:
     // The HELD-DROP CAST FOLD (perf pass 14; the proof is at DecisionProviders.cpp FlickerHoldLandFoldArmed).
     bool HoldLandFoldArmed(const GameState& s, std::vector<std::string>& hand_lands) const override;
     bool HoldLandCastsFoldable(const GameState& s, const std::vector<Action>& casts) const override;
-    // THE DRAFTED KEEP-LINE DISCARD POLICY (DiscardKeepLines.cpp; docs/design/discard-bucket-drafts-panglacial-flicker-
+    // THE KEEP-LINE DISCARD POLICY (DiscardKeepLines.cpp; docs/design/discard-bucket-drafts-panglacial-flicker-
     // grozoth.md). MTG_FLICKER_BUCKET_DISCARD = the cleanup discard, MTG_FLICKER_BUCKET_BOTTOM = London bottoming
-    // before a keep table. Both DEFAULT OFF until the USER approves the draft. The two statics are for the unit tests.
+    // before a keep table. Both DEFAULT ON (the USER's order). The two statics are for the unit tests.
     static bool BucketDiscardOn();
     static const std::vector<std::string>& BucketShedNames();        // first to go first; every mainboard card once
     static std::vector<int> BucketShedOrder(const GameState& s);     // hand indices, first to go first; staged omitted

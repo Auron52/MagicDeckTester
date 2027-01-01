@@ -1,7 +1,7 @@
 // KEEP-LINE DISCARD POLICY: Flicker.
 //
-// Spec: docs/design/discard-bucket-drafts-panglacial-flicker-grozoth.md, a DRAFT the USER has not approved, so both
-// flags are DEFAULT OFF and play is unchanged until they are set:
+// Spec: docs/design/discard-bucket-drafts-panglacial-flicker-grozoth.md, the agent's
+// draft reordered by the USER (2027-01-01, quoted at the lines). Both flags are DEFAULT ON:
 //   MTG_FLICKER_BUCKET_DISCARD   the cleanup discard follows the policy
 //   MTG_FLICKER_BUCKET_BOTTOM    London bottoms before a keep table follow it too
 //                                (needs the discard flag: no policy, no bottoming by it)
@@ -239,7 +239,6 @@ std::vector<int> FlickerProvider::BucketShedOrder(const GameState& s)
     static const InternedName kMisty("Misty Rainforest"), kSlime("Acidic Slime"), kMage("Reflector Mage");
     static const std::vector<InternedName> blinkers =
         Intern({ "Soulherder", "Thassa, Deep-Dwelling", "Teleportation Circle", "Venser, the Sojourner" });
-    static const std::vector<InternedName> walls = Intern({ "Wall of Blossoms", "Wall of Omens" });
     static const std::vector<InternedName> enterers = Intern(
         { "Thragtusk", "Aether Channeler", "Acidic Slime", "Reflector Mage", "Wall of Blossoms", "Wall of Omens" });
     const auto in = [](const std::vector<InternedName>& v, const InternedName& n)
@@ -247,7 +246,6 @@ std::vector<int> FlickerProvider::BucketShedOrder(const GameState& s)
 
     KeepLines k(s, order, { { kG, 0 }, { kW, 0 }, { kU, 0 }, { kG, 1 }, { kW, 1 }, { kU, 1 } });
     const int board_birds    = CountOurs(s, { kBirds });
-    const int board_sources  = k.Lands() + board_birds;      // mana sources we have: lands and Birds in play
     const int board_blinkers = CountOurs(s, blinkers);
     const int board_enterers = CountOurs(s, enterers);
 
@@ -277,8 +275,32 @@ std::vector<int> FlickerProvider::BucketShedOrder(const GameState& s)
         return n;
     };
     const auto mv      = [&](std::size_t i) { return k.Cards()[i].def->card.m_mana_cost.ManaValue(); };
-    const auto birds   = [&]() { const int t = k.TakeNamed(kBirds); add_source(t); return t; };
-    const auto land    = [&]() { add_source(k.TakeLand()); };
+    const int  board_mana = mana;
+    bool       have_birds = board_birds > 0;
+    const auto birds   = [&]() { const int t = k.TakeNamed(kBirds); add_source(t); have_birds |= t >= 0; return t >= 0; };
+    const auto land    = [&]()
+    {
+        int t = -1;
+        if (!k.Makes(kG))       // green first; Chancery returns a land, so never as the first one
+        {
+            t = k.TakeLand([&](std::size_t i)
+            { return (ColourMask(*k.Cards()[i].def) & kG) != 0 && k.NameOf(i) != kChancery; });
+        }
+        if (t < 0 && k.Lands() < 2) { t = k.TakeLand([&](std::size_t i) { return k.NameOf(i) != kChancery; }); }
+        if (t < 0) { t = k.TakeLand(); }
+        add_source(t);
+        return t >= 0;
+    };
+    // TOTAL MANA, whatever makes it (USER: "we should try to do breakpoints by total mana, not what type of source they
+    // are"): two lands, then one Birds ("with a bird preferably"), then lands, then further Birds. Chancery makes two.
+    const auto mana_to = [&](int want)
+    {
+        while (mana < want)
+        {
+            if (k.Lands() >= 2 && !have_birds && want <= 3 && k.Makes(kG) && birds()) { continue; }
+            if (!land() && !birds()) { break; }
+        }
+    };
     const auto blinker = [&]() { k.Take([&](std::size_t i) { return in(blinkers, k.NameOf(i)); }); };
     const auto enterer = [&](std::size_t i) { return in(enterers, k.NameOf(i)); };
 
@@ -295,52 +317,42 @@ std::vector<int> FlickerProvider::BucketShedOrder(const GameState& s)
         k.TakeNamed(kSlime);
         if (opp_creatures == 1) { k.TakeNamed(kMage); }
     }
-    // 1, 2: the first two lands.
-    if (!k.Makes(kG))
+    // COLOUR COVERAGE (USER 2027-01-01: "total mana, but also colour coverage. Very occasionally we'll need to keep buckets
+    // open when we are missing important colours."): past the count, the first mana bucket stays open for one source of
+    // each of green, white and blue that nothing of ours makes yet; a land first, else a Birds we can cast.
+    const auto cover_colours = [&]()
     {
-        add_source(k.TakeLand([&](std::size_t i)
-        { return (ColourMask(*k.Cards()[i].def) & kG) != 0 && k.NameOf(i) != kChancery; }));
-    }
-    if (k.Lands() < 2)
-    {
-        int t = k.TakeLand([&](std::size_t i) { return k.NameOf(i) != kChancery; });
-        if (t < 0) { t = k.TakeLand(); }
-        add_source(t);
-    }
-    // 3: one Birds.
-    const bool no_green = !k.Makes(kG);
-    bool have_birds = board_birds > 0;
-    if (!have_birds && !no_green && board_sources < 5) { have_birds = birds() >= 0; }
-    // 4: one blinker.
-    if (board_blinkers < 1) { blinker(); }
-    // 5: the third land, when line 3 has no Birds.
-    if (!have_birds && k.Lands() < 3) { land(); }
-    // 6: the first creature with an enter effect.
-    if (board_enterers < 1)
-    {
-        int t = -1;
-        if (k.HandLands() < 3)
+        for (unsigned want = (kG | kW | kU) & ~colours; want != 0; want = (kG | kW | kU) & ~colours)
         {
-            t = k.Take([&](std::size_t i)
-            { return in(walls, k.NameOf(i)) && missing(i) == 0 && mv(i) <= mana; });
+            const int t = k.TakeLand([&](std::size_t i) { return (ColourMask(*k.Cards()[i].def) & want) != 0; });
+            add_source(t);
+            if (t < 0 && !((colours & kG) != 0 && birds())) { break; }
         }
-        if (t < 0) { t = k.Take([&](std::size_t i) { return enterer(i) && mv(i) <= 3; }); }
-        if (t < 0) { k.Take(enterer); }
+    };
+    // THE USER'S ORDER (2027-01-01): "3 mana (with a bird preferably) -> cheap ETB creature -> Blinker -> mana 4 -> second
+    // ETB creature -> Panharmonicon -> 5th mana -> 2nd Blinker or additional ETB. Arguably the blinker could go before
+    // mana 5 if we have nothing in hand costing 5+."
+    const auto second_blinker = [&]() { if (board_blinkers < 2) { blinker(); } };
+    mana_to(3);
+    cover_colours();
+    if (board_enterers < 1)     // three mana or less: castable first, then the cheapest (a two-mana Wall)
+    {
+        k.Take([&](std::size_t i) { return enterer(i) && mv(i) <= 3; },
+               [&](std::size_t i) { return -(10 * missing(i) + mv(i)); });
     }
-    // 7: Birds after all, when only the missing green skipped line 3.
-    if (board_birds == 0 && no_green && board_sources < 5) { birds(); }
-    // 8: the third land, if still missing.
-    if (k.Lands() < 3) { land(); }
-    // 9: the second creature with an enter effect, the closest to castable (one more land drop counted).
-    if (board_enterers < 2)
+    if (board_blinkers < 1) { blinker(); }
+    mana_to(4);
+    if (board_enterers < 2)     // the closest to castable, one more land drop counted
     { k.Take(enterer, [&](std::size_t i) { return -(missing(i) + std::max(0, mv(i) - (mana + 1))); }); }
-    if (k.Lands() < 4) { land(); }                                   // 10
-    if (k.Lands() < 5) { land(); }                                   // 11
-    if (board_birds < 2 && board_sources < 5) { birds(); }           // 12
-    if (board_blinkers < 2) { blinker(); }                           // 13
-    if (CountOurs(s, { kPanharmonicon }) == 0) { k.TakeNamed(kPanharmonicon); }   // 14
-    // LATE BIRDS (state rule): with five sources in play no line takes a Birds; it goes right after the surplus lands.
-    if (board_sources >= 5)
+    if (CountOurs(s, { kPanharmonicon }) == 0) { k.TakeNamed(kPanharmonicon); }
+    bool five_drop = false;
+    for (std::size_t i = 0; i < k.Cards().size(); ++i) { five_drop |= k.Cards()[i].def != nullptr && mv(i) >= 5; }
+    if (!five_drop) { second_blinker(); }
+    mana_to(5);
+    if (five_drop) { second_blinker(); }
+    k.Take(enterer);
+    // LATE BIRDS (state rule): with five mana in play no line takes a Birds; it goes right after the surplus lands.
+    if (board_mana >= 5)
     {
         const int after_lands =
             static_cast<int>(std::find(order.begin(), order.end(), kMisty) - order.begin() + 1) * 10 + 5;
@@ -351,14 +363,14 @@ std::vector<int> FlickerProvider::BucketShedOrder(const GameState& s)
 
 bool FlickerProvider::BucketDiscardOn()
 {
-    static const bool on = EnvOn("MTG_FLICKER_BUCKET_DISCARD");   // DEFAULT OFF: draft awaiting the USER
+    static const bool on = EnvOn("MTG_FLICKER_BUCKET_DISCARD", true);   // DEFAULT ON (the USER's order, 2027-01-01)
     return heurarm::Flag(heurarm::FLICKER_BUCKET_DISCARD, on);
 }
 bool FlickerProvider::HasCleanupDiscardPolicy(const GameState&) const
 { return BucketDiscardOn() && !HumanPlayActive() && !DecisionUnpruned(); }
 bool FlickerProvider::ShipsBucketBottoming(const GameState& s) const
 {
-    static const bool on = EnvOn("MTG_FLICKER_BUCKET_BOTTOM");    // DEFAULT OFF: trial games
+    static const bool on = EnvOn("MTG_FLICKER_BUCKET_BOTTOM", true);   // DEFAULT ON; =0 trial games
     return heurarm::Flag(heurarm::FLICKER_BUCKET_BOTTOM, on) && HasCleanupDiscardPolicy(s);
 }
 bool FlickerProvider::CleanupDiscardShedStable() const { return !BucketDiscardOn(); }

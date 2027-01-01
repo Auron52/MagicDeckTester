@@ -123,7 +123,30 @@ Reasons for the less obvious places:
 
 ---
 
-## Flicker
+## Flicker (REORDERED BY THE USER 2027-01-01; the built order)
+
+USER: *"I would move Panharmonicon earlier. [...] In general we should try to do breakpoints by total mana, not what type of
+source they are because that is too complex. [...] I might do 3 mana (with a bird preferably) -> cheap ETB creature ->
+Blinker -> mana 4 -> second ETB creature -> Panharmonicon -> 5th mana -> 2nd Blinker or additional ETB. Arguably the blinker
+could go before mana 5 if we have nothing in hand costing 5+."* Then: *"Well rather total mana, but also colour coverage.
+Very occasionally we'll need to keep buckets open when we are missing important colours."*
+
+Built order, first kept first:
+1. Mana to three: a green land, a second land, a Birds, else a third land. Chancery counts two.
+2. Any source of green, white or blue that we still cannot make, even past three mana.
+3. Enter-effect creature costing three or less: castable first, then the cheapest (a two-mana Wall).
+4. First blinker: Soulherder, Thassa, Teleportation Circle, Venser.
+5. Mana to four.
+6. Second enter-effect creature, the closest to castable.
+7. First Panharmonicon.
+8. Second blinker, if nothing in hand costs five or more.
+9. Mana to five.
+10. Second blinker otherwise.
+11. Another enter-effect creature.
+
+Agent's readings: past three mana a land comes before a second Birds; "missing" means no source at all, not a second one. The
+shed order and both state rules below are unchanged ("Late Birds" now counts mana). Both flags are DEFAULT ON. The keep lines,
+worked hands and questions below are the superseded first draft, and the measurement at the end is of that draft.
 
 **The plan.** Creatures with useful enter effects, plus something that blinks them every turn. Soulherder is the best of
 those because it also grows. The deck wins by attacking, sometimes helped by Acidic Slime taking every opposing land.

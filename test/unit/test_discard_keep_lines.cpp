@@ -92,7 +92,8 @@ const auto Flick = [](Names h, const Names& b = {}, const Names& o = {}) { retur
 
 struct KlArms
 {
-    KlArms(std::initializer_list<heurarm::Slot> on) { for (heurarm::Slot x : on) { heurarm::t_arm[x] = 1; } }
+    KlArms(std::initializer_list<heurarm::Slot> on, std::initializer_list<heurarm::Slot> off = {})
+    { for (heurarm::Slot x : on) { heurarm::t_arm[x] = 1; } for (heurarm::Slot x : off) { heurarm::t_arm[x] = 0; } }
     ~KlArms() { heurarm::Clear(); }
 };
 
@@ -171,23 +172,28 @@ TEST_CASE("Keep lines: the shed order lists every mainboard card exactly once")
     }
 }
 
-TEST_CASE("Keep lines: every flag is OFF by default, and off is the generic rule with trial-game bottoming")
+TEST_CASE("Keep lines: both flags are ON by default, and off is the generic rule with trial-game bottoming")
 {
     for (const KlDeck& kd : { kFlick })
     {
         const GameState s = KlOpening(kd, Names{ I, P, Birds, Herder, Pan, Omens, Bloss });
         const DecisionProvider& prov = ResolveProvider(s);
         const std::vector<int> generic = GenericProvider().CleanupDiscardCandidates(s, nullptr);
-        CHECK_FALSE(prov.HasCleanupDiscardPolicy(s));
-        CHECK_FALSE(prov.ShipsBucketBottoming(s));
-        CHECK(prov.CleanupDiscardCandidates(s, nullptr) == generic);
         int trials = 0;
+        CHECK(prov.HasCleanupDiscardPolicy(s));
+        CHECK(prov.ShipsBucketBottoming(s));
         KlBottom(kd, s, 1, trials);
-        CHECK(trials > 0);
-        { const KlArms bottom_only{ kd.bottom };       // no policy, no bottoming by it
+        CHECK(trials == 0);
+        { const KlArms none{ {}, { kd.discard, kd.bottom } };
+          CHECK_FALSE(prov.HasCleanupDiscardPolicy(s));
+          CHECK_FALSE(prov.ShipsBucketBottoming(s));
+          CHECK(prov.CleanupDiscardCandidates(s, nullptr) == generic);
+          KlBottom(kd, s, 1, trials);
+          CHECK(trials > 0); }
+        { const KlArms bottom_only{ { kd.bottom }, { kd.discard } };       // no policy, no bottoming by it
           CHECK_FALSE(prov.ShipsBucketBottoming(s));
           CHECK(prov.CleanupDiscardCandidates(s, nullptr) == generic); }
-        { const KlArms discard_only{ kd.discard };     // the cleanup follows the policy, bottoms stay trial games
+        { const KlArms discard_only{ { kd.discard }, { kd.bottom } };     // the cleanup follows the policy, bottoms stay trial games
           CHECK(prov.HasCleanupDiscardPolicy(s));
           CHECK_FALSE(prov.ShipsBucketBottoming(s));
           const std::vector<int> cand = prov.CleanupDiscardCandidates(s, nullptr);
@@ -201,7 +207,7 @@ TEST_CASE("Keep lines: every flag is OFF by default, and off is the generic rule
 
 TEST_CASE("Keep lines: the draft's worked hands")
 {
-    CheckWorked(kFlick, { I, P, Birds, Herder, Pan, Omens, Bloss }, { Pan, Bloss });
+    CheckWorked(kFlick, { I, P, Birds, Herder, Pan, Omens, Bloss }, { Pan, Omens });
     CheckWorked(kFlick, { MR, WH, P, Birds, Bloss, Circle, Venser }, { Venser, P });
     CheckWorked(kFlick, { TG, BP, F, AC, Tusk, Mage, Slime }, { Slime, F });
 }
@@ -216,11 +222,11 @@ TEST_CASE("Flicker keep lines: lands")
 TEST_CASE("Flicker keep lines: Birds")
 {
     CHECK(Flick({ TG, BP, Birds, Birds, Pan }) == Names{ Pan, Birds, Birds, BP, TG });
-    CHECK(Flick({ P, I, Birds, Circle }) == Names{ Birds, I, Circle, P });   // no green: line 7, under the third land
-    // State rule: with five sources in play Birds goes right after the surplus lands.
-    CHECK(Flick({ Birds, Pan, Pan, I, Herder }, { TG, BP, F, F }) == Names{ Pan, Pan, I, Herder, Birds });
+    CHECK(Flick({ P, I, Birds, Circle }) == Names{ Circle, Birds, I, P });   // no green, no third land: still the third mana
+    // State rule: with five mana in play Birds goes right after the surplus lands.
+    CHECK(Flick({ Birds, Pan, Pan, I, Herder }, { TG, BP, F, F }) == Names{ Pan, Birds, I, Pan, Herder });   // the fifth mana is a land first
     CHECK(Flick({ Birds, Pan, Pan, I, Herder }, { TG, BP, F, F, P }) == Names{ I, Birds, Pan, Pan, Herder });
-    CHECK(Flick({ Birds, Pan, Pan, I, Herder }, { TG, BP, F, F, Birds }) == Names{ Birds, Pan, Pan, I, Herder });
+    CHECK(Flick({ Birds, Pan, Pan, I, Herder }, { TG, BP, F, F, Birds }) == Names{ I, Birds, Pan, Pan, Herder });   // mana, not lands
 }
 TEST_CASE("Flicker keep lines: blinkers, net of the board")
 {
@@ -231,11 +237,26 @@ TEST_CASE("Flicker keep lines: blinkers, net of the board")
 TEST_CASE("Flicker keep lines: creatures with an enter effect")
 {
     CHECK(Flick({ TG, BP, Omens, Chan }) == Names{ Chan, Omens, BP, TG });        // two lands: a castable Wall first
-    CHECK(Flick({ TG, BP, F, Omens, Chan }) == Names{ Omens, Chan, F, BP, TG });  // three lands: shed order
-    CHECK(Flick({ F, F, Omens, Chan }) == Names{ Omens, Chan, F, F });            // no white: the Wall is not castable
+    CHECK(Flick({ TG, BP, F, Omens, Chan }) == Names{ Chan, Omens, F, BP, TG });  // the two-mana Wall at any land count
+    CHECK(Flick({ F, F, Omens, Chan }) == Names{ Chan, Omens, F, F });            // neither castable: the cheaper
     CHECK(Flick({ Tusk, Slime }) == Names{ Slime, Tusk });                        // nothing at three mana or less
-    CHECK(Flick({ F, F, F, Mage, Bloss, Tusk }) == Names{ Tusk, Bloss, Mage, F, F, F });   // line 9: closest to castable
+    CHECK(Flick({ F, F, F, Mage, Bloss, Tusk }) == Names{ Mage, Tusk, Bloss, F, F, F });   // second: closest to castable
     CHECK(Flick({ Tusk, Pan }, { Bloss, Omens }) == Names{ Tusk, Pan });          // both lines filled by the board
+}
+TEST_CASE("Flicker: the USER's order, 2027-01-01")
+{
+    // Nothing costs five: the second blinker goes ahead of the fifth mana.
+    CHECK(Flick({ TG, BP, F, P, Birds, Bloss, Herder, Mage, Pan, Thassa })
+          == Names{ F, Thassa, Pan, Mage, P, Herder, Bloss, Birds, BP, TG });
+    // A five-drop in hand: the fifth mana first, then the second blinker, then the third creature.
+    CHECK(Flick({ TG, BP, F, P, Birds, Bloss, Herder, Mage, Pan, Thassa, Tusk })
+          == Names{ Mage, Thassa, F, Pan, Tusk, P, Herder, Bloss, Birds, BP, TG });
+    // Four mana with no blue: the Island holds the first bucket open, over everything but not the spare Forest.
+    CHECK(Flick({ I, F, Pan, Herder }, { F, F, TG, P }) == Names{ F, Pan, Herder, I });
+    CHECK(Flick({ Birds, Pan, Herder }, { F, F, TG, P, F }) == Names{ Pan, Herder, Birds });   // no land for it: a Birds
+    CHECK(Flick({ I, F, Pan, Herder }, { F, F, TG, P, Birds }) == Names{ F, I, Pan, Herder });   // Birds covers blue
+    // Chancery is two mana: with two lands it reaches four, so the Forest is only the fifth.
+    CHECK(Flick({ TG, BP, F, AC, Pan }) == Names{ F, Pan, AC, BP, TG });
 }
 TEST_CASE("Flicker state rule: lock in reach")
 {

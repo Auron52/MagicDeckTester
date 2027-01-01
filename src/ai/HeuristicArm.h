@@ -1427,8 +1427,8 @@ enum Slot : int
     CAST_SCRY_OPT_IN,         // MTG_CAST_SCRY_OPT_IN  the cast-scry twin post-pass twins a NON-burn cast_scry (Preordain / Opt draw spells, Loran's Escape's base cast) only for a provider that opts in (DecisionProvider::SearchesNonBurnCastScry; Cantrips). Burn (Magma Jet) and the Ring-tempt scry are unaffected. DEFAULT ON (h102 prototype 2026-12-28); =0 twins every cast_scry spell (25402952e)
     PANGLACIAL_BUCKET_DISCARD, // MTG_PANGLACIAL_BUCKET_DISCARD  Panglacial Ramp's cleanup-discard buckets (USER 2026-12-27). Default ON; =0 -> the generic highest-mana-value rule
     PANGLACIAL_BUCKET_BOTTOM, // MTG_PANGLACIAL_BUCKET_BOTTOM: SHIP opt-in (USER 2026-12-27, docs/design/bucket-bottoming-test-lever.md): Panglacial Ramp with NO keep table bottoms by its own discard buckets instead of the clairvoyant rollouts. Default ON; =0 the rollouts
-    FLICKER_BUCKET_DISCARD,    // MTG_FLICKER_BUCKET_DISCARD: Flicker cleanup discard by the drafted keep lines (DiscardKeepLines.cpp). DEFAULT OFF, awaiting the USER
-    FLICKER_BUCKET_BOTTOM,     // MTG_FLICKER_BUCKET_BOTTOM: pre-keep-table bottoms by that policy (needs the discard flag). DEFAULT OFF = trial games
+    FLICKER_BUCKET_DISCARD,    // MTG_FLICKER_BUCKET_DISCARD: Flicker cleanup discard by the USER's order (2027-01-01, DiscardKeepLines.cpp). DEFAULT ON; =0 the generic rule
+    FLICKER_BUCKET_BOTTOM,     // MTG_FLICKER_BUCKET_BOTTOM: pre-keep-table bottoms by that policy (needs the discard flag). DEFAULT ON; =0 trial games
     COUNT
 };
 
