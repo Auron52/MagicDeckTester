@@ -33,7 +33,9 @@ bool IsZombie(const Card& c)
 constexpr int RankAt(int position) { return 100 + 2 * position; }
 // MTG_ORDER_PROPOSALS=1: measures the exceptions PROPOSED to the USER (Walls, Maze's End). 0 = the reviewed orders.
 // Walls, the USER's own alternatives (2027-01-01): 3 = Overgrown Battlement after every other defender; 4 = that, and
-// every green defender after the white, blue and colourless ones (the Battlement's mana is green only).
+// every green defender after the white, blue and colourless ones (the Battlement's mana is green only); 5 = 4, and the
+// funding exceptions may also move the drawing walls (Blossoms, Omens). Walls std 19750001 games 325 and 610: turn 3's
+// Wall of Blossoms raises the ready Battlement enough to pay for Zenith, and no order of 4 casts both.
 int OrderProposals() { static const int v = EnvInt("MTG_ORDER_PROPOSALS", 0); return v; }
 
 template <std::size_t N>
@@ -435,7 +437,7 @@ int WallsProvider::CastOrderRank(const GameState& s, const CardDefinition& def) 
         "Assault Formation"
     };
     if (OrderProposals() == 3) { return ReviewedRank(s, def, battlement_last, *this); }
-    if (OrderProposals() == 4) { return ReviewedRank(s, def, green_last, *this); }
+    if (OrderProposals() == 4 || OrderProposals() == 5) { return ReviewedRank(s, def, green_last, *this); }
     return ReviewedRank(s, def, order, *this);
 }
 bool WallsProvider::CastOrderTotalByName() const { return WallsFullOrderOn(); }
@@ -457,9 +459,10 @@ void WallsProvider::ArrangeCastOrder(const GameState& s, const std::vector<Actio
     };
     auto defender = [&](const Action& a)
     { return cheap_defender(a) || IsHandCast(a, "Wall of Blossoms") || IsHandCast(a, "Wall of Omens"); };
+    auto funder = [&](const Action& a) { return OrderProposals() == 5 ? defender(a) : cheap_defender(a); };
     auto new_battlement = [](const Action& a) { return IsHandCast(a, "Overgrown Battlement"); };
     const bool anchors = FindAt(actions, order, zenith) >= 0 || FindAt(actions, order, arcades) >= 0;
-    if (FindAt(actions, order, cheap_defender) < 0
+    if (FindAt(actions, order, funder) < 0
         || (!anchors && !(OrderProposals() == 1 && FindAt(actions, order, new_battlement) >= 0))) { return; }
     // The board's mana covers the whole line as it stands, so no defender has to fund anything: skip the walk below,
     // which plays the line out on a scratch board (a quarter of the deck's instructions when asked of every line).
@@ -519,7 +522,7 @@ void WallsProvider::ArrangeCastOrder(const GameState& s, const std::vector<Actio
         if (at < 0) { return false; }
         for (int p = at + 1; p < static_cast<int>(trial.size()); ++p)
         {
-            if (!cheap_defender(At(actions, trial, static_cast<std::size_t>(p)))) { continue; }
+            if (!funder(At(actions, trial, static_cast<std::size_t>(p)))) { continue; }
             MoveBefore(trial, p, at++);
             if (pays(trial)) { order.swap(trial); return true; }
         }

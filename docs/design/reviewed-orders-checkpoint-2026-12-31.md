@@ -2,7 +2,34 @@
 
 Continues `handoff-mana-redesign-to-claude-2026-12-31.md`. Read this first after a compaction.
 
-## State (2027-01-01, 00:55 UTC, `mtg-b17`)
+## RESUME HERE (2027-01-01, 01:45 UTC; newer than anything below it)
+
+- **Landing worktree:** `.claude/worktrees/reviewed-orders-land-20270101`, branch `wip/reviewed-orders-land-20270101` (pushed; its last
+  commit, a `fixup!`, is local). It is this branch rebased on shared `ff56655c5`. Engine `mtg-b18` built; 109/109 reviewed-order units.
+  At landing: `git rebase --autosquash` folds the fixup. Later commits on `wip/reviewed-orders-20261231` (Walls / Elves variants) are NOT
+  on it: cherry-pick the chosen ones, as plain defaults with the losing variants deleted.
+- **The build14 tier is superseded. Do NOT accept it.** Smoke + regression run ONCE in the landing worktree, after the Walls and
+  Elves games finish (do not wait for USER answers), then per-game audit, accept, `check_gt_logs.py`, references check, push queue.
+- **Running** (scratch `build/scratch/claude-20261231/`, log in `STATUS.md`): `fulltest18` (full `mtg-test` build, landing worktree; then
+  `scripts/unit_par.sh`), Walls `w0/w1/w3/w4` (2HG rows left), `ws.json` (15 shared Walls losses at d8), build20 then `w5` / `ws5`, Elves
+  `x0/x1/x2` (start when the load drops; then `x0d8/x1d8/x2d8.json`, the 25 hard games at d8 b0, with `MTG_ELVES_XROADS_POS=N`),
+  Firebreathing 584 at d8 b0 (`fb584_b14/b15`), `fbs14/fbs15`, `ts1` (Buyback d8 b0). Compare with `cmp.py DIR A B [DIRB]`.
+- **Cleared:** Firebreathing order (2HG 26 / 6, standard 15 / 6, all 12 slower tie at d8 b1000); Kithkin (standard 17 / 0, 2HG 6 / 0);
+  Minotaur (1 / 0, 4 / 0); Figure key in Creature Burn (0 / 0, 2 / 2, both slower tie at d8). Lens fix in Firebreathing 2HG 17 / 5, all
+  five tie; standard 584 is 6 -> 7 at d8 b1000, d8 b0 pending.
+- **Walls, standard 2,000 fresh games (19750001), `MTG_ORDER_PROPOSALS`:** old 4.5875; 0 reviewed 4.5890 (15 / 18); 1 conditional
+  exception = reviewed (dropped); 3 Battlement last 4.5885 (16 / 18); **4 green last 4.5850 (20 / 15; 8 / 0 against reviewed)**.
+  Shared losses (325, 610 traced): turn 3's Wall of Blossoms must come before Zenith, because its entry makes the ready Battlement
+  pay for Zenith. 5 = green last, drawing walls may also fund (building).
+- **NEXT for Walls, the USER's newest wording (verbatim below): variant 6 = green last with Zenith LAST, except a Zenith that
+  fetches Arcades, which takes Arcades' slot.** Also measure that Arcades fetch in the late spot (the USER: either is arguably right).
+  Zenith last should make the Zenith funding exception unnecessary; the Arcades one stays. Edit `ReviewedCastOrders.cpp` only
+  after build20 is done.
+- **Waiting on the USER:** (1) Burn: after a land drop, Blaze first when Blood alone kills the target (rescues regression standard
+  244 and 295; 6,000 fresh games 0 / 0; recommended); (2) Maze's End: Archdruid's Charm before Sylvan Scrying when only that pays
+  (recommended); (3) Elves: Visionary ahead of the 1-mana Elves (measured both ways in x0/x1/x2).
+
+## State (2027-01-01, 01:45 UTC)
 
 - Worktree `.claude/worktrees/firebreathing-reviewed-order-codex-20261231`, branch `wip/reviewed-orders-20261231`, pushed.
   NOTHING is on the shared branch yet. At 23:52 UTC the shared branch had no new commits and the queue was empty.
@@ -32,7 +59,8 @@ Continues `handoff-mana-redesign-to-claude-2026-12-31.md`. Read this first after
   - **Burn d5 s3003 244 and 295 (4 -> 5), smoke d0 605:** the two searched ones stay slower at d8 b0 under the USER's landfall
     rule. Lone opposing 2/2 after a land drop: Blood first kills it and Blaze has no target; Blaze first wins. The USER's
     rule STAYS ON. To measure and then ASK: after landfall, Blood first unless Blood alone kills the target. Built behind
-    `MTG_ORDER_PROPOSALS=1`: both games return to 4 at the tier setting, d8 b1000 and d8 b0. Fresh-seed check running.
+    `MTG_ORDER_PROPOSALS=1`: both games return to 4 at the tier setting, d8 b1000 and d8 b0. Fresh seeds: standard
+    4,000 and 2HG 2,000 games, 0 faster / 0 slower (60 games play differently). Put to the USER 2027-01-01, recommended.
 - **Running:** `p15` / `p17` / `p17p` (task `b44htyuc6`; logs `p*.log`, games `p-games15`, `p-games17`, `p-games17p`; compare with
   `cmp.py`): the Figure key before and after, orders old and new, the Burn exception. Also `im_b14` / `im_b15` Firebreathing rows (task `bbhw67u0a`; b15 also compares old and reviewed order; `im-games/`),
   `ts1` Buyback d8 b0 (task `bxhevbc9r`).
@@ -435,3 +463,10 @@ Perfect, Unflinching Courage, Steel of the Godhead, Detention Sphere, Colossific
 **USER:** 1. You have a point, but in that case aren't we better off just putting Battlement after the other defenders in general and maybe even moving all of the green defenders to the end of the creature list so they are easier to cast with the Battlement mana? 3. Okay, one possible position for Crossroads is likely just after our first mana creature. Then again, in reality the position is quite tricky because you might actually want to put it just before we need the mana from creatures with summoning sickness. 4. Okay, let's go with that.
 
 (No answer to 2.)
+
+### 01-01T01:43 (2027)
+
+**Told:** green last is the best Walls order so far; the shared losses need Wall of Blossoms before Zenith; a fifth version lets the
+drawing walls go ahead of Zenith when that is what pays.
+
+**USER:** Yeah, I was actually thinking about Zenith last unless Zenith is searching Arcades. Though arguably Arcades fetch in either spot is the correct move.
