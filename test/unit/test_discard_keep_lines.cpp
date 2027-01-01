@@ -408,3 +408,51 @@ TEST_CASE("Coin Flip V2: the USER's own eight bottoms in the saved references, w
     CheckCoinRef({ Tav, Stitch, Gey, Mud, Falls, Mtn, Fiery }, { Mud, Fiery });       // s7
     CheckCoinRef({ Thumb, Efr, Mtn, Mtn, Thumb, I, Chance }, { Thumb });              // s8
 }
+
+TEST_CASE("Coin Flip V2: default OFF leaves the shipped ranking and the trial-game bottoms")
+{
+    const GameState s = KlOpening(kCoin, { Mtn, Mtn, Mtn, Mtn, I, Gey, Tav });
+    const CoinFlipProvider prov;
+    CHECK_FALSE(CoinFlipProvider::BucketsV2On());
+    CHECK(prov.CleanupDiscardShedStable());
+    CHECK(prov.CleanupDiscardShedOrder(s, nullptr) == prov.CoinCleanupRanking(s));
+    CHECK_FALSE(prov.ShipsBucketBottoming(s));
+    const KlArms arms{ kCoin.discard };
+    CHECK(prov.CleanupDiscardShedOrder(s, nullptr) == CoinFlipProvider::BucketShedOrder(s));
+    CHECK_FALSE(prov.ShipsBucketBottoming(s));
+}
+
+TEST_CASE("Coin Flip V2: lands by colour, never by hand position")
+{
+    CHECK(Coin({ Mtn, Mtn, Mtn, I, Gey })[0] == Mtn);
+    CHECK(Coin({ Gey, Mud, Tav, Mtn, Mtn, I, Stitch, Krark }, { Mtn, Mtn })[0] == Mtn);   // the draft's example 1: not the only Island
+    CHECK(Coin({ Bluffs, Mtn }) == Names{ Bluffs, Mtn });                     // Bluffs alone makes only {C}
+}
+
+TEST_CASE("Coin Flip V2: a card that finds a missing piece takes that piece's own line")
+{
+    const Names base{ Gey, Tav, Efr, Mtn, I, Vents, Stitch };
+    const Names shed = Coin(base);
+    const auto swapped = [&](const std::string& piece, const std::string& finder)
+    {
+        Names h = base, want = shed;
+        std::replace(h.begin(), h.end(), piece, finder);
+        std::replace(want.begin(), want.end(), piece, finder);
+        CHECK(Coin(h) == want);                                               // nothing else moves
+    };
+    swapped(Gey, Mud);  swapped(Gey, Gamb);
+    swapped(Tav, Mud);  swapped(Tav, Rec);  swapped(Tav, Gamb);
+    swapped(Efr, Rec);  swapped(Efr, Gamb);
+    CHECK(Coin({ Gey, Tav, Efr, Mtn, I, Vents, Mud })[0] == Mud);             // nothing missing: a spare
+}
+
+TEST_CASE("Coin Flip V2: Krark's Thumb follows its partner; permanents of ours fill their lines")
+{
+    CHECK(Coin({ Thumb, Yus, Stitch }) == Names{ Yus, Thumb, Stitch });
+    CHECK(Coin({ Thumb, Gamb, Gamb, Gamb, Gamb })[0] == Thumb);               // no partner: first to go
+    CHECK(Coin({ Thumb, Stitch }, { Thumb })[0] == Thumb);
+    CHECK(Coin({ Efr, Stitch }, { Efr }) == Names{ Efr, Stitch });
+    CHECK(Coin({ Tav, Stitch }, { Tav }) == Names{ Tav, Stitch });
+    CHECK(Coin({ Fiery, Gey, Gey }) == Names{ Fiery, Gey, Gey });             // no target: a spare
+    CHECK(Coin({ Fiery, Gey, Gey }, {}, { Tav }) == Names{ Gey, Fiery, Gey });
+}
