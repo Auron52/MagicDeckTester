@@ -5588,6 +5588,13 @@ static bool BpPlanMadeACast()
 // held lazily they would need a cross product, so they stay whole. The tutor-target fan sits before the
 // Ponder and put-back axes, which clone tutor variants too, for the same reason (and measured: 6 of 8.9M
 // plans the Cyclone bp cache stored, 2026-10-28).
+// memspike-fix (2027-01-01, logs/duel/memspike-fix.md): both still stay whole, and that is not where a duel's memory
+// goes -- on Cyclone (the deck the set10 kill played) the tutor fan is empty and the keep-vs-shuffle pair is a default-off
+// proposal; each whole tutor variant or keep/shuffle member carries its OWN lazy put-back fan (one prototype), so the
+// list's size is not a product of whole Plans there (test_memspike_lazy.cpp pins both cross products lazy == eager).
+// Holding them lazily would need every one of the ~50 axes after the tutor fan to handle a lazy member (a lazy-aware
+// walk like the hold fan's below, or a materialise-if guard): deferred. The one consumer that DID materialise a
+// huge duel list -- the duel ATTACK-vs-HOLD fan, over every member of every fan -- now keeps it lazy (kFanHold).
 //
 // MTG_PB_LAZY_CANDS_VERIFY (PbAxesAndTwins) runs the axes and the twin step a second time, in full, on
 // the same input and compares every index of the lazy view with that list.
@@ -5619,7 +5626,17 @@ static bool PbLazyPonderOn()
 // "exile two target permanents"); entry k carries cast_trigger_target_choice = the k-th rank of
 // StatePinVariantRanks(inherited, width), with `inherited + 1` stored in fan_pin_w (see Edit).
 enum : char { kFanPutBack = 0, kFanLookTop = 1, kFanPonder = 2,
-              kFanProphetsChampion = 3, kFanProphetsSac = 4, kFanCastTrigger = 5, kFanInstance = 6 };
+              kFanProphetsChampion = 3, kFanProphetsSac = 4, kFanCastTrigger = 5, kFanInstance = 6,
+              kFanHold = 7 };
+// kFanHold (memspike-fix, 2027-01-01; logs/duel/memspike-fix.md): the DUEL ATTACK-vs-HOLD variants of a run of
+// consecutive members of ANOTHER fan (the base fan), at one hold count. The eager fan (AppendSubdecisionAxes, "DUEL:
+// ATTACK vs HOLD TO BLOCK") used to materialise the whole lazy list and then build every member's hold variants as whole
+// Plans: on a Cyclone board with a put-back fan of millions of members, a growing list of millions of Plans (the set10
+// RSS-cap kill, logs/duel/duel-memspike.md). Entry e (1-based) of a hold fan is member k0 + (e-1)/m of the base fan
+// (its own Edit), with the (e-1)%m-th of the fan's m hold-code vectors appended to reflect_targets -- the eager
+// order: member outer, the odometer's vectors at this hold count inner. The prototype is the base fan's prototype with
+// the combat-pin mark pushed and bp_wave0 cleared (what the eager variant adds beside the codes). pin_flat at
+// fan_pin_off holds [base fan, k0, m, count, m x count codes]; fan_pin_w is that row's length.
 
 // kFanInstance (W1-1, 2026-12-25): the PER-INSTANCE cast/ETB-trigger target fan (Raggadragga's untap-pump digits and the
 // Hullbreaker / Brinelin / Aether Channeler bounce digits, AppendRaggaInstanceVariants). Entry e (1-based) carries
@@ -5653,7 +5670,7 @@ struct PbLazyLayout
     std::vector<std::size_t> fan_base;      // its base plan's index in L WHILE the axes run (a twin: its
                                             // source's); not maintained by the bp compaction
     std::vector<TurnSolver::Plan> protos;   // its prototype: every field of its entries but the varied one
-    std::vector<char> fan_kind;             // kFanPutBack / kFanLookTop / kFanPonder
+    std::vector<char> fan_kind;             // kFanPutBack / kFanLookTop / kFanPonder / ... / kFanHold
     std::vector<std::size_t> fan_pin_off;   // kFanLookTop: its first row in pin_flat (else 0)
     std::vector<int> fan_pin_w;             // kFanLookTop: the row width (else 0)
     std::vector<int> pin_flat;
@@ -5703,6 +5720,15 @@ struct PbLazyLayout
         case kFanInstance:
             out.cast_trigger_target_choice = static_cast<std::int32_t>(InstanceFanRank(fan_pin_w[f], fan_pin_off[f], k));
             return;
+        case kFanHold:
+        {
+            const int* h = pin_flat.data() + fan_pin_off[f];
+            const int m = h[2], cnt = h[3], e = k - 1;
+            Edit(out, static_cast<std::size_t>(h[0]), h[1] + e / m);   // the member's own field (its base fan's Edit)
+            const int* c = h + 4 + static_cast<std::ptrdiff_t>(e % m) * cnt;
+            out.reflect_targets.insert(out.reflect_targets.end(), c, c + cnt);
+            return;
+        }
         case kFanProphetsChampion:
         case kFanProphetsSac:
         {
@@ -5791,6 +5817,7 @@ inline std::atomic<long long> g_bp_lists{0}, g_bp_avoided{0}, g_bp_verified{0}, 
                               g_bp_bad{0}, g_m2_lists{0};
 inline std::atomic<long long> g_ctt_fans{0};   // kFanCastTrigger fans held lazily (MTG_BLOODSUN_LAZY_CTT)
 inline std::atomic<long long> g_inst_fans{0};  // kFanInstance fans held lazily (W1-1)
+inline std::atomic<long long> g_hold_fans{0};  // attack-hold fans that built kFanHold fans (memspike-fix)
 // BIG-LIST NOTE (duel-memspike, logs/duel/duel-memspike.md; MTG_PB_BIG_LIST_NOTE, LOG ONLY, DEFAULT ON at 1,000,000
 // entries; 0 = off; never read by play). A candidate list built as whole Plan objects -- a lazy list materialised by
 // a consumer written against the vector (PbLazyMaterialize / PbLazyMaterializeOrdered / CandSeq::Materialised), or the
@@ -5828,6 +5855,8 @@ struct Dump
         { std::fprintf(stderr, "[pb-lazy-cands] cast-trigger fans held lazily=%lld\n", g_ctt_fans.load()); }
         if (g_inst_fans.load() != 0)
         { std::fprintf(stderr, "[pb-lazy-cands] instance fans held lazily=%lld\n", g_inst_fans.load()); }
+        if (g_hold_fans.load() != 0)
+        { std::fprintf(stderr, "[pb-lazy-cands] attack-hold fans held lazily=%lld\n", g_hold_fans.load()); }
     }
 };
 inline Dump g_dump;
@@ -119645,23 +119674,101 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         int ah_holdable = 0;
         const bool ah_chump = dueldef::AhPruneChumpOn(), ah_safe = dueldef::AhPruneSafeOn();
         const bool ah_first = dueldef::AhThreatFirstOn();
-        if (pb_lazy && pb_lazy->active) { PbLazyMaterialize(all, *pb_lazy); }
+        // MEMSPIKE-FIX (2027-01-01; kFanHold, logs/duel/memspike-fix.md): a LAZY list stays lazy. This fan used to
+        // materialise the whole list and build every entry's variants as whole Plans; on a board with a fan of millions
+        // of members (Cyclone's put-back clones) that is a multi-GB working set built at the pace of the probes (the
+        // set10 RSS-cap kill, logs/duel/duel-memspike.md). Now it walks the full list BY POSITION (a synthesised entry is
+        // built into one scratch Plan: the entry the materialised list holds there), probes each entry exactly as before
+        // and in the same order, and builds a REAL entry's variants whole as before; a run of consecutive members of one
+        // fan with the same hold classes becomes, per hold count, ONE kFanHold fan (see its note). Same list, index for
+        // index (MTG_PB_LAZY_CANDS_VERIFY compares every index). THREAT_FIRST (default off) inserts a variant right
+        // before its base plan, which can split a fan: that arm materialises first, as before.
+        const bool ah_lazy = pb_lazy != nullptr && pb_lazy->active && !ah_first;
+        if (pb_lazy && pb_lazy->active && !ah_lazy) { PbLazyMaterialize(all, *pb_lazy); }
+        const std::size_t ah_n = all.size() + (ah_lazy ? pb_lazy->P : 0);   // the full list's size
         const int me = state.active_player_index;
-        std::vector<std::pair<int, TurnSolver::Plan>> extra;   // (creatures held, variant)
+        // One whole variant (fan == SIZE_MAX), or a lazy run's variants at one hold count: `members` consecutive
+        // members of fan `fan` from k0, each with m code vectors of n_held codes (flat in `codes`, odometer order).
+        struct AhItem
+        {
+            int n_held = 0;
+            TurnSolver::Plan v;
+            std::size_t fan = SIZE_MAX;
+            int k0 = 0, members = 0, m = 0;
+            std::vector<int> codes;
+        };
+        std::vector<AhItem> extra;   // (creatures held, variant)
         // MTG_DUEL_AH_THREAT_FIRST: the variants that avert a lethal crack-back, by the index of their base plan (they
         // are scored just BEFORE it -- an order, nothing removed).
         std::vector<std::pair<std::size_t, TurnSolver::Plan>> first;
-        for (std::size_t pi = 0; pi < all.size(); ++pi)
+        // Every count vector (held[c] in 0..|class c|) but the all-zero one (the base plan itself), in the odometer
+        // order the variants are built in.
+        auto for_each_hold = [](const std::vector<std::vector<int>>& cls, auto&& fn)
         {
-            const TurnSolver::Plan& p = all[pi];
-            if (p.wins_this_turn || dmgrx::HasCombatPins(p.reflect_targets)) { continue; }
+            std::vector<int> held(cls.size(), 0);
+            for (;;)
+            {
+                std::size_t c = 0;
+                while (c < cls.size() && held[c] == static_cast<int>(cls[c].size())) { held[c] = 0; ++c; }
+                if (c == cls.size()) { break; }
+                ++held[c];
+                fn(held);
+            }
+        };
+        // The open lazy run: its fan, first and last member, classes, and vectors per member (to bound fan_n).
+        std::size_t run_f = SIZE_MAX;
+        int run_k0 = 0, run_k1 = 0;
+        long long run_vecs = 0;
+        std::vector<std::vector<int>> run_classes;
+        auto flush_run = [&]()
+        {
+            if (run_f == SIZE_MAX) { return; }
+            std::vector<AhItem> lv;   // one per hold count, first-appearance order (the stable sort below orders counts)
+            for_each_hold(run_classes, [&](const std::vector<int>& held)
+            {
+                int n_held = 0;
+                for (const int h : held) { n_held += h; }
+                AhItem* it = nullptr;
+                for (AhItem& x : lv) { if (x.n_held == n_held) { it = &x; break; } }
+                if (it == nullptr)
+                {
+                    lv.emplace_back();
+                    it = &lv.back();
+                    it->n_held = n_held;
+                    it->fan = run_f;
+                    it->k0 = run_k0;
+                    it->members = run_k1 - run_k0 + 1;
+                }
+                ++it->m;
+                for (std::size_t k = 0; k < run_classes.size(); ++k)
+                {
+                    for (int j = 0; j < held[k]; ++j)
+                    { it->codes.push_back(dmgrx::AttackHoldCode(run_classes[k][static_cast<std::size_t>(j)])); }
+                }
+            });
+            for (AhItem& x : lv) { extra.push_back(std::move(x)); }
+            run_f = SIZE_MAX;
+        };
+        TurnSolver::Plan ah_syn;   // the synthesised entry under probe
+        for (std::size_t pi = 0; pi < ah_n; ++pi)
+        {
+            std::size_t ah_li = pi, ah_f = SIZE_MAX;
+            int ah_k = 0;
+            if (ah_lazy && pb_lazy->Locate(pi, ah_li, ah_f, ah_k))
+            {
+                ah_syn = pb_lazy->protos[ah_f];
+                pb_lazy->Edit(ah_syn, ah_f, ah_k);
+            }
+            else { ah_f = SIZE_MAX; }
+            const TurnSolver::Plan& p = ah_f != SIZE_MAX ? ah_syn : all[ah_li];
+            if (p.wins_this_turn || dmgrx::HasCombatPins(p.reflect_targets)) { flush_run(); continue; }
             std::vector<std::vector<int>> classes;   // each: holdable attacker card numbers, battlefield order
             std::vector<dueldef::HoldShape> shapes;   // each class's shape (identical members share it)
             {
                 GameState copy = state;
                 RevealLogPause quiet;
                 ApplyPlanDirect(copy, p, is_pre_combat);
-                if (OpponentHasLost(copy) || (copy.own_death_live && SelfHasLost(copy))) { continue; }
+                if (OpponentHasLost(copy) || (copy.own_death_live && SelfHasLost(copy))) { flush_run(); continue; }
                 const EotHoldCombatScope _eh(p);
                 std::vector<std::string> keys;
                 for (int i : DeclareAttackerIndices(copy))
@@ -119702,16 +119809,24 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     }
                 }
             }
-            if (classes.empty()) { continue; }
+            if (classes.empty()) { flush_run(); continue; }
             ++ah_holdable;
-            // Every count vector (held[c] in 0..|class c|), the all-zero one being the base plan itself.
-            std::vector<int> held(classes.size(), 0);
-            for (;;)
+            if (ah_f != SIZE_MAX)   // a lazy member: extend the open run, or open one (its variants are built lazily)
             {
-                std::size_t c = 0;
-                while (c < classes.size() && held[c] == static_cast<int>(classes[c].size())) { held[c] = 0; ++c; }
-                if (c == classes.size()) { break; }
-                ++held[c];
+                const long long span = static_cast<long long>(ah_k) - run_k0 + 1;
+                if (run_f == ah_f && ah_k == run_k1 + 1 && classes == run_classes && span * run_vecs <= (1LL << 30))
+                { run_k1 = ah_k; continue; }
+                flush_run();
+                run_f = ah_f;
+                run_k0 = run_k1 = ah_k;
+                run_classes = classes;
+                run_vecs = 1;
+                for (const std::vector<int>& c : classes) { run_vecs *= static_cast<long long>(c.size()) + 1; }
+                continue;
+            }
+            flush_run();
+            for_each_hold(classes, [&](const std::vector<int>& held)
+            {
                 TurnSolver::Plan v = p;
                 v.reflect_targets.push_back(dmgrx::kCombatPinMark);
                 int n_held = 0, stopped = 0;
@@ -119732,12 +119847,22 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 const dueldef::HoldShape& h0 = shapes.front();
                 if (ah_first && h0.threat >= h0.life && h0.threat - stopped < h0.life)
                 { first.emplace_back(pi, std::move(v)); }
-                else { extra.emplace_back(n_held, std::move(v)); }
-            }
+                else
+                {
+                    AhItem x;
+                    x.n_held = n_held;
+                    x.v = std::move(v);
+                    extra.push_back(std::move(x));
+                }
+            });
         }
-        std::stable_sort(extra.begin(), extra.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
-        const int ah_variants = static_cast<int>(extra.size() + first.size());
-        const int ah_plans = static_cast<int>(all.size());
+        flush_run();
+        std::stable_sort(extra.begin(), extra.end(), [](const AhItem& a, const AhItem& b) { return a.n_held < b.n_held; });
+        std::size_t ah_var_n = first.size();
+        for (const AhItem& x : extra)
+        { ah_var_n += x.fan == SIZE_MAX ? 1 : static_cast<std::size_t>(x.members) * static_cast<std::size_t>(x.m); }
+        const int ah_variants = static_cast<int>(ah_var_n);
+        const int ah_plans = static_cast<int>(ah_n);
         if (!first.empty())
         {
             std::vector<TurnSolver::Plan> ordered;
@@ -119750,7 +119875,31 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             }
             all = std::move(ordered);
         }
-        for (auto& e : extra) { all.push_back(std::move(e.second)); }
+        // In the eager order: a whole variant goes onto the real list; a lazy run's goes into a block at the list's
+        // current end (right before the next whole variant, so after everything emitted so far).
+        bool ah_tail_open = false;
+        const std::size_t ah_p0 = pb_lazy != nullptr ? pb_lazy->P : 0;
+        for (AhItem& x : extra)
+        {
+            if (x.fan == SIZE_MAX) { all.push_back(std::move(x.v)); ah_tail_open = false; continue; }
+            TurnSolver::Plan proto = pb_lazy->protos[x.fan];
+            proto.reflect_targets.push_back(dmgrx::kCombatPinMark);
+            proto.bp_wave0 = false;
+            if (!ah_tail_open) { pb_lazy->OpenBlock(all.size()); ah_tail_open = true; }
+            const std::size_t off = pb_lazy->pin_flat.size();
+            pb_lazy->pin_flat.push_back(static_cast<int>(x.fan));
+            pb_lazy->pin_flat.push_back(x.k0);
+            pb_lazy->pin_flat.push_back(x.m);
+            pb_lazy->pin_flat.push_back(x.n_held);
+            pb_lazy->pin_flat.insert(pb_lazy->pin_flat.end(), x.codes.begin(), x.codes.end());
+            pb_lazy->AddFan(std::move(proto), x.members * x.m, kFanHold, pb_lazy->fan_base[x.fan], off,
+                            static_cast<int>(4 + x.codes.size()));
+        }
+        if (pb_lazy != nullptr && pb_lazy->P > ah_p0)
+        {
+            pblazycands::g_hold_fans.fetch_add(1, std::memory_order_relaxed);
+            pblazycands::g_avoided.fetch_add(static_cast<long long>(pb_lazy->P - ah_p0), std::memory_order_relaxed);
+        }
         if (ah_trace)
         {
             const long long ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
@@ -125189,6 +125338,14 @@ namespace
 // aside, where admission is interleaving-dependent anyway: see the determinism warning).
 std::size_t PbLazyLayout::EntryHeapBytes(std::size_t f) const
 {
+    if (fan_kind[f] == kFanHold)   // the prototype's heap, the member's own pin row, and the appended codes
+    {
+        const int* h = pin_flat.data() + fan_pin_off[f];
+        const std::size_t fb = static_cast<std::size_t>(h[0]);
+        return ApproxPlanBytes(protos[f]) - sizeof(TurnSolver::Plan)
+             + ((LookTopFan(fb) || ProphetsFan(fb)) ? static_cast<std::size_t>(fan_pin_w[fb]) * sizeof(int) : 0)
+             + static_cast<std::size_t>(h[3]) * sizeof(int);
+    }
     return ApproxPlanBytes(protos[f]) - sizeof(TurnSolver::Plan)
          + ((LookTopFan(f) || ProphetsFan(f))
              ? static_cast<std::size_t>(fan_pin_w[f]) * sizeof(int) : 0);
@@ -155855,6 +156012,9 @@ static std::vector<TurnSolver::Plan> BpDeriveContinuationList(const GameState& s
                 if (any)
                 {
                     if (!opened) { nl.OpenBlock(real_out.size()); opened = true; }
+                    // (kFanHold never reaches a continuation list -- its pin row names its base fan by index, which this
+                    // compaction renumbers: the attack-hold fan runs at g_bp_enum_depth == 0 only, the derivation above
+                    // enumerates under ++g_bp_enum_depth, and the enum memo is bypassed there (enummemo g_bypass_bpdepth).)
                     std::size_t pin_off = (lz.ProphetsFan(fi) || lz.fan_kind[fi] == kFanInstance) ? lz.fan_pin_off[fi] : 0;
                     if (lz.LookTopFan(fi))
                     {
