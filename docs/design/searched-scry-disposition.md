@@ -360,3 +360,9 @@ games (32 slower / 13 faster, +0.048, se 0.017), 900 games read about +0.028 tur
 the search work. These slower games mostly do NOT recover with more budget: the other scry disposition is not in the
 search at all, so no budget can find it. Part of what the twins found is knowledge of the real library order, which a
 player does not have; how much is not separated. Off follows the USER's ruling (2027-01-01) to prune scry choices.
+
+### Niv-Mizzet pruned too (2027-01-01)
+
+USER: *"Why do we even want this scry choice thing?"*, *"if we don't prune them we would need to branch additionally, but why
+do we not want to prune them?"* Niv-Mizzet's Preordain now follows the USER's 2026-10-22 buckets with no searched twin.
+Donate keeps its twins until it has a better scry rule.

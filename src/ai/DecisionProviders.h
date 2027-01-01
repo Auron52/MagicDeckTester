@@ -4790,8 +4790,8 @@ public:
 class NivMizzetComboProvider : public DeckProvider
 {
 public:
-    // Preordain's scry is searched: +0.075 turns/game slower without it (600 pairs, se 0.014); 2HG agrees. 2027-01-01.
-    bool SearchesNonBurnCastScry(const GameState&) const override { return true; }
+    // Preordain's scry follows the USER's buckets alone (ScryKeepOnTop below), not a searched twin: USER 2027-01-01, "why do
+    // we not want to prune them?". Costs +0.075 turns/game with the library visible (600 pairs, se 0.014) for 0.59x the work.
     CertStance Certificate() const override
     { return { CertState::NotAssessed, "NOT ASSESSED. Damage reaches the opponent through combat (the "
                "4/4 and 5/5 flying Nivs, 2/1 Lookouts and Generator Servants) AND off every draw: each "

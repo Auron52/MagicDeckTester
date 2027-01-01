@@ -187,6 +187,6 @@ TEST_CASE("cast-scry search: Preordain is twinned only for a provider that opts 
     CHECK(pins_of(hinata, "Preordain") == base);
     CHECK(pins_of(worldfire, "Preordain") == base);
     CHECK(pins_of(donate, "Preordain") == fan);
-    CHECK(pins_of(niv, "Preordain") == fan);
+    CHECK(pins_of(niv, "Preordain") == base);   // the USER's buckets decide it
     CHECK(pins_of(hinata, "Magma Jet") == fan);
 }
