@@ -4,15 +4,22 @@
 //     to expire on a pass that tied them exactly).
 //   * item B (MTG_DUEL_RULE_BLOCK_REACH): the in-search notional defender counts the attacker's post-combat face burn
 //     (S11__MBurn__Cyclone__00 seq 51: "Blaze, attack, main-2 Chain" read T4 because the rule left Curator home).
+//   * item 2 (MTG_DUEL_EOT_SACBURN_DEFER, default OFF): Fireblast's two-Mountain way at a creature is not offered in X's
+//     end-step window unless this turn's damage / -X toughness makes it lethal only now (S11__MBurn__Stompy__00 seq 39).
 #include <doctest/doctest.h>
 
 #include "ai/Blocking.h"
 #include "ai/NcK.h"
+#include "ai/duel/DuelResponse.h"
+#include "ai/duel/OpponentResponses.h"
+#include "core/DuelResponseHooks.h"
+#include "duel/DuelChannel.h"
 #include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
 
+#include <cstdlib>
 #include <string>
 #include <vector>
 
@@ -120,4 +127,74 @@ TEST_CASE("s11fix-sb item B: the attacker's post-combat burn reach the notional 
         s.battlefield[1].tapped = false;          // a second untapped Mountain: Skewer for spectacle too
         CHECK(ctrlblock::AttackerBurnReach(s, atk) == 10);
     }
+}
+
+namespace
+{
+std::vector<duelresp::Option> SbEotMenu(int target_damage, int target_temp_tough)
+{
+    SbLoad();
+    // Burn (player 0 of its own state): two TAPPED Mountains, Fireblast in hand. X (the active side, Stompy): a 2/2
+    // at the end step of its turn.
+    GameState own;
+    own.turn_number = 3;
+    own.players[0].life = 20;
+    own.players[1].life = 20;
+    duel::PrepareDuelState(own);
+    for (int n : { 10, 11 })
+    {
+        Permanent m;
+        m.card = SbCard("Mountain", n);
+        m.controller_index = 0;
+        m.owner_index = 0;
+        m.tapped = true;
+        own.battlefield.push_back(m);
+    }
+    own.players[0].hand.push_back(SbCard("Fireblast", 40));
+    GameState X;
+    X.turn_number = 3;
+    X.players[0].life = 20;
+    X.players[1].life = 20;
+    duel::PrepareDuelState(X);
+    Permanent e;
+    e.card.m_name = "S11 Test Druid";
+    e.card.RehashName();
+    e.card.AddType(CardType::Creature);
+    e.card.m_power = 2;
+    e.card.m_toughness = 2;
+    e.card.m_number = 77;
+    e.def_absent = true;
+    e.controller_index = 0;
+    e.owner_index = 0;
+    e.damage = target_damage;
+    e.temp_tough_bonus = target_temp_tough;
+    X.battlefield.push_back(e);
+    duelhook::PrioritySite site;
+    site.window = duelhook::Window::EndStep;
+    duelresp::MenuCtx c;
+    c.window = duelhook::Window::EndStep;
+    c.active = &X;
+    c.owner = &own;
+    c.site = &site;
+    std::vector<duelresp::Option> out;
+    opresp::Menu(c, out);
+    return out;
+}
+bool SbHasLabel(const std::vector<duelresp::Option>& m, const std::string& label)
+{
+    for (const duelresp::Option& o : m) { if (o.label == label) { return true; } }
+    return false;
+}
+}   // namespace
+
+TEST_CASE("s11fix-sb item 2: an end-step two-Mountain Fireblast at a creature waits for our turn (lever, default OFF)")
+{
+    const std::string shot = "Fireblast (sacrificing two Mountains) -> S11 Test Druid";
+    unsetenv("MTG_DUEL_EOT_SACBURN_DEFER");
+    CHECK(SbHasLabel(SbEotMenu(0, 0), shot));   // default OFF: offered, as before
+    setenv("MTG_DUEL_EOT_SACBURN_DEFER", "1", 1);
+    CHECK_FALSE(SbHasLabel(SbEotMenu(0, 0), shot));   // ON: dominated by the same shot after tapping the Mountains
+    CHECK(SbHasLabel(SbEotMenu(1, 0), shot));         // damage marked this turn: lethal now only, still offered
+    CHECK(SbHasLabel(SbEotMenu(0, -1), shot));        // a -1 toughness until end of turn: still offered
+    unsetenv("MTG_DUEL_EOT_SACBURN_DEFER");
 }

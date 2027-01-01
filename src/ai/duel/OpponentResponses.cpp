@@ -944,6 +944,11 @@ void PutOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, st
 }
 
 // ---- 2. Instant burn ------------------------------------------------------------------------------------------------
+// s11fix-sb item 2: see the end-step Fireblast restriction in BurnOptions. DEFAULT OFF (a provider restriction that is
+// not strictly sound: A/B + the USER's call). Read per call (not cached) so the unit test can arm it; it is read only
+// when a land-sacrifice way meets a creature target in an end-step window.
+bool EotSacBurnDeferOn() { return EnvOn("MTG_DUEL_EOT_SACBURN_DEFER"); }
+
 void BurnOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, const std::vector<int>& gone,
                  std::vector<Option>& out)
 {
@@ -1009,6 +1014,26 @@ void BurnOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, c
                 // a HUMAN responder, who is offered every legal line (WP-S2, duel Claude-play sweep flag 6: a Fireblast
                 // in the end-step window was offered at creatures only, never at the face).
                 if (t == 0 && !w.sac.empty() && X.players[0].life > amount && !c.human) { continue; }
+                // s11fix-sb item 2 (S11__MBurn__Stompy__00 seq 39): Fireblast's two-Mountain way aimed at a CREATURE in X's
+                // end-step window. Nothing X can do changes between this window and our own main phase (X's turn is
+                // over; X's mana and hand are the same then), while waiting lets us TAP both Mountains for mana first and
+                // sacrifice them tapped, and draw, and keep the face shot open. So the end-step shot is dominated by the
+                // same shot on our turn -- EXCEPT where this turn's state makes it lethal now and not then: damage
+                // already marked on the target, or a negative until-end-of-turn toughness (both clear at cleanup); those
+                // targets stay offered. The window's scorer cannot see the dominance (the 'wait' branch relies on our
+                // forecast copy re-finding the kill at the window's starved decision price; the seq-39 keys read
+                // pass 8/0/13/10 vs Fireblast 8/0/15/-55 on tier alone). Not strictly sound: an X permanent with an
+                // upkeep trigger that hurts us between now and our main is not excluded (the engine exposes no generic
+                // "has an upkeep trigger" read), so a provider restriction, DEFAULT OFF pending an A/B and the USER.
+                if (t != 0 && !w.mana && !w.sac.empty() && c.window == Window::EndStep && !c.human && EotSacBurnDeferOn())
+                {
+                    const int bi = BfIndex(X, t);
+                    if (bi >= 0)
+                    {
+                        const Permanent& tp = X.battlefield[static_cast<std::size_t>(bi)];
+                        if (tp.damage <= 0 && tp.temp_tough_bonus >= 0) { continue; }
+                    }
+                }
                 const int hn = h.m_number;
                 const ManaCost cost = EffectiveSpellCostFor(*d, own, 0);   // WP-C1: the caster's reducers
                 const int cast_draw = pp.cast_draw;
