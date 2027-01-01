@@ -911,6 +911,7 @@ add_executable(mtg-test-reviewed-orders EXCLUDE_FROM_ALL
     test/unit/test_firebreathing_order.cpp
     test/unit/test_burn_cast_order.cpp
     test/unit/test_beasts_cards.cpp
+    test/unit/test_elves.cpp
 )
 target_link_libraries(mtg-test-reviewed-orders PRIVATE mtg-core doctest::doctest_with_main)
 # A narrow Karoo / Amulet unit target for quick iteration (Grozoth G1, 2026-12-25): the shared Karoo suites plus the

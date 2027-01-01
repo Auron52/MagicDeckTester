@@ -8811,6 +8811,9 @@ static void ApplyConvokeShortfallOrder(const GameState& state, const std::vector
 
 void ApplyPayableCastOrder(const GameState& state, const std::vector<Action>& acts, std::vector<int>& order)
 {
+    // A plan that pays to draw off its source-first casts ends at that draw and is re-solved, so the order stands even when
+    // the casts behind the draw cannot be paid (MihailPayChoices::SourceFirst).
+    if (state.scripted_mihail_pay_choice.SourceFirst() && state.scripted_mihail_trigger_ordinal == 0) { return; }
     if (!PayableOrderOn()) { ApplyEtbTreasureFundingOrder(state, acts, order); }
     else { PayableCastOrderCore(state, acts, order, nullptr, 0, /*site=*/0); }
     ApplyAttachSpellDependencyOrder(acts, order);   // structural, last (see ManaPayment.h)
@@ -8850,6 +8853,7 @@ void ApplyPayableCastOrderAt(const GameState& state, const std::vector<Action>& 
                              std::vector<int>& order, const std::vector<InternedName>& hand_exits,
                              int extra_wild)
 {
+    if (state.scripted_mihail_pay_choice.SourceFirst() && state.scripted_mihail_trigger_ordinal == 0) { return; }
     if (!PayableOrderOn()) { ApplyEtbTreasureFundingOrder(state, acts, order); }
     else { PayableCastOrderCore(state, acts, order, &hand_exits, extra_wild, /*site=*/1); }
     ApplyAttachSpellDependencyOrder(acts, order);   // structural, last (see ManaPayment.h)

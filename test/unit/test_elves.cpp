@@ -1713,3 +1713,64 @@ TEST_CASE("Genesis Wave: the X menu credits same-plan Priests hasted by Concorda
     }
     CHECK(max_wave_x() >= 3);
 }
+
+// ---- Leaf-Crowned Visionary in the USER's order (MTG_ELVES_ORDER_VIS_FIRST, 2027-01-01) ------------------------------
+// "one drops visionary and pays triggers for the 1-drops as they enter and the other does not pay the triggers. If the
+// triggers are paid we need to put the 1-drops after."
+TEST_CASE("Elves cast order: a plan that pays Visionary's trigger off the 1-drops casts her before them")
+{
+    struct VisArm
+    {
+        std::int8_t saved = heurarm::t_arm[heurarm::ELVES_ORDER_VIS_FIRST];
+        explicit VisArm(int v) { heurarm::t_arm[heurarm::ELVES_ORDER_VIS_FIRST] = static_cast<std::int8_t>(v); }
+        ~VisArm() { heurarm::t_arm[heurarm::ELVES_ORDER_VIS_FIRST] = saved; }
+    };
+    if (HumanPlayActive()) { return; }   // the human is asked at each trigger: no pay-pin variants
+    static const ElvesProvider prov;
+    // The USER's board: two lands, a ready scaled Elf; two 1-mana Elves and Visionary in hand.
+    GameState s = EBase();
+    s.m_provider = &prov;
+    EForests(s, 2);
+    EPut(s, "Priest of Titania", 1);
+    EHand(s, "Llanowar Elves", 20); EHand(s, "Elvish Mystic", 21); EHand(s, "Leaf-Crowned Visionary", 22);
+    const std::vector<Action> acts = { ECastAct("Llanowar Elves", 0), ECastAct("Elvish Mystic", 1),
+                                       ECastAct("Leaf-Crowned Visionary", 2) };
+    EOrderArm on(1);
+    const auto source_first = [](const TurnSolver::Plan& q) { return q.mihail_pay_choice.SourceFirst(); };
+    {
+        VisArm off(0);
+        const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);
+        CHECK(std::none_of(plans.begin(), plans.end(), source_first));
+    }
+    VisArm vis(1);
+    // Declining (no source-first pin): the 1-mana Elves first, then Visionary off the grown Priest.
+    CHECK(EArranged(s, acts) == std::vector<std::string>{ "Llanowar Elves", "Elvish Mystic", "Leaf-Crowned Visionary" });
+    GameState paying = s;
+    paying.scripted_mihail_pay_choice.Pin(2);
+    paying.scripted_mihail_pay_choice.SetSourceFirst();
+    CHECK(EArranged(paying, acts) == std::vector<std::string>{ "Leaf-Crowned Visionary", "Llanowar Elves", "Elvish Mystic" });
+    // The search offers the paying line, and both worlds realise it: Visionary off the Forests, Llanowar and its {G} off the
+    // Priest at two Elves, one card drawn.
+    const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);
+    const TurnSolver::Plan* p = EFind(plans, [&](const TurnSolver::Plan& q)
+    { return source_first(q) && ECountCasts(q) == 2 && q.mihail_pay_choice.Paid(0); });
+    REQUIRE(p != nullptr);
+    CHECK(p->mihail_pay_choice.bits.size() == 1);
+    GameState roll, real;
+    EBoth(s, *p, roll, real);
+    for (const GameState* g : { &roll, &real })
+    {
+        CHECK(g->players[0].cards_drawn_this_turn == 1);
+        CHECK(EN(*g, 22) != nullptr);
+    }
+    // All three casts: the declining plan keeps every cast (the Priest taps at three Elves), no card drawn.
+    const TurnSolver::Plan* all = EFind(plans, [&](const TurnSolver::Plan& q)
+    { return ECountCasts(q) == 3 && !q.mihail_pay_choice.IsPinned(); });
+    REQUIRE(all != nullptr);
+    EBoth(s, *all, roll, real);
+    for (const GameState* g : { &roll, &real })
+    {
+        CHECK(EN(*g, 20) != nullptr); CHECK(EN(*g, 21) != nullptr); CHECK(EN(*g, 22) != nullptr);
+        CHECK(g->players[0].cards_drawn_this_turn == 0);
+    }
+}

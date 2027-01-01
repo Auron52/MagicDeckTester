@@ -2390,6 +2390,12 @@ public:
     // apply worlds and the walk agree. Default false -> byte-identical for every other deck.
     virtual bool CastOrderTotalByName() const { return false; }
 
+    // The casts a pay-draw source (Leaf-Crowned Visionary) cast by the SAME plan goes ahead of when the plan pays to draw off
+    // them (MihailPayChoices::SourceFirst). The pay-draw fan adds one variant per trigger of such a cast, because the
+    // deck's own order puts them before her and then she never sees them. A deck that overrides this must realise the
+    // order in ArrangeCastOrder. Default: none, no variant.
+    virtual bool PayDrawSourceGoesAheadOf(const GameState& s, const Action& a) const { (void)s; (void)a; return false; }
+
     // ArrangeCastOrder -- the SET-level half: `order` (indices into `actions`) arrives sorted by the
     // comparator and may be rearranged where the right position depends on the other casts or on
     // what the line can pay (Dragonstorm: the earliest payable Ruby Medallion slot, Irencrag

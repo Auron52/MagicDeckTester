@@ -4529,6 +4529,7 @@ public:
     // Placement + the ladders are ArrangeCastOrder; a card's rank is ElvesOrderKey; ability items rank the trailing
     // activation pass (ActivationOrderRankForAction).
     void ArrangeCastOrder(const GameState& s, const std::vector<Action>& actions, std::vector<int>& order) const override;
+    bool PayDrawSourceGoesAheadOf(const GameState& s, const Action& a) const override;   // the 1-mana Elves (lines 2-4)
     int  ActivationOrderRankForAction(const GameState& s, const CardDefinition& d, const Action& a) const override;
     // ONE ITEM PER LINE: `rank` = the USER's line number x 10 (lower = earlier); `ability` = the card's board
     // activation (the trailing pass), not its cast; `decks` = the decks the line applies to (kElvesDeckE / W).

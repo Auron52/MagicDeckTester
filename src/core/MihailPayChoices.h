@@ -35,6 +35,11 @@ struct MihailPayChoices
     bool SparePreCombat() const { return (spare_flags & 2u) != 0; }
     int SoftHoldSum() const { return res_hold; }
     int SoftHoldMin() const { return (spare_flags >> 2) & 15u; }
+    // spare_flags bit 6, on a PINNED choice: the pay-draw source cast by this plan goes ahead of the casts it is to draw off
+    // (USER 2027-01-01, Leaf-Crowned Visionary: "If the triggers are paid we need to put the 1-drops after"). The pin's
+    // ordinals count that order; the provider's ArrangeCastOrder realises it (DecisionProvider::PayDrawSourceGoesAheadOf).
+    bool SourceFirst() const { return (spare_flags & 64u) != 0; }
+    void SetSourceFirst() { spare_flags = static_cast<std::uint8_t>(spare_flags | 64u); }
     void SetPaySpare(bool pre_combat, const ManaCost& r, int hold_sum = 0, int hold_min = 0)
     {
         auto b8 = [](int v) { return static_cast<std::uint8_t>(v < 0 ? 0 : (v > 255 ? 255 : v)); };
@@ -95,7 +100,7 @@ struct MihailPayChoices
     template <typename Fold> void FoldValues(Fold&& fold) const
     {
         fold(pinned ? 1ull : 0ull);
-        if (PaySpare()) { fold(0x5A4ED0A000000000ull ^ SpareWord()); }   // only a playout plan sets it
+        if (PaySpare() || SourceFirst()) { fold(0x5A4ED0A000000000ull ^ SpareWord()); }   // a playout plan / a source-first pin
         if (!pinned) { return; }
         fold(static_cast<std::uint64_t>(bits.size()));
         for (std::uint8_t bit : bits) { fold(static_cast<std::uint64_t>(bit)); }
@@ -103,7 +108,8 @@ struct MihailPayChoices
     std::string Label() const
     {
         std::string result;
-        result.reserve(bits.size());
+        result.reserve(bits.size() + 1);
+        if (SourceFirst()) { result.push_back('^'); }
         for (std::uint8_t bit : bits)
         {
             if (bit <= 9) { result.push_back(static_cast<char>('0' + bit)); }   // a Well X budget may exceed 1

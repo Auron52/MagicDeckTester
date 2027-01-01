@@ -94216,13 +94216,15 @@ int ElvesBaseProvider::ManaSourceRank(const GameState& s, const CardDefinition& 
 // untap inside payments) is not moved. BOTH Elves decks (the shared base).
 // DEFAULT PER DECK (cast order is USER-owned; the brief: "If a deck meets it with the USER's list, set the default ON
 // for that deck"). Wellwisher Elves met the bar on the fresh-seed A/B (docs/design/analysis-Wellwisher Elves.md,
-// cast order "Third pass"). ON. Elves did not (its slower games do not all recover at d8 b0): OFF.
+// cast order "Third pass"). ON. Elves: ON since 2027-01-01, with the USER's Crossroads
+// position and Leaf-Crowned Visionary rule (fresh seeds: standard 24 faster / 0 slower of 2,000, 2HG 25 / 3 of 1,000; those
+// three and the 25 games the plain list had lost at d8 b0 all tie at d8 b0).
 // MTG_ELVES_CAST_ORDER=0/=1 (or the heurarm slot) pins both decks.
 bool ElvesCastOrderOn(bool wellwisher)
 {
-    static const bool e_elves = EnvOn("MTG_ELVES_CAST_ORDER", false);
-    static const bool e_ww = EnvOn("MTG_ELVES_CAST_ORDER", true);
-    return heurarm::Flag(heurarm::ELVES_CAST_ORDER, wellwisher ? e_ww : e_elves);
+    (void)wellwisher;   // both decks since 2027-01-01
+    static const bool on = EnvOn("MTG_ELVES_CAST_ORDER", true);
+    return heurarm::Flag(heurarm::ELVES_CAST_ORDER, on);
 }
 
 namespace {
@@ -94606,15 +94608,21 @@ int ElvesBaseProvider::ElvesOrderKey(const GameState& s, const Action& a) const
     const CardDefinition* d = ElvesActDef(a);
     if (d == nullptr) { return kElvesNoKey; }
     if (a.kick_count > 0 && d->card.IsCreature()) { return kElvesKeyKicked; }
-    // MTG_ELVES_ORDER_VIS_FIRST (MEASUREMENT VARIANT, DEFAULT OFF -- a proposal, not the USER's list): the
-    // Visionary right after the Crossroads, ahead of the 1-mana Elves.
-    static const bool s_vis = EnvOn("MTG_ELVES_ORDER_VIS_FIRST");
-    if (heurarm::Flag(heurarm::ELVES_ORDER_VIS_FIRST, s_vis) && a.card_name.str() == "Leaf-Crowned Visionary")
-    { return 15; }
     const unsigned me = ElvesDeckBit();
     for (const ElvesOrderItem& it : ElvesExplicitOrder())
     { if (!it.ability && (it.decks & me) != 0 && a.card_name.str() == it.name) { return it.rank; } }
     return ElvesBandKey(*d, a);
+}
+
+// MTG_ELVES_ORDER_VIS_FIRST, the USER's rule for Leaf-Crowned Visionary (2027-01-01): "one drops visionary and pays triggers
+// for the 1-drops as they enter and the other does not pay the triggers. If the triggers are paid we need to put the 1-drops
+// after." A declining line keeps the list (1-mana Elves first, so a scaled Elf taps later for more).
+bool ElvesBaseProvider::PayDrawSourceGoesAheadOf(const GameState& s, const Action& a) const
+{
+    static const bool on = EnvOn("MTG_ELVES_ORDER_VIS_FIRST", true);   // DEFAULT ON (USER 2027-01-01)
+    if (!heurarm::Flag(heurarm::ELVES_ORDER_VIS_FIRST, on) || !ElvesCastOrderOn(ElvesDeckBit() == kElvesDeckW)) { return false; }
+    const int k = ElvesOrderKey(s, a);
+    return k >= 20 && k <= 40;   // lines 2-4 of the list
 }
 
 void ElvesBaseProvider::ArrangeCastOrder(const GameState& s, const std::vector<Action>& actions,
@@ -94665,29 +94673,6 @@ void ElvesBaseProvider::ArrangeCastOrder(const GameState& s, const std::vector<A
     if (mem.empty()) { return; }
     std::stable_sort(mem.begin(), mem.end(), [&](int x, int y)
     { return key[static_cast<std::size_t>(x)] < key[static_cast<std::size_t>(y)]; });
-    // MTG_ELVES_ORDER_XROADS_LATE (MEASUREMENT VARIANT, DEFAULT OFF -- a PROPOSAL, not the USER's list): Concordant
-    // Crossroads stays first (line 1) only when the line also casts a mana creature that can use the haste this turn;
-    // otherwise it goes LAST among the listed casts. Crossroads first spends a land ahead of the Elves, so a board
-    // scaled dork (Priest of Titania) taps for the line at a smaller count and less mana carries into the line's
-    // continuation (Elves std 9451001+1054 T3, 2HG 9432001+290, 9442001+90 / 679, std 9431001+1290).
-    static const bool s_xl = EnvOn("MTG_ELVES_ORDER_XROADS_LATE");
-    if (heurarm::Flag(heurarm::ELVES_ORDER_XROADS_LATE, s_xl))
-    {
-        int xr = -1;
-        bool dork = false;
-        for (int i : mem)
-        {
-            const CardDefinition* d = ElvesActDef(actions[static_cast<std::size_t>(i)]);
-            if (d == nullptr) { continue; }
-            if (xr < 0 && ElvesHasteEnabler(*d)) { xr = i; }
-            else if (d->card.IsCreature() && d->tmpl == CardTemplate::ManaDork) { dork = true; }
-        }
-        if (xr >= 0 && !dork)
-        {
-            mem.erase(std::find(mem.begin(), mem.end(), xr));
-            mem.push_back(xr);
-        }
-    }
     auto assemble = [&](const std::vector<int>& m, std::vector<int>& out)
     {
         out.clear();
@@ -94714,11 +94699,50 @@ void ElvesBaseProvider::ArrangeCastOrder(const GameState& s, const std::vector<A
                          board.c_str());
         }
         order = o;
+        if (!s.scripted_mihail_pay_choice.SourceFirst() || s.scripted_mihail_trigger_ordinal != 0) { return; }
+        // This plan pays to draw off its 1-mana Elves: the Visionary goes directly before the first of them.
+        const auto is = [&](auto pred)
+        { return std::find_if(order.begin(), order.end(), [&](int i) { return pred(actions[static_cast<std::size_t>(i)]); }); };
+        const auto drop = is([&](const Action& a) { return PayDrawSourceGoesAheadOf(s, a); });
+        const auto vis = is([&](const Action& a)
+        {
+            const CardDefinition* d = ElvesActDef(a);
+            return a.kind == Action::Kind::CastFromHand && d != nullptr && d->params.cast_subtype_pay_draw_cost.has_value();
+        });
+        if (drop < vis && vis != order.end()) { std::rotate(drop, vis, vis + 1); }
     };
     // THE CANDIDATES, in ladder order: 1. the list order; 2. the haste rungs; 3. Marwyn one position later at a time;
     // 4. the comparator's order.
     std::vector<std::vector<int>> cand;
     std::vector<const char*> rung;
+    // Concordant Crossroads (the USER, 2027-01-01): "one possible position for Crossroads is likely just after our first mana
+    // creature". Before combat only a mana creature cast in this line needs the haste, so that is the first choice when it
+    // pays (last of the creatures when the line casts none); line 1 and its rungs stay behind it.
+    const auto xroads = std::find_if(mem.begin(), mem.end(), [&](int i)
+    {
+        const CardDefinition* d = ElvesActDef(actions[static_cast<std::size_t>(i)]);
+        return d != nullptr && ElvesHasteEnabler(*d);
+    });
+    if (xroads != mem.end())
+    {
+        const int xr = *xroads;
+        const std::size_t from = static_cast<std::size_t>(xroads - mem.begin());
+        std::vector<int> rest = mem;
+        rest.erase(rest.begin() + static_cast<std::ptrdiff_t>(from));
+        std::size_t p = 0;
+        for (; p < rest.size(); ++p)
+        {
+            const CardDefinition* d = ElvesActDef(actions[static_cast<std::size_t>(rest[p])]);
+            if (d != nullptr && d->card.IsCreature() && d->tmpl == CardTemplate::ManaDork) { ++p; break; }
+        }
+        if (p > from)   // else the list's own place is the ladder's "ideal"
+        {
+            rest.insert(rest.begin() + static_cast<std::ptrdiff_t>(p), xr);
+            assemble(rest, trial);
+            cand.push_back(trial); rung.push_back("xroads-later");
+        }
+    }
+    const std::size_t later = cand.size();
     cand.push_back(ideal); rung.push_back("ideal");
     // 2. The haste exception: the k cheapest scaled mana dorks right after lines 0-1 (Marwyn, the Crossroads).
     std::vector<std::vector<int>> hasted;
@@ -94791,8 +94815,10 @@ void ElvesBaseProvider::ArrangeCastOrder(const GameState& s, const std::vector<A
     }
     // Nothing to fall back to (no haste rung, no Marwyn rung, the comparator's order IS the list order): no walk.
     if (!haste && first_if_paid < 0 && ideal == order) { take(ideal, "ideal (no rung differs)"); return; }
+    for (std::size_t c = 0; c < later; ++c)
+    { if (ElvesOrderPays(s, actions, cand[c]) == 1) { take(cand[c], rung[c]); return; } }
     if (ElvesOrderPays(s, actions, ideal) != 0) { take(ideal, "ideal"); return; }
-    for (std::size_t c = 1; c < cand.size(); ++c)
+    for (std::size_t c = later + 1; c < cand.size(); ++c)
     { if (ElvesOrderPays(s, actions, cand[c]) == 1) { take(cand[c], rung[c]); return; } }
     // 4. The comparator's order; 5. nothing the walk can PROVE pays -> the comparator's order as well (DIAG lever
     // MTG_ELVES_NONEPAY_IDEAL=1 -> the list order, the first build's rule).
