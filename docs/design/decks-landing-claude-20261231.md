@@ -340,3 +340,69 @@ S=build/scratch/claude-suitespeed, F=build/scratch/claude-flicker (PRIMARY). Lan
 - Recovery: 38/58 slower Hinata/Worldfire rows do not recover at d5/d8 b300; all 58 match old GT digests with MTG_CAST_SCRY_OPT_IN=0 (attr.log). Cause = scry prune only. Accept note: build/scratch/claude-suitespeed/accept_note.txt.
 - Flicker: USER's second-Birds ruling built in (colddiag worktree, UNCOMMITTED until tests pass), engine mtg-next2, comparison requeued (run3.sh -> claude-flicker/user1).
 - On landing report end: accept both tiers with the note, swap snapshot baselines to mtg-land2, check_gt_logs, refs check, commit, land.
+# Checkpoint 2027-01-01 11:15 UTC (append to decks-landing-claude-20261231.md at the next landing)
+S=build/scratch/claude-suitespeed, F=build/scratch/claude-flicker (PRIMARY).
+- LANDED 5b5ec3ee07 (speed batch; Windows CI passed) and 6467931b9a (Flicker order, Panglacial buckets, Niv scry prune, PGO training fix; smoke 353/353). Push queue empty.
+- Hidden-draw results: docs/design/discard-bucket-drafts-panglacial-flicker-grozoth.md. All 58 + 93 slower games match old GT with the switches off.
+- Suite, quiet box: both tiers 65.5 min wall, 59 min games, 1,772 CPU-min (smoke 476, regression 1,296 incl. backstop 73; bottoming 203). Smoke alone 16m06s games.
+- NEXT BRANCH wip/keeporders-20270101-claude, worktree triple-land-scry-lazy-20261231-codex: Firebreathing keep order (USER's reorder), both flags default ON. Build+tests = $S/firebuild.sh -> $S/mtg-fire, log $S/firebuild.log, tests $S/firetest.log.
+- RUNNING: thread test $S/thr/run.sh (32/16/24/8 threads, mtg-land3, $S/thr/*.log). THEN launch $F/firechain.sh (prepass + A/B/Ac/Bc, prints the table) if the tests passed; then PGO in colddiag worktree: MTG_RSS_CAP_GB=10 PGO_FRACTION=0.05 PGO_THREADS=20 PGO_COMPILE_JOBS=3 ./build.sh pgo, compare digests, time smoke.
+- Slow games: same game alone vs in the tier 2.3-3.9x slower (h63 59->228 s, h102 117->331, x52 124->304, c59 411->955). Hinata: uncounted enumeration/payability, WalkOrchardDomain >=14% in gi102, though the USER ruled Orchard never searched in goldfish (12-18): find out why, bring numbers. Extra Turns / Coin Flip: mana payment. Profiles $S/prof/report.txt. 191 games over 1 min = 434 CPU-min. An overrun guard lets a decision use 25x its budget (kOverrunBudgetMult).
+- Other costs: references 38 CPU-min (Kitty 18, one game 307 s); scenarios 7; per-game audit 3.9 min wall and unit compile 1.8 min wall not overlapped with the games: overlap them.
+- USER 2027-01-01: may cut game counts later "if absolutely necessary"; other ideas first.
+- OPEN USER questions: Cipher draft (first cipher spell before Tower? Stolen Identity above Last Thoughts at six mana?); Firebreathing: Rage before second threat, second threat below Bolt?; Flicker: "missing" colour = no source at all?; Flicker keep rule: one land + Birds now or wait for the mulligan profile (recommend wait).
+
+## 2027-01-01 12:00 UTC
+- Branch wip/keeporders-20270101-claude @ 2d713d1a1c (pushed): Firebreathing order (ramp combination, spare Myriad/Lens, Lens over Bauble at 4+ Mountains), profile cache cap 3 -> 128, audit replays 8 at a time, regression unit stage beside the games.
+- Firebreathing hidden draws (200 games): std -0.275 (se .050), 2HG -0.155 (.051); visible +0.080 / +0.160; CPU/game 16.5 -> 1.6, 37.8 -> 5.1 s. PASSES the USER bar: adopt.
+- Threads: 8/16/24/32 = 71/53/52/54 s, same results. Four 8-thread processes cost the same CPU: SMT, not in-process contention. Leave 32.
+- Hinata h102: list derivation 81 of 106 s; 12,952 derivations, 5,653 keys, ~1,000 boards; path fold (plan_casts) only 29% of the visits, the rest is exact physical-card keying (soundness). Little in x52, none in c59.
+- Queued on claude-box.lock (order not guaranteed): PGO build + timing (bquz1xxe3, pgo.sh -> pgo.log), listing-share census (btrgtg5wd -> thr/share.*), validation tiers (bjo5dpdlp, val4.sh -> val4.log, val4.audit.*). CI watch bzgpefg8h.
+- Do not edit or commit src/test in the triple worktree until val4 finishes.
+- Next: review val4, accept GT, land the batch; PGO verdict; census verdict on the Hinata work.
+
+## 12:48 UTC
+- Cipher keep order reviewed by the USER and built (keeporders branch `d4e232f4bf`, 17/17 keep-order cases). Chain `claude-suitespeed/ciphthenval.sh`: comparison (`claude-flicker/ciph/`), then both tiers (`val4.log`).
+- PGO, clean timing of 900 games: 41.7 s -> 30.6 s wall, CPU 847 -> 509 s, same results; build 2,970 s, 24 min of it two Coin Flip training games (bottom trials now off in training). Not the default for tiers.
+- Listing census over 900 games: 11.4% of CPU, 88% of lists unique -> Hinata list reuse DROPPED.
+- Firebreathing Rage vs second threat (USER: "You can play around with that"; depends on the first threat): branch `wip/firerage-20270101-claude` in colddiag (uncommitted switch `MTG_FIREBREATHING_THREAT_FIRST`), run `claude-flicker/rage/chain.sh` once `ragebuild.sh` prints RAGE_OK.
+- Push queue head: another session (`shrines-int`); our landing will rebase over it.
+
+## 12:56 UTC (before compaction)
+- USER rulings: Flicker "missing" colour = *"we are missing enough colours on the field to cast a creature in the deck even if we leverage all of our mana sources"*; Flicker keep rule (1 land + Birds) WAITS for the mulligan profile; Firebreathing Rage vs second threat *"depends on what our first threat is. If the first threat is a strong firebreather then Temur Battle Rage has potential to save us a turn... You can play around with that."*
+- Tasks: `beuh16xgk` = Cipher comparison then val4 (both tiers, triple worktree @ d4e232f4bf: no src/test edits there); `bidx0qd19` = `claude-flicker/rage/chain.sh` (box lock); `bzdn1o9ii` = `flickbuild.sh` in colddiag (commits the Rage switch on `wip/firerage-20270101-claude`, applies `flickpatch.py` uncommitted, builds, tests -> `mtg-flick2`, FLICK_OK); `bzgpefg8h` = Windows CI run 53130174798.
+- Next: on FLICK_OK commit the Flicker rule, run `claude-flicker/col/chain.sh` (R = old rule, T = USER's; slower games + how often it triggers). If good, cherry-pick onto keeporders after val4 ends and re-run Flicker's rows (`--deck=`). Rage: read `an.py` split by first threat, propose a rule.
+
+## 13:07 UTC
+- CIPHER COMPARISON DONE (`claude-flicker/ciph/`, order d4e232f4bf; + = slower). Hidden draws n=200: std 32 faster/33 slower +0.025 (se .049), 2HG 34/41 +0.070 (se .060) -> no significant loss, meets the USER's adopt bar. Visible draws n=100: +0.440 (.074) / +0.510 (.070), the trials' lookahead. Kept hands n=200: std -0.030 (.021), 2HG 0.000 (.019). CPU/mulligan game 29.8->2.8 s std, 33.8->3.2 s 2HG.
+- To look at, worst in BOTH formats with hidden draws: gi241 (5>8, 5>8), gi280 (6>9, 6>9); also gi530 (6>9, 6>8), gi468 2HG 5>9.
+- val4 tiers started 12:55:33 (builds at 6 jobs in colddiag run beside them: the wall time reads slightly high). Rage comparison waits behind them.
+
+## 13:20 UTC — Cipher order only breaks even; cause = Ponder
+- USER: "it shouldn't be slower with draws hidden. That is a bit concerning." / "If we see results like that I recommend iterating a bit to understand why we are losing out." / "Ideally we would be able to win there even if we lose to the final mulligan profile." => new bar for a bucket order: BEAT the trial games with hidden draws.
+- USER (overnight): "I'll let you continue with this autonomously overnight. Feel free to rebaseline the overnight or run a mulligan profile if you run out of work."
+- Found (scratch claude-flicker/{losers,ponder,rest}.py): rule bottoms Ponder where trials keep it: n=109 (55 distinct hands) +0.39 turns (se .10); all other hands n=291 -0.08 (se .04).
+- Running: suitespeed/pondbuild.sh (colddiag worktree: commits Flicker rule, adds A/B flags MTG_CIPHER_PONDER_A/_B) then claude-flicker/pond/chain.sh: A trial games, R current, P1 Ponder before first creature, P2 after it, P3 after first cipher; old 200 hands + 400 fresh per format. Adopted order must come back to the USER with numbers.
+- Queued on the box lock: val4 tiers (running), rage, Flicker colour rule (col), Ponder.
+- USER 13:2x: "What if we are missing one of the pieces? It should at least fill in a ponder." / "So if you have ponder it moves to fill any empty spots." / "There might be arguable cases where we want more ponders than the order allows if we are missing crucial pieces. There might be a case to replace one of our lands ... I think we'll have to do some testing on it." => arms F/F3 (MTG_CIPHER_PONDER_FILL) and L/L3 (+ MTG_CIPHER_PONDER_LAND: Ponder above the third mana when no creature / no cipher spell at all). If good, audit the other decks' orders for skipped empty buckets.
+- USER: "there are a number of lands in the deck and most cantrips will hit them intentionally or unintentionally ... we are highly likely to draw a land with 2 ponders even if we try to aim for our missing pieces instead." => L/L3 now keep up to TWO Ponders above the third mana when no creature or no cipher spell; pond/gen.py adds a set of up to 150 fresh two-Ponder hands per format ("two").
+- USER: "I was actually more thinking that one replaces the third land and the other replaces a missing piece. If we are missing another piece that should not be moved behind them in the order. This is more of a replacement than an insertion in the list." => L/L3 rewritten (stand_in in DiscardKeepLines.cpp): with 2+ Ponders and a piece missing, one IS the third mana, the other takes the missing piece's own place. Build = suitespeed/pondbuild2.sh; Flicker rule committed 3c20543671 (18/18 tests).
+
+## 14:20 UTC — tiers on d4e232f4bf finished; agent on Coin Flip
+- val4: 3,919 s wall (games 3,750 s; 6-job builds ran beside it); only Firebreathing + Cipher rows changed (suitespeed/rows.py). CPU 466 min smoke, 1,292 min regression: run apart ~15 and ~40 min. Bottoming 148 CPU-min: Coin Flip 51, Recursion 49, Modern Auras 21, Green Stompy 13, Grozoth 9, Last Stand 4. Audit 1 vs 8 jobs: same output, 172->62 s and 165->50 s. NOT accepted yet: waiting for the Ponder result so Cipher's rows are accepted once.
+- Ponder engine built, 19/19 tests, committed in colddiag (wip/firerage-20270101-claude). Box queue: rage (running since 14:10), Flicker colour, Ponder.
+- Opus agent: Coin Flip ranking (worktree coinbucket-20270101-claude, wip/coinbucket-20270101-claude, report + numbers only, nothing adopted).
+- Push queue: shrines-int head, wip/maze-amulet-20270101 second; we have not joined.
+- RAGE RESULT (700 first-differing hands/format): second threat first is SLOWER for every first threat (Moltensteel +0.56, Titan +0.31, Stalker +0.26, Akroma +0.25 n=24, Star Mounts +0.22; pooled both formats). Rage stays first; no split rule. Reported to USER. The switch commit d94d331fea need not land (delete the lever).
+- FLICKER COLOUR RULE RESULT: 232 of 80,000 d0 games differ (0.3%); at real settings std -0.130 (se .049, 18 faster/6 slower), 2HG -0.145 (se .044, 21/5). Cherry-picked onto the landing branch; rerun Flicker rows with Cipher's.
+
+## 15:10 UTC — Ponder result; Cipher's order shipped on the landing branch
+- pond results (claude-flicker/pond, resid.py; per hand averaged over formats): L3 (fill + land stand-in + Ponder after the first cipher spell) vs trials: 400 fresh -0.054 (se .030); old 200 -0.052; two-Ponder 129 hands +0.031 (.049). vs old order -0.080 (.017), two-Ponder -0.233 (.049). Chosen, committed without switches. Still loses where a (second) Ponder is bottomed (n=81, +0.30) and when Stolen Identity is kept (n=99, +0.13): next iteration.
+- Push queue joined 14:47 (waiter b0bn2pl3x). Next: suitespeed/land4build.sh, then Cipher+Flicker rows, accept, land.
+
+## 16:50 UTC — shrines-int has held the lease since 12:39 (alive); we are 3rd, waiter b45a461q9. Running: val5now.sh (Cipher/Flicker/Firebreathing rows + flags-off attribution, outside the box lock beside Coin Flip s2's tail, cap 10), then pond2/chain.sh (Cipher round 2: I = Identity late, T = second Ponder above the payoff). Landing build LAND4_OK, d4867d94f7.
+
+## 17:10 UTC — batch ready to land
+- Rows for Cipher/Flicker/Firebreathing accepted on d4867d94f7 (both tiers); 41 slower searched games, all 41 reproduce the old digest with the new flags off (suitespeed/attr4.py). d0 net -281 turns. gt_logs consistent.
+- Waiting for the push queue (3rd; shrines-int, then wip/maze-amulet). At our turn: fetch, rebase, rebuild, smoke under `hold` (template suitespeed/land3.sh, this worktree), check_gt_logs, check_references_safe on PRIMARY, land, CI watch.
+- Coin Flip agent: trial games cost ~110 CPU-s per mulligan hand vs 8-16 by the ranking; finding on hidden flips pending.

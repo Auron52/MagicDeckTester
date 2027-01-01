@@ -1,4 +1,4 @@
-# Regression ground truth -- commit 1249d18f8d  date 2027-01-01
+# Regression ground truth -- commit d4867d94f7  date 2027-01-01
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # accepted-with-regressions (overnight, 2026-12-05): Beasts exhaustive keep adoption (fast K=23): ~6000 changed games attributed to mulligan count / bottom choice / bottom order; 19 same-hand games (smoke 1, regression 1, overnight 17) all reproduce their old play with lookahead bottoming (MTG_EXHAUSTIVE_BOTTOM=0), i.e. bottoming-method residue; searched slower/faster smoke 6/4, regression 17/13, overnight 288/276; paired keep A/B -0.077t 4/4 seeds and confounded bottoming A/B -0.025t 7/7
 # accepted-with-regressions (overnight, 2026-12-05): Beasts play setting d5/b30 (USER 2026-12-05; sparse ladder; play rows re-tuned 20->30 in all tiers): searched slower 0 / faster 19 (smoke 1, regression 3, overnight 15), 60 play changes; held-out b30 vs b20 std -0.0055 t/g (44/0) at 1.34x units, 2HG -0.0085 (17/0) at 1.47x. Overnight d3 s5005/s7007: 3 same-turn digest changes reproduce with the old sidecar on this binary = upstream engine (storage-lands/Worldfire commits), not b30
@@ -9,12 +9,14 @@
 # accepted-with-regressions (overnight, 2026-12-15): CMC Burn canonical leafless d6/b20/single/relaxed-alpha play policy: all 25 current-source cases/14325 physical games reviewed; 21 searched slower games all recover at4x/16x, net +15 turns (d0 0/10000, d3 +10/1725, solo play +4/2100, 2HG +1/500). All214 changed games exact proper old/no-sidecar and new paired traces, same openings/mulligans. Smoke units .690x (solo play .561x, 2HG .582x, d3 1.150x); documented cost/quality trade retained. Learned model DISABLED; no trust depth. All25cases now measured on source25e8bfb96a4b328d3ea800ba13ae843796f99181, superseding the previous CMC deeper-tier source limit. See docs/design/cmc-burn-valueleaf-adoption-20261215-codex.md.
 # accepted-with-regressions (smoke, 2027-01-01): Suite-speed batch 2027-01-01 (engine e01cef2f00): only Hinata, Worldfire, Donate, Buyback and Coin Flip move. Hinata/Worldfire (58 slower searched rows): cast-scry choices pruned on the USER's ruling; 38 of 58 do NOT recover at d5/d8 b300 because the other disposition is not in the search, and all 58 reproduce the old ground truth digest with MTG_CAST_SCRY_OPT_IN=0, so the prune is the only cause (Hinata about +0.028 turns/game over 900 std d5 games, half the search work). Donate: its K17 keep table. Buyback: bucket bottoming no longer sees the library (d5 10 slower/0 faster, hidden-draw A/B -3/300 and -1/200). Coin Flip: discard-rule land fix. donate_regression_d5_s30301 (b0) is now 3/3 abandoned (was 2/3): the keep table deals gi2 a different hand, not an engine regression. CARRIED from the same-day cast-order batch: Mill and Walls 2HG +1 turn each, recover at d8. || Second batch 2027-01-01 (engine 4dc52c3fe6): only Flicker, Panglacial and Niv-Mizzet move. Flicker and Panglacial bottom by the USER's keep orders and no longer see the library (hidden-draw A/B: Flicker -0.035 (se .030) std, +0.010 (.027) 2HG; Panglacial -0.21 (.06) std, -0.28 (.09) 2HG). Niv-Mizzet: Preordain follows the USER's buckets with no searched twin (USER: prune scry choices). All 93 slower searched games reproduce the old digests with the three changes switched off; they are not expected to recover with budget, since the removed options are not in the search.
 # accepted-with-regressions (regression, 2027-01-01): Suite-speed batch 2027-01-01 (engine e01cef2f00): only Hinata, Worldfire, Donate, Buyback and Coin Flip move. Hinata/Worldfire (58 slower searched rows): cast-scry choices pruned on the USER's ruling; 38 of 58 do NOT recover at d5/d8 b300 because the other disposition is not in the search, and all 58 reproduce the old ground truth digest with MTG_CAST_SCRY_OPT_IN=0, so the prune is the only cause (Hinata about +0.028 turns/game over 900 std d5 games, half the search work). Donate: its K17 keep table. Buyback: bucket bottoming no longer sees the library (d5 10 slower/0 faster, hidden-draw A/B -3/300 and -1/200). Coin Flip: discard-rule land fix. donate_regression_d5_s30301 (b0) is now 3/3 abandoned (was 2/3): the keep table deals gi2 a different hand, not an engine regression. CARRIED from the same-day cast-order batch: Mill and Walls 2HG +1 turn each, recover at d8. || Second batch 2027-01-01 (engine 4dc52c3fe6): only Flicker, Panglacial and Niv-Mizzet move. Flicker and Panglacial bottom by the USER's keep orders and no longer see the library (hidden-draw A/B: Flicker -0.035 (se .030) std, +0.010 (.027) 2HG; Panglacial -0.21 (.06) std, -0.28 (.09) 2HG). Niv-Mizzet: Preordain follows the USER's buckets with no searched twin (USER: prune scry choices). All 93 slower searched games reproduce the old digests with the three changes switched off; they are not expected to recover with budget, since the removed options are not in the search.
+# accepted-with-regressions (smoke, 2027-01-01): USER cast orders: Walls Birds of Paradise last; Maze's End reviewed order ON with Charm-before-Scrying and lands-after-Summit rules. Only Walls and Maze's End moved. Searched: Maze's End 20 faster / 7 slower, all 7 tie or beat the old order at d8 b1000; Walls 0 / 0.
+# accepted-with-regressions (regression, 2027-01-01): USER cast orders: Walls Birds of Paradise last; Maze's End reviewed order ON with Charm-before-Scrying and lands-after-Summit rules. Only Walls and Maze's End moved. Searched: Maze's End 20 faster / 7 slower, all 7 tie or beat the old order at d8 b1000; Walls 0 / 0.
+# accepted-with-regressions (smoke, 2027-01-01): Keep-order batch 2027-01-01 (engine d4867d94f7): Firebreathing and Cipher bottom by the USER keep orders instead of trial games, and Flicker counts a colour as missing while a creature in the deck cannot be paid. All 41 slower searched games (24 Cipher, 17 Firebreathing) reproduce the old digest with the new flags off: the old bottoms saw the library. With hidden draws: Firebreathing -0.275 std / -0.155 2HG turns vs trial games (200 mulligan hands each), Cipher -0.054 (se 0.030, 400 fresh hands, both formats averaged), Flicker -0.130 / -0.145 on the hands the colour rule changes. d0 net -281 turns.
+# accepted-with-regressions (regression, 2027-01-01): Keep-order batch 2027-01-01 (engine d4867d94f7): Firebreathing and Cipher bottom by the USER keep orders instead of trial games, and Flicker counts a colour as missing while a creature in the deck cannot be paid. All 41 slower searched games (24 Cipher, 17 Firebreathing) reproduce the old digest with the new flags off: the old bottoms saw the library. With hidden draws: Firebreathing -0.275 std / -0.155 2HG turns vs trial games (200 mulligan hands each), Cipher -0.054 (se 0.030, 400 fresh hands, both formats averaged), Flicker -0.130 / -0.145 on the hands the colour rule changes. d0 net -281 turns.
 # Key: <deck>_<mode>_d<depth>_s<seed> = <avg>[/<play_digest>]   (avg = mean turn-to-win, unwon = max_turns+1)
 # Modes: smoke (<15m), regression (<45m), overnight (full sweep; host-dependent); seeds disjoint.
 
 # --- smoke ---
-# accepted-with-regressions (smoke, 2027-01-01): USER cast orders: Walls Birds of Paradise last; Maze's End reviewed order ON with Charm-before-Scrying and lands-after-Summit rules. Only Walls and Maze's End moved. Searched: Maze's End 20 faster / 7 slower, all 7 tie or beat the old order at d8 b1000; Walls 0 / 0.
-# accepted-with-regressions (regression, 2027-01-01): USER cast orders: Walls Birds of Paradise last; Maze's End reviewed order ON with Charm-before-Scrying and lands-after-Summit rules. Only Walls and Maze's End moved. Searched: Maze's End 20 faster / 7 slower, all 7 tie or beat the old order at d8 b1000; Walls 0 / 0.
 modernauras_smoke_d0_s1001=5.5900/d5d50f3ff339ef78
 modernauras_smoke_d3_s1001=4.9000/ed57021f95dd1cb9
 modernauras_smoke_d5_s1001=4.7250/76f299b9b4faac96
@@ -91,9 +93,9 @@ morph_smoke_d0_s1001=4.7330/7e9140f74edbd169
 morph_smoke_d3_s1001=3.9800/1c976242fe19f916
 morph_smoke_d5_s1001=4.0600/33a7f4fabfc39022
 morph2hg_smoke_d5_s1001=4.4000/05c66558d7913a2f
-flicker_smoke_d0_s1001=7.4560/6f517ddfd209dd5d
+flicker_smoke_d0_s1001=7.4550/a6d4327f107ce66d
 flicker_smoke_d3_s1001=6.5400/8733794904015e98
-flicker_smoke_d5_s1001=6.3600/a29936b210a72313
+flicker_smoke_d5_s1001=6.3600/d418ef6e2b6033c7
 flicker2hg_smoke_d5_s1001=7.5200/b3424a342e1c51fb
 hydras_smoke_d0_s1001=5.8370/df51b7f9aa8e2802
 hydras_smoke_d3_s1001=5.4800/dab3b33069bf94c7
@@ -206,12 +208,12 @@ kittyv3_smoke_d5_s1001=3.8080/f3775143b034aab7
 dragons_smoke_d0_s1001=5.8640/6fafb8594380e15d
 dragons_smoke_d3_s1001=5.6400/bdd80c62d1973d2d
 dragons_smoke_d5_s1001=5.6123/edcce14ba52d1c1f
-firebreathing_smoke_d0_s1001=7.3030/00339e725a5c92f7
-firebreathing_smoke_d3_s1001=5.8533/ed63a4ce1349c85e
-firebreathing_smoke_d5_s1001=5.8500/d5bd73f31e9b0955
-cipher_smoke_d0_s1001=7.2900/26006fe0e4cad7f2
-cipher_smoke_d3_s1001=5.3667/373443719636b390
-cipher_smoke_d5_s1001=5.3333/38057d25683121eb
+firebreathing_smoke_d0_s1001=7.2210/867eb76a06e22c00
+firebreathing_smoke_d3_s1001=5.9333/2e01b68977cead3b
+firebreathing_smoke_d5_s1001=5.8700/5ee9a10c9b885b98
+cipher_smoke_d0_s1001=7.2140/959aac7650bb8db2
+cipher_smoke_d3_s1001=5.4333/d5cb613d38c75eb9
+cipher_smoke_d5_s1001=5.4000/2eb04f516435a585
 panglacial_smoke_d0_s1001=7.4110/dc31c7bc32ae6443
 panglacial_smoke_d3_s1001=6.6667/d08b2525bd964705
 panglacial_smoke_d5_s1001=6.6667/d08b2525bd964705
@@ -254,8 +256,8 @@ mirrorwing2hg_smoke_d5_s1001=4.6000/30c0c5d8f579edcd
 stompy2hg_smoke_d5_s1001=4.2200/e8d8cd84a3d6ffe1
 kittyv32hg_smoke_d5_s1001=4.3200/d3b37419aeddb639
 dragons2hg_smoke_d5_s1001=6.1800/7c437fe230d7407f
-firebreathing2hg_smoke_d5_s1001=6.2800/83ebf80952b6e3e1
-cipher2hg_smoke_d5_s1001=5.4000/de64cab5be5837e6
+firebreathing2hg_smoke_d5_s1001=6.3200/d4f53d64856cd2d2
+cipher2hg_smoke_d5_s1001=5.5000/7019ab8d60acbbf1
 panglacial2hg_smoke_d5_s1001=6.6000/b776f57ec18e5570
 breaching2hg_smoke_d5_s1001=3.0800/bd10dcdb547310ce
 critter2hg_smoke_d5_s1001=4.6200/45f4ff86597348b9
@@ -503,11 +505,11 @@ morph_regression_d5_s3003=4.0933/f28f409647c825cf
 morph2hg_regression_d5_s2002=4.5867/3744d0963fd74b51
 morph_regression_d3_s30001=4.3333/a895fa3b1573cc6b
 morph_regression_d5_s30001=4.3333/a895fa3b1573cc6b
-flicker_regression_d0_s2002=7.3590/655ac6fa57c92c62
-flicker_regression_d3_s2002=6.4667/a77e55d95a15b257
-flicker_regression_d5_s2002=6.4133/f55d20cd41a2e72b
+flicker_regression_d0_s2002=7.3530/384964c4a53f34fc
+flicker_regression_d3_s2002=6.4667/737203eb1878e617
+flicker_regression_d5_s2002=6.4067/742f4b1bbbee253a
 flicker_regression_d5_s3003=6.2800/e72428a99ec77cb7
-flicker2hg_regression_d5_s2002=7.2533/e78e2c937f475fdb
+flicker2hg_regression_d5_s2002=7.2400/7aee051a8419d9c2
 flicker_regression_d3_s30001=7.0000/54f7739a8de45c4b
 flicker_regression_d5_s30001=6.0000/3fe661a3101e73aa
 hydras_regression_d0_s2002=5.7800/4388f3ccd95aea8a
@@ -730,14 +732,14 @@ dragons_regression_d0_s2002=5.8410/6a73c2726757c655
 dragons_regression_d3_s2002=5.4900/0b662cd3a56d357c
 dragons_regression_d5_s2002=5.5380/0aa3de57e09f9009
 dragons_regression_d5_s3003=5.5080/da9db9f6852fce1f
-firebreathing_regression_d0_s2002=7.3370/d99e89ef98c82c42
-firebreathing_regression_d3_s2002=5.8700/ca0c3f5f4a345529
-firebreathing_regression_d5_s2002=5.9133/e6569fb8feac5bab
-firebreathing_regression_d5_s3003=5.8533/f69f1b3227fbfaef
-cipher_regression_d0_s2002=7.2490/8e2243d014f2cde7
-cipher_regression_d3_s2002=5.3000/e8a1965d422207d0
-cipher_regression_d5_s2002=5.2600/1ed31501a352d2c1
-cipher_regression_d5_s3003=5.3800/dffbefb6084ce581
+firebreathing_regression_d0_s2002=7.2500/879286d922950a3a
+firebreathing_regression_d3_s2002=5.8900/820537f6869fef40
+firebreathing_regression_d5_s2002=5.9267/d9ce960245ef2b4f
+firebreathing_regression_d5_s3003=5.8667/bd61d2499d5ff50a
+cipher_regression_d0_s2002=7.2200/7a46b536b001cc69
+cipher_regression_d3_s2002=5.4000/3adc8f345f75381b
+cipher_regression_d5_s2002=5.3800/1492b7f31e50dabf
+cipher_regression_d5_s3003=5.4800/d3e78818a3f0bbbd
 cipher_regression_d3_s30017=5.5000/fab43bce6c0c2f21
 cipher_regression_d5_s30017=5.5000/fab43bce6c0c2f21
 panglacial_regression_d0_s2002=7.3840/00fe051df3018c26
@@ -780,9 +782,9 @@ whiteknights2hg_regression_d5_s2002=4.5400/c1f7617d67559963
 fivecolour2hg_regression_d5_s2002=5.2667/0d0ed21218e02bde
 fluctuator2hg_regression_d5_s2002=3.5100/01cfb568d5f9f29d
 angels2hg_regression_d5_s2002=5.1400/56adbb4ab4e2bf70
-firebreathing2hg_regression_d5_s2002=6.6000/64e76f214b9cf777
-cipher2hg_regression_d5_s2002=5.6400/e9060a77faaae82e
-cipher2hg_regression_d5_s3003=5.2000/99fb86d55d281d63
+firebreathing2hg_regression_d5_s2002=6.6000/873dbcd09ca1b92f
+cipher2hg_regression_d5_s2002=5.6800/fd3876bfb936014a
+cipher2hg_regression_d5_s3003=5.2400/5f291c4657f3a8d4
 panglacial2hg_regression_d5_s2002=5.3333/4f4ea1a54f053645
 panglacial2hg_regression_d5_s3003=5.7500/f300f5e988d8feaa
 pd2hg_regression_d5_s2002=5.6667/6677c67655c19574
