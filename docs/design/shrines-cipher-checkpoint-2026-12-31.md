@@ -76,7 +76,11 @@ The gate is wall time (USER 2026-12-27 / 12-28), so 0.715x is a real failure; th
   dominance chain, the plan pool, or the `HeuristicArm` identity switches. Compare it again in the run below.
 
 ## Running
-`build/scratch/claude/both34.sh` (`both34.status`, `both34.log`, `both34.pid`; holds `build/.heavy.lock`): smoke + regression, every deck.
+The pooled `--both` run died at 2027-01-01 04:54 UTC when the container was stopped and restarted (kernel log: clean stop and start
+5 s apart, VM-wide `oom_kill` 0). 26 rows had finished (`build/scratch/claude/both34.batch.log`): 21 match ground truth, four Panglacial
+Ramp rows move, and `grozoth_regression_d5_s3003` changes its digest at the same average (to attribute).
+Now: `build/scratch/claude/tiers35.sh` (`tiers35.status`, `smoke35.log`, `regression35.log`; holds `build/.heavy.lock`): smoke, then
+regression, every deck, each with `--resume-batch`. After another restart, run the script again: finished games are reused.
 
 ## Next
 1. Audit it: Shrines rows are new; Panglacial Ramp moves with the USER's bucket bottoming; attribute everything else. Accept.
