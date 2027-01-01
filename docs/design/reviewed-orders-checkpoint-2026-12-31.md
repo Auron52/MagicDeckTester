@@ -21,10 +21,12 @@ Continues `handoff-mana-redesign-to-claude-2026-12-31.md`. Read this first after
   exception = reviewed (dropped); 3 Battlement last 4.5885 (16 / 18); **4 green last 4.5850 (20 / 15; 8 / 0 against reviewed)**.
   Shared losses (325, 610 traced): turn 3's Wall of Blossoms must come before Zenith, because its entry makes the ready Battlement
   pay for Zenith. 5 = green last, drawing walls may also fund (building).
-- **NEXT for Walls, the USER's newest wording (verbatim below): variant 6 = green last with Zenith LAST, except a Zenith that
-  fetches Arcades, which takes Arcades' slot.** Also measure that Arcades fetch in the late spot (the USER: either is arguably right).
-  Zenith last should make the Zenith funding exception unnecessary; the Arcades one stays. Edit `ReviewedCastOrders.cpp` only
-  after build20 is done.
+- **Walls, the USER's newest wording (2027-01-01, verbatim):** "But I guess Arcades fetch earlier is better if we can afford it.
+  So perhaps we take the arcades GSZ late only if we cannot afford it early." Coded (build21, `mtg-b21`): 6 = green last, Zenith after
+  every defender, a Zenith for Arcades in Arcades' slot unless only the late slot pays; 7 = 6 but after the fewest defenders that
+  pay; 8 = 6 and drawing walls may also fund a cast Arcades. Runs: `ws6-8` (15 shared losses, d8 b1000), then `w6-8` (fresh games).
+- **Shared Walls losses at d8 b0:** 87, 325, 610, 987, 1205, 1329, 1478, 1792 stay slower under green last; the other 7 tie.
+  Variant 5 (drawing walls may fund) recovers all but 987 and 1329. Variants 1 and 3 are dropped (2HG runs stopped).
 - **Waiting on the USER:** (1) Burn: after a land drop, Blaze first when Blood alone kills the target (rescues regression standard
   244 and 295; 6,000 fresh games 0 / 0; recommended); (2) Maze's End: Archdruid's Charm before Sylvan Scrying when only that pays
   (recommended); (3) Elves: Visionary ahead of the 1-mana Elves (measured both ways in x0/x1/x2).
