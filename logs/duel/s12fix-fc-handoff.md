@@ -78,3 +78,5 @@ No greedy pick in the search window; prunes need data AND USER agreement; optimi
 ## Status update (18:30 UTC)
 
 r2 FINISHED rc=0 (r2/DONE): read r2/err.txt for the item-11 analysis. r1 started 16:44 and is still running. syntax still queued.
+
+Syntax check FINISHED but is INVALID: syntax.py resolved the file paths under build/scratch/s12fix-fc/ instead of the worktree (rc=None for the two .cpp files, "No such file" for the test), so nothing was checked. Fix the NEW/path join in build/scratch/s12fix-fc/syntax.py so it points at /workspaces/MagicDeckTester/.claude/worktrees/s12fix-fc, then re-queue syntax_run.sh through the lane (1 slot). The code is still UNCOMPILED.
