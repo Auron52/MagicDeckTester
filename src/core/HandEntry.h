@@ -289,6 +289,19 @@ struct DredgeChooser
 // still receives the complete graveyard menu below.
 std::vector<int> DredgeSearchChoices(const GameState&, int, const std::vector<int>&);
 bool DredgeSearchSingletonPolicy(const GameState&);
+// A draw nobody has answered (no pin, no probe, no chooser). When the deck's rule has ONE answer for every draw, that
+// answer applies here too; drawing instead contradicts the rule the searched crossings are fanned under (Gods z0232,
+// docs/design/pbs-generic-fleet-ab.md). PROTOTYPE, DEFAULT OFF: MTG_DREDGE_UNPINNED_POLICY=1. Returns a menu rank.
+inline int UnpinnedDredgePick(const GameState& state, int player_index, const std::vector<int>& numbers)
+{
+    static const bool on = EnvOn("MTG_DREDGE_UNPINNED_POLICY");
+    if (!on || numbers.empty() || !DredgeSearchSingletonPolicy(state)) { return 0; }
+    const std::vector<int> choice = DredgeSearchChoices(state, player_index, numbers);
+    if (choice.size() != 1 || choice.front() == 0) { return 0; }
+    for (std::size_t i = 0; i < numbers.size(); ++i)
+    { if (numbers[i] == choice.front()) { return static_cast<int>(i + 1); } }
+    return 0;
+}
 inline thread_local DredgeChooser* g_dredge_chooser = nullptr;
 struct ScriptedDredge;
 inline thread_local ScriptedDredge* g_scripted_dredge = nullptr;
@@ -352,8 +365,9 @@ struct ScriptedDredge final : DredgeChooser
                 { if (numbers[i] == choice.front()) { return static_cast<int>(i + 1); } }
             }
         }
-        return previous != nullptr && first_unpinned == nullptr
-            ? previous->Choose(state, player_index, numbers) : 0;
+        if (first_unpinned != nullptr) { return 0; }
+        return previous != nullptr ? previous->Choose(state, player_index, numbers)
+                                   : UnpinnedDredgePick(state, player_index, numbers);
     }
 };
 
@@ -440,6 +454,8 @@ inline DrawAttemptResult AttemptOneDrawIntoHand(GameState& state, int player_ind
             }
             else if (g_dredge_chooser != nullptr && g_dredge_boundary_first_offer == nullptr)
             { pick = g_dredge_chooser->Choose(state, player_index, numbers); }
+            else if (g_dredge_boundary_first_offer == nullptr)
+            { pick = UnpinnedDredgePick(state, player_index, numbers); }
         }
         else if (why == HandEntryReason::DrawStep && state.scripted_draw_dredge >= 0)
         {
@@ -457,6 +473,7 @@ inline DrawAttemptResult AttemptOneDrawIntoHand(GameState& state, int player_ind
         }
         else if (!eligible.empty() && g_dredge_chooser != nullptr)
         { pick = g_dredge_chooser->Choose(state, player_index, numbers); }
+        else if (!eligible.empty()) { pick = UnpinnedDredgePick(state, player_index, numbers); }
         if (pick > 0 && pick <= static_cast<int>(eligible.size()))
         {
             const std::size_t gy_index = eligible[static_cast<std::size_t>(pick - 1)];
