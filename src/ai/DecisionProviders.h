@@ -3661,6 +3661,16 @@ public:
     int LandDropCastOrderRank() const override;
     bool UpkeepManaSourceSearched(const GameState& s, const Permanent& source) const override;
     bool UpkeepFirebreathSearched(const GameState& s, const Permanent& source) const override;
+    // THE USER'S KEEP ORDER (2027-01-01; DiscardKeepLines.cpp): MTG_FIREBREATHING_BUCKET_DISCARD = the cleanup discard,
+    // MTG_FIREBREATHING_BUCKET_BOTTOM = London bottoming before a keep table. Both DEFAULT ON.
+    static bool BucketDiscardOn();
+    static const std::vector<std::string>& BucketShedNames();        // first to go first; every mainboard card once
+    static std::vector<int> BucketShedOrder(const GameState& s);     // hand indices, first to go first; staged omitted
+    std::vector<int> CleanupDiscardCandidates(
+        const GameState& s, const std::vector<std::string>* required_pieces) const override;
+    bool CleanupDiscardShedStable() const override;
+    bool HasCleanupDiscardPolicy(const GameState&) const override;
+    bool ShipsBucketBottoming(const GameState&) const override;
     CertStance Certificate() const override
     { return { CertState::NotAssessed, "Braid upkeep casts and life-paid pumps require reachable-state proof before pruning." }; }
 };

@@ -1,31 +1,36 @@
 # Keep-order drafts: Firebreathing and Cipher
 
-2027-01-01. DRAFTS for the USER's review. Nothing is implemented. Once approved, each drives the cleanup discard and the London bottom
+2027-01-01. Firebreathing: reordered by the USER and built. Cipher: a DRAFT for review, not implemented. Each drives the cleanup discard and the London bottom
 before a keep table (shape: `discard-bucket-drafts-panglacial-flicker-grozoth.md`). Everything counts our battlefield first.
 Evidence: the USER's own bottoms in `references/`, the profiles' card scores (first-copy effect, noisy), and the approved cast orders.
 
-## Firebreathing
+## Firebreathing (REORDERED BY THE USER 2027-01-01; the built order)
 
-Keep order, first kept first:
-1. Three lands: a Mountain, a second Mountain, a Myriad Landscape, else a third Mountain.
+USER: *"For firebreathing we should start with 3 mana sources, ideally 2 land and one ramp, get a threat and then look for 5 mana
+sources, 3 land and 2 ramp ideally. Myriad Landscape is moreso a ramp card in this deck particularly. Mostly what you have is fine,
+but I wouldn't try to separate lands and ramp too much. They are mana sources first and split within the bucket in an optimal
+manner. After that I would get Temur Battle rage or the second threat and then another land before lightning bolt. So it's similar
+to what you have."*
+
+Keep order, first kept first. Ramp, best first: Myriad Landscape, Wayfarer's Bauble, Extraplanar Lens, Braid of Fire.
+1. Mana sources to three: two lands and a ramp card, else whatever there is.
 2. First threat: Moltensteel Dragon, Skyship Stalker, Inferno Titan, Inferno of the Star Mounts, Akroma.
-3. Fourth land.
-4. First ramp piece: Wayfarer's Bauble, Extraplanar Lens, Braid of Fire.
-5. Fifth land.
-6. Second threat, same order as line 2.
-7. First Lightning Bolt.
-8. Sixth land.
-9. Temur Battle Rage, if a threat is kept or in play.
-10. Comet Storm.
-11. Second ramp piece, same order as line 4.
+3. Mana sources to five: three lands and two ramp cards, else whatever there is.
+4. Temur Battle Rage if we have a threat, else the second threat.
+5. A sixth mana source, a land first.
+6. First Lightning Bolt.
+7. The second threat, if line 4 took the Rage.
+8. Comet Storm.
+
+Agent's readings: Rage first on line 4; the second threat then goes below Bolt (line 7).
 
 Shed order for everything else, first to go at the top:
 <!-- order:Firebreathing -->
 1. Pyroclasm
 2. Snow-Covered Mountain
 3. Braid of Fire
-4. Myriad Landscape
-5. Extraplanar Lens
+4. Extraplanar Lens
+5. Myriad Landscape
 6. Comet Storm
 7. Temur Battle Rage
 8. Lightning Bolt

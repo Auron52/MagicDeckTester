@@ -1,5 +1,5 @@
-// The drafted keep-line discard policies of Panglacial Ramp and Flicker (src/ai/DiscardKeepLines.cpp; spec
-// docs/design/discard-bucket-drafts-panglacial-flicker-grozoth.md). All four flags are DEFAULT OFF.
+// The USER's keep orders for Flicker and Firebreathing (src/ai/DiscardKeepLines.cpp; specs
+// docs/design/discard-bucket-drafts-*.md). All four flags are DEFAULT ON.
 //
 // Every expectation is derived by hand from the draft. Each position is checked with name-only hand cards, as a real
 // game holds them, AND with full cards, and with the hand reversed: the three must agree.
@@ -104,6 +104,9 @@ struct KlDeck
 };
 const KlDeck kFlick{ "decks/Flicker/Flicker.cod", "decks/Flicker/Flicker.profile.json",
                      heurarm::FLICKER_BUCKET_DISCARD, heurarm::FLICKER_BUCKET_BOTTOM };
+const KlDeck kFire{ "decks/Firebreathing/Firebreathing.cod", "decks/Firebreathing/Firebreathing.profile.json",
+                    heurarm::FIREBREATHING_BUCKET_DISCARD, heurarm::FIREBREATHING_BUCKET_BOTTOM };
+const auto Fire = [](Names h, const Names& b = {}) { return Shed<FirebreathingProvider>(std::move(h), b); };
 
 // A game set up from the real decklist with exactly this opening hand.
 GameState KlOpening(const KlDeck& kd, const Names& hand)
@@ -158,11 +161,16 @@ const std::string Birds = "Birds of Paradise", Herder = "Soulherder", Circle = "
 const std::string Thassa = "Thassa, Deep-Dwelling", Venser = "Venser, the Sojourner", Pan = "Panharmonicon";
 const std::string Omens = "Wall of Omens", Bloss = "Wall of Blossoms", Mage = "Reflector Mage", Slime = "Acidic Slime";
 const std::string Chan = "Aether Channeler", Tusk = "Thragtusk";
+const std::string Mt = "Snow-Covered Mountain", Myr = "Myriad Landscape", Baub = "Wayfarer's Bauble", Lens = "Extraplanar Lens";
+const std::string Braid = "Braid of Fire", Molt = "Moltensteel Dragon", Stalk = "Skyship Stalker", Titan = "Inferno Titan";
+const std::string Star = "Inferno of the Star Mounts", Akr = "Akroma, Angel of Fury", Rage = "Temur Battle Rage";
+const std::string Bolt = "Lightning Bolt", Storm = "Comet Storm", Pyro = "Pyroclasm";
 }   // namespace
 
 TEST_CASE("Keep lines: the shed order lists every mainboard card exactly once")
 {
-    for (const auto& [kd, names] : { std::pair<KlDeck, Names>{ kFlick, FlickerProvider::BucketShedNames() } })
+    for (const auto& [kd, names] : { std::pair<KlDeck, Names>{ kFlick, FlickerProvider::BucketShedNames() },
+                                    std::pair<KlDeck, Names>{ kFire, FirebreathingProvider::BucketShedNames() } })
     {
         std::set<std::string> deck;
         for (const Card& c : DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath(kd.deck)).mainboard) { deck.insert(c.m_name.str()); }
@@ -283,4 +291,25 @@ TEST_CASE("Flicker state rule: lock in reach")
     CHECK(Flick(hand, board, { F, Bloss, Bloss }) == Names{ Mage, Tusk, Chan, Slime });
     CHECK(Flick(hand, board, { F, F, F, Bloss }) == base);
     CHECK(Flick(hand, { TG, BP, F, P }, { F, F }) == base);   // no blinker out
+}
+
+TEST_CASE("Firebreathing: the USER's own bottoms in the saved references, with no trial games")
+{
+    CheckWorked(kFire, { Mt, Baub, Pyro, Mt, Titan, Mt, Myr }, { Pyro, Baub });     // s9: bottomed these two
+    CheckWorked(kFire, { Bolt, Akr, Mt, Mt, Mt, Mt, Baub }, { Bolt, Mt });          // s10: bottomed the Bolt
+    CheckWorked(kFire, { Stalk, Myr, Mt, Bolt, Bolt, Lens, Myr }, { Bolt, Bolt });  // s2: bottomed a Bolt
+    const Names s8 = Fire({ Mt, Bolt, Mt, Titan, Stalk, Mt, Bolt });                // s8: two Bolts and the Titan
+    CHECK(Names(s8.begin(), s8.begin() + 3) == Names{ Bolt, Bolt, Titan });
+}
+
+TEST_CASE("Firebreathing: mana sources are one bucket, split two lands and a ramp, then three and two")
+{
+    // Last kept first: Storm, second threat, Bolt, the sixth source, Rage, sources to five, a threat, sources to three.
+    CHECK(Fire({ Mt, Mt, Mt, Mt, Mt, Myr, Baub, Lens, Molt, Titan, Rage, Bolt, Storm, Pyro })
+          == Names{ Pyro, Mt, Lens, Storm, Titan, Bolt, Mt, Rage, Baub, Mt, Molt, Myr, Mt, Mt });
+    CHECK(Fire({ Mt, Mt, Mt, Mt, Mt, Titan }) == Names{ Mt, Mt, Titan, Mt, Mt, Mt });         // no ramp: lands fill it
+    CHECK(Fire({ Mt, Baub, Lens, Braid, Titan }) == Names{ Braid, Titan, Lens, Baub, Mt });    // one land: ramp fills it
+    CHECK(Fire({ Rage, Bolt, Mt }) == Names{ Rage, Bolt, Mt });                               // no creature: no Rage line
+    CHECK(Fire({ Rage, Titan, Mt, Mt, Bolt }, { Mt, Mt, Mt, Myr, Baub, Stalk })
+          == Names{ Mt, Titan, Bolt, Mt, Rage });                                             // the board fills its lines
 }
