@@ -1,6 +1,7 @@
 # DRAFT cleanup-discard bucket policies: Panglacial Ramp, Flicker, Grozoth
 
-**Status: DRAFT, 2026-12-31, for the USER's review. Nothing is built.** Every rule here is the agent's judgement unless
+**Status: DRAFT, 2026-12-31, for the USER's review. Panglacial Ramp and Flicker are built DEFAULT OFF and measured
+(2027-01-01, last section); Grozoth is not built.** Every rule here is the agent's judgement unless
 it is marked **USER** with a quote and its source.
 
 Why now. USER 2026-12-31 (`docs/design/decks-landing-claude-20261231.md`): *"Maybe we should also try to enable the
@@ -336,3 +337,42 @@ not have fixed it.
 Each deck needs its provider's cleanup-discard policy and the switch that ships it as bottoming, each behind its own
 default-on flag, with unit tests that pin the shed order against the decklist and the worked hands above. Then the
 measurement in `docs/design/bucket-bottoming-test-lever.md`: time saved beside the change in average win turn.
+
+## Built and measured: Panglacial Ramp and Flicker (2027-01-01)
+
+Code: `src/ai/DiscardKeepLines.cpp`; tests: `mtg-keepline-test`. Flags, all DEFAULT OFF and awaiting the USER:
+`MTG_PANGLACIAL_BUCKET_DISCARD` / `MTG_FLICKER_BUCKET_DISCARD` (cleanup discard) and `MTG_PANGLACIAL_BUCKET_BOTTOM` /
+`MTG_FLICKER_BUCKET_BOTTOM` (bottoming; needs the discard flag too). With all four off, the smoke d3 rows of both decks
+match ground truth game for game.
+
+**Sample.** Seeds 270110000+ (Flicker) and 270120000+ (Panglacial), offsets 0-1199, d5 b20 (the shipped play setting). A
+no-search pass found the games that mulligan (541 and 534 of 1,200, the same in both formats). The first 100 of those per
+deck are compared. Standard and 2HG use the same hands, so they are not independent. Unwon = turn 9.
+
+**Bottoming: trial games (shipped) against the drafted rule, 100 mulligan games each.** "Reshuffled" repeats both arms with
+`MTG_CONFOUND_BOTTOM3`: the library is reshuffled after the bottoms are chosen, so trial games gain nothing from having
+seen the real order.
+
+| Deck, format | Library | Faster | Slower | Net turns | Per game (se) | Seconds/game | Bottoming CPU s/game |
+|---|---|---|---|---|---|---|---|
+| Flicker Standard | real | 0 | 23 | +24 | +0.24 (0.05) | 45.9 -> 3.2 | 40.5 -> 0 |
+| Flicker Standard | reshuffled | 11 | 7 | -5 | -0.05 (0.05) | 46.6 -> 2.7 | 40.4 -> 0 |
+| Flicker 2HG | real | 0 | 19 | +20 | +0.20 (0.04) | 148.6 -> 10.6 | 130.3 -> 0 |
+| Flicker 2HG | reshuffled | 7 | 4 | -3 | -0.03 (0.03) | 148.6 -> 7.1 | 130.6 -> 0 |
+| Panglacial Standard | real | 0 | 36 | +39 | +0.39 (0.06) | 40.5 -> 3.3 | 36.0 -> 0 |
+| Panglacial Standard | reshuffled | 20 | 9 | -14 | -0.14 (0.07) | 40.5 -> 2.8 | 36.1 -> 0 |
+| Panglacial 2HG | real | 0 | 27 | +29 | +0.29 (0.05) | 42.5 -> 3.0 | 38.0 -> 0 |
+| Panglacial 2HG | reshuffled | 27 | 14 | -19 | -0.19 (0.09) | 43.3 -> 2.9 | 37.9 -> 0 |
+
+Over all games (45% mulligan) the real-library cost is about +0.11 / +0.09 turns (Flicker Standard / 2HG) and +0.17 /
++0.13 (Panglacial). Games where both arms chose the same bottoms never changed result.
+
+**Cleanup discard alone, 200 kept-hand games each:** Flicker Standard 0 faster / 0 slower, 2HG 4 / 0; Panglacial Standard
+0 / 0, 2HG 0 / 1.
+
+**Cards behind the real-library losses** (a game counts under every card it bottomed differently). Panglacial: bottoming
+Exploration (38 games, +23 turns), a Wurm (37, +18), a Debt (22, +16). Flicker: bottoming Thragtusk (12, +9), Acidic Slime
+(18, +9), Panharmonicon (32, +8). After the reshuffle these are -1, -16, +3 and +3, -7, 0: only the first Debt and
+Thragtusk still lean against the draft, on few games.
+
+Data: `logs/flicker-buckets/`.
