@@ -70462,7 +70462,9 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         // (seed 3105 gi 102, d5 b30): each Preordain became 5 casts, the turn search ran out of budget a turn earlier
         // (T5 -> T6) and its breakpoint derivations ran past the priced ceiling (268M refused visits, 45M failed
         // payability walks re-run by the line payer): 50 s -> 6,962 s. A non-burn cast scry is now twinned only for
-        // a provider that opts in (SearchesNonBurnCastScry: Cantrips). The Ring-tempt scry keeps its twins.
+        // a provider that opts in (SearchesNonBurnCastScry). The Ring-tempt scry keeps its twins. Opted in on a paired
+        // A/B (2027-01-01, docs/design/searched-scry-disposition.md): Cantrips, Niv-Mizzet, Donate. Hinata, Worldfire and
+        // Stuffy Doll showed no measurable gain from the twins, and Hinata paid 2x the work for them.
         static const bool s_opt_in_env = EnvOn("MTG_CAST_SCRY_OPT_IN", true);
         const bool non_burn_opt_in = !heurarm::Flag(heurarm::CAST_SCRY_OPT_IN, s_opt_in_env)
             || ResolveProvider(state).SearchesNonBurnCastScry(state);

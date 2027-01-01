@@ -331,3 +331,24 @@ Measured 2026-11-21 (worktree `wip/cb-refshort`, Release, shipped d5 b20):
   +3.9%.
 - scoped smoke (creatureburn, creatureburn2hg, midrangeburn, midrangeburn2hg): searched slower 0 / faster 22,
   d0 unchanged, midrangeburn2hg byte-identical. Unit 3863/3863, scenarios 603/603.
+
+## 2027-01-01: non-burn cast scry is per deck (`MTG_CAST_SCRY_OPT_IN`)
+
+The Cantrips landing (`25402952e`) began twinning every `cast_scry` spell in every deck, with no per-deck A/B. Root cause:
+`logs/h102/report.md` on `wip/h102-fix-20261228`. A provider now opts in (`SearchesNonBurnCastScry`). Paired games at shipped
+play settings, "without the twins" minus "with" (positive = slower without them):
+
+| deck | pairs | slower / faster | turns/game (se) | units | s/game with -> without | now |
+|---|---|---|---|---|---|---|
+| Hinata | 500 | 26 / 20 | +0.012 (0.014) | 0.50x | 25.6 -> 11.8 | off |
+| Hinata 2HG | 160 | 7 / 3 | +0.025 (0.020) | 0.49x | 28.5 -> 15.1 | off |
+| Worldfire | 300 | 3 / 4 | -0.003 (0.009) | 0.91x | 2.6 -> 2.3 | off |
+| Worldfire 2HG | 100 | 2 / 3 | -0.010 (0.022) | 0.85x | 3.1 -> 2.7 | off |
+| Stuffy Doll std / 2HG | 300 / 100 | 0 / 0 | 0 | 1.00x | same | off |
+| Donate | 560 | 65 / 7 | +0.114 (0.016) | 0.48x | 7.0 -> 3.7 | on |
+| Donate 2HG | 200 | 26 / 5 | +0.125 (0.032) | 0.55x | 17.7 -> 10.5 | on |
+| Niv-Mizzet | 600 | 55 / 12 | +0.075 (0.014) | 0.59x | 8.0 -> 5.1 | on |
+| Niv-Mizzet 2HG | 200 | 14 / 2 | +0.060 (0.020) | 0.59x | 6.4 -> 4.0 | on |
+
+The search sees the real library, so part of the Donate and Niv gain may be clairvoyance; not separated. Off means the
+provider's single pick at resolution, as before `25402952e`.

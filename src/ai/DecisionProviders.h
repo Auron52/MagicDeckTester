@@ -4790,6 +4790,8 @@ public:
 class NivMizzetComboProvider : public DeckProvider
 {
 public:
+    // Preordain's scry is searched: +0.075 turns/game slower without it (600 pairs, se 0.014); 2HG agrees. 2027-01-01.
+    bool SearchesNonBurnCastScry(const GameState&) const override { return true; }
     CertStance Certificate() const override
     { return { CertState::NotAssessed, "NOT ASSESSED. Damage reaches the opponent through combat (the "
                "4/4 and 5/5 flying Nivs, 2/1 Lookouts and Generator Servants) AND off every draw: each "
@@ -7210,6 +7212,8 @@ public:
 class DonateProvider : public DeckProvider
 {
 public:
+    // Preordain's scry is searched: +0.114 turns/game slower without it (560 pairs, se 0.016); 2HG agrees. 2027-01-01.
+    bool SearchesNonBurnCastScry(const GameState&) const override { return true; }
     const char* Name() const override { return "Donate"; }
     // WIP cost probe: the 64k cap saves only 1-2% CPU in a pooled Donate A/B
     // and still fails the 3x Hinata gate, so keep the fleet 16k default.
