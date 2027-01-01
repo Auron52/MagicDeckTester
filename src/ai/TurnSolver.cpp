@@ -109241,7 +109241,8 @@ static bool AuraLineProvablyShort(const GameState& state, const std::vector<Acti
     const int me = state.active_player_index;
     // The members.
     struct Aura { int host = 0, units = 0; unsigned mask = 0; int member = 0; bool usable = false; };
-    Aura auras[4];
+    constexpr int kMaxAura = 8;   // a fixed order needs no search over orders; without one at most four are tried
+    Aura auras[kMaxAura];
     int n_aura = 0;
     struct Untapper { int lands = 0, member = 0; };
     Untapper untaps[2];
@@ -109256,7 +109257,10 @@ static bool AuraLineProvablyShort(const GameState& state, const std::vector<Acti
     {
         const Action& a = cands[static_cast<std::size_t>(j)];
         const bool cast = a.kind == Action::Kind::CastFromHand;
-        if (!cast && !(a.kind == Action::Kind::ActivatePermAbility && a.ability_mode == Action::AbilityMode::SacTutorTop
+        // A creature's activation is a cost and nothing else in the one walk that prices it (SubsetPayableWithFilters).
+        const bool activation = in_order && a.def != nullptr && a.def->card.IsCreature() && !IsBaselineManaSource(*a.def)
+            && (a.kind == Action::Kind::ActivateBlink || a.kind == Action::Kind::ActivatePermAbility);
+        if (!cast && !activation && !(a.kind == Action::Kind::ActivatePermAbility && a.ability_mode == Action::AbilityMode::SacTutorTop
                        && !TurnSolver::IsSacTutorTopLead(a))) { return false; }
         const ManaCost& c = a.cost;
         if (c.has_x || c.phyrexian_count != 0 || c.twobrid_count != 0) { return false; }
@@ -109296,7 +109300,7 @@ static bool AuraLineProvablyShort(const GameState& state, const std::vector<Acti
             }
             if (a.def != nullptr && a.def->params.is_land_aura && a.def->params.land_aura_extra_mana > 0)
             {
-                if (n_aura == 4 || a.enchant_target <= 0) { return false; }
+                if (n_aura == (in_order ? kMaxAura : 4) || a.enchant_target <= 0) { return false; }
                 Aura& x = auras[n_aura++];
                 x.host = a.enchant_target; x.units = a.def->params.land_aura_extra_mana; x.member = n_mem;
                 if (a.def->params.etb_choose_color && a.chosen_x >= 1 && a.chosen_x <= 5) { x.mask = 1u << (a.chosen_x - 1); }
@@ -109311,7 +109315,7 @@ static bool AuraLineProvablyShort(const GameState& state, const std::vector<Acti
                                               /*untapper_priced=*/n_untap > 0))
     { return false; }
     // The supply: one entry per unit of mana, with the colours it can be, the source it comes from and the member that
-    // adds it (`aura`: a member Aura's index, or 4 + an untapper's; -1 the board's own).
+    // adds it (`aura`: a member Aura's index, or kMaxAura + an untapper's; -1 the board's own).
     struct Unit { unsigned mask = 0; int src = 0; int aura = -1; };
     std::vector<int> taps;   // with an untapper: what each of our lands makes in one tap, member Auras included
     Unit u[64];
@@ -109325,11 +109329,19 @@ static bool AuraLineProvablyShort(const GameState& state, const std::vector<Acti
     if (state.floating_creature_mana.Total() != 0 || state.floating_bigspell_mana.Total() != 0
         || state.players[static_cast<std::size_t>(me)].swamp_bbbb_emblem) { return false; }
     const ManaPool& f = state.floating_mana;
-    if (!add(f.white, 1u << static_cast<int>(Color::White), 0, -1) || !add(f.blue, 1u << static_cast<int>(Color::Blue), 0, -1)
-        || !add(f.black, 1u << static_cast<int>(Color::Black), 0, -1) || !add(f.red, 1u << static_cast<int>(Color::Red), 0, -1)
-        || !add(f.green, 1u << static_cast<int>(Color::Green), 0, -1)
-        || !add(f.colorless, 1u << static_cast<int>(Color::Colorless), 0, -1) || !add(f.wild, 0x3Fu, 0, -1)) { return false; }
-    if (nu != static_cast<int>(f.Total())) { return false; }
+    // Of one colour no more than the whole line costs can be spent: a combo turn floats far more (EDF, 141).
+    int floating = 0, unspendable = 0;
+    const auto add_float = [&](int count, unsigned mask)
+    {
+        floating += count;
+        unspendable += std::max(0, count - demand);
+        return add(std::min(count, demand), mask, 0, -1);
+    };
+    if (!add_float(f.white, 1u << static_cast<int>(Color::White)) || !add_float(f.blue, 1u << static_cast<int>(Color::Blue))
+        || !add_float(f.black, 1u << static_cast<int>(Color::Black)) || !add_float(f.red, 1u << static_cast<int>(Color::Red))
+        || !add_float(f.green, 1u << static_cast<int>(Color::Green))
+        || !add_float(f.colorless, 1u << static_cast<int>(Color::Colorless)) || !add_float(f.wild, 0x3Fu)) { return false; }
+    if (floating != static_cast<int>(f.Total())) { return false; }
     int sanctum = 0, sanctum_yield = 0;
     for (const Permanent& p : state.battlefield)
     {
@@ -109383,7 +109395,7 @@ static bool AuraLineProvablyShort(const GameState& state, const std::vector<Acti
     // A source this walk of the board missed would make the bound claim too much.
     {
         const ManaPool pool = AvailableManaPool(state);
-        const int seen = nu + sanctum_yield + (FloatLeftoverManaEnabled() ? 0 : -static_cast<int>(f.Total()));
+        const int seen = nu + unspendable + sanctum_yield + (FloatLeftoverManaEnabled() ? 0 : -static_cast<int>(f.Total()));
         if (static_cast<int>(pool.Total()) > seen) { return false; }
     }
     int fixed_units = nu;
@@ -109398,7 +109410,7 @@ static bool AuraLineProvablyShort(const GameState& state, const std::vector<Acti
     {
         int extra = 0;
         for (std::size_t k = 0; k < taps.size() && static_cast<int>(k) < untaps[j].lands; ++k) { extra += std::max(0, taps[k]); }
-        if (!add(extra, 0x3Fu, -1, 4 + j)) { return false; }
+        if (!add(extra, 0x3Fu, -1, kMaxAura + j)) { return false; }
     }
     if (sanctum != 0)
     {
@@ -109427,25 +109439,26 @@ static bool AuraLineProvablyShort(const GameState& state, const std::vector<Acti
     for (int i = 0; i < n_mem; ++i) { for (int k = 0; k < mem[i].n_hybrid; ++k) { need.push_back({ mem[i].hybrid[k], i }); } }
     for (int i = 0; i < n_mem; ++i) { for (int k = 0; k < mem[i].generic; ++k) { need.push_back({ 0x3Fu, i }); } }
     std::vector<std::uint64_t> reach(need.size());
-    // `later`: per Aura (bits 0-3) and untapper (bits 4-5), itself and the added ones that resolve after it: none of their
+    // `later`: per Aura (bits 0-7) and untapper (bits 8-9), itself and the added ones that resolve after it: none of their
     // mana pays for it, and neither does an added Aura's host -- unless an untapper among them lets the host tap again.
-    using Later = std::array<unsigned, 6>;
+    using Later = std::array<unsigned, kMaxAura + 2>;
     auto assigns = [&](unsigned added, const Later& later)
     {
         for (std::size_t d = 0; d < need.size(); ++d)
         {
             unsigned barred = 0;
             for (int i = 0; i < n_aura; ++i) { if (auras[i].member == need[d].member) { barred = later[static_cast<std::size_t>(i)]; } }
-            for (int j = 0; j < n_untap; ++j) { if (untaps[j].member == need[d].member) { barred = later[static_cast<std::size_t>(4 + j)]; } }
+            for (int j = 0; j < n_untap; ++j) { if (untaps[j].member == need[d].member) { barred = later[static_cast<std::size_t>(kMaxAura + j)]; } }
             if (in_order)
             {
                 barred = 0;
                 for (int i = 0; i < n_aura; ++i) { if (((added >> i) & 1u) && auras[i].member >= need[d].member) { barred |= 1u << i; } }
-                for (int j = 0; j < n_untap; ++j) { if (untaps[j].member >= need[d].member) { barred |= 1u << (4 + j); } }
+                for (int j = 0; j < n_untap; ++j) { if (untaps[j].member >= need[d].member) { barred |= 1u << (kMaxAura + j); } }
             }
             const auto is_barred = [&](int src)
             {
-                if ((barred >> 4) != 0) { return false; }
+                // In a fixed order the host's second tap is the untapper's own units, and its first is what this bars.
+                if (!in_order && (barred >> kMaxAura) != 0) { return false; }
                 for (int i = 0; i < n_aura; ++i) { if (((barred >> i) & 1u) && auras[i].host == src) { return true; } }
                 return false;
             };
@@ -109476,7 +109489,7 @@ static bool AuraLineProvablyShort(const GameState& state, const std::vector<Acti
     };
     unsigned usable = 0, untap_bits = 0;
     for (int i = 0; i < n_aura; ++i) { if (auras[i].usable) { usable |= 1u << i; } }
-    for (int j = 0; j < n_untap; ++j) { untap_bits |= 1u << (4 + j); }
+    for (int j = 0; j < n_untap; ++j) { untap_bits |= 1u << (kMaxAura + j); }
     if (!in_order && !assigns(usable | untap_bits, Later{})) { return true; }
     if (in_order)
     {
@@ -109491,7 +109504,7 @@ static bool AuraLineProvablyShort(const GameState& state, const std::vector<Acti
     {
         Later later{};
         int seq[6], n = 0;
-        for (int i = 0; i < 6; ++i) { if (((added | untap_bits) >> i) & 1u) { later[static_cast<std::size_t>(i)] = 1u << i; seq[n++] = i; } }
+        for (int i = 0; i < kMaxAura + 2; ++i) { if (((added | untap_bits) >> i) & 1u) { later[static_cast<std::size_t>(i)] = 1u << i; seq[n++] = i; } }
         if (assigns(added | untap_bits, later))
         {
             if (!ordered || n < 2) { return false; }
@@ -109528,7 +109541,6 @@ static int AuraOrderShortAt(const GameState& state, const std::vector<Action>& c
                             bool shortest)
 {
     if (!AuraLineBoundOn() || HumanPlayActive() || ord.empty()) { return -1; }
-    if (state.floating_mana.Total() + state.floating_creature_mana.Total() + state.floating_bigspell_mana.Total() != 0) { return -1; }
     if (!AuraLineProvablyShort(state, cands, ord, /*in_order=*/true)) { return -1; }
     int at = static_cast<int>(ord.size()) - 1;
     for (int n = std::max(1, from + 1); shortest && n <= at; ++n)

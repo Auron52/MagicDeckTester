@@ -1246,6 +1246,58 @@ TEST_CASE("Land-Aura line bound: skipping the second pass changes no order's ans
     CHECK(fails > 50);
 }
 
+TEST_CASE("Land-Aura line bound: an activation is a cost, and five or more Auras are read in a fixed order")
+{
+    const auto cast = [](const char* name) { return SrAuraCast(name, 0); };
+    const auto blink = []
+    {
+        Action a; a.kind = Action::Kind::ActivateBlink; a.card_name = "Eldrazi Displacer"; a.chosen_x = 1;
+        a.def = CardDatabase::Instance().LookupInterned(a.card_name); a.cost.generic = 2; a.cost.colorless = 1;
+        return a;
+    };
+    int pays = 0, fails = 0;
+    for (const int floating : { 0, 141 })   // a combo turn's float: colourless beyond what any line can spend
+    for (const bool mariposa : { false, true })
+    {
+        GameState s = SrBoard({ "Conservatory", "Yavimaya Coast", mariposa ? "Mariposa Military Base" : "Kitchen", "Brushland", "Eldrazi Displacer" }, {});
+        const int c0 = s.battlefield[0].card.m_number, c1 = s.battlefield[1].card.m_number;
+        s.floating_mana.colorless = floating;
+        const std::vector<std::vector<Action>> lines = {
+            { SrAuraCast("Trace of Abundance", c0), SrAuraCast("Trace of Abundance", c0), SrAuraCast("Trace of Abundance", c1) },
+            { SrAuraCast("Wild Growth", c0), SrAuraCast("Overgrowth", c0), SrAuraCast("Fertile Ground", c0), cast("Cloud of Faeries") },
+            { SrAuraCast("Wild Growth", c1), SrAuraCast("Fertile Ground", c0), SrAuraCast("Trace of Abundance", c0), cast("Peregrine Drake"), cast("Cloud of Faeries") },
+            { SrAuraCast("Wild Growth", c0), SrAuraCast("Wild Growth", c0), blink() },
+            { SrAuraCast("Wild Growth", c0), SrAuraCast("Overgrowth", c0), blink() },
+            { SrAuraCast("Wild Growth", c0), blink() },
+            { SrAuraCast("Wild Growth", c0), SrAuraCast("Wild Growth", c1), cast("Training Grounds"), blink() },
+            { SrAuraCast("Wild Growth", c0), SrAuraCast("Wild Growth", c0), SrAuraCast("Overgrowth", c0), SrAuraCast("Fertile Ground", c1), SrAuraCast("Overgrowth", c0) },
+            { SrAuraCast("Wild Growth", c0), SrAuraCast("Wild Growth", c0), SrAuraCast("Wild Growth", c0), SrAuraCast("Wild Growth", c0), SrAuraCast("Overgrowth", c0) },
+            { SrAuraCast("Overgrowth", c0), SrAuraCast("Overgrowth", c0), SrAuraCast("Overgrowth", c1), SrAuraCast("Fertile Ground", c0), SrAuraCast("Trace of Abundance", c1), blink() },
+        };
+        for (const std::vector<Action>& line : lines)
+        {
+            std::vector<int> ord;
+            for (std::size_t k = 0; k < line.size(); ++k) { ord.push_back(static_cast<int>(k)); }
+            do
+            {
+                bool on = false, off = false;
+                { SrArm a(heurarm::AURA_LINE_BOUND, 0); TurnSolver::ClearPerGameCaches(); off = FilterWalkPaysForTest(s, line, ord); }
+                { SrArm a(heurarm::AURA_LINE_BOUND, 1); TurnSolver::ClearPerGameCaches(); on = FilterWalkPaysForTest(s, line, ord); }
+                CHECK(on == off);
+                (off ? pays : fails) += 1;
+                // The fixed-order walk credits the untap (it takes casts only).
+                if (std::any_of(line.begin(), line.end(), [](const Action& x) { return x.kind != Action::Kind::CastFromHand; })) { continue; }
+                { SrArm a(heurarm::AURA_LINE_BOUND, 0); TurnSolver::ClearPerGameCaches(); off = TurnSolver::OrderPaysSequentially(s, line, ord); }
+                { SrArm a(heurarm::AURA_LINE_BOUND, 1); TurnSolver::ClearPerGameCaches(); on = TurnSolver::OrderPaysSequentially(s, line, ord); }
+                CHECK(on == off);
+            } while (std::next_permutation(ord.begin(), ord.end()));
+        }
+    }
+    MESSAGE("lines that pay " << pays << ", that do not " << fails);
+    CHECK(pays > 20);
+    CHECK(fails > 50);
+}
+
 TEST_CASE("Shrines: the line bound knows the Auras resolve in some order")
 {
     struct Line { std::vector<const char*> lands; std::vector<Action> casts; bool is_short, was_short; };

@@ -181,3 +181,6 @@ move. The merge had duplicated their declarations in `DecisionProviders.h` and `
   `regression40.log`): build, Cipher + Shrines unit tests, full smoke, regression on the `sel.txt` decks. Binary `mtg.int8`.
 - The earlier smoke acceptance was dropped in the rebase (GT = upstream's); smoke must be accepted again. Audit with `bis/audit2.py` against `audit1/`.
 - Landing needs gi775 (`edf_regression_d0_s2002`) to finish in reasonable time and the Gods gi46 d8 b0 replay to win on T6.
+- tiers40 was STOPPED at 21:14 UTC: gi775 still ran over 40 min with that build. The proof gave no answer on lines with five or more land Auras and on
+  lines that also activate a creature (Displacer, Essence Depleter): 20,142 of 24,591 second passes were left on gi24. Both are now handled
+  (build running; `b40.sh`, then `bis/ab.sh`, then gi775 by `bis/t775.sh`). Relaunch `tiers40.sh` once gi775 is fine.
