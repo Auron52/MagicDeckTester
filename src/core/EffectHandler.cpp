@@ -2102,23 +2102,24 @@ std::vector<CopyTokenCand> CopyTokenCandidates(const GameState& state, int contr
 {
     std::vector<CopyTokenCand> out;
     // Identity classes: a token copies only the copiable values (CR 707.2), so same name + printed P/T is one option.
-    auto add = [&out](const Card& c, bool in_hand)
+    auto add = [&out](const Card& c, int number, bool in_hand)
     {
         for (const CopyTokenCand& e : out)
         { if (e.card->m_name == c.m_name && e.card->m_power == c.m_power && e.card->m_toughness == c.m_toughness) { return; } }
-        out.push_back({ c.m_number, &c, in_hand });
+        out.push_back({ number, &c, in_hand });
     };
     for (const Permanent& p : state.battlefield)
     {
         if (!p.card.IsCreature() && !p.is_animated && !p.card.HasType(CardType::Artifact)) { continue; }
-        if (SpellCanTargetPermanent(state, controller, p)) { add(p.card, false); }
+        if (SpellCanTargetPermanent(state, controller, p)) { add(p.card, p.card.m_number, false); }
     }
     if (include_hand)
     {
         for (const Card& c : state.players[static_cast<std::size_t>(controller)].hand)
         {
-            if (c.m_number == skip_number || c.IsLand()) { continue; }
-            if (c.IsCreature() || c.HasType(CardType::Artifact)) { add(c, true); }
+            const Card& k = ZoneCard(c);   // a hand card is a name-only placeholder
+            if (c.m_number == skip_number || k.IsLand()) { continue; }
+            if (k.IsCreature() || k.HasType(CardType::Artifact)) { add(k, c.m_number, true); }
         }
     }
     if (!HumanPlayActive() && !DecisionUnpruned()) { ResolveProvider(state).RestrictCopyTokenTargets(state, controller, out); }

@@ -4792,7 +4792,7 @@ static void ScaledFedColourOrder(const GameState& state, const ManaCost& cost, C
     int hand[5] = { 0, 0, 0, 0, 0 };
     for (const Card& c : state.players[state.active_player_index].hand)
     {
-        const ManaCost& m = c.m_mana_cost;
+        const ManaCost& m = ZoneCard(c).m_mana_cost;
         hand[0] += m.white; hand[1] += m.blue; hand[2] += m.black; hand[3] += m.red; hand[4] += m.green;
     }
     std::stable_sort(cols, cols + 5, [&](Color a, Color b) {
@@ -7308,6 +7308,7 @@ inline bool ManaCacheKey(const GameState& state, const ManaCost& cost, bool for_
     int drip_useful = -1;   // lazy, hashed once on the first drip source
     bool domain_done = false;   // lazy, hashed once on the first domain source (Elder / Bloom Tender)
     bool scaled_done = false;   // lazy, hashed once on the first scaled source (Three Tree City)
+    bool fed_hand_done = false; // same: the hand pips the fed tap's colour order reads
     bool devotion_done = false; // lazy, hashed once on the first devotion land (Nykthos; Beasts F)
     bool selfdmg_done = false;  // lazy, hashed once on the first damaging source (Wild Pair B5)
     if (out_ord) { out_ord->assign(state.battlefield.size(), -1); }
@@ -7377,6 +7378,22 @@ inline bool ManaCacheKey(const GameState& state, const ManaCost& cost, bool for_
         // boards with the same best devotion but a different red (or white, ...) devotion share a key while the DFS
         // pays them differently -- every one of the five counts is hashed, once, on its own term. Param-gated: no
         // other scaled land is a devotion land, so its key below is unchanged.
+        // The fed tap's colour order reads the hand's pips (ScaledFedColourOrder), so two hands must not share an entry.
+        if (McScaled(d) && !fed_hand_done && ScaledFedFloatOn())
+        {
+            fed_hand_done = true;
+            int pips[5] = { 0, 0, 0, 0, 0 };
+            for (const Card& c : state.players[active].hand)
+            {
+                const ManaCost& m = ZoneCard(c).m_mana_cost;
+                pips[0] += m.white; pips[1] += m.blue; pips[2] += m.black; pips[3] += m.red; pips[4] += m.green;
+            }
+            for (int c = 0; c < 5; ++c)
+            {
+                const std::uint64_t v = static_cast<std::uint64_t>(pips[c]) * 8 + static_cast<std::uint64_t>(c);
+                mix(h1, 0xFE'D0'10ull + v); mix(h2, (v + 1) * 0xC2B2AE3D27D4EB4Full);
+            }
+        }
         if (McScaled(d) && IsDevotionManaLand(*d) && !devotion_done)
         {
             devotion_done = true;

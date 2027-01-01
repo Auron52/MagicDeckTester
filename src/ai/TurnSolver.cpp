@@ -17639,7 +17639,7 @@ static bool SeqWalkProvablyShort(const GameState& state, const std::vector<Actio
     {
         for (const Card& c : state.players[static_cast<std::size_t>(me)].library)
         {
-            if (!c.IsLand()) { continue; }
+            if (!ZoneCard(c).IsLand()) { continue; }
             const CardDefinition* d = db.LookupCached(c);
             if (d == nullptr || !d->walk_bound_audited)
             { if (census) { walkpre::g_ft_lib.fetch_add(1, std::memory_order_relaxed); } return false; }
@@ -55789,7 +55789,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             {
                 bool co_cast = false;   // another non-land card in hand (a hand-cast spell can enable it)
                 for (std::size_t k = 0; k < ap.hand.size() && !co_cast; ++k)
-                { if (static_cast<int>(k) != i && !ap.hand[k].IsLand()) { co_cast = true; } }
+                { if (static_cast<int>(k) != i && !ZoneCard(ap.hand[k]).IsLand()) { co_cast = true; } }
                 if (co_cast)
                 {
                     std::vector<int> seen;
@@ -58974,7 +58974,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             }
             for (const Card& c : ap.hand)
             {
-                if (!c.IsCreature() || (a.hand_index >= 0
+                if (!ZoneCard(c).IsCreature() || (a.hand_index >= 0
                     && a.hand_index < static_cast<int>(ap.hand.size())
                     && c.m_number == ap.hand[static_cast<std::size_t>(a.hand_index)].m_number)) { continue; }
                 Action v = a;
@@ -136237,7 +136237,7 @@ inline void Note(const GameState& node, int depth, const TurnSolver::Plan& v, co
         for (const Card& c : pl.hand)
         {
             const std::string n = c.m_name.str();
-            if (c.IsLand())
+            if (ZoneCard(c).IsLand())
             {
                 ++hl;
                 bool gate = false;
@@ -149209,7 +149209,7 @@ static bool ExtraTurnChainTrial(const GameState& start, int max_turns, bool seco
         if (start.ActivePlayer().lands_played_this_turn < start.ActivePlayer().LandDropsAvailable())
         {
             for (const Card& c : start.ActivePlayer().hand)
-            { if (c.IsLand()) { land_bonus = 1 + lens_count; break; } }
+            { if (ZoneCard(c).IsLand()) { land_bonus = 1 + lens_count; break; } }
         }
         const int upper = AvailableManaPool(start).Total() + land_bonus;
         bool live_miracle = false;
@@ -171465,7 +171465,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             }
             const auto& ap = state.players[static_cast<std::size_t>(state.active_player_index)];
             bool hl = false;
-            for (const Card& h : ap.hand) { if (h.IsLand()) { hl = true; break; } }
+            for (const Card& h : ap.hand) { if (ZoneCard(h).IsLand()) { hl = true; break; } }
             const bool open = hl && ap.lands_played_this_turn < ap.LandDropsAvailable();
             const std::string key = "rn=" + std::to_string(std::min(g_rollout_nest, 3)) + " pre=" + (is_pre_combat ? "1" : "0")
                                   + " landopen=" + (open ? "1" : "0");

@@ -688,6 +688,7 @@ add_executable(mtg-test
     test/unit/test_echo_axis.cpp
     test/unit/test_doth_axis.cpp
     test/unit/test_placeholder_reads.cpp
+    test/unit/test_handtype_reads.cpp
     test/unit/test_manual_tap_sources.cpp
     test/unit/test_niv_payment_holes.cpp
     test/unit/test_brainstorm.cpp
@@ -816,6 +817,10 @@ target_link_libraries(mtg-cantrips-test PRIVATE mtg-core doctest::doctest)
 add_executable(mtg-cipher-test EXCLUDE_FROM_ALL
     test/unit/cantrips_main.cpp test/unit/test_cipher.cpp)
 target_link_libraries(mtg-cipher-test PRIVATE mtg-core doctest::doctest)
+# Rules that read a hand / library card's own (empty) fields instead of its definition (2027-01-01).
+add_executable(mtg-handtype-test EXCLUDE_FROM_ALL
+    test/unit/cantrips_main.cpp test/unit/test_handtype_reads.cpp)
+target_link_libraries(mtg-handtype-test PRIVATE mtg-core doctest::doctest)
 add_executable(mtg-orchard-prefix-test EXCLUDE_FROM_ALL
     test/unit/cantrips_main.cpp test/unit/test_orchard_prefix_pool.cpp test/unit/test_legend_keep_storage.cpp)
 target_link_libraries(mtg-orchard-prefix-test PRIVATE mtg-core doctest::doctest)
