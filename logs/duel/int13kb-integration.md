@@ -17,6 +17,9 @@ Only the commits each branch adds over its own base (`git log <base>..<tip>`).
 | 3a | s11fix-sb b1e93106d5 (base s11fix-vote d0adc4ca5b), minus 787a5fb771 | 207a22cab9 3db4c3c2ec 3afe25986e 7664c01248 b90e8028c0 a17a225424 066a028e27 60c7290292 7304655648 73261b13e4 af3f6bc6ec | CMakeLists.txt (below) |
 | 3b | s11fix-fcast e7d8799c4f (base s11fix-sb b1e93106d5) | edb860840f d9904fe79d 3864f85922 083966a0e3 | none |
 | 4 | data: Elderscale Wurm note | dc8c3c2741 | none |
+| 5 | duel-memspike b8b981c3db only (coordinator's late pick; NOT the handoff commit 08178842b6) | 05b96c0e5f | none (TurnSolver.cpp auto-merged) |
+
+(Commit order on the branch: 1-4, then this record's first commit 8caed5e74d, then #5, then the record update.)
 
 ### Skipped duplicate
 
@@ -58,6 +61,12 @@ Base: 1521 default-ON flags. int13k-b: 1530. Added, exactly the nine the brief n
 | MTG_DUEL_FOV_EOT_WINDOW | s11fix-fcast |
 | MTG_DUEL_FOV_LAST_PLY_WIN | s11fix-fcast |
 
+Plus **`MTG_PB_BIG_LIST_NOTE`** (duel-memspike, the coordinator's expected extra default-ON): LOG ONLY, never read by play.
+It is value-carrying (`EnvInt("MTG_PB_BIG_LIST_NOTE", 1000000)`, the entry threshold), so it does not appear in the
+`EnvOn(..., true)` count above; default ON at 1,000,000 entries: a `[pb-big-list]` stderr note (site, entry count, job,
+RSS) before a >=1M-entry plan list is materialised (TurnSolver.cpp PbLazyMaterialize / PbLazyMaterializeOrdered /
+CandSeq::Materialised / PbAxesAndTwins). Record: `logs/duel/duel-memspike.md`.
+
 New default-OFF flags: `MTG_DUEL_BLOCK_TRACE` (diagnostic), `MTG_DUEL_EOT_SACBURN_DEFER` (lever, OFF), `MTG_DUEL_FC_EOT_TRACE`
 (diagnostic). s11fix-lethal adds no flag: `LaMirrorRelink`, `TeraOwnVictimClass`'s landwalk-enabler class and
 `TeraMenuPrune`'s widening are always on (its record: "Model correction, no lever"). Each branch record's flag table
@@ -76,7 +85,27 @@ full damage still dealt). Note text only; no parameter changed. s11fix-lethal's 
 
 ## Syntax check
 
-SYNTAX_PLACEHOLDER
+`g++ -std=gnu++20 -fsyntax-only` with the Release flags of ctl-int13k's `compile_commands.json`, `-I.../src` rewritten
+to this tree (script `build/scratch/int13kb/syntax.py` + `syntax_run.sh`, a path-rewriting copy of
+`build/scratch/int13k/syntax.py`; the four new unit tests, which have no entry yet, borrow test_s11fix_vote.cpp's entry).
+Run through `scripts/box_lane.sh --slots 1 --cap-gb 4`, 1 job, 08:37-10:22 UTC. Logs: `build/scratch/int13kb/logs/`.
+
+**Result: 127 / 127 OK, 0 errors** (`SYNTAX DONE bad=0`). TurnSolver.cpp re-checked after the memspike pick:
+OK (rc=0, 0 errors; `build/scratch/int13kb/logs/syntax2/`).
+
+File set (127): int13k-a's 106-file list (every duel TU and the duel/ctl unit tests); every .cpp this fold changed
+(AIEngine, Blocking, TurnSolver, DuelProviders, OpponentResponses, DuelChannel, DuelHold, DuelRunner,
+test_duel_forecast_threat, test_s11fix_{lethal,cyc,sb,fcast}); and every .cpp that directly includes a changed header
+with a non-trivial change (NcK.h, DuelHold.h, DuelProviders.h, Blocking.h): adds Combat.cpp, DuelDefenderModel.cpp,
+GiantsDuel.cpp, GameEngine.cpp and 13 unit tests. SpellEffects.h (471 includers) and TurnSolver.h (397) got only additive
+declarations (`constexpr int kEtbVictimClassMax = 5;`, `static DroppedCastNames(...)`); a grep found no other definition
+of either name, nor of `AttackerBurnReach`, `TeraLandwalkEnabler` or `ForecastEndStep*`, so their other includers were
+not compiled one by one (the full build covers them).
+
+Caveat: the unit-test TUs name ctl-int13k's `cmake_pch.hxx` with `-include`. Its `.gch` was REJECTED in every test TU
+(`-Winvalid-pch`: built with different optimisation settings, because the check drops `-O`), so the compiler read the
+header's text, whose `#include "core/..."` lines resolve through `-I` to THIS tree. No TU used the other tree's
+precompiled headers. One pre-existing warning (DecisionProviders.cpp, not touched by this fold: deprecated enum-enum arithmetic), no others.
 
 ## Validation the build should run (collected from the branch records)
 
@@ -105,6 +134,9 @@ test_duel_sweep_s1.cpp (should be unaffected).
 | fcast 3 (+ sb 2) | S11__MBurn__Stompy__00 | 3 | `MTG_FOV_DUMP=1` (control `MTG_DUEL_FOV_LAST_PLY_WIN=0`) | A's r3 end-step `[duel-resp] ... window end-step: pass` (no "Fireblast (sacrificing two Mountains) -> Elvish Archdruid"); pass leaves killing on y2 read `2/1/...`, Fireblast `1/0/...`; control brings the shot back. NOTE: s11fix-sb's own repro for this seq expected the shot (it predates fcast); on int13k-b the fcast expectation applies, and fcast recommends leaving `MTG_DUEL_EOT_SACBURN_DEFER` OFF (or deleting it) once this passes |
 | fcast C | S11__Cyclone__MBurn__01 | 5 | `MTG_FOV_DUMP=1 MTG_DUEL_FC_EOT_TRACE=1` | B's r5 after-blockers window: pass keys carry wins (outcome 16 not 8); `[fc-eot] site=fov ... pick>0` lines; pass, or equal win counts with the Blaze ahead on `won` only |
 | fcast 2 | S11__Stompy__MBurn__00 | 3 | `MTG_DUEL_FC_EOT_TRACE=1 MTG_DUEL_FC_TRACE=1` (CPU arm `MTG_DUEL_FC_EOT_WINDOW=0`) | `[fc-eot] site=fc` lines in Burn's forecasts of Stompy for samples holding Worldly Tutor with a Forest open, picking the Tutor |
+
+memspike (no repro): log only. Any run on int13k-b that trips the RSS cap should now print a `[pb-big-list]` line (site,
+entries, job, RSS) first; duel-memspike.md's next step waits on one such reading. No play change expected anywhere.
 
 Cost watch: fcast's `MTG_DUEL_FOV_MODEL_PRICE` measured +10% to +51% window CPU (one 88-leaf Stompy end-step window
 97 s -> 147 s, past the 60 s ceiling); cyc's honest twin adds up to 2 candidates per dropping decision; cyc's CTT fold
