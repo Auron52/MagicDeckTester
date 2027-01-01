@@ -1429,6 +1429,7 @@ enum Slot : int
     PANGLACIAL_BUCKET_BOTTOM, // MTG_PANGLACIAL_BUCKET_BOTTOM: SHIP opt-in (USER 2026-12-27, docs/design/bucket-bottoming-test-lever.md): Panglacial Ramp with NO keep table bottoms by its own discard buckets instead of the clairvoyant rollouts. Default ON; =0 the rollouts
     FLICKER_BUCKET_DISCARD,    // MTG_FLICKER_BUCKET_DISCARD: Flicker cleanup discard by the USER's order (2027-01-01, DiscardKeepLines.cpp). DEFAULT ON; =0 the generic rule
     FLICKER_BUCKET_BOTTOM,     // MTG_FLICKER_BUCKET_BOTTOM: pre-keep-table bottoms by that policy (needs the discard flag). DEFAULT ON; =0 trial games
+    FLICKER_COLOUR_CAST,       // MTG_FLICKER_COLOUR_CAST: in Flicker's keep order a colour is missing while our sources cannot pay the coloured cost of some creature in the deck (USER 2027-01-01). DEFAULT ON; =0 while no source makes it
     FIREBREATHING_BUCKET_DISCARD, // MTG_FIREBREATHING_BUCKET_DISCARD: Firebreathing cleanup discard by the USER's order (2027-01-01, DiscardKeepLines.cpp). DEFAULT ON; =0 the generic rule
     FIREBREATHING_BUCKET_BOTTOM,  // MTG_FIREBREATHING_BUCKET_BOTTOM: pre-keep-table bottoms by that policy (needs the discard flag). DEFAULT ON; =0 trial games
     CIPHER_BUCKET_DISCARD,     // MTG_CIPHER_BUCKET_DISCARD: Cipher cleanup discard by the USER-reviewed order (2027-01-01, DiscardKeepLines.cpp). DEFAULT ON; =0 the generic rule
@@ -2806,6 +2807,7 @@ inline const char* Name(int slot)
         "MTG_PANGLACIAL_BUCKET_BOTTOM",
         "MTG_FLICKER_BUCKET_DISCARD",
         "MTG_FLICKER_BUCKET_BOTTOM",
+        "MTG_FLICKER_COLOUR_CAST",
         "MTG_FIREBREATHING_BUCKET_DISCARD",
         "MTG_FIREBREATHING_BUCKET_BOTTOM",
         "MTG_CIPHER_BUCKET_DISCARD",

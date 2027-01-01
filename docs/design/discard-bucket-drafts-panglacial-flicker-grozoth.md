@@ -133,7 +133,9 @@ Very occasionally we'll need to keep buckets open when we are missing important 
 
 Built order, first kept first:
 1. Mana to three: a green land, a second land, a Birds, else a third land. Chancery counts two.
-2. Any source of green, white or blue that we still cannot make, even past three mana.
+2. Any source of a colour we are still missing, even past three mana: with every source of ours, some creature in the deck could
+   not have its coloured cost paid. In this list that means two green sources (Acidic Slime) and a white and a blue source at the
+   same time (Soulherder, Reflector Mage).
 3. Enter-effect creature costing three or less: castable first, then the cheapest (a two-mana Wall).
 4. First blinker: Soulherder, Thassa, Teleportation Circle, Venser.
 5. Mana to four.
@@ -147,8 +149,8 @@ Built order, first kept first:
 Past three mana a land comes before a second Birds (USER 2027-01-01: *"Yes, I would say past 3 mana a land is kept over a
 birds. Usually we want to curve out. [...] When we are flooding I would probably keep the second birds over a 5th land. So we
 would keep 2 birds and 4 lands, but that is only when we are missing a number of our pieces."*). Built as: a second Birds no
-mana line needs is shed right after the surplus lands, before every piece. Agent's reading, still to confirm: "missing" means
-no source at all, not a second one. The shed order and both state rules below are otherwise unchanged ("Late Birds" now counts
+mana line needs is shed right after the surplus lands, before every piece. The USER on "missing" colours: *"It means we
+are missing enough colours on the field to cast a creature in the deck even if we leverage all of our mana sources."* The shed order and both state rules below are otherwise unchanged ("Late Birds" now counts
 mana). Both flags are DEFAULT ON. The keep lines,
 worked hands and questions below are the superseded first draft, and the measurement at the end is of that draft.
 
