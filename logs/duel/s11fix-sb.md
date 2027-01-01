@@ -112,3 +112,43 @@ forecast does not kill the Archdruid; result pending at the time of writing.
 Repro (combined build): S11__MBurn__Stompy__00 stop_after_round 3: B's r3 EndStep `[duel-resp]` menu offers
 "Fireblast (sacrificing two Mountains) -> Elvish Archdruid" and picks it; with MTG_DUEL_EOT_SACBURN_DEFER=1 the menu has
 no such option.
+
+## Item 1 (S11__Stompy__MBurn__00 seq 45): Terastodon left Burn's two Mountains -- R1 replay read (no code change)
+
+R1 = the game to round 3, MTG_NCK_TRACE MTG_DUEL_TERA_TRACE MTG_FSW_TRACE(T3) MTG_DUEL_LA_TRACE(K=0) MTG_DUEL_FC_TRACE, on
+mtg-int13j (build/scratch/s11fix-sb/R1/err.txt; A's r3 search = lines 971009-972491).
+- **(a) vote key: no merge, no menu prune.** `[nc-k] T3 K=8 agree0=8 proposed=1 cands=1`: all 8 worlds proposed the
+  one unnamed index form `{land=Forest + 0:Natural Order #sft28 #tut1}` (depth 2, win 4; worlds 6/7 also win 4), so there
+  was nothing to merge; the named Terastodon pins are keyed through `>tutor_target` anyway. The Terastodon menu DID hold
+  the land kill: every `[tera] T3` line reads `PRUNED opp: Mountain(t)x2 verdict: 0` (0 = searched; TeraMenuPrune's
+  fast_land_margin at opp_lands <= 3), menu 3-5 entries. But no lookahead board in A's traced r3 search ever held a 3/3
+  Elephant (0 of the segment's `[la-trace]` boards; 1260 Elephant boards elsewhere in the game), i.e. the land-kill line
+  was never played into the forecast in the traced evaluations: it was outranked before the lookahead (FSW pass 1 d1:
+  29 options, no win; pass 2 d2 kept 4) -- a budget-ordering outcome, not a dropped option. The W3-LDF land
+  counterfactual (RemovalCounterfactual, re-plays the forecast without the removed lands) exists for exactly this line and
+  was never asked for.
+- **(b) the forecast is not understated in aggregate.** Stompy's 8 samples of Burn's r4/r5 (seed ..150110368992): r4
+  burn 4-8 plus Swiftspear (sample 0 = the dev line's `burn=5`), Chandra's Incinerator cast in samples 0, 2, 3. The real
+  r4 (Fireblast 4 + Skewer 3 + a {R} Incinerator) is inside that range. What no sample reached is the real two-turn total:
+  r4 7 + r5 topdecked-Mountain landfall Blaze 3 = 10 = Stompy's life. Applied burn per sample over the two forecast turns
+  was 5-9 (`[la-trace] fc_k=1 burn=5 ... k=0 T3 exit us=5 them=12`), so in every world Stompy survives at 1-5 and its
+  r4/r5 swing wins: the plain line reads win T4 (T5 in the two Incinerator worlds) in all 8 worlds.
+- **(c) win turn vs win %.** The vote never ran (agreement shortcut), and within every world both lines win, so win %
+  cannot separate them on this sample: the plain line wins on turn (T4 < T5). The land-kill line's real value is
+  robustness against the tail the 8 samples missed (Burn finding >= 10 over two turns); with no Mountains Burn's whole
+  hand is dead until it draws lands. To see it the search needs (i) the land-kill line evaluated through the lookahead
+  (the LDF counterfactual) and (ii) more futures when the faster line's margin is thin (Stompy at 1-5 after the forecast
+  in 6 of 8 worlds). (ii) is the USER's "forecasting more futures when the decision is not obvious" idea -- see USER
+  question 5. Not in s11fix-lethal's area (no lethal-attack or islandwalk under-statement here).
+
+## Item 5 (S11__Stompy__MBurn__00 seq 36): "Burn's forecast does not see Stompy's NO turn" -- inaccurate; the real gap
+
+Burn's r3 forecast of Stompy (seed ..417384702150, lines 790409-971008): Natural Order is in 5 of 8 sampled hands (0, 2,
+3, 5, 7) and is CAST in 7 of the 8 samples' runs -- but on Stompy's FIRST forecast turn (r3, the turn that mattered) only
+in sample 5, and never with an attack that turn. The forecast copy develops on r3 (Archdruid / elves) and casts NO on r4,
+killing Burn on r4-r5 in most samples. The real r3 line needed Worldly Tutor cast at BURN'S END STEP (Hoof to the top,
+drawn r3) plus Terastodon in hand. In the samples that hold Worldly Tutor (2, 6) the copy casts it in its own main phase
+(sample 2 r3, sample 6 r4), a full turn slower than the end-step use. Likely gap: the forecast does not play Y's
+instant-speed tutor in X's end step before Y's first forecast turn (not verified in code; the forecast starts at Y's
+turn). Not fixed: it is the forecast's pre-turn window, shared code; recorded for the forecast owner. Consequence for
+seq 36: the Fyndhorn kill (the only NO sacrifice) is worth most in exactly the samples the forecast under-plays.
