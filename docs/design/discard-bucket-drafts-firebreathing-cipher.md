@@ -79,14 +79,25 @@ Keep order, first kept first:
 2. A source of blue or green that we still cannot make.
 3. First creature: Invisible Stalker, Silhana Ledgewalker.
 4. First cipher spell: Hidden Strings, Last Thoughts, Stolen Identity; Hands of Binding only while an opposing creature is out.
-5. Mana to four.
-6. First payoff: Sentinel Tower, Aetherflux Reservoir.
-7. Second cipher spell: Hidden Strings, Last Thoughts, Stolen Identity, Hands of Binding.
-8. First Ponder.
+5. First Ponder, unless one already took a place below.
+6. Mana to four.
+7. First payoff: Sentinel Tower, Aetherflux Reservoir.
+8. Second cipher spell: Hidden Strings, Last Thoughts, Stolen Identity, Hands of Binding.
 9. Second creature.
 10. Mana to five.
-11. Third cipher spell, same order as line 7.
+11. Third cipher spell, same order as line 8.
 12. Mana to six.
+
+**A Ponder takes the place of a piece we do not have** (USER 2027-01-01: "What if we are missing one of the pieces? It should at least
+fill in a ponder", "This is more of a replacement than an insertion in the list."). Lines 1-2 (fewer than three mana, or a colour
+missing), 3, 4, 6 and 7: when neither board nor hand fills the line, a Ponder goes there. With two Ponders and no creature, no cipher
+spell or no payoff, one of them IS the third mana ("one replaces the third land and the other replaces a missing piece") and the third
+land becomes the fourth mana. Nothing else moves.
+
+Measured 2027-01-01 with the draws hidden (mulligan hands, real settings, each hand averaged over both formats; + = slower):
+against the first version of this order, 400 fresh hands -0.080 (se 0.017), 129 fresh two-Ponder hands -0.233 (se 0.049); against the
+trial games, 400 fresh hands -0.054 (se 0.030), two-Ponder hands +0.031 (se 0.049). The first version was +0.026 (se 0.033) against the
+trial games: it bottomed Ponder too readily.
 
 With six mana between the battlefield and the hand, Stolen Identity goes above Last Thoughts (below Hidden Strings) everywhere.
 

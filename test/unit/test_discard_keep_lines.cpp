@@ -382,3 +382,12 @@ TEST_CASE("Cipher: the first cipher spell, Hands of Binding's target, and Stolen
     CHECK(Ciph({ SI, LT, Inv }, { BP, BP, BP, BP, Cham }) == Names{ LT, SI, Inv });         // six mana
     CHECK(Ciph({ SI, LT, HS, Inv }, { BP, BP, BP, BP, Cham }) == Names{ LT, SI, HS, Inv }); // still behind Hidden Strings
 }
+
+TEST_CASE("Cipher: a Ponder takes the place of a missing piece; with two, one is the third mana")
+{
+    CHECK(Ciph({ BP, BP, BP, BP, Pond, Inv, LT, Tower }) == Names{ Tower, BP, Pond, LT, Inv, BP, BP, BP });   // nothing missing
+    CHECK(Ciph({ BP, BP, BP, Pond, LT, Tower }) == Names{ Tower, LT, Pond, BP, BP, BP });       // the creature's place
+    CHECK(Ciph({ BP, BP, Pond, Inv, LT, Tower }) == Names{ Tower, LT, Inv, Pond, BP, BP });     // the third mana's
+    CHECK(Ciph({ BP, BP, BP, Pond, Pond, LT, Tower }) == Names{ Tower, BP, LT, Pond, Pond, BP, BP });   // the third land becomes the fourth mana
+    CHECK(Ciph({ BP, BP, BP, Pond, Pond, Tower }) == Names{ Tower, BP, Pond, Pond, BP, BP });
+}
