@@ -32,7 +32,12 @@ profile with a sensible set of rules. We don't expect it to be perfect."* The ke
 
 ---
 
-## Panglacial Ramp
+## Panglacial Ramp (SUPERSEDED: do not use)
+
+**The USER had already written this deck's buckets (2026-12-27) and uses those instead (USER 2027-01-01: *"I would rather
+you just use what I provided"*).** They are `panglacialshed` in DecisionProviders.cpp; rulings and measurement are in
+`analysis-Panglacial Ramp.md`. The code for the draft below was removed; its text stays only as the record of what was
+measured here.
 
 **The plan.** Lands and Mirari's Wake into a lethal Debt to the Deathless, with Panglacial Wurms cast from the library
 during a search. Seven lands and one Wake make 14 mana, which is Debt for X = 10: exactly 20 life. In Two-Headed Giant

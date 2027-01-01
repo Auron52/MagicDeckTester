@@ -5846,17 +5846,14 @@ public:
     std::vector<std::string> FetchSearchCandidates(const GameState& s, int controller, const CardParams& fetch_pp,
                                                    const std::vector<std::string>& ranked) const override;
     int  OnPlayFetchWidth(const GameState& s, const CardDefinition& fetch) const override;
-    // THE DRAFTED KEEP-LINE DISCARD POLICY (DiscardKeepLines.cpp; docs/design/discard-bucket-drafts-panglacial-flicker-
-    // grozoth.md). MTG_PANGLACIAL_BUCKET_DISCARD = the cleanup discard, MTG_PANGLACIAL_BUCKET_BOTTOM = London bottoming
-    // before a keep table. Both DEFAULT OFF until the USER approves the draft. The two statics are for the unit tests.
-    static bool BucketDiscardOn();
-    static const std::vector<std::string>& BucketShedNames();        // first to go first; every mainboard card once
-    static std::vector<int> BucketShedOrder(const GameState& s);     // hand indices, first to go first; staged omitted
-    std::vector<int> CleanupDiscardCandidates(
-        const GameState& s, const std::vector<std::string>* required_pieces) const override;
-    bool CleanupDiscardShedStable() const override;
-    bool HasCleanupDiscardPolicy(const GameState&) const override;
-    bool ShipsBucketBottoming(const GameState&) const override;
+    // CLEANUP DISCARD: the USER's buckets (MTG_PANGLACIAL_BUCKET_DISCARD, DEFAULT ON; 2026-12-27, verbatim at the
+    // definition): four mana cards (two of them acceleration), one Debt, one Wake, one Exploration.
+    std::vector<int> CleanupDiscardCandidates(const GameState& s,
+                                              const std::vector<std::string>* required_pieces) const override;
+    // Pre-game safe: the buckets read the board only as counts (lands, a Wake, an extra land drop), so on an empty board
+    // they rank the hand alone. The USER wrote the ladder with the mulligan bottom in mind (2026-12-27).
+    bool HasCleanupDiscardPolicy(const GameState& s) const override;
+    bool ShipsBucketBottoming(const GameState& s) const override;
 };
 
 // WILD PAIR (W/B/G creature-toolbox: Wild Pair fetches a creature of the same total power + toughness off every

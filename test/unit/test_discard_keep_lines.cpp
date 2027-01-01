@@ -88,7 +88,6 @@ Names Shed(Names hand, const Names& board = {}, const Names& opp = {}, int opp_l
     CHECK(one(false) == got);
     return got;
 }
-const auto Pang = [](Names h, const Names& b = {}, int life = 20) { return Shed<PanglacialRampProvider>(std::move(h), b, {}, life); };
 const auto Flick = [](Names h, const Names& b = {}, const Names& o = {}) { return Shed<FlickerProvider>(std::move(h), b, o); };
 
 struct KlArms
@@ -102,8 +101,6 @@ struct KlDeck
     const char* deck; const char* prof;
     heurarm::Slot discard, bottom;
 };
-const KlDeck kPang{ "decks/Panglacial Ramp/Panglacial Ramp.cod", "decks/Panglacial Ramp/Panglacial Ramp.profile.json",
-                    heurarm::PANGLACIAL_BUCKET_DISCARD, heurarm::PANGLACIAL_BUCKET_BOTTOM };
 const KlDeck kFlick{ "decks/Flicker/Flicker.cod", "decks/Flicker/Flicker.profile.json",
                      heurarm::FLICKER_BUCKET_DISCARD, heurarm::FLICKER_BUCKET_BOTTOM };
 
@@ -164,8 +161,7 @@ const std::string Chan = "Aether Channeler", Tusk = "Thragtusk";
 
 TEST_CASE("Keep lines: the shed order lists every mainboard card exactly once")
 {
-    for (const auto& [kd, names] : { std::pair<KlDeck, Names>{ kPang, PanglacialRampProvider::BucketShedNames() },
-                                     std::pair<KlDeck, Names>{ kFlick, FlickerProvider::BucketShedNames() } })
+    for (const auto& [kd, names] : { std::pair<KlDeck, Names>{ kFlick, FlickerProvider::BucketShedNames() } })
     {
         std::set<std::string> deck;
         for (const Card& c : DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath(kd.deck)).mainboard) { deck.insert(c.m_name.str()); }
@@ -177,10 +173,9 @@ TEST_CASE("Keep lines: the shed order lists every mainboard card exactly once")
 
 TEST_CASE("Keep lines: every flag is OFF by default, and off is the generic rule with trial-game bottoming")
 {
-    for (const KlDeck& kd : { kPang, kFlick })
+    for (const KlDeck& kd : { kFlick })
     {
-        const GameState s = KlOpening(kd, (kd.discard == kPang.discard
-            ? Names{ F, WH, KV, Expl, Wake, Cult, Wurm } : Names{ I, P, Birds, Herder, Pan, Omens, Bloss }));
+        const GameState s = KlOpening(kd, Names{ I, P, Birds, Herder, Pan, Omens, Bloss });
         const DecisionProvider& prov = ResolveProvider(s);
         const std::vector<int> generic = GenericProvider().CleanupDiscardCandidates(s, nullptr);
         CHECK_FALSE(prov.HasCleanupDiscardPolicy(s));
@@ -198,7 +193,7 @@ TEST_CASE("Keep lines: every flag is OFF by default, and off is the generic rule
           const std::vector<int> cand = prov.CleanupDiscardCandidates(s, nullptr);
           REQUIRE(cand.size() == 1);
           const std::string shed = s.ActivePlayer().hand[static_cast<std::size_t>(cand[0])].m_name.str();
-          CHECK(shed == (kd.discard == kPang.discard ? Wurm : Pan));
+          CHECK(shed == Pan);
           KlBottom(kd, s, 1, trials);
           CHECK(trials > 0); }
     }
@@ -206,57 +201,9 @@ TEST_CASE("Keep lines: every flag is OFF by default, and off is the generic rule
 
 TEST_CASE("Keep lines: the draft's worked hands")
 {
-    CheckWorked(kPang, { F, WH, KV, Expl, Wake, Cult, Wurm }, { Wurm, Expl });
-    CheckWorked(kPang, { TG, VC, S, P, F, Burg, Debt }, { P, Debt });
-    CheckWorked(kPang, { OT, F, Cult, Reach, Debt, Debt, Wake }, { Debt, Reach });
     CheckWorked(kFlick, { I, P, Birds, Herder, Pan, Omens, Bloss }, { Pan, Bloss });
     CheckWorked(kFlick, { MR, WH, P, Birds, Bloss, Circle, Venser }, { Venser, P });
     CheckWorked(kFlick, { TG, BP, F, AC, Tusk, Mage, Slime }, { Slime, F });
-}
-
-TEST_CASE("Panglacial keep lines: lands")
-{
-    CHECK(Pang({ KV, TG, F }) == Names{ KV, F, TG });                  // Verge has no colour: lines 1 and 2 pass it over
-    CHECK(Pang({ P, S, Debt }, { TG, F }) == Names{ Debt, P, S });     // the first black before the second white
-    CHECK(Pang({ F, F, Debt }, { TG, F, OT, F, F }) == Names{ F, F, Debt });   // board 5: lines 12 and 13 sit under Debt
-    CHECK(Pang({ F, Debt }, { TG, F, OT, F, F, F, F }) == Names{ F, Debt });   // board 7: a land is surplus
-}
-TEST_CASE("Panglacial keep lines: ramp, extra-land enchantments, Wake")
-{
-    // Line 5 needs fewer than seven lands on board and in hand together.
-    CHECK(Pang({ Cult, F, Fare }, { TG, F, OT, F, F }) == Names{ Fare, F, Cult });
-    CHECK(Pang({ Cult, F, Fare }, { TG, F, OT, F, F, F }) == Names{ Fare, Cult, F });
-    // Line 7 needs three kept lands, and a permanent in play fills it.
-    CHECK(Pang({ TG, F, Expl, Debt }) == Names{ Expl, Debt, F, TG });
-    CHECK(Pang({ TG, F, P, Expl, Debt }) == Names{ Debt, Expl, P, F, TG });
-    CHECK(Pang({ TG, F, P, Expl, Burg, Debt }) == Names{ Burg, Debt, Expl, P, F, TG });
-    CHECK(Pang({ TG, F, P, Expl, Debt }, { Burg }) == Names{ Expl, Debt, P, F, TG });
-    // Line 4 takes the first Wake; with one in play a second has no line but is last in the shed order.
-    CHECK(Pang({ Wake, Wake, Cult }) == Names{ Wake, Cult, Wake });
-    CHECK(Pang({ Wake, Cult, Cult, Cult }, { Wake, F, F, F }) == Names{ Cult, Wake, Cult, Cult });
-}
-TEST_CASE("Panglacial keep lines: Wurm only with six mana in play")
-{
-    CHECK(Pang({ Wurm, Debt, Debt }, { F, F, TG, OT, F }) == Names{ Wurm, Debt, Debt });
-    CHECK(Pang({ Wurm, Debt, Debt }, { F, F, TG, OT, F, F }) == Names{ Debt, Wurm, Debt });
-    CHECK(Pang({ Wurm, Debt, Debt }, { F, TG, OT, Wake }) == Names{ Debt, Wurm, Debt });   // three doubled lands
-}
-TEST_CASE("Panglacial state rule: a Debt that kills next turn goes to the top")
-{
-    // Five lands and two Wakes: 15 mana, 18 with one more untapped land. 18 pays X = 14, 28 life.
-    const Names board{ TG, OT, F, F, F, Wake, Wake };
-    CHECK(Pang({ Debt, F, Cult }, board, 28) == Names{ F, Cult, Debt });
-    CHECK(Pang({ Debt, F, Cult }, board, 29) == Names{ F, Debt, Cult });
-    CHECK(Pang({ Debt, KV, Cult }, board, 28) == Names{ KV, Debt, Cult });       // Verge enters tapped
-    // {B}{B} must come from somewhere: a held Swamp supplies it, a held Forest does not.
-    const Names no_black{ TG, TG, F, F, F, Wake, Wake };
-    CHECK(Pang({ Debt, F, Cult }, no_black, 20) == Names{ F, Debt, Cult });
-    CHECK(Pang({ Debt, S, Cult }, no_black, 20) == Names{ S, Cult, Debt });
-    // Two-Headed Giant: each opponent loses it, so the shared total falls twice as fast.
-    gamesetup::t_setup.opponent_heads = 2;
-    CHECK(Pang({ Debt, F, Cult }, board, 56) == Names{ F, Cult, Debt });
-    CHECK(Pang({ Debt, F, Cult }, board, 57) == Names{ F, Debt, Cult });
-    gamesetup::t_setup.opponent_heads = -1;
 }
 
 TEST_CASE("Flicker keep lines: lands")

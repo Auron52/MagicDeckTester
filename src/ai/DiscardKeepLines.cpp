@@ -1,10 +1,10 @@
-// KEEP-LINE DISCARD POLICIES: Panglacial Ramp and Flicker.
+// KEEP-LINE DISCARD POLICY: Flicker.
 //
-// Spec: docs/design/discard-bucket-drafts-panglacial-flicker-grozoth.md, a DRAFT the USER has not approved, so all four
+// Spec: docs/design/discard-bucket-drafts-panglacial-flicker-grozoth.md, a DRAFT the USER has not approved, so both
 // flags are DEFAULT OFF and play is unchanged until they are set:
-//   MTG_PANGLACIAL_BUCKET_DISCARD / MTG_FLICKER_BUCKET_DISCARD   the cleanup discard follows the policy
-//   MTG_PANGLACIAL_BUCKET_BOTTOM  / MTG_FLICKER_BUCKET_BOTTOM    London bottoms before a keep table follow it too
-//                                                                (needs the discard flag: no policy, no bottoming by it)
+//   MTG_FLICKER_BUCKET_DISCARD   the cleanup discard follows the policy
+//   MTG_FLICKER_BUCKET_BOTTOM    London bottoms before a keep table follow it too
+//                                (needs the discard flag: no policy, no bottoming by it)
 //
 // THE SHAPE. Keep lines are filled from the top, one card each; a permanent of ours fills its line; a line whose
 // condition fails, or that has no card, is skipped. The first card to go is one no line wanted, in the shed order; when
@@ -219,109 +219,6 @@ std::vector<int> OneShed(const GameState& s, const std::vector<std::string>* req
     return ranked;
 }
 }   // namespace
-
-// ---- Panglacial Ramp -------------------------------------------------------------------------------------------------
-
-const std::vector<std::string>& PanglacialRampProvider::BucketShedNames()
-{
-    static const std::vector<std::string> names = {
-        "Farewell", "Panglacial Wurm", "Burgeoning", "Exploration", "Swamp", "Plains", "Forest", "Indatha Triome",
-        "Godless Shrine", "Krosan Verge", "Temple Garden", "Overgrown Tomb", "Windswept Heath", "Verdant Catacombs",
-        "Debt to the Deathless", "Kodama's Reach", "Cultivate", "Mirari's Wake" };
-    return names;
-}
-
-// LETHAL DEBT: does next turn's mana from our board plus one held land pay a Debt that kills? Each land makes 1 + (our
-// Wakes) mana of one colour (the Wake's mana is of the type the land made), so {W}{W}{B}{B} needs k = ceil(2 / that)
-// white lands and k other black ones. A held land that enters tapped makes nothing next turn.
-static bool PanglacialLethalDebtNextTurn(const GameState& s, int wakes)
-{
-    const int per_land = 1 + wakes;
-    int lands = 0, white = 0, black = 0, both = 0;
-    auto add = [&](unsigned m)
-    {
-        ++lands;
-        if ((m & kW) != 0) { ++white; }
-        if ((m & kB) != 0) { ++black; }
-        if ((m & (kW | kB)) != 0) { ++both; }
-    };
-    for (const Permanent& p : s.battlefield)
-    {
-        if (p.controller_index != s.active_player_index || p.def_absent) { continue; }
-        const CardDefinition* d = DefOf(p.card);
-        if (d != nullptr && d->card.IsLand()) { add(ColourMask(*d)); }
-    }
-    const int life = s.players[static_cast<std::size_t>(1 - s.active_player_index)].life;
-    const int k    = (2 + per_land - 1) / per_land;
-    auto kills = [&]()
-    {
-        const int x = lands * per_land - 4;
-        return x >= 1 && 2 * x * gamesetup::OpponentHeads() >= life && white >= k && black >= k && both >= 2 * k;
-    };
-    if (kills()) { return true; }
-    const int l0 = lands, w0 = white, b0 = black, e0 = both;
-    for (const Card& c : s.players[static_cast<std::size_t>(s.active_player_index)].hand)
-    {
-        const CardDefinition* d = DefOf(c);
-        if (d == nullptr || !d->card.IsLand() || d->params.enters_tapped) { continue; }
-        lands = l0; white = w0; black = b0; both = e0;
-        add(ColourMask(*d));
-        if (kills()) { return true; }
-    }
-    return false;
-}
-
-std::vector<int> PanglacialRampProvider::BucketShedOrder(const GameState& s)
-{
-    static const std::vector<InternedName> order = Intern(BucketShedNames());
-    static const InternedName kWake("Mirari's Wake"), kDebt("Debt to the Deathless"), kWurm("Panglacial Wurm");
-    static const InternedName kCultivate("Cultivate"), kReach("Kodama's Reach");
-    static const InternedName kExploration("Exploration"), kBurgeoning("Burgeoning");
-    KeepLines k(s, order, { { kG, 0 }, { kG, 1 }, { kW, 0 }, { kB, 0 }, { kW, 1 }, { kB, 1 } });
-    const int  board_lands = k.Lands();
-    const int  wakes       = CountOurs(s, { kWake });
-    const bool ramp_open   = board_lands + k.HandLands() < 7;
-    const auto coloured    = [&](std::size_t i) { return ColourMask(*k.Cards()[i].def) != 0; };
-    const auto green       = [&](std::size_t i) { return (ColourMask(*k.Cards()[i].def) & kG) != 0; };
-    const auto ramp        = [&](std::size_t i) { return k.NameOf(i) == kCultivate || k.NameOf(i) == kReach; };
-
-    const bool lethal = PanglacialLethalDebtNextTurn(s, wakes) && k.TakeNamed(kDebt) >= 0;        // state rule: the top
-    if (!k.Makes(kG))                          { k.TakeLand(green); }                             // 1 first land: green
-    if (k.ColouredLands() < 2)                 { k.TakeLand(coloured); }                          // 2
-    if (k.Lands() < 3)                         { k.TakeLand(); }                                  // 3
-    if (wakes == 0)                            { k.TakeNamed(kWake); }                            // 4
-    if (ramp_open)                             { k.Take(ramp); }                                  // 5
-    if (k.Lands() < 4)                         { k.TakeLand(); }                                  // 6
-    if (CountOurs(s, { kExploration, kBurgeoning }) == 0 && k.KeptHandLands() >= 3)               // 7
-    { k.Take([&](std::size_t i) { return k.NameOf(i) == kExploration || k.NameOf(i) == kBurgeoning; }); }
-    if (!lethal)                               { k.TakeNamed(kDebt); }                            // 8
-    if (board_lands * (1 + wakes) >= 6 && CountOurs(s, { kWurm }) == 0) { k.TakeNamed(kWurm); }   // 9
-    if (k.Lands() < 5)                         { k.TakeLand(); }                                  // 10
-    if (ramp_open)                             { k.Take(ramp); }                                  // 11
-    if (k.Lands() < 6)                         { k.TakeLand(); }                                  // 12
-    if (k.Lands() < 7)                         { k.TakeLand(); }                                  // 13
-    return k.Shed();   // a second Wake is last in the shed order as it stands
-}
-
-bool PanglacialRampProvider::BucketDiscardOn()
-{
-    static const bool on = EnvOn("MTG_PANGLACIAL_BUCKET_DISCARD");   // DEFAULT OFF: draft awaiting the USER
-    return heurarm::Flag(heurarm::PANGLACIAL_BUCKET_DISCARD, on);
-}
-bool PanglacialRampProvider::HasCleanupDiscardPolicy(const GameState&) const
-{ return BucketDiscardOn() && !HumanPlayActive() && !DecisionUnpruned(); }
-bool PanglacialRampProvider::ShipsBucketBottoming(const GameState& s) const
-{
-    static const bool on = EnvOn("MTG_PANGLACIAL_BUCKET_BOTTOM");    // DEFAULT OFF: trial games
-    return heurarm::Flag(heurarm::PANGLACIAL_BUCKET_BOTTOM, on) && HasCleanupDiscardPolicy(s);
-}
-bool PanglacialRampProvider::CleanupDiscardShedStable() const { return !BucketDiscardOn(); }
-std::vector<int> PanglacialRampProvider::CleanupDiscardCandidates(
-    const GameState& s, const std::vector<std::string>* required_pieces) const
-{
-    if (!HasCleanupDiscardPolicy(s)) { return DeckProvider::CleanupDiscardCandidates(s, required_pieces); }
-    return OneShed(s, required_pieces, BucketShedOrder(s));
-}
 
 // ---- Flicker ---------------------------------------------------------------------------------------------------------
 
