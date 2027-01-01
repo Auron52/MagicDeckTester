@@ -73,6 +73,14 @@ turn 5 on this game does not need the stop. Why more budget does not keep turn 5
 are still running. Recommendation to the USER: do not hold Gods for z0232; the strict recovery bar is unmet, so it is the USER's call.
 Replays: still 17 of 25 (16 recovered), 8 running.
 
+**2027-01-01, USER: a line that cannot be recovered at depth 5 with a large enough budget is a bug.** z0232 is now treated as one: the
+turn-5 line starts on turn 3, the search knows the library order, and d8 b0 still wins on 6. Stop off at 320 ms is also turn 8.
+Method: `t3/one.sh` replays picks `0,1,1,0,4,1,-1,-1,1,1,-1,-1,1` (the turn-3 main, identical in both arms) and hands over with
+`--choices-then-auto`. SUSPECT, NOT PROVEN: a draw with no recorded dredge answer falls back to an ordinary draw
+(`src/core/HandEntry.h`, `AttemptOneDrawIntoHand`) although the Gods rule's one answer there is to dredge; `BoundaryFan` does not fan
+dredge inside breakpoint enumeration or narrow rollouts. Seen once: handed over after Magus is cast on turn 3, the engine draws three
+cards on turn 4 instead of dredging and misses turn 5 at d3 b0, d5 b0 and d6 b20. That hand-over point may itself cause it.
+
 **PBS on Prevent Damage: NOT neutral, not adopted.** All 2,700 pairs +0.0141 turns/game (SE 0.0029; 95% interval
 [+0.0084, +0.0198]; 50 slower, 12 faster), 0.645x units, 0.586x CPU. The final 1,600 alone (seeds 110000+g): +0.0187
 (SE 0.0040; 36 / 6). The first 500 pairs (+0.0020) were a favourable sample. The USER's condition was "very close to
