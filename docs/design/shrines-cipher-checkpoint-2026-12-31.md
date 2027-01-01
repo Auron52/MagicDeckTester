@@ -126,3 +126,10 @@ stopped at 4 rows and both tiers rerun on the new one. Grozoth gi3 (T5 both ways
   `tiers37.status`; logs `build37.log`, `smoke37.log`, `regression37.log`. Rerun it after a restart; finished stages are skipped.
 - Old-base smoke results, for telling new changes from known ones: `build/scratch/claude/audit1/`. Pre-rebase tag `shrines-int-prerebase2`.
 - Next: audit what differs from `audit1`, accept both tiers, `test/check_gt_logs.py`, `verify_deck.py` for Shrines, push queue.
+
+### Rebased again onto 6467931b9a (2027-01-01 12:40 UTC)
+
+Upstream ported the USER's Panglacial buckets from this work unchanged (d9d06dd2fa) and accepted its GT, so Panglacial rows should no longer
+move. The merge had duplicated their declarations in `DecisionProviders.h` and `HeuristicArm.h`; removed.
+- Runner is now `build/scratch/claude/tiers38.sh` (`tiers38.status`, `*38.log`), replacing tiers37. Audit with
+  `python3 build/scratch/claude/bis/audit2.py <tier> <out.json>` (known = same play as `audit1/`).
