@@ -1,8 +1,8 @@
 {
   "_comment": [
-    "OPEN (mana payment): Amulet of Vigor's {1} is paid by tapping Maze's End although three spare Gates could pay it, so",
-    "Maze's End cannot activate for the tenth Gate this turn. The activation is not in the plan when Amulet is paid, so",
-    "nothing reserves it. Expected: win on turn 4."
+    "Amulet of Vigor's {1} must come off a spare Gate, not Maze's End, which activates this turn for the tenth Gate. The",
+    "activation is not in the plan when Amulet is paid, so MazesEndProvider::ManaSourceRank holds Maze's End while the other",
+    "lands cover the rest of the line and its {3}. Was: win on turn 5."
   ],
   "deck": "decks/Maze's End/Maze's End.cod",
   "turn": 4,

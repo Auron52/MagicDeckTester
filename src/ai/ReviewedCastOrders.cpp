@@ -518,7 +518,10 @@ void WallsProvider::ArrangeCastOrder(const GameState& s, const std::vector<Actio
 // ---- Worldfire -----------------------------------------------------------------------------------------------------
 static bool WorldfireFullOrderOn()
 {
-    static const bool on = EnvOn("MTG_WORLDFIRE_FULL_ORDER"); // DEFAULT OFF pending paired validation
+    static const bool on = EnvOn("MTG_WORLDFIRE_FULL_ORDER", true);
+    // DEFAULT ON (the USER's order). Level with the old order when the search cannot see the library (MTG_NC_SEARCH=1,
+    // 9,000 pairs: 1,662 faster / 1,622 slower, -0.010 turns, se 0.013); +0.04 turns in clairvoyant play, where the
+    // old order picked tutor-first or draw-first per game off the known top cards. =0 restores it.
     return heurarm::Flag(heurarm::WORLDFIRE_FULL_ORDER, on);
 }
 
@@ -563,16 +566,6 @@ static bool WorldfireGoesOffOnTutoredDraw(const GameState& s)
     return worldfire && (threat || pending) && mana >= 4 && mana + 3 >= need;
 }
 
-// PROTOTYPE, not the USER's order: MTG_WORLDFIRE_TUTOR_FIRST=N also puts the tutors ahead of the draw spells when at
-// least N pieces are missing. With one missing, a tutor after the draws still delivers it as next turn's draw; with two
-// missing, next turn's draw is needed for the other one. 0 = the reviewed rule alone.
-int WorldfirePiecesMissing(const GameState& s);   // DecisionProviders.cpp
-static bool WorldfireTutorFirstTrial(const GameState& s)
-{
-    static const int n = EnvInt("MTG_WORLDFIRE_TUTOR_FIRST", 0);
-    return n > 0 && WorldfirePiecesMissing(s) >= n;
-}
-
 // Position 7 (Mystical Tutor) and 8 (Personal Tutor), after the draws, when this turn is not the go-off turn.
 static constexpr int kWorldfireLateTutors = 6;
 
@@ -598,7 +591,7 @@ int WorldfireProvider::CastOrderRank(const GameState& s, const CardDefinition& d
     // USER: "a line going off this turn would prefer to draw the tutored card immediately"; "if drawing to set up next
     // turn you very well might want to ponder on a clean top 3".
     const int pos = ReviewedCardPosition(def.card.m_name.str(), order);
-    if ((pos == 1 || pos == 2) && !WorldfireGoesOffOnTutoredDraw(s) && !WorldfireTutorFirstTrial(s))
+    if ((pos == 1 || pos == 2) && !WorldfireGoesOffOnTutoredDraw(s))
     { return RankAt(kWorldfireLateTutors + pos); }
     return ReviewedRank(s, def, order, *this);
 }

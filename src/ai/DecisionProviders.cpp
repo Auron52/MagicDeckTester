@@ -55027,13 +55027,6 @@ static WorldfireTutorNeed WorldfireTutorNeedOf(const GameState& s, int controlle
     return n;
 }
 
-// How many of the three pieces (Worldfire, the suspended threat, the mana) are missing (ReviewedCastOrders.cpp).
-int WorldfirePiecesMissing(const GameState& s)
-{
-    const WorldfireTutorNeed n = WorldfireTutorNeedOf(s, s.active_player_index);
-    return (n.have_finisher ? 0 : 1) + (n.have_threat || n.halberdier_pending ? 0 : 1) + (n.mana_short ? 1 : 0);
-}
-
 std::vector<std::string>
 WorldfireProvider::TutorCandidates(const GameState& s, int controller, const CardParams& pp) const
 {
@@ -90359,31 +90352,22 @@ static int LineDemandAfterPayment()
     return later;
 }
 
-// THE SPARE-GATE RULE (MTG_MAZE_HOLD_ACTIVATION): an untapped Maze's End is worth more than its {C} while it can still
-// activate this turn. Its activation is often not in the plan being paid (the plan stops at a draw, or at a land drop
-// that opens the line), so nothing reserves it, and the {C} tier spends it on the first generic pip although spare Gates
-// could pay: T4, Amulet of Vigor's {1} off Maze's End with six Gates untapped, and the tenth Gate's fetch is gone.
-// An UNCONDITIONAL rank was tried and removed (F6-3, above): it spent Gates that Guild Summit's ETB would have tapped for
-// cards. So the hold needs both: no Guild Summit in hand, and enough other untapped lands for this payment, what the
-// line still owes, and the {3}. ORDER ONLY (the ManaSourceRank contract): no payable cost becomes unpayable.
-static bool MazeSpareGatesHold(const GameState& s, const CardDefinition& def)
+// THE SPARE-LAND RULE (2027-01-01): an untapped Maze's End pays LAST while the other untapped lands cover this payment,
+// what the line still owes, and its own {3}. Its activation is often not in the plan being paid (the plan stops at a
+// draw, or at a land drop that opens the line), so nothing reserves it, and the {C} tier spent it on the first generic
+// pip although spare Gates could pay: T4, Amulet of Vigor's {1} off Maze's End with six Gates untapped, and the tenth
+// Gate's fetch was gone (test/scenarios/mazesend_amulet_spares_maze.json). The UNCONDITIONAL hold of 2026-11 (F6-3,
+// above) also held it when the lands could not pay the {3} anyway. Measured on fresh seeds against no hold: standard
+// 2,000 games 31 faster / 12 slower, 2HG 1,000 games 13 / 4, every slower game recovers at d8 b1000. Releasing it
+// whenever a Guild Summit is in hand (its draws want untapped Gates) was worse: 23 / 11 and 10 / 2.
+// ORDER ONLY (the ManaSourceRank contract): no payable cost becomes unpayable.
+static bool MazeSpareLandsPay(const GameState& s, const CardDefinition& def)
 {
-    static const int s_mode = EnvOn("MTG_MAZE_HOLD_ACTIVATION", false) ? 1 : 0;
-    const int mode = heurarm::Int(heurarm::MAZE_HOLD_ACTIVATION, s_mode);
-    if (mode == 0 || !MazeIsMazeDef(&def) || !def.params.tap_tutor_put_cost.has_value()) { return false; }
-    const int me = s.active_player_index;
-    if (mode == 1)
-    {
-        for (const Card& c : s.players[static_cast<std::size_t>(me)].hand)
-        {
-            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
-            if (d != nullptr && !d->params.etb_tap_subtype_draw.empty()) { return false; }
-        }
-    }
+    if (!MazeIsMazeDef(&def) || !def.params.tap_tutor_put_cost.has_value()) { return false; }
     int others = s.floating_mana.Total() - 1;   // this Maze's End is counted below
     for (const Permanent& p : s.battlefield)
     {
-        if (p.controller_index == me && !p.tapped && p.card.IsLand()) { ++others; }
+        if (p.controller_index == s.active_player_index && !p.tapped && p.card.IsLand()) { ++others; }
     }
     const int bill = g_pay_need_live ? g_pay_remaining_mv : 0;
     return others - bill - LineDemandAfterPayment() >= def.params.tap_tutor_put_cost->ManaValue();
@@ -90391,7 +90375,7 @@ static bool MazeSpareGatesHold(const GameState& s, const CardDefinition& def)
 
 int MazesEndProvider::ManaSourceRank(const GameState& s, const CardDefinition& def) const
 {
-    if (MazeSpareGatesHold(s, def)) { return 69; }
+    if (MazeSpareLandsPay(s, def)) { return 69; }
     static const bool s_baldur = EnvOn("MTG_MAZE_TAP_BALDUR_LAST", true);
     if (IsScaledManaLand(def) && heurarm::Flag(heurarm::MAZE_TAP_BALDUR_LAST, s_baldur)
         && ScaledManaNetYield(s, def) > 0

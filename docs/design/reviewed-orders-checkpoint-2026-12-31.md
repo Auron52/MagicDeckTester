@@ -167,13 +167,12 @@ Everything below is committed in the landing worktree `wip/reviewed-orders-land-
 
 ## Worldfire
 
-Slower than the old order in clairvoyant play (standard 4.2600 -> 4.3020, 2HG 4.3940 -> 4.3980); 7 of 33 finished slower
-games do not recover at d8 b0. Non-clairvoyant replay (K=4, d1) of the 103 moved games: standard 13 faster / 20 slower,
-2HG 7 / 6 (a sample chosen by its clairvoyant results). Fresh seeds (`wf/ncf`, 600/300): standard 117 / 110, +0.013
-turns (se 0.051); 2HG 44 / 54, +0.053 (se 0.066). INCONCLUSIVE: that cannot tell a tie from the clairvoyant +0.042, so
-"the loss is clairvoyance" is not established and the order stays OFF. Next: the same run about ten times larger, new
-seeds (`MTG_NC_SEARCH=1 MTG_NC_K=4 MTG_NC_DEPTH=1`), after smoke and regression.
-`MTG_WORLDFIRE_TUTOR_FIRST` recovered little (standard 4.302 -> 4.290 at best).
+**ON since 2027-01-01.** The order is level with the old one when the search cannot see the library: `wf/ncbig` (`MTG_NC_SEARCH=1
+MTG_NC_K=4 MTG_NC_DEPTH=1`, fresh seeds, unfinished games counted as turn 9): standard 6,000 pairs 1,122 faster / 1,099 slower
+(5.5252 -> 5.5153), 2HG 3,000 pairs 540 / 523 (5.6060 -> 5.5950); all 9,000: -0.0102 turns, se 0.0134. In clairvoyant play it is
+slower (standard 4.2600 -> 4.3020, 2HG 4.3940 -> 4.3980) because the old order chose tutor-first or draw-first per game off the
+known top cards. The tutor-first prototype (`MTG_WORLDFIRE_TUTOR_FIRST`) is deleted. Told the USER; `MTG_WORLDFIRE_FULL_ORDER=0`
+turns it off.
 
 ## Firebreathing: evidence so far
 
@@ -584,8 +583,13 @@ drawing walls go ahead of Zenith when that is what pays.
 - **Fresh seeds (standard 1,500 at 20090001, 2HG 750 at 20100001), against the landed order:** standard 23 faster / 9 slower (5.3147
   -> 5.3053), 2HG 9 / 3 (5.1653 -> 5.1560). "Amulet first, waits" and "Summit first" win on the same turn in all 2,250 games, so the
   simpler Summit first is the order.
-- **Open, for the mana redesign:** the payer taps Maze's End for the Amulet's {1} with spare Gates untapped, so Maze's End cannot
-  activate this turn. `test/scenarios/open/mazesend_amulet_taps_maze.json`.
+- **Done (batch 4):** the payer tapped Maze's End for the Amulet's {1} with spare Gates untapped. Now Maze's End pays last while
+  the other untapped lands cover the payment, the rest of the line and its own {3} (`MazeSpareLandsPay`): standard 2,000 games
+  31 faster / 12 slower, 2HG 1,000 games 13 / 4, all slower games recover at d8 b1000.
+  `test/scenarios/mazesend_amulet_spares_maze.json`.
+- **Helper-engine leak (batch 4):** the small engines built inside a game (`AIEngine(DefaultProfile(), 0 or 1)`) set the run's
+  `g_searched_play`, so a searched game went on as unsearched, a depth-0 game as searched, and later games of the same job too
+  (Cantrips d0 s2002 gi 34: T6 fresh, T7 after gi 33). `AIEngine::Helper` leaves the switch alone.
 - **Batch start-up:** the keep-table sweep fix (39.1 s -> 0.7 s for two tables, same digests;
   `docs/design/keeptable-cache-accumulation.md`).
 - **Fill mode (USER: "That's a good idea if we can do it as well."):** `scripts/box_fill.sh`, `scripts/quiet_box.sh`,
