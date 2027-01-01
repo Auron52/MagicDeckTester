@@ -5746,6 +5746,25 @@ inline std::atomic<long long> g_bp_lists{0}, g_bp_avoided{0}, g_bp_verified{0}, 
                               g_bp_bad{0}, g_m2_lists{0};
 inline std::atomic<long long> g_ctt_fans{0};   // kFanCastTrigger fans held lazily (MTG_BLOODSUN_LAZY_CTT)
 inline std::atomic<long long> g_inst_fans{0};  // kFanInstance fans held lazily (W1-1)
+// BIG-LIST NOTE (duel-memspike, logs/duel/duel-memspike.md; MTG_PB_BIG_LIST_NOTE, LOG ONLY, DEFAULT ON at 1,000,000
+// entries; 0 = off; never read by play). A candidate list built as whole Plan objects -- a lazy list materialised by
+// a consumer written against the vector (PbLazyMaterialize / PbLazyMaterializeOrdered / CandSeq::Materialised), or the
+// eager cross products of the subdecision axes (PbAxesAndTwins) -- is a per-thread WORKING SET that no memory budget
+// sees: the plan pool (MTG_PLAN_CACHE_KB) prices only what a cache STORES, after the list exists, and the tier-1
+// ledger holds no plan lists. At ~1-2 KB a plan, a list of millions allocates GBs on one thread in seconds (set10:
+// RSS 6.6 -> 20.4 GB inside 171 s with the plan pool at 178 MB; the Cyclone bp cache has stored 8.9M plans). This
+// names the site, the entry count and the game BEFORE the allocation, so a process the RSS cap kills still says what
+// killed it. At most 50 lines a process.
+inline std::atomic<long long> g_big{0};
+inline void NoteBigList(const char* what, int line, std::size_t n, std::size_t real)
+{
+    static const long long s_min = EnvInt("MTG_PB_BIG_LIST_NOTE", 1000000);   // value-carrying: the entry threshold
+    if (s_min <= 0 || static_cast<long long>(n) < s_min) { return; }
+    if (g_big.fetch_add(1, std::memory_order_relaxed) >= 50) { return; }
+    std::fprintf(stderr, "[pb-big-list] %s line %d entries=%zu real=%zu job=%s rss_mb=%lld\n", what, line, n, real,
+                 heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-",
+                 membudget::CurrentRssBytes() / (1024 * 1024));
+}
 struct Dump
 {
     ~Dump()
@@ -5779,6 +5798,7 @@ static void PbLazyMaterialize(std::vector<TurnSolver::Plan>& all, PbLazyLayout& 
     static const bool s_mat_trace = EnvOn("MTG_PB_LAZY_MAT_TRACE");
     if (s_mat_trace) { std::fprintf(stderr, "[pb-lazy-mat] line %d lazy=%zu real=%zu\n", dbg_line, lz.P, all.size()); }
     const std::size_t total = all.size() + lz.P;
+    pblazycands::NoteBigList("materialise", dbg_line, total, all.size());   // duel-memspike: log only
     std::vector<TurnSolver::Plan> full;
     full.reserve(total);
     for (std::size_t i = 0; i < total; ++i)
@@ -5897,11 +5917,12 @@ public:
         return m_ring[slot];
     }
     // The whole list, materialised in position order (a by-value consumer).
-    std::vector<TurnSolver::Plan> Materialised() const
+    std::vector<TurnSolver::Plan> Materialised(int dbg_line = __builtin_LINE()) const
     {
         if (Live() == nullptr) { return *m_real; }
         std::vector<TurnSolver::Plan> full;
         const std::size_t n = size();
+        pblazycands::NoteBigList("materialise-view", dbg_line, n, m_real->size());   // duel-memspike: log only
         full.reserve(n);
         TurnSolver::Plan syn;
         for (std::size_t i = 0; i < n; ++i)
@@ -5986,12 +6007,14 @@ static void PbLazyRotateFs(std::vector<TurnSolver::Plan>& L, CandOrder& ord, int
 
 // Builds the full list IN ORDER from a lazy, ordered one (every real entry moved, every synthesised one
 // built) and retires the layout and the order -- for a consumer written against the vector.
-static void PbLazyMaterializeOrdered(std::vector<TurnSolver::Plan>& L, PbLazyLayout& lz, CandOrder& ord)
+static void PbLazyMaterializeOrdered(std::vector<TurnSolver::Plan>& L, PbLazyLayout& lz, CandOrder& ord,
+                                     int dbg_line = __builtin_LINE())
 {
     if (!lz.active) { return; }
     pblazycands::g_materialised.fetch_add(1, std::memory_order_relaxed);
     const CandSeq view(L, &lz, &ord);
     const std::size_t N = view.size();
+    pblazycands::NoteBigList("materialise-ordered", dbg_line, N, L.size());   // duel-memspike: log only
     std::vector<TurnSolver::Plan> full;
     full.reserve(N);
     TurnSolver::Plan syn;
@@ -122055,6 +122078,9 @@ static std::size_t PbAxesAndTwins(const GameState& state, bool is_pre_combat,
     SearchBudget b_rerun;
     if (verify) { copy = all; if (b0 != nullptr) { b_rerun = *b0; } }
     AppendSubdecisionAxes(state, is_pre_combat, all, /*idle_pass=*/false, pb_lazy);
+    // duel-memspike (log only): the axes' EAGER clones (the cross products the lazy layout cannot hold -- the tutor
+    // fan, the Ponder keep-vs-shuffle pair -- and every fan of a non-lazy caller) are whole Plans in `all`.
+    pblazycands::NoteBigList(g_bp_enum_depth > 0 ? "axes-eager-bp" : "axes-eager", __LINE__, all.size(), all.size());
     const std::size_t after_axes = all.size() + ((pb_lazy != nullptr && pb_lazy->active) ? pb_lazy->P : 0);
     const std::size_t before_soulbond = all.size();
     AppendSoulbondDeclineVariants(state, all, pb_lazy);
