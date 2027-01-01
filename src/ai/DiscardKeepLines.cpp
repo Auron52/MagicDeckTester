@@ -351,8 +351,10 @@ std::vector<int> FlickerProvider::BucketShedOrder(const GameState& s)
     mana_to(5);
     if (five_drop) { second_blinker(); }
     k.Take(enterer);
-    // LATE BIRDS (state rule): with five mana in play no line takes a Birds; it goes right after the surplus lands.
-    if (board_mana >= 5)
+    // SPARE BIRDS (state rule): a Birds no line took goes right after the surplus lands, before every piece, once five mana
+    // is in play or we have another Birds (USER 2027-01-01: "When we are flooding I would probably keep the second birds over
+    // a 5th land. So we would keep 2 birds and 4 lands, but that is only when we are missing a number of our pieces.").
+    if (board_mana >= 5 || have_birds)
     {
         const int after_lands =
             static_cast<int>(std::find(order.begin(), order.end(), kMisty) - order.begin() + 1) * 10 + 5;

@@ -258,6 +258,21 @@ TEST_CASE("Flicker: the USER's order, 2027-01-01")
     // Chancery is two mana: with two lands it reaches four, so the Forest is only the fifth.
     CHECK(Flick({ TG, BP, F, AC, Pan }) == Names{ F, Pan, AC, BP, TG });
 }
+TEST_CASE("Flicker: a second Birds goes after a fourth land, before a fifth one and after every piece")
+{
+    CHECK(Flick({ TG, BP, F, P, I, Birds, Birds, Herder, Bloss })
+          == Names{ F, Birds, I, P, Herder, Bloss, Birds, BP, TG });              // the fifth land, then the second Birds
+    CHECK(Flick({ TG, BP, F, P, Birds, Birds, Herder, Bloss, Thassa, Circle })
+          == Names{ Birds, Circle, F, Thassa, P, Herder, Bloss, Birds, BP, TG });  // a spare piece outlasts it
+    CHECK(Flick({ P, Birds, Herder, Bloss }, { TG, BP, Birds })
+          == Names{ Birds, P, Herder, Bloss });                                   // one Birds in play counts as the first
+    // USER: "we do keep multiple birds if we are missing mana slots as well, though. 1 land and 3 birds is a potential keep."
+    CHECK(Flick({ TG, Birds, Birds, Birds, Herder, Bloss, Pan })
+          == Names{ Pan, Birds, Herder, Bloss, Birds, Birds, TG });               // each Birds fills a mana slot
+    CHECK(Flick({ TG, Birds, Birds, Birds, Herder, Thassa, Pan, Pan })
+          == Names{ Pan, Thassa, Pan, Birds, Herder, Birds, Birds, TG });
+}
+
 TEST_CASE("Flicker state rule: lock in reach")
 {
     const Names hand{ Slime, Mage, Tusk, Chan }, board{ TG, BP, F, P, Herder };

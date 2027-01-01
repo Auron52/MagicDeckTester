@@ -144,8 +144,12 @@ Built order, first kept first:
 10. Second blinker otherwise.
 11. Another enter-effect creature.
 
-Agent's readings: past three mana a land comes before a second Birds; "missing" means no source at all, not a second one. The
-shed order and both state rules below are unchanged ("Late Birds" now counts mana). Both flags are DEFAULT ON. The keep lines,
+Past three mana a land comes before a second Birds (USER 2027-01-01: *"Yes, I would say past 3 mana a land is kept over a
+birds. Usually we want to curve out. [...] When we are flooding I would probably keep the second birds over a 5th land. So we
+would keep 2 birds and 4 lands, but that is only when we are missing a number of our pieces."*). Built as: a second Birds no
+mana line needs is shed right after the surplus lands, before every piece. Agent's reading, still to confirm: "missing" means
+no source at all, not a second one. The shed order and both state rules below are otherwise unchanged ("Late Birds" now counts
+mana). Both flags are DEFAULT ON. The keep lines,
 worked hands and questions below are the superseded first draft, and the measurement at the end is of that draft.
 
 **The plan.** Creatures with useful enter effects, plus something that blinks them every turn. Soulherder is the best of
