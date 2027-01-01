@@ -1,0 +1,60 @@
+{
+  "_comment": [
+    "Amulet of Vigor, then a Gate that enters tapped (no Gond Gate): the Amulet untaps it and it is the only green source",
+    "for Exploration, whose extra drop is the ninth Gate. Maze's End fetches the tenth: win on turn 4. Unfindable at any budget",
+    "before 2027-01-01. The second Maze's End is the spare colourless source: see open/mazesend_amulet_taps_maze.json."
+  ],
+  "deck": "decks/Maze's End/Maze's End.cod",
+  "turn": 4,
+  "on_the_play": true,
+  "active_life": 20,
+  "opponent_life": 20,
+  "resume_at": "main1",
+  "battlefield": [
+    {
+      "name": "Maze's End"
+    },
+    {
+      "name": "Dimir Guildgate"
+    },
+    {
+      "name": "Boros Guildgate"
+    },
+    {
+      "name": "Rakdos Guildgate"
+    },
+    {
+      "name": "Azorius Guildgate"
+    },
+    {
+      "name": "Orzhov Guildgate",
+      "tapped": true
+    },
+    {
+      "name": "Selesnya Guildgate",
+      "tapped": true
+    },
+    {
+      "name": "Gruul Guildgate",
+      "tapped": true
+    },
+    {
+      "name": "Maze's End"
+    }
+  ],
+  "hand": [
+    "Amulet of Vigor",
+    "Exploration",
+    "Simic Guildgate",
+    "Golgari Guildgate"
+  ],
+  "library": [
+    "Izzet Guildgate"
+  ],
+  "library_filler": "Gates Ablaze",
+  "library_size": 30,
+  "depth": 3,
+  "budget_ms": 0,
+  "max_turns": 6,
+  "expect_win_turn": 4
+}

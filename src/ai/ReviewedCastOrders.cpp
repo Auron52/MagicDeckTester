@@ -646,6 +646,10 @@ bool MillProvider::OrderOpaqueCastsByRank() const { return MillFullOrderOn(); }
 // USER: the land drop "preferably after Guild Summit for the extra draw, but can be moved earlier to pay costs"; "should play
 // lands after Guild Summit when possible". LandEntrySpotsRule: the land right after Summit when the casts pay that way,
 // preferred on a tie, with land-first still searched.
+// USER, 2027-01-01, on Amulet of Vigor: "it can wait in the case where the land enters untapped", and "Amulet after Guild
+// Summit is the more natural default order and then we could just switch them when required to pay". The switch is a line the
+// search lists itself: Amulet, a land that enters tapped (and untaps), then the casts its mana pays for, Summit included
+// (TurnSolver.cpp, untapper_first). Measured the same, game for game, as Amulet first with a wait (1500 std / 750 2HG).
 static bool MazesEndFullOrderOn()
 {
     static const bool on = EnvOn("MTG_MAZES_END_FULL_ORDER", true); // DEFAULT ON after the 2027-01-01 1500/750 holdout; =0 restores the prior order
@@ -656,8 +660,8 @@ int MazesEndProvider::CastOrderRank(const GameState& s, const CardDefinition& de
 {
     if (!MazesEndFullOrderOn()) { return DeckProvider::CastOrderRank(s, def); }
     static constexpr std::array<const char*, 8> order = {
-        "Amulet of Vigor",
         "Guild Summit",
+        "Amulet of Vigor",
         "Exploration",
         "Sylvan Scrying",
         "Archdruid's Charm",
@@ -708,24 +712,6 @@ void MazesEndProvider::ArrangeCastOrder(const GameState& s, const std::vector<Ac
         const int amulet = FindAt(actions, order, [](const Action& a) { return IsHandCast(a, "Amulet of Vigor"); });
         const bool first = (amulet >= 0 && amulet < scry) || CharmLandEntersReady(s);
         if (first) { MoveBefore(order, charm, scry); }
-    }
-    // PROTOTYPE, not the USER's order (MTG_MAZE_AMULET_WAITS, default OFF): an Amulet of Vigor cast ahead of Guild Summit takes
-    // the mana that would have paid Summit before the land drop, and the land then enters without its draw (2HG 20080001
-    // game 373, turn 4). Amulet waits behind Summit when that is what lets Summit be paid on this board.
-    static const bool amulet_waits = EnvOn("MTG_MAZE_AMULET_WAITS");
-    if (amulet_waits && s.ActivePlayer().lands_played_this_turn < s.ActivePlayer().LandDropsAvailable())
-    {
-        const int am = FindAt(actions, order, [](const Action& a) { return IsHandCast(a, "Amulet of Vigor"); });
-        const int su = FindAt(actions, order, [](const Action& a) { return IsHandCast(a, "Guild Summit"); });
-        if (am >= 0 && su > am)
-        {
-            const std::vector<int> before(order.begin(), order.begin() + su + 1);
-            std::vector<int> moved = order;
-            MoveBefore(moved, am, su + 1);
-            const std::vector<int> after(moved.begin(), moved.begin() + su);   // Summit now sits at su - 1
-            if (!TurnSolver::OrderPaysSequentially(s, actions, before) && TurnSolver::OrderPaysSequentially(s, actions, after))
-            { order.swap(moved); }
-        }
     }
     // USER: Guild Summit then Exploration, "but also allow for the other if it isn't playable otherwise".
     const int summit      = FindAt(actions, order, [](const Action& a) { return IsHandCast(a, "Guild Summit"); });

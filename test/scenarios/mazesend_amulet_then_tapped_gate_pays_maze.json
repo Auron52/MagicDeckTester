@@ -1,0 +1,59 @@
+{
+  "_comment": [
+    "Amulet of Vigor, then a Gate that enters tapped (no Gond Gate): the Amulet untaps it and it is the fourth mana",
+    "(Amulet 1 + Maze's End 3) with three other untapped sources. Nine Gates, the fetch is the tenth: win on turn 4."
+  ],
+  "deck": "decks/Maze's End/Maze's End.cod",
+  "turn": 4,
+  "on_the_play": true,
+  "active_life": 20,
+  "opponent_life": 20,
+  "resume_at": "main1",
+  "battlefield": [
+    {
+      "name": "Maze's End"
+    },
+    {
+      "name": "Dimir Guildgate"
+    },
+    {
+      "name": "Boros Guildgate"
+    },
+    {
+      "name": "Rakdos Guildgate"
+    },
+    {
+      "name": "Azorius Guildgate",
+      "tapped": true
+    },
+    {
+      "name": "Selesnya Guildgate",
+      "tapped": true
+    },
+    {
+      "name": "Gruul Guildgate",
+      "tapped": true
+    },
+    {
+      "name": "Golgari Guildgate",
+      "tapped": true
+    },
+    {
+      "name": "Orzhov Guildgate",
+      "tapped": true
+    }
+  ],
+  "hand": [
+    "Amulet of Vigor",
+    "Simic Guildgate"
+  ],
+  "library": [
+    "Izzet Guildgate"
+  ],
+  "library_filler": "Gates Ablaze",
+  "library_size": 30,
+  "depth": 3,
+  "budget_ms": 0,
+  "max_turns": 6,
+  "expect_win_turn": 4
+}

@@ -349,7 +349,7 @@ TEST_CASE("Maze's End reviewed order: Summit before Exploration")
                           "Gates Ablaze" };
     CheckOrder(prov, heurarm::MAZES_END_FULL_ORDER, order, -1);
     CheckOrder(prov, heurarm::MAZES_END_FULL_ORDER,   // an Amulet of Vigor in the line: Charm before Scrying
-               { "Amulet of Vigor", "Guild Summit", "Exploration", "Archdruid's Charm", "Sylvan Scrying", "Burgeoning",
+               { "Guild Summit", "Amulet of Vigor", "Exploration", "Archdruid's Charm", "Sylvan Scrying", "Burgeoning",
                  "Manabond", "Gates Ablaze" }, -1);
     // USER: Charm before Scrying when its land can tap at once (Amulet of Vigor, or a Gate found under a Gond Gate).
     Arm on(heurarm::MAZES_END_FULL_ORDER, true);
@@ -368,6 +368,9 @@ TEST_CASE("Maze's End reviewed order: Summit before Exploration")
     // USER: lands after Guild Summit when possible. The position is counted, and the deck prefers the later spot.
     CHECK(TurnSolver::PutsLandfallWatcher(Cast("Guild Summit")));
     CHECK_FALSE(TurnSolver::PutsLandfallWatcher(Cast("Exploration")));
+    // An Amulet of Vigor counts only for a land that enters tapped, which it untaps.
+    CHECK(TurnSolver::LandSlotCounts(s, Cast("Amulet of Vigor"), "Simic Guildgate"));
+    CHECK_FALSE(TurnSolver::LandSlotCounts(s, Cast("Amulet of Vigor"), "Talon Gates of Madara"));
     CHECK(prov.LandEntrySpotsRule(s));
     Arm off(heurarm::MAZES_END_FULL_ORDER, false);
     CHECK_FALSE(prov.LandEntrySpotsRule(s));

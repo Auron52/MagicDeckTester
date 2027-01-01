@@ -46782,7 +46782,8 @@ void TurnSolver::LandSlotWatchersFirst(const std::vector<Action>& acts, std::vec
 void TurnSolver::LandSlotWatchersFirst(const GameState& state, const std::vector<Action>& acts,
                                        std::vector<int>& order, const std::string& land)
 {
-    if (!state.deck_has_land_etb_target || !LandCarriesEtbPump(land)) { LandSlotWatchersFirst(acts, order); return; }
+    if (!LandOrderMatters(state) && (!state.deck_has_land_etb_target || !LandCarriesEtbPump(land)))
+    { LandSlotWatchersFirst(acts, order); return; }
     std::stable_partition(order.begin(), order.end(), [&](int i)
     { return LandSlotCounts(state, acts[static_cast<std::size_t>(i)], land); });
 }
@@ -46795,9 +46796,20 @@ bool TurnSolver::LandCarriesEtbPump(const std::string& land)
                              || ld->params.etb_target_creature_pump_toughness > 0);
 }
 
+// AN UNTAPPER CAST (Amulet of Vigor) under a land that enters tapped: a land played after it untaps and pays for the
+// rest of the line, one played before it does not. Only where the land's position is searched (LandOrderMatters).
+static bool UntapperCountsForLand(const GameState& state, const Action& a, const std::string& land)
+{
+    if (a.kind != Action::Kind::CastFromHand || !LandOrderMatters(state) || land.empty()) { return false; }
+    const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+    if (d == nullptr || !d->params.untap_own_permanent_entering_tapped) { return false; }
+    const CardDefinition* ld = CardDatabase::Instance().Lookup(land);
+    return ld != nullptr && ld->params.enters_tapped && !ld->params.etb_bounce_land;   // a Karoo has its own axis
+}
+
 bool TurnSolver::LandSlotCounts(const GameState& state, const Action& a, const std::string& land)
 {
-    if (PutsLandfallWatcher(a)) { return true; }
+    if (PutsLandfallWatcher(a) || UntapperCountsForLand(state, a, land)) { return true; }
     if (!state.deck_has_land_etb_target || !LandCarriesEtbPump(land)) { return false; }
     // A HASTE creature cast (hand / graveyard cast, a Vial put): the only cast after which the land's pump can land
     // on a body that attacks THIS turn and was not already on the battlefield. A non-haste creature cast is
@@ -99829,7 +99841,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             // the executor's exec_slot_hook / exec_cont_land_hook are the twins); an activation position counts
             // watchers only. Identical to the watcher test for every deck without the stamp.
             const bool watcher = TurnSolver::PutsLandfallWatcher(a);
-            if (!watcher && !state.deck_has_land_etb_target) { return; }
+            if (!watcher && !state.deck_has_land_etb_target && !LandOrderMatters(state)) { return; }
             if (land_pending && (watcher || TurnSolver::LandSlotCounts(state, a, karoo_land_name))
                 && ++deferred_watchers_seen == deferred_land_slot) { play_deferred_land(); }
             if (cont_pending && (watcher || TurnSolver::LandSlotCounts(state, a, cont_land.name))
@@ -135895,18 +135907,38 @@ static PrefixProbeGuard PositionPrefixProbeGuard(const GameState& state, const T
     return PrefixProbeGuard::None;
 }
 
-// Do the plan's hand casts, in the order the apply runs them, pay up to and including its last land-entry watcher
-// (PutsLandfallWatcher) on `state` as it stands, before the plan's land?
-static bool CastsThroughLastWatcherPay(const GameState& state, const TurnSolver::Plan& p)
+// GUILD SUMMIT's preferred land position: the latest position (Plan::land_slot) at or after the plan's last
+// land-entry-draw cast whose casts pay, in the order the apply runs them, on `state` as it stands, before the plan's
+// land. 0 = the casts up to that Summit do not pay without the land (or the plan casts none).
+static int LatestPaidSlotFromEntryDraw(const GameState& state, const TurnSolver::Plan& p)
 {
     std::vector<int> ord;
     for (int i = 0; i < static_cast<int>(p.actions.size()); ++i)
     { if (p.actions[static_cast<std::size_t>(i)].kind == Action::Kind::CastFromHand) { ord.push_back(i); } }
-    std::stable_sort(ord.begin(), ord.end(), [&](int x, int y)
-    { return CastOrderLess(state, p.actions[static_cast<std::size_t>(x)], p.actions[static_cast<std::size_t>(y)]); });
-    ApplyDeckCastArrangement(state, p.actions, ord);
-    while (!ord.empty() && !TurnSolver::PutsLandfallWatcher(p.actions[static_cast<std::size_t>(ord.back())])) { ord.pop_back(); }
-    return !ord.empty() && TurnSolver::OrderPaysSequentially(state, p.actions, ord);
+    if (!p.searched_order)
+    {
+        std::stable_sort(ord.begin(), ord.end(), [&](int x, int y)
+        { return CastOrderLess(state, p.actions[static_cast<std::size_t>(x)], p.actions[static_cast<std::size_t>(y)]); });
+        ApplyDeckCastArrangement(state, p.actions, ord);
+    }
+    int slot = 0;
+    std::vector<std::pair<int, std::size_t>> spots;   // (slot, casts before it), from the last entry-draw cast on
+    for (std::size_t k = 0; k < ord.size(); ++k)
+    {
+        const Action& a = p.actions[static_cast<std::size_t>(ord[k])];
+        if (!TurnSolver::LandSlotCounts(state, a, p.land_to_play)) { continue; }
+        ++slot;
+        const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+        const bool draws = d != nullptr && DefDrawsOnLandSubtypeEnter(d->params);
+        if (draws) { spots.clear(); }
+        if (draws || !spots.empty()) { spots.push_back({ slot, k + 1 }); }
+    }
+    for (auto it = spots.rbegin(); it != spots.rend(); ++it)
+    {
+        const std::vector<int> prefix(ord.begin(), ord.begin() + static_cast<std::ptrdiff_t>(it->second));
+        if (TurnSolver::OrderPaysSequentially(state, p.actions, prefix)) { return it->first; }
+    }
+    return 0;
 }
 
 static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const GameState& state,
@@ -137961,6 +137993,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
     // Vigor taps for the colour it chose; a paid Plaza leaves {1} less): enumerating once and re-pinning
     // afterwards would leave every line that needs the other choice's mana unfindable at any budget.
     // -1 = no pin (every land without such a choice -> byte-identical).
+    // Each untapper (Amulet of Vigor) this node can cast alone, with the board after it; filled by the first tapped land.
+    std::optional<std::vector<std::pair<Action, GameState>>> untapper_first;
     auto add_for_land = [&](const std::string& land_name, const std::string& fetch_target,
                             const std::string& land_face = "", bool from_top = false,
                             bool float_old_city = false, int entry_pin = -1, int exile_number = 0)
@@ -138081,6 +138115,72 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
                 }
             }
             all.push_back(std::move(p));
+        }
+        // AN UNTAPPER CAST THIS TURN, THEN A LAND THAT ENTERS TAPPED (Maze's End, 2027-01-01; the Karoo twin is G1b below).
+        // "Amulet of Vigor, Simic Guildgate (untaps), Exploration off it" was unfindable at any budget: the land-first list
+        // above has the Gate tapped, the deferred list has no Gate mana, and the Amulet opens no breakpoint. So for each
+        // untapper the node can cast alone, apply it, play this land, and enumerate the casts on THAT board. Only the
+        // plans that need the land's mana are kept: the others are the land-position variants of the plans already listed.
+        if (!karoo_drop && !from_top && exile_number == 0 && LandOrderMatters(state)
+            && EnteringTappedUntapperCount(state, state.active_player_index) == 0)
+        {
+            const CardDefinition* ld = CardDatabase::Instance().Lookup(land_name);
+            if (ld != nullptr && ld->params.enters_tapped && !ld->params.etb_bounce_land && LandWouldEnterTapped(state, *ld))
+            {
+                if (!untapper_first)
+                {
+                    untapper_first.emplace();
+                    const auto& hand = state.ActivePlayer().hand;
+                    const bool held = std::any_of(hand.begin(), hand.end(), [](const Card& c)
+                    {
+                        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+                        return d != nullptr && d->params.untap_own_permanent_entering_tapped;
+                    });
+                    std::vector<std::string> seen;
+                    if (held)
+                    {
+                        for (const TurnSolver::Plan& p0 : EnumeratePlans(state, is_pre_combat))
+                        {
+                            if (p0.actions.size() != 1 || p0.actions[0].kind != Action::Kind::CastFromHand) { continue; }
+                            const Action& ua = p0.actions[0];
+                            const CardDefinition* ud = ua.def ? ua.def : CardDatabase::Instance().LookupInterned(ua.card_name);
+                            if (ud == nullptr || !ud->params.untap_own_permanent_entering_tapped) { continue; }
+                            if (std::find(seen.begin(), seen.end(), ua.card_name.str()) != seen.end()) { continue; }
+                            seen.push_back(ua.card_name.str());
+                            TurnSolver::Plan pc = p0;
+                            pc.land_decided = true;
+                            pc.land_to_play.clear();
+                            GameState base = state;
+                            ApplyPlanDirect(base, pc, is_pre_combat);
+                            if (EnteringTappedUntapperCount(base, base.active_player_index) <= 0) { continue; }
+                            untapper_first->push_back({ ua, std::move(base) });
+                        }
+                    }
+                }
+                for (const auto& [ua, base] : *untapper_first)
+                {
+                    GameState lf = base;
+                    if (!PlayLandByName(lf, land_name, fetch_target, true, land_face, entry_pin, false, 0)) { continue; }
+                    for (TurnSolver::Plan& p : EnumeratePlans(lf, is_pre_combat))
+                    {
+                        std::stable_sort(p.actions.begin(), p.actions.end(), [&](const Action& x, const Action& y)
+                        { return CastOrderLess(state, x, y); });
+                        std::vector<int> casts;
+                        for (int i = 0; i < static_cast<int>(p.actions.size()); ++i)
+                        { if (p.actions[static_cast<std::size_t>(i)].kind == Action::Kind::CastFromHand) { casts.push_back(i); } }
+                        if (casts.empty() || TurnSolver::OrderPaysSequentially(base, p.actions, casts)) { continue; }
+                        p.actions.insert(p.actions.begin(), ua);
+                        p.searched_order = true;   // the untapper stays first, then the land (position 1), then the rest
+                        p.land_slot      = 1;
+                        p.land_decided   = true;
+                        p.land_to_play   = land_name;
+                        p.fetch_target   = fetch_target;
+                        p.land_face      = land_face;
+                        if (entry_pin >= 0) { p.rad_mode = entry_pin; }
+                        all.push_back(std::move(p));
+                    }
+                }
+            }
         }
         if (karoo_drop) { add_karoo_first_untap_plans(land_name, fetch_target, land_face, from_top, exile_number, first_plan); }
         // THE KAROO LAND-FIRST UNDER AN UNTAPPER (Grozoth G1 D4, 2026-12-25). The deferral above enumerates a Karoo
@@ -138616,7 +138716,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
         // The land-position count for a LAND-FIRST plan: watchers, plus haste casts under a Peaks drop.
         const auto slots_in = [&state, &watchers_in](const TurnSolver::Plan& p)
         {
-            if (!state.deck_has_land_etb_target || !TurnSolver::LandCarriesEtbPump(p.land_to_play)) { return watchers_in(p); }
+            if (!LandOrderMatters(state)
+                && (!state.deck_has_land_etb_target || !TurnSolver::LandCarriesEtbPump(p.land_to_play))) { return watchers_in(p); }
             int n = 0;
             for (const Action& a : p.actions) { if (TurnSolver::LandSlotCounts(state, a, p.land_to_play)) { ++n; } }
             return n;
@@ -138772,8 +138873,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
             // probed (a breakpoint is a Blanket guard) -- but its breakpoint opens after its own payment, so whether the
             // casts up to it pay without the land is a plain payment question. When they do, the spot after the last
             // Summit goes ahead of land-first in the list (the preference on a tie); every position stays.
-            const bool summit_late = two_spots && !probed && w > 0 && state.deck_has_land_enter_draw
-                                  && CastsThroughLastWatcherPay(state, p);
+            const int summit_late = (two_spots && !probed && w > 0 && state.deck_has_land_enter_draw)
+                                  ? LatestPaidSlotFromEntryDraw(state, p) : 0;
             const bool prefer_late = two_spots && probed;
             // The deck's latest-spot preference picks the latest position that drops nothing.
             int latest = payable;
@@ -138796,7 +138897,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
                 }
                 after.push_back(std::move(v));
             }
-            if (summit_late) { std::swap(all[i], after.back()); }   // k == payable == w was emitted last
+            if (summit_late > 0 && summit_late <= w)   // unprobed: positions 1..w were all emitted, in order
+            { std::swap(all[i], after[after.size() - static_cast<std::size_t>(w - summit_late) - 1]); }
         }
         TRACE("landafter", "T%d land position -> %zu after-casts + %zu mid-sequence variants (%zu land options, %zu unpayable-prefix positions not emitted)",
               state.turn_number, n_after, after.size() - n_after, offered_lands.size(), n_slot_pruned);
