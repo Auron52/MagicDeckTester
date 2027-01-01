@@ -9,7 +9,7 @@ Record with the mechanisms, fixes, flags, repros and USER question: logs/duel/s1
 - Item 4 (completeness round no-win tops): MTG_NCK_COMP_NOWIN_TOPS ON.
 - Item 11 Tide Shaper half: verdict only (legal, not a wasted branch, dominated only for Botanical Sanctum). No code.
 - Unit test test/unit/test_s12fix_vote.cpp (in CMakeLists). Written, NOT built or run.
-- Commits: 30cec85bc8 (code + tests + record), then the commit carrying this handoff (lead-plan empty guard + record update).
+- Commits: d06afbcaae (code + tests + record), then the commit carrying this handoff (lead-plan empty guard + record update).
 
 ## Remaining, in order
 1. SYNTAX CHECK PENDING. Queued in the lane at 15:56 UTC (box_lane pid 1337598, script build/scratch/s12fix-vote/syn.sh):
