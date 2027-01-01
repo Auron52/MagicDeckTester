@@ -66,3 +66,30 @@ not a stated reason (nothing in Call costs the Tutor at the end step: 3 mana sta
 USER's 12-31 night "try additional futures to corroborate or refute" for a one-world margin -- an escalation trigger
 "the pass leads a play by exactly ONE world" (ADAPT_SUSPECT's trigger widened from 0 to 1). Not built: it is the same
 USER-owned design question as s11fix-vote item 2/3b (lambda / escalation). Question below.
+
+## Item C (S11__Cyclone__MBurn__01 seq 62/64): Searing Blaze without landfall in Cyclone's after-blockers window -- NOT covered by NOWMODE; diagnosis
+
+MTG_SPARE_INSTANT_NOWMODE (cherry-picked) reads only `nck::InstantCastMask`, i.e. the spare-instant ORDER among exact
+ties at OUR main-phase roots (vote cost bit, FSLineWin, SWL). The window cast is a different decision: the responder's
+menu (`opresp::PairedBurnOptions`, OpponentResponses.cpp) offers the 1+1 Blaze at AfterBlockers, and the exchange scores
+it with `FovForecast` keys. Its keys `8/0/16/0/27 -> 11/6/16/0/30` say the 1+1 now turned 3 of 8 determinisations into
+Cyclone losses inside the window's forecast (outcome 8 -> 11, won 0 -> 6), and holding it won NONE: the pass branch never
+realised the 3+3 landfall Blaze on Burn's own next turn. That ply is played by Burn's forecast copy at the window PRICE
+(`FovForecastMs`: min(model 20, PlayBudgetMs / (fc_n x 2 x fov_turns)) virtual ms per decision, ~1-3 ms here), so the
+"later" use of a held card is scored by a starved copy while the "now" use is scored exactly. Same mechanism as item 2
+(below). Not fixed here (see item 2 for the shape both need). Also a Cyclone-side misplay (Remand on a spell better
+recast): the s11fix-cyc / duel-counter-hold-value area, not mine.
+
+## Item 3 (S11__MBurn__Stompy__01 seq 38): Vaultborn Tyrant does not block Incinerator -- diagnosis in progress
+
+`[duel-block] round=4 cands=2 chosen=0 rule=1 tier=2 clock=-3`: SearchBlocks scored no-block (tier 2, I win the race in 3)
+over the rule's block. If the probe's combat made Vaultborn's token copy, the block keeps the same 6/6 attacker and
+removes Burn's only creature (clock2 = 1000 vs 2), so it would win the comparison: the score says the probe did NOT see
+the token (or saw it without its +3/draw: in Burn's state the enter-watcher presence gate
+`deck_has_creature_enter_watcher` is stamped from Burn's list + the other side's CrossSideCard cards only, so a projected
+Vaultborn token's gain/draw cannot fire there -- that alone would not flip the race key, the missing token would). Code
+read: OnCreatureDies runs for projections (SweepZeroToughnessSba / the SBA loops call it, then FireSbaProjectionDies);
+the exact site that drops the token in the probe is not yet located. Added print-only `MTG_DUEL_BLOCK_TRACE=1`
+(SearchBlocks: each declaration's leaf and the defender's creatures after the probe) for the combined build.
+Repro: S11__MBurn__Stompy__01 stop_after_round 4, MTG_DUEL_BLOCK_TRACE=1: the r4 `[block-trace]` cand=1 line lists the
+defender's creatures; `Vaultborn Tyrant(tok)` absent = the probe drops the dies trigger.
