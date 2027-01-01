@@ -64,14 +64,23 @@ The gate is wall time (USER 2026-12-27 / 12-28), so 0.715x is a real failure; th
 - Scenarios 932/932 (`build/scratch/claude/scen31.log`).
 - Full mixed check (50 Shrines games beside six heavy Hinata games): 3,023 s total, against 6,460 s in cost30; no digest or unit moved.
 
+## Tie-break: default ON kept (2026-12-31 23:24 UTC)
+1,000 fresh pairs at play settings: net -7 turns, 20 better, 13 worse, both halves negative (`logs/shrines/tiebreak32.log`).
+
+## Merged onto the Planeswalkers / Curses / Triple Triad landing (2027-01-01)
+- The branch is ONE commit on top of `ff56655c50`; its step-by-step history is `wip/shrines-int-20261231`, the merged copy is
+  `wip/shrines-merged-20270101`. 19 conflict regions, all additive except the cast-dominance guard (both conditions kept), the
+  search-order switch (both kept) and the empty Vivid land's colour (upstream's table; same answer).
+- On the merged source: Release builds, `mtg-cipher-test` and `mtg-shrines-test` pass.
+- Before the merge, smoke showed `buyback2hg` d5 s1001 gi 16 playing another line (unwon both ways, average unchanged). Not the
+  dominance chain, the plan pool, or the `HeuristicArm` identity switches. Compare it again in the run below.
+
 ## Running
-`build/scratch/claude/tie32.sh` (log `tie32.log`, pid `tie32.pid`, holds `build/.heavy.lock`): tie-break sample, 1,000 fresh pairs
--> `logs/shrines/tiebreak32.log`, then smoke for every deck -> `smoke32.log`.
+`build/scratch/claude/both34.sh` (`both34.status`, `both34.log`, `both34.pid`; holds `build/.heavy.lock`): smoke + regression, every deck.
 
 ## Next
-1. Read the tie-break verdict. If the default stands, accept the Shrines regression rows from the cost31 run
-   (`regression.sh --regression --deck=shrines --accept`), then smoke rows; run regression for the remaining decks.
-2. `verify_deck.py`, then the push queue (join, rebase, land), carrying the Cipher fix. Full overnight GT is the periodic run's.
-3. Panglacial Ramp: GT after bucket bottoming, `mullgen.sh run 'decks/Panglacial Ramp' fast`, then `valueleaf.sh run`.
+1. Audit it: Shrines rows are new; Panglacial Ramp moves with the USER's bucket bottoming; attribute everything else. Accept.
+2. `verify_deck.py`, then the push queue (join, rebase, land). Full overnight GT is the periodic run's.
+3. Panglacial Ramp: `mullgen.sh run 'decks/Panglacial Ramp' fast`, then `valueleaf.sh run 'decks/Panglacial Ramp'`.
 4. Modern Auras mulligan profile (USER 2026-12-31): `mullgen.sh run 'decks/Modern Auras' fast`.
 5. Cipher: no mulligan profile or value leaf (USER). Its ledger is updated for the fourth copy.
