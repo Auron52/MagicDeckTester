@@ -4,8 +4,9 @@
 // c.HasType(), c.m_mana_cost, c.m_power and CardHasSubtype(c, ...) are all false / empty on it. Each rule below read
 // one of those straight off a zone card, so it never saw the card it is about. Every case builds the position with
 // full cards, strips its zones to placeholders, and requires the same answer (plus the answer the rule's own
-// comment calls for). NOT YET RUN: check each case fails on the old source and passes on the fixed one.
+// comment calls for).
 #include <doctest/doctest.h>
+#include <nlohmann/json.hpp>
 
 #include "ai/DecisionProviders.h"
 #include "ai/HeuristicArm.h"
@@ -17,6 +18,7 @@
 #include "core/SpellEffects.h"
 
 #include <algorithm>
+#include <fstream>
 #include <initializer_list>
 #include <string>
 #include <vector>
@@ -199,7 +201,7 @@ TEST_CASE("Hand types: Spirits' Lingering Souls access finds the black dual in t
 {
     static const SpiritsProvider sp;
     const GameState s = HtState(sp, { "Plains", "Island", "Plains" },
-                                { "Flooded Strand", "Lingering Souls", "Supreme Phantom", "Mausoleum Wanderer", "Spell Queller",
+                                { "Flooded Strand", "Lingering Souls", "Supreme Phantom", "Mausoleum Wanderer", "Metallic Mimic",
                                   "Plains", "Island", "Aether Vial" }, { "Godless Shrine", "Plains" });
     CHECK(HtShed(sp, HtReal(s)) == HtShed(sp, s));
 }
@@ -271,11 +273,12 @@ TEST_CASE("Hand types: Planeswalkers' dig, +3 target and discard")
     const std::vector<Card> look{ HtCard("Forest", 400), HtCard("Birds of Paradise", 401) };
     const GameState d = HtReal(HtState(pw, { "Forest", "Forest", "Forest" }, { "Island", "Island" }));
     CHECK(pw.EtbDigCandidates(d, 0, HtPlaceholders(look), { 0, 1 }) == std::vector<int>{ 1, 0 });
-    // A Jace in hand needs the only Island: the +3 is aimed at the Forest alone.
+    // A Jace in hand needs the only Island: the +3 is aimed at the Forest alone. Loyalty 6: an own target is allowed only
+    // when +3 makes the ultimate (9) payable.
     const GameState t = HtState(pw, { "Island", "Forest" }, { "Jace, the Mind Sculptor" });
     const CardDefinition& bolas = HtDef("Nicol Bolas, Planeswalker");
-    CHECK(pw.OwnPermanentLoyaltyTargets(t, bolas, 0, 5, { 100, 101 }) == std::vector<int>{ 101 });
-    CHECK(pw.OwnPermanentLoyaltyTargets(HtReal(t), bolas, 0, 5, { 100, 101 }) == std::vector<int>{ 101 });
+    CHECK(pw.OwnPermanentLoyaltyTargets(t, bolas, 0, 6, { 100, 101 }) == std::vector<int>{ 101 });
+    CHECK(pw.OwnPermanentLoyaltyTargets(HtReal(t), bolas, 0, 6, { 100, 101 }) == std::vector<int>{ 101 });
     // Reflecting Pool is a source only with another land behind it, and Selesnya Sanctuary needs one to return.
     const GameState h = HtState(pw, {}, { "Reflecting Pool", "Selesnya Sanctuary", "Forest", "Oko, Thief of Crowns", "Karn Liberated",
                                           "Ral Zarek", "Garruk, Primal Hunter", "Doubling Season", "Interplanar Beacon" });
@@ -350,13 +353,18 @@ TEST_CASE("Hand types: the engine's enumeration reads hand creatures and hand sp
     CHECK(surges(HtReal(b)) > 0);
 }
 
-TEST_CASE("Hand types: keep features count the lands for a model fitted on the definition read only")
+TEST_CASE("Hand types: keep features never depended on the placeholder land flag")
 {
-    const std::vector<Card> full{ HtCard("Mountain", 1), HtCard("Mountain", 2), HtCard("Lightning Bolt", 3) };
-    KeepModel m;
-    m.featurizer = kFeaturizerDefinition;
-    CHECK(ComputeKeepFeatures(HtPlaceholders(full), 0, true, m) == ComputeKeepFeatures(full, 0, true, m));
-    // A shipped model (version 1) keeps the read it was fitted on.
-    KeepModel old;
-    CHECK(ComputeKeepFeatures(HtPlaceholders(full), 0, true, old) != ComputeKeepFeatures(full, 0, true, old));
+    // ComputeKeepFeatures resolves every land through LandFaceDefOf first, so its c.IsLand() fallback needs no change.
+    const KeepModel m;
+    std::ifstream in(ResolveHeuristicDefaultsPath("src/cards/data/cards.json"));
+    const nlohmann::json all = nlohmann::json::parse(in);
+    int cards = 0;
+    for (const auto& j : all.at("cards"))
+    {
+        const std::vector<Card> full{ HtCard("Mountain", 1), HtCard(j.at("name").get<std::string>(), 2), HtCard("Lightning Bolt", 3) };
+        CHECK(ComputeKeepFeatures(HtPlaceholders(full), 0, true, m) == ComputeKeepFeatures(full, 0, true, m));
+        ++cards;
+    }
+    CHECK(cards > 1000);
 }

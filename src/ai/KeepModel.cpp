@@ -121,9 +121,7 @@ std::vector<int> ComputeKeepFeatures(const std::vector<Card>& hand, int mulligan
         // face def inside the land branch; the nonland tail keeps reading the card's own front.
         const CardDefinition* lface = LandFaceDefOf(front);
         const CardDefinition* def = lface ? lface : front;
-        // Per MODEL, like subtype_density: a model fitted on the placeholder read keeps it (KeepModel::featurizer).
-        const bool def_land = model.featurizer >= kFeaturizerDefinition || PlaceholderFeaturesOn();
-        const bool is_land = lface ? true : ZoneCardIf(def_land, c).IsLand();
+        const bool is_land = lface ? true : c.IsLand();
         if (is_land)
         {
             ++land;
