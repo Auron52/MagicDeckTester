@@ -539,7 +539,7 @@ inline bool HumanPriorityChoiceAnnounceable(const GameState& state, const Upkeep
     RevealLogPause quiet;
     std::vector<std::string> drops, reasons;
     PlayDropSinkScope drop_scope(&drops, &reasons);
-    AIEngine caster(MulliganProfile::DefaultProfile(), 0);
+    AIEngine caster(AIEngine::Helper{0});
     GameEngine engine(caster);
     return ApplyUpkeepResponseStep(trial, engine, choice, /*last=*/true, control) != UpkeepResponseResult::Invalid;
 }

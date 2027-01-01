@@ -446,7 +446,7 @@ HumanCommitPreview PrepareHumanCommit(const GameState& state, const TurnSolver::
                 bool cast = true;
                 if (pending.cast)
                 {
-                    AIEngine caster(MulliganProfile::DefaultProfile(),0);
+                    AIEngine caster(AIEngine::Helper{0});
                     cast = caster.CastMainSpell(g,*pending.cast,is_pre_combat_main);
                 }
                 if (!cast || g.spells_cast_this_turn <= casts_before)

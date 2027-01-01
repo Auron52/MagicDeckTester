@@ -37,6 +37,13 @@ public:
     //                  (maps to rollout work units via SearchBudget; see that
     //                  header). 0 = unlimited. Replaces the old wall-clock timeout
     //                  so results are reproducible and machine-independent.
+    // A HELPER engine: built inside a game that is already running, to announce one cast or play out one response
+    // window. It must not touch the run's searched-play switch (g_searched_play, "this run plays searched"): the
+    // ordinary constructor sets it from its own depth, so a depth-0 helper turned it off for the rest of a searched
+    // game and a depth-1 helper turned it on for the rest of a depth-0 game -- and for every later game of the same
+    // batch job, whose engine is built once. Cantrips d0 s2002 gi 34 won on T6 fresh and on T7 after gi 33.
+    struct Helper { int depth = 0; };
+    explicit AIEngine(Helper h) : m_profile(MulliganProfile::DefaultProfile()), m_lookahead_depth(h.depth) {}
     explicit AIEngine(MulliganProfile profile = MulliganProfile::DefaultProfile(),
                       int lookahead_depth = 0,
                       int budget_ms = 0);

@@ -1344,7 +1344,7 @@ bool ResolvePendingMiracle(GameState& state, GameLogger* logger)
     if (!cast) { return false; }
     EmitReveal(state.turn_number, def->card.m_name.str() + " (miracle)",
                {number}, {def->card.m_name.str()}, {number}, {}, {"revealed"});
-    AIEngine ai(MulliganProfile::DefaultProfile(), g_searched_play ? 1 : 0);
+    AIEngine ai(AIEngine::Helper{g_searched_play ? 1 : 0});
     GameEngine game(ai);
     if (logger) { game.SetLogger(logger); }
     return game.CastMiracleFromHand(state, number);

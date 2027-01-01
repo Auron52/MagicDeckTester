@@ -99701,7 +99701,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 }
                 record.rec_line_hold = std::make_shared<const LineHoldStamp>(std::move(hold));
                 (void)cast_riders.Take();
-                AIEngine caster(MulliganProfile::DefaultProfile(),0);
+                AIEngine caster(AIEngine::Helper{0});
                 if (!caster.CastMainSpell(state,*owned,is_pre_combat)) { return; }
                 announced_cost_trigger = true;
                 if (out_breakpoint && !sink_stack.empty())
@@ -104218,7 +104218,7 @@ static void SimulateOneCombatAfterDeclaration(GameState& state, int active, std:
         if (!entries) { throw std::logic_error("invalid forecast attack triggers"); }
         if (!entries->empty())
         {
-            AIEngine response_ai(MulliganProfile::DefaultProfile(),1);
+            AIEngine response_ai(AIEngine::Helper{1});
             GameEngine game(response_ai);
             const int depth = std::max(0,greedywindow::t_depth);
             if (depth > 0)
@@ -104903,7 +104903,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state,
     const bool resumed_priority = priority_ready;
     priority_ready = false;
     if (!state.triad_rules_observable) { break; }
-    AIEngine cleanup_ai(MulliganProfile::DefaultProfile(), 1);
+    AIEngine cleanup_ai(AIEngine::Helper{1});
     GameEngine cleanup_game(cleanup_ai);
     cleanup_game.CheckPriorityStateBasedActions(state);
     if (OpponentHasLost(state)) { return ResponseCrossingConsumed(state); }
@@ -104948,7 +104948,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state,
         if (QueueNextTurnUpkeepDraws(state))
         {
             state.phase = Phase::Beginning; state.step = Step::Upkeep;
-            AIEngine response_ai(MulliganProfile::DefaultProfile(), g_searched_play ? 1 : 0);
+            AIEngine response_ai(AIEngine::Helper{g_searched_play ? 1 : 0});
             GameEngine response_game(response_ai);
             if (!RunUpkeepResponses(state, response_game, !g_searched_play || t_rollout_narrow, true))
             { state.compressed_opponent_upkeep = false; return false; }
@@ -105257,7 +105257,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state,
     if (QueueNextTurnUpkeepDraws(state))
     {
         state.phase = Phase::Beginning; state.step = Step::Upkeep;
-        AIEngine response_ai(MulliganProfile::DefaultProfile(), g_searched_play ? 1 : 0);
+        AIEngine response_ai(AIEngine::Helper{g_searched_play ? 1 : 0});
         GameEngine response_game(response_ai);
         if (!RunUpkeepResponses(state, response_game, !g_searched_play || t_rollout_narrow, true)) { return false; }
     }
@@ -105539,7 +105539,7 @@ static bool SimulateUpkeepAfterArrivals(GameState& state)
     const bool triad_priority = HasTriadPriorityWindow(state);
     if (triad_priority)
     {
-        AIEngine response_ai(MulliganProfile::DefaultProfile(), g_searched_play ? 1 : 0);
+        AIEngine response_ai(AIEngine::Helper{g_searched_play ? 1 : 0});
         GameEngine response_game(response_ai);
         if (!RunUpkeepResponses(state, response_game, !g_searched_play || t_rollout_narrow)) { return false; }
         CrossManaBoundary(state, state.active_player_index);
@@ -105556,7 +105556,7 @@ static bool SimulateUpkeepAfterArrivals(GameState& state)
         state.scripted_upkeep_tutor = -1;
         if (pick > 0 && pick < static_cast<int>(options.size()))
         {
-            AIEngine tutor_ai(MulliganProfile::DefaultProfile(), g_searched_play ? 1 : 0);
+            AIEngine tutor_ai(AIEngine::Helper{g_searched_play ? 1 : 0});
             GameEngine tutor_game(tutor_ai);
             tutor_game.CastUpkeepTutor(state, options[static_cast<std::size_t>(pick)].first,
                                       options[static_cast<std::size_t>(pick)].second);
@@ -144451,7 +144451,7 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
             const ManaPool& node_creature = steal ? stolen_creature : node.state.floating_creature_mana;
             GameState& child = borrowed ? node.state : *owned_child;
             if (borrowed) { ++t_prep_pass_borrows; }
-            AIEngine response_ai(MulliganProfile::DefaultProfile(), 1);
+            AIEngine response_ai(AIEngine::Helper{1});
             GameEngine game(response_ai);
             // *it comes from the menu of node.state and child is an exact copy, so the prefix runner's
             // re-collect-and-compare validation is the same menu; apply the step directly.
@@ -144509,7 +144509,7 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
                 for (std::size_t skip = 0; skip != node.run_taps.size() && !postponable; ++skip)
                 {
                     GameState alt = *node.run_start;
-                    AIEngine alt_ai(MulliganProfile::DefaultProfile(), 1);
+                    AIEngine alt_ai(AIEngine::Helper{1});
                     GameEngine alt_game(alt_ai);
                     MainPreparationContextScope context;
                     bool ok = true;
@@ -144624,7 +144624,7 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
                     for (const auto& choice : script.choices)
                     {
                         GameState next = board;
-                        AIEngine replay_ai(MulliganProfile::DefaultProfile(), 1);
+                        AIEngine replay_ai(AIEngine::Helper{1});
                         GameEngine replay_game(replay_ai);
                         MainPreparationContextScope context;
                         r = ApplyUpkeepResponseStep(next, replay_game, choice, true, control);
@@ -144766,7 +144766,7 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
             if (s_replay_audit) { audit0 = prepreplayaudit::Take(budget, g_fs_trunc_events); }
             for (const auto& choice : script.choices)
             {
-                AIEngine replay_ai(MulliganProfile::DefaultProfile(), 1);
+                AIEngine replay_ai(AIEngine::Helper{1});
                 GameEngine replay_game(replay_ai);
                 MainPreparationContextScope context;
                 r = ApplyUpkeepResponseStep(child, replay_game, choice, true, control);
@@ -144957,7 +144957,7 @@ bool TurnSolver::ApplyMainPreparation(GameState& state, const Plan& plan, bool p
         || menu[static_cast<std::size_t>(selected.menu_rank)] != selected) { return false; }
     if (current_choice_only && state.stack.empty() && selected.kind == UpkeepResponseChoice::Kind::Pass)
     { return false; } // no recursive no-op preparation
-    AIEngine response_ai(MulliganProfile::DefaultProfile(), 1);
+    AIEngine response_ai(AIEngine::Helper{1});
     GameEngine game(response_ai);
     if (current_choice_only)   // selected was just validated against this board's menu, same scope
     { return ApplyDrawnUpkeepResponse(state, game, selected, script.control) != UpkeepResponseResult::Invalid; }
@@ -156711,7 +156711,7 @@ UpkeepResponseScriptRef TurnSolver::ChooseDeclaredAttackResponses(const GameStat
             for (auto it = menu.rbegin(); it != menu.rend() && !cut; ++it)
             {
                 GameState child = node.state;
-                AIEngine response_ai(MulliganProfile::DefaultProfile(),1);
+                AIEngine response_ai(AIEngine::Helper{1});
                 GameEngine game(response_ai);
                 // *it is drawn from node.state's menu under the same neutral scope, and child is an exact
                 // copy: apply it without re-collecting the menu per child (ApplyDrawnUpkeepResponse).
@@ -156950,7 +156950,7 @@ UpkeepResponseScriptRef TurnSolver::ChooseRealUpkeepResponses(const GameState& s
         {
             auto prefix = std::move(pending.back()); pending.pop_back();
             GameState copy = root;
-            AIEngine response_ai(MulliganProfile::DefaultProfile(), 1);
+            AIEngine response_ai(AIEngine::Helper{1});
             GameEngine game(response_ai);
             std::vector<UpkeepResponseChoice> offer;
             const auto result = ApplyUpkeepResponsePrefix(copy, game, prefix, &offer);
