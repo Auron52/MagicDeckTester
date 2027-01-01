@@ -7570,36 +7570,77 @@ inline int CreatureBurnDamage(const CardDefinition& def, const GameState& state)
 // SURVIVES the burn (EffectiveToughness > damage) -- it still attacks, at the cost of a little life
 // (Blaze). Returns the survivor with the most toughness headroom (safest), or -1 if none. Shared by
 // the executor (AIEngine), the rollout (ApplyPlanDirect), and the enumeration gate so all agree.
-inline int FindSurvivingOwnCreature(const GameState& state, int active, int damage)
+// `before_cast`: the spell is not on the stack yet, so a prowess creature of ours will be one bigger when it resolves.
+inline int ToughnessWhenBurnt(const Permanent& p, bool before_cast)
+{ return p.EffectiveToughness() + (before_cast && p.card.HasKeyword(Keyword::Prowess) ? 1 : 0); }
+inline int FindSurvivingOwnCreature(const GameState& state, int active, int damage, bool before_cast = true)
 {
     int best = -1, best_tough = -1;
     for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
     {
         const Permanent& p = state.battlefield[i];
         if (p.controller_index != active || !p.card.IsCreature()) { continue; }
-        if (p.EffectiveToughness() <= damage) { continue; }        // would die -> skip
-        if (p.EffectiveToughness() > best_tough) { best_tough = p.EffectiveToughness(); best = i; }
+        const int tough = ToughnessWhenBurnt(p, before_cast);
+        if (tough <= damage) { continue; }        // would die -> skip
+        if (tough > best_tough) { best_tough = tough; best = i; }
     }
     return best;
 }
 
-// THE SEARCHED OWN-CREATURE TARGET of a creature burn with a death rider (Searing Blood): the cast names one of our creatures
-// (Action::enchant_target, its card number) for the prowess trigger, leaving the opponent's creature to another burn of the
-// line. USER 2027-01-01: "the plan isn't valid in the first place unless we choose a different target"; "what we target with
+// THE SEARCHED OWN-CREATURE TARGET of a creature burn (Searing Blood; Searing Blaze, whose player is then us): the cast names
+// one of our creatures (Action::enchant_target, its card number) for the prowess trigger, leaving the opponent's creature to
+// another burn of the line. USER 2027-01-01: "the plan isn't valid in the first place unless we choose a different target"; "what we target with
 // them could need to be different". Burn std 3244 / 3295: Searing Blood on the lone 2/2 leaves Searing Blaze no target; on our
 // Monastery Swiftspear both are cast and the attack is lethal. 0 = the opponent's creature (FindBurnKillTarget).
 inline bool BurnNamesOwnTarget(const CardDefinition& d, int enchant_target)
-{ return enchant_target > 0 && d.params.death_trigger_damage > 0 && d.params.targeting == Targeting::Creature; }
+{
+    return enchant_target > 0 && d.tmpl == CardTemplate::DirectDamage
+        && ((d.params.targeting == Targeting::Creature && d.params.death_trigger_damage > 0)
+            || (d.params.targeting == Targeting::Multi && d.params.landfall_damage > 0));
+}
 // Its battlefield index; -1 when it has left or would no longer survive (the cast is then not made, in both worlds).
-inline int BurnOwnTargetIndex(const GameState& state, int active, const CardDefinition& d, int enchant_target)
+inline int BurnOwnTargetIndex(const GameState& state, int active, const CardDefinition& d, int enchant_target,
+                              bool before_cast = true)
 {
     for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
     {
         const Permanent& p = state.battlefield[static_cast<std::size_t>(i)];
         if (p.controller_index == active && p.card.m_number == enchant_target && p.card.IsCreature())
-        { return p.EffectiveToughness() > CreatureBurnDamage(d, state) ? i : -1; }
+        { return ToughnessWhenBurnt(p, before_cast) > CreatureBurnDamage(d, state) ? i : -1; }
     }
     return -1;
+}
+
+// Can naming our own creature buy anything for the creature burn `d` at hand index `hand_index`? Only when the opponent's
+// creatures cannot take every creature burn in hand. A land may still come, so each burn counts at its landfall damage.
+//   Searing Blood: one opposing creature stays a target for every burn, smallest first, unless all but the largest kill it.
+//   Searing Blaze: with landfall Blood on ours and Blaze on theirs deals the same and costs us no life. Without it, only
+//   when Blaze alone would kill every creature the Bloods could have killed (3 to them for 1 to us).
+inline bool OwnBurnTargetCanHelp(const GameState& state, int active, const CardDefinition& d, int hand_index)
+{
+    if (!BurnNamesOwnTarget(d, 1)) { return false; }
+    int creatures = 0, toughest = 0;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index == active || !p.card.IsCreature()) { continue; }
+        ++creatures;
+        toughest = std::max(toughest, p.EffectiveToughness());
+    }
+    if (creatures == 0) { return false; }   // the no-creature line picks its own target (FindSurvivingOwnCreature)
+    const std::vector<Card>& hand = state.players[static_cast<std::size_t>(active)].hand;
+    int burns = 0, kill_burns = 0, sum = 0, largest = 0;
+    for (int k = 0; k < static_cast<int>(hand.size()); ++k)
+    {
+        const CardDefinition* o = CardDatabase::Instance().LookupCached(hand[static_cast<std::size_t>(k)]);
+        if (o == nullptr || o->tmpl != CardTemplate::DirectDamage || o->params.target_own_creature
+            || (o->params.targeting != Targeting::Creature && o->params.targeting != Targeting::Multi)) { continue; }
+        const int dmg = std::max(CreatureBurnDamage(*o, state), o->params.landfall_damage);
+        ++burns; sum += dmg; largest = std::max(largest, dmg);
+        if (k != hand_index && o->params.death_trigger_damage > 0) { ++kill_burns; }
+    }
+    if (burns < 2) { return false; }
+    if (d.params.targeting == Targeting::Creature) { return creatures > 1 || sum - largest >= toughest; }
+    return kill_burns >= creatures && toughest <= d.params.damage && CreatureBurnDamage(d, state) == d.params.damage;
 }
 
 // A spell that requires a target is UNCASTABLE with no legal target (CR 601.2c: choosing

@@ -8236,7 +8236,10 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
         }
         case Targeting::Multi:
         {
-            int idx = FindOpponentCreature(state);
+            const bool names_own = BurnNamesOwnTarget(*def, enchant_target);   // the searched own-creature target
+            int idx = names_own ? BurnOwnTargetIndex(state, state.active_player_index, *def, enchant_target)
+                                : FindOpponentCreature(state);
+            if (names_own && idx < 0) { return; }
             // Prowess line (Searing Blaze): no opponent creature -> self-cast onto a surviving own
             // creature; the "target player" then becomes that creature's controller (yourself).
             if (idx < 0) { idx = FindSurvivingOwnCreature(state, state.active_player_index, CreatureBurnDamage(*def, state)); }

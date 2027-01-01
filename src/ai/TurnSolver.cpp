@@ -21777,10 +21777,10 @@ static bool HasLegalCreatureTarget(const GameState& state)
 // attacker exists to benefit from the +1/+1, and an own creature SURVIVES the burn to still attack.
 // FindSurvivingOwnCreature (SpellEffects.h) picks that target; here we add the prowess-payoff gate.
 // Shared by the enumeration gate, both executors, and the rollout so all agree the line is available.
-static int FindOwnProwessBurnTarget(const GameState& state, const CardDefinition& def)
+static int FindOwnProwessBurnTarget(const GameState& state, const CardDefinition& def, bool before_cast = true)
 {
     if (CountProwessAttackers(state) <= 0) { return -1; }   // no prowess payoff -> never self-harm
-    return FindSurvivingOwnCreature(state, state.active_player_index, CreatureBurnDamage(def, state));
+    return FindSurvivingOwnCreature(state, state.active_player_index, CreatureBurnDamage(def, state), before_cast);
 }
 
 // Can ANY card in hand actually be cast with the mana available right now? Used only by the
@@ -57957,20 +57957,13 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             }
         }
 
-        // Searing Blood on OUR creature (BurnNamesOwnTarget): offered when the opponent's creature is wanted by another burn in
-        // hand and a prowess attacker gains from the cast. Human play picks the target at resolution.
+        // A creature burn aimed at OUR creature for prowess (BurnNamesOwnTarget), beside the cast at the opponent's. Human play
+        // picks the target at resolution.
         int burn_own_target = 0;
-        if (from_hand && def.tmpl == CardTemplate::DirectDamage && def.params.death_trigger_damage > 0
-            && def.params.targeting == Targeting::Creature && !HumanPlayActive() && HasLegalCreatureTarget(state))
+        if (from_hand && !HumanPlayActive() && OwnBurnTargetCanHelp(state, state.active_player_index, def, i))
         {
             const int own = FindOwnProwessBurnTarget(state, def);
-            for (int k = 0; own >= 0 && k < static_cast<int>(ap.hand.size()); ++k)
-            {
-                const CardDefinition* other = k == i ? nullptr : CardDatabase::Instance().LookupCached(ap.hand[static_cast<std::size_t>(k)]);
-                if (other != nullptr && other->tmpl == CardTemplate::DirectDamage && !other->params.target_own_creature
-                    && (other->params.targeting == Targeting::Creature || other->params.targeting == Targeting::Multi))
-                { burn_own_target = state.battlefield[static_cast<std::size_t>(own)].card.m_number; break; }
-            }
+            if (own >= 0) { burn_own_target = state.battlefield[static_cast<std::size_t>(own)].card.m_number; }
         }
 
         // Unite the Coalition (approved collapse): one CastFromHand variant per split S in
@@ -59221,7 +59214,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             if (fan) { continue; }
         }
 
-        if (burn_own_target > 0)   // Searing Blood on our own creature, beside the cast at the opponent's
+        if (burn_own_target > 0)
         {
             Action v = a;
             v.enchant_target = burn_own_target;
@@ -91139,7 +91132,8 @@ static std::vector<GameLogger::TargetDesc> ApplyLogCastTargets(const GameState& 
                 const Permanent& p = state.battlefield[static_cast<std::size_t>(i)];
                 if (p.controller_index != me && p.card.IsCreature()) { idx = i; break; }
             }
-            if (idx < 0) { idx = FindSurvivingOwnCreature(state, me, CreatureBurnDamage(def, state)); }
+            if (BurnNamesOwnTarget(def, enchant_target)) { idx = BurnOwnTargetIndex(state, me, def, enchant_target); }
+            else if (idx < 0) { idx = FindSurvivingOwnCreature(state, me, CreatureBurnDamage(def, state)); }
             if (idx < 0) { break; }
             add_player(state.battlefield[static_cast<std::size_t>(idx)].controller_index);
             add_perm(idx);
@@ -96919,7 +96913,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 // fires; Blaze (no rider) takes the first creature -- lockstep with the executor.
                 int ci;
                 if (BurnNamesOwnTarget(def, enchant_target))
-                { ci = BurnOwnTargetIndex(state, state.active_player_index, def, enchant_target); }
+                { ci = BurnOwnTargetIndex(state, state.active_player_index, def, enchant_target, /*before_cast=*/false); }
                 else if (def.params.death_trigger_damage > 0)
                 {
                     ci = FindBurnKillTarget(state, state.active_player_index, def.params.damage);
@@ -96956,7 +96950,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 {
                     ci = def.params.fiery_gambit
                         ? FindSurvivingOwnCreature(state, state.active_player_index, 0)
-                        : FindOwnProwessBurnTarget(state, def);
+                        : FindOwnProwessBurnTarget(state, def, /*before_cast=*/false);
                 }
                 // Human-play targeting (Searing Blood / Searing Blaze): let the player pick WHICH
                 // creature takes the burn -- opponent's (default) or their own (cast for prowess). The
