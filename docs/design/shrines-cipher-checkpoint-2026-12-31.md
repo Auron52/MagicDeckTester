@@ -107,3 +107,13 @@ Runner: `build/scratch/claude/tiers36.sh` (smoke, then regression; resumable; re
 - `panglacial2hg` and `panglacial` d5: equal GT with `MTG_PANGLACIAL_BUCKET_BOTTOM=0`. d3 replay running.
 - Replay tools: `build/scratch/claude/bis/changed.py <tier> <out.json>` lists changed games and writes a manifest;
   `bis/arm.sh <tag> <manifest> <threads> [ENV=..]` plays it. A depth override needs `"ignore_play_profile": true`.
+
+### Smoke finished 09:24 UTC: 319 equal, 34 changed, 4 new (Shrines)
+
+- d8 b0 recovery: `alchemist2hg` gi2 T7, `wildpair2hg` gi15 T6, `edf_smoke_d5` gi69 T5. All three slower searched games outside
+  Panglacial recover. Panglacial: every row equals GT with `MTG_PANGLACIAL_BUCKET_BOTTOM=0` and `..._BUCKET_DISCARD=0`.
+- With both payment rules at 0, 460 of the 506 changed games equal GT. Of the other 46 (same build series, rules off), 33
+  change between mtg.9 and mtg.10 (2026-12-27 19:02 and 20:12 UTC): c05e805bc6, each land Aura on the scratch board gets its
+  own number (a fix: two land Auras made the walk refuse a payable line), by elimination. 2 more changed by mtg.9; 9 differ
+  from GT on every pre-merge build tested, so their base moved upstream after those builds.
+- Smoke is ready to accept. Accept it together with regression.
