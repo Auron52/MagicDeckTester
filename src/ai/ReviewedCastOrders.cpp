@@ -605,6 +605,37 @@ int WorldfireProvider::CastOrderRankLatest(const GameState& s, const CardDefinit
 bool WorldfireProvider::CastOrderTotalByName() const { return WorldfireFullOrderOn(); }
 bool WorldfireProvider::OrderOpaqueCastsByRank() const { return WorldfireFullOrderOn(); }
 
+// ---- Cantrips ------------------------------------------------------------------------------------------------------
+// The USER's answers: docs/design/cast-order-drafts-cantrips-pw-triple.md (2026-12-27). Payoffs, the free cantrips, the
+// put-back cantrip, the spells that clear what it put back, Bolt, then Portent (its draw waits for the next upkeep).
+static bool CantripsFullOrderOn()
+{
+    static const bool on = EnvOn("MTG_CANTRIPS_FULL_ORDER", false);
+    return heurarm::Flag(heurarm::CANTRIPS_FULL_ORDER, on);
+}
+
+int CantripsProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
+{
+    if (!CantripsFullOrderOn()) { return DeckProvider::CastOrderRank(s, def); }
+    static constexpr std::array<const char*, 12> order = {
+        "Guttersnipe",
+        "Talrand, Sky Summoner",
+        "Fiery Inscription",
+        "Manamorphose",
+        "Gitaxian Probe",
+        "Brainstorm",
+        "Preordain",
+        "Ponder",
+        "Sleight of Hand",
+        "Opt",
+        "Lightning Bolt",
+        "Portent"
+    };
+    return ReviewedRank(s, def, order, *this);
+}
+bool CantripsProvider::CastOrderTotalByName() const { return CantripsFullOrderOn(); }
+bool CantripsProvider::OrderOpaqueCastsByRank() const { return CantripsFullOrderOn(); }
+
 // ---- Mill ----------------------------------------------------------------------------------------------------------
 // The land drop goes after a Crab that is payable without it: the search's own land position (Plan::land_slot) covers
 // that, so no fixed land rank is declared.

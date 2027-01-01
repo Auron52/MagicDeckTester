@@ -1420,6 +1420,7 @@ enum Slot : int
     BRUNA_FULL_ORDER,         // MTG_BRUNA_FULL_ORDER  USER-reviewed complete Bruna cast order (2026-12-31, ReviewedCastOrders.cpp). Default: at its EnvOn read
     WALLS_FULL_ORDER,         // MTG_WALLS_FULL_ORDER  USER-reviewed complete Walls cast order (2026-12-31, ReviewedCastOrders.cpp). Default: at its EnvOn read
     WORLDFIRE_FULL_ORDER,     // MTG_WORLDFIRE_FULL_ORDER  USER-reviewed complete Worldfire cast order (ReviewedCastOrders.cpp). Default: at its EnvOn read
+    CANTRIPS_FULL_ORDER,      // MTG_CANTRIPS_FULL_ORDER  USER-reviewed complete Cantrips cast order (ReviewedCastOrders.cpp). Default: at its EnvOn read
     MILL_FULL_ORDER,          // MTG_MILL_FULL_ORDER  USER-reviewed complete Mill cast order (ReviewedCastOrders.cpp). Default: at its EnvOn read
     MAZES_END_FULL_ORDER,     // MTG_MAZES_END_FULL_ORDER  USER-reviewed complete Maze's End cast order (ReviewedCastOrders.cpp). Default: at its EnvOn read
     BUYBACK_FULL_ORDER,       // MTG_BUYBACK_FULL_ORDER  USER-reviewed complete Buyback cast order (docs/design/buyback-order-review-2026-12-29.md). Default: at its EnvOn read
@@ -2798,6 +2799,7 @@ inline const char* Name(int slot)
         "MTG_BRUNA_FULL_ORDER",
         "MTG_WALLS_FULL_ORDER",
         "MTG_WORLDFIRE_FULL_ORDER",
+        "MTG_CANTRIPS_FULL_ORDER",
         "MTG_MILL_FULL_ORDER",
         "MTG_MAZES_END_FULL_ORDER",
         "MTG_BUYBACK_FULL_ORDER",
