@@ -4687,6 +4687,42 @@ bool ProjectionIslandizes(const Permanent& q)
     if (d == nullptr) { d = CardDatabase::Instance().Lookup(nm); }
     return d != nullptr && d->params.nonbasic_lands_are_islands;
 }
+// S12FIX-FC item 11 (logs/duel/s12fix-fc.md; MTG_DUEL_LA_OPP_LOOP_SWEEP, DEFAULT ON: a model of the OTHER side's play,
+// no lever on a choice of ours; =0 = the int13k-b lookahead). THE FORECAST SIDE'S PARALLAX WAVE + OPALESCENCE LOOP
+// SWEEPS OUR CREATURES IN ITS NOTIONAL TURN. The lookahead removed our creatures in the forecast side's turns only by
+// the forecast's hits, which name OUR card numbers on the board the forecast was made from. A creature the line ADDED
+// (cast this turn, or in a notional turn of ours) is in no forecast game (FcAddEligible keeps creature additions out of
+// the addition counterfactual), so the loop never met it, and beyond the forecast horizon nothing sweeps at all: only
+// our attackers meet the loop (dueldef::ApplyDefenderAttackerExile in our own combat). S10r__Merfolk__EE__00 r4
+// (seq 46): Merfolk read 8/8 wins (T6-T11) one turn before the lock, with sample 0's forecast itself looping 5 of our
+// start-board permanents away in its turn 2 -- the Silvergill / Tide Shaper / later casts of the line stayed and won.
+// The real Enchanted Evening sweeps every targetable creature of ours at the first window of its turn while the loop is
+// live (USER 2026-12-11 Q2, "Always sweep makes sense for any opponent creatures"; its provider's
+// DuelAlwaysSweepsCreatures), and the loop costs it nothing (the Wave returns with its counters). So when the forecast
+// side's PUBLIC board in our state shows the live loop (DefenderAttackerExile(s).loop: an Opalescence, at most one
+// Sterling Grove, a Wave with the counters to exile its enablers and itself), every creature of ours its Wave may target
+// (FadeExileTargetLegal) is exiled for good, once before its attack and once at its end (for a loop its main 2
+// completed). Stated approximations: the policy is read as always-sweep for any list that shows the loop (only Enchanted
+// Evening's does in the small set); the Wave's counters in our state are left as the view has them (the loop refills
+// them; the next development syncs them); a creature we flash in at its end step (the hold walk's end step) is not
+// swept in that same turn.
+bool LaOppLoopSweepOn()
+{
+    static const bool env = EnvOn("MTG_DUEL_LA_OPP_LOOP_SWEEP", true);
+    return env;
+}
+int LaOppLoopSweep(GameState& s)
+{
+    if (!LaOppLoopSweepOn() || s.active_player_index != 0) { return 0; }
+    if (!dueldef::DefenderAttackerExile(s).loop) { return 0; }   // the defender (player 1) shows the live loop
+    std::vector<int> nums;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index == 0 && FadeExileTargetLegal(s, q, 1)) { nums.push_back(q.card.m_number); }
+    }
+    if (nums.empty()) { return 0; }
+    return ctrlinject::ApplyOwnerOp(s, ctrlinject::OwnerOp::Exile, nums);
+}
 // Bring the opponent's projections in `s` to view `v`: a projection present in both takes the view's characteristics
 // and until-end-of-turn pumps (keeping its tapped flag and damage); a permanent of `v` that is in neither `prev` nor
 // `s` is NEW (developed) and is added when `add` says so. Returns the number added.
@@ -5245,6 +5281,11 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
                          (s.m_provider != nullptr && s.m_provider->DuelAlwaysSweepsCreatures()) ? 1 : 0,
                          OpponentHasWaveTargetCreature(s, s.active_player_index) ? 1 : 0, LaBoard(s, 1).c_str());
         }
+        // S12FIX-FC item 11 (LaOppLoopSweep, above DevelopTo): ITS loop sweeps OUR creatures, before its attack.
+        if (const int swept = LaOppLoopSweep(s); swept > 0)
+        {
+            if (la_tr) { std::fprintf(stderr, "[la-trace]   opp loop sweep (pre-attack) exiled=%d ours:%s\n", swept, LaBoard(s, 0).c_str()); }
+        }
         bool any_attacker = false;
         for (const Permanent& p : s.battlefield)
         {
@@ -5440,6 +5481,11 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
             // parked by our Wave) stays gone; FindBf already skips what is still here.
             cfg.dev_added += DevelopTo(s, tf->end, *tprev, [&struck, &pre_added](int num)
                 { return !struck(num) && std::find(pre_added.begin(), pre_added.end(), num) == pre_added.end(); });
+            // S12FIX-FC item 11: a loop its main 2 completed sweeps at its end step.
+            if (const int swept = LaOppLoopSweep(s); swept > 0)
+            {
+                    if (la_tr) { std::fprintf(stderr, "[la-trace]   opp loop sweep (end) exiled=%d ours:%s\n", swept, LaBoard(s, 0).c_str()); }
+            }
         }
         return 0;
     };
