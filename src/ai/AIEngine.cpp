@@ -8120,6 +8120,16 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
                 entry.targets.push_back(pt);
                 break;
             }
+            if (BurnNamesOwnTarget(*def, enchant_target))   // the searched own-creature target (Searing Blood)
+            {
+                const int own = BurnOwnTargetIndex(state, state.active_player_index, *def, enchant_target);
+                if (own < 0) { return; }
+                Target bt;
+                bt.type            = Target::Type::Permanent;
+                bt.permanent_index = own;
+                entry.targets.push_back(bt);
+                break;
+            }
             // Own-creature pump (Invigorate) targets the controller's best attacker; Swords (the
             // controller-lifegain removal) targets the opponent's LARGEST creature ONLY with an enabler
             // in play (else -1 -> not cast; see FindLifegainRemovalTarget); other creature-targeting

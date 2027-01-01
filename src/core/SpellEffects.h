@@ -7583,6 +7583,25 @@ inline int FindSurvivingOwnCreature(const GameState& state, int active, int dama
     return best;
 }
 
+// THE SEARCHED OWN-CREATURE TARGET of a creature burn with a death rider (Searing Blood): the cast names one of our creatures
+// (Action::enchant_target, its card number) for the prowess trigger, leaving the opponent's creature to another burn of the
+// line. USER 2027-01-01: "the plan isn't valid in the first place unless we choose a different target"; "what we target with
+// them could need to be different". Burn std 3244 / 3295: Searing Blood on the lone 2/2 leaves Searing Blaze no target; on our
+// Monastery Swiftspear both are cast and the attack is lethal. 0 = the opponent's creature (FindBurnKillTarget).
+inline bool BurnNamesOwnTarget(const CardDefinition& d, int enchant_target)
+{ return enchant_target > 0 && d.params.death_trigger_damage > 0 && d.params.targeting == Targeting::Creature; }
+// Its battlefield index; -1 when it has left or would no longer survive (the cast is then not made, in both worlds).
+inline int BurnOwnTargetIndex(const GameState& state, int active, const CardDefinition& d, int enchant_target)
+{
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    {
+        const Permanent& p = state.battlefield[static_cast<std::size_t>(i)];
+        if (p.controller_index == active && p.card.m_number == enchant_target && p.card.IsCreature())
+        { return p.EffectiveToughness() > CreatureBurnDamage(d, state) ? i : -1; }
+    }
+    return -1;
+}
+
 // A spell that requires a target is UNCASTABLE with no legal target (CR 601.2c: choosing
 // targets is part of casting; a spell with no legal target cannot be put on the stack). This
 // gates every alt-cost payload's cast so we never emit a targetless line. Keyed on the spell's

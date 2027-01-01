@@ -57957,6 +57957,22 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             }
         }
 
+        // Searing Blood on OUR creature (BurnNamesOwnTarget): offered when the opponent's creature is wanted by another burn in
+        // hand and a prowess attacker gains from the cast. Human play picks the target at resolution.
+        int burn_own_target = 0;
+        if (from_hand && def.tmpl == CardTemplate::DirectDamage && def.params.death_trigger_damage > 0
+            && def.params.targeting == Targeting::Creature && !HumanPlayActive() && HasLegalCreatureTarget(state))
+        {
+            const int own = FindOwnProwessBurnTarget(state, def);
+            for (int k = 0; own >= 0 && k < static_cast<int>(ap.hand.size()); ++k)
+            {
+                const CardDefinition* other = k == i ? nullptr : CardDatabase::Instance().LookupCached(ap.hand[static_cast<std::size_t>(k)]);
+                if (other != nullptr && other->tmpl == CardTemplate::DirectDamage && !other->params.target_own_creature
+                    && (other->params.targeting == Targeting::Creature || other->params.targeting == Targeting::Multi))
+                { burn_own_target = state.battlefield[static_cast<std::size_t>(own)].card.m_number; break; }
+            }
+        }
+
         // Unite the Coalition (approved collapse): one CastFromHand variant per split S in
         // [0..N] -- S x face damage + (N-S) draws. Shared hand_index -> mutually exclusive; the
         // signature folds S so the autonomous dedup never collapses distinct splits.
@@ -59203,6 +59219,14 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 actions.push_back(std::move(v));
             }
             if (fan) { continue; }
+        }
+
+        if (burn_own_target > 0)   // Searing Blood on our own creature, beside the cast at the opponent's
+        {
+            Action v = a;
+            v.enchant_target = burn_own_target;
+            v.direct_damage = 0;   // no death trigger: the creature survives
+            actions.push_back(std::move(v));
         }
 
         // Ponder (cast_reorder): keep-vs-shuffle. This was the #1 branching source (MTG_BRANCH_STATS:
@@ -77106,6 +77130,7 @@ static int KillTriggerComboCredit(const GameState& state, const std::vector<Acti
         const CardDefinition& d = *a.def;
         if (d.tmpl != CardTemplate::DirectDamage) { continue; }
         if (d.params.targeting != Targeting::Creature && d.params.targeting != Targeting::Multi) { continue; }
+        if (BurnNamesOwnTarget(d, a.enchant_target)) { continue; }   // aimed at our own creature
         ord.push_back(j);
         if (d.params.death_trigger_damage > 0 && a.direct_damage <= 0) { any_trigger = true; }
     }
@@ -91075,6 +91100,8 @@ static std::vector<GameLogger::TargetDesc> ApplyLogCastTargets(const GameState& 
                 }
                 return -1;
             };
+            if (BurnNamesOwnTarget(def, enchant_target))
+            { add_perm(BurnOwnTargetIndex(state, me, def, enchant_target)); break; }
             int idx = def.params.target_own_creature ? pump_pick()
                     : def.params.controller_lifegain_equals_power ? FindLifegainRemovalTarget(state, me)
                     : def.params.death_trigger_damage > 0 ? FindBurnKillTarget(state, me, def.params.damage)
@@ -94927,7 +94954,9 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 }
                 return -1;
             };
-            if (def.params.targeting == Targeting::Creature && !IsTargetedDestroy(def.params)
+            if (BurnNamesOwnTarget(def, enchant_target))
+            { if (BurnOwnTargetIndex(state, me, def, enchant_target) < 0) { return; } }
+            else if (def.params.targeting == Targeting::Creature && !IsTargetedDestroy(def.params)
                 && !RemovalSearchesForController(def))
             {
                 int idx = def.params.target_own_creature ? FindBestOwnAttacker(state, me)
@@ -96889,7 +96918,9 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 // Searing Blood (death rider) prefers a creature it KILLS so the 3-to-face
                 // fires; Blaze (no rider) takes the first creature -- lockstep with the executor.
                 int ci;
-                if (def.params.death_trigger_damage > 0)
+                if (BurnNamesOwnTarget(def, enchant_target))
+                { ci = BurnOwnTargetIndex(state, state.active_player_index, def, enchant_target); }
+                else if (def.params.death_trigger_damage > 0)
                 {
                     ci = FindBurnKillTarget(state, state.active_player_index, def.params.damage);
                 }
@@ -107083,6 +107114,7 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                     w.Put('/'); w.Int(act.soulfire_own_targets); w.Put('/'); w.Int(act.chosen_x);
                 }
                 if (d && RemovalSearchesForController(*d)) { w.Put("#PX"); w.Int(act.enchant_target); }
+                if (d && BurnNamesOwnTarget(*d, act.enchant_target)) { w.Put("#BO"); w.Int(act.enchant_target); }
                 if (d && PerLandTypeNeedsCreatureTarget(d->params)) { w.Put("#LS"); w.Int(act.enchant_target); }   // Last Stand's creature
                 if (d && GlobalRuinSpell(d->params)) { w.Put("#GR"); w.Put(act.tutor_target); }   // Global Ruin's kept lands
                 if (d && d->params.tutor_exile_may_cast_free)   // Bring to Light: colour spend, pin, free spell's target
@@ -114763,6 +114795,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
                         // ONE target per subset, the first emitted, i.e. a greedy pick of which
                         // creature to exile. Gated on the param, so no other deck's signature moves.
                         if (cd && RemovalSearchesForController(*cd)) { k += "#PX"; k += std::to_string(act.enchant_target); }
+                        // Searing Blood's searched own-creature target (same reason).
+                        if (cd && BurnNamesOwnTarget(*cd, act.enchant_target)) { k += "#BO"; k += std::to_string(act.enchant_target); }
                         // Last Stand's searched creature target (same reason as #PX).
                         if (cd && PerLandTypeNeedsCreatureTarget(cd->params)) { k += "#LS"; k += std::to_string(act.enchant_target); }
                         // Global Ruin's searched keep set (same reason).
