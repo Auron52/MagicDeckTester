@@ -4536,13 +4536,20 @@ struct SearchedPlayScope
 // consumer's hit list only records casts of Y's turn). The candidates' playouts cost one forecast turn each.
 // =0 restores the old forecast (the A/B control arm). Two switches: PlayForecast's and FovForecast's, so each CPU share can
 // be measured alone.
+// TEST HOOK (DuelFcEotWindowForTest): -1 = the flags, 0 = both windows off, 1 = both on. Play never sets it.
+std::atomic<int> g_fc_eot_test{ -1 };
+void DuelFcEotWindowForTest(int v) { g_fc_eot_test.store(v, std::memory_order_relaxed); }
 static bool FcEotWindowOn()
 {
+    const int t = g_fc_eot_test.load(std::memory_order_relaxed);
+    if (t >= 0) { return t != 0; }
     static const bool on = EnvOn("MTG_DUEL_FC_EOT_WINDOW", true);   // DEFAULT ON (completeness fix); =0 = no window
     return on;
 }
 static bool FovEotWindowOn()
 {
+    const int t = g_fc_eot_test.load(std::memory_order_relaxed);
+    if (t >= 0) { return t != 0; }
     static const bool on = EnvOn("MTG_DUEL_FOV_EOT_WINDOW", true);   // DEFAULT ON (completeness fix); =0 = no window
     return on;
 }
