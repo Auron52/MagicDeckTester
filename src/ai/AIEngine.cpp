@@ -6301,6 +6301,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         int n_suspect = 0, n_yield = 0, n_lambda = 0;   // s11fix-vote (log only): suspect escalations, idle yields, lambda changes
                         int n_swap = 0;   // s11fix-vote2 item A (log only): land-swap twins added
                         int n_honest = 0;   // s11fix-cyc item 3 (log only): honest twins of dropping candidates added
+                        int n_comp_nwtop = 0;   // s12fix-vote item 4 (log only): completeness-round no-win tops admitted
                         const bool vote_on = (n_prop > 1 || lone || n_nwtop > 0) && smaj_k < 0;
                         if (vote_on)
                         {
@@ -6794,19 +6795,33 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                     if (!nck::AdaptSuspectOn()) { return false; }
                                     const std::vector<char> kp = kept();
                                     const int ld = nck::Leader(values, kp, m_max_turns);
-                                    if (ld < 0 || cand[static_cast<std::size_t>(ld)] != "<pass>") { return false; }
-                                    std::vector<char> isp(cand.size(), 0);
+                                    if (ld < 0) { return false; }
+                                    // The candidate's first-phase plan (its scored line, else its proposing line), or null.
+                                    auto plan_of = [&](std::size_t c) -> const TurnSolver::Plan*
+                                    {
+                                        if (c < cline.size() && !cline[c].phases.empty()) { return &cline[c].phases.front().plan; }
+                                        if (auto it = prop_lines.find(cand[c]); it != prop_lines.end() && !it->second.phases.empty())
+                                        { return &it->second.phases.front().plan; }
+                                        return nullptr;
+                                    };
+                                    // s12fix-vote (MTG_NCK_IDLE_LANDONLY): a land-only leader is idle too.
+                                    const std::size_t lu = static_cast<std::size_t>(ld);
+                                    const TurnSolver::Plan* lp = plan_of(lu);
+                                    const bool s_land = cand[lu] != "<pass>" && nck::IdleLandOnlyOn() && lp != nullptr
+                                        && nck::IdleShape(*lp) == 1;
+                                    if (cand[lu] != "<pass>" && !s_land) { return false; }
+                                    std::vector<char> isp(cand.size(), 0), ext(cand.size(), 0);
                                     std::vector<unsigned> hold(cand.size(), 0);
                                     const duelprov::OpponentProfile* opp = ResolveProvider(views[0]).DuelOpponent();
                                     for (std::size_t c = 0; c < cand.size(); ++c)
                                     {
                                         isp[c] = cand[c] == "<pass>" ? 1 : 0;
-                                        if (c < cline.size() && !cline[c].phases.empty())
-                                        { hold[c] = holdhint::For(views[0], cline[c].phases.front().plan, opp); }
-                                        else if (auto it = prop_lines.find(cand[c]); it != prop_lines.end() && !it->second.phases.empty())
-                                        { hold[c] = holdhint::For(views[0], it->second.phases.front().plan, opp); }
+                                        const TurnSolver::Plan* cp = plan_of(c);
+                                        if (cp != nullptr) { hold[c] = holdhint::For(views[0], *cp, opp); }
+                                        ext[c] = (s_land && cp != nullptr && nck::ExtendsLandOnly(*lp, *cp)) ? 1 : 0;
                                     }
-                                    const bool r = nck::IdleRival(values, ld, kp, isp, hold, {}, m_max_turns) >= 0;
+                                    const bool r = nck::IdleRival(values, ld, kp, isp, hold, {}, m_max_turns, {}, -1,
+                                                                  s_land ? &ext : nullptr) >= 0;
                                     if (r) { ++n_suspect; }
                                     return r;
                                 };
@@ -6879,6 +6894,23 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             // budget (pool < 0): every root plan stays findable there.
                             const bool comp_gate = nck::CompleteGateOn();
                             static const bool s_comp_price = EnvOn("MTG_NCK_COMPLETENESS_PRICE");
+                            // s12fix-vote item 4 (NcK.h CompNowinTopsOn, DEFAULT ON): a round's world search that finds no win
+                            // proposes its top root option (the first option its last pass scored, with every scored plan
+                            // excluded), its line the plan alone (LandTwinLine's shape, as the stage-1 no-win tops).
+                            const bool comp_nwtop = nck::CompNowinTopsOn();
+                            std::map<std::string, int>* comp_votes_cur = nullptr;   // the current round's comp_votes
+                            auto comp_admit_top = [&](int k, const nck::RootTopCapture& tc)
+                            {
+                                if (tc.n == 0) { return; }
+                                const std::string tk = nck::RootKey(tc.plan, &views[static_cast<std::size_t>(k)]);
+                                if (tk == "<none>") { return; }
+                                if (add_cand(tk))
+                                {
+                                    prop_lines.emplace(tk, nck::LandTwinLine(tc.plan, is_pre_combat_main, m_max_turns));
+                                    ++n_comp_nwtop;
+                                }
+                                if (comp_votes_cur != nullptr) { ++(*comp_votes_cur)[tk]; }
+                            };
                             for (;;)
                             {
                                 if (pool >= 0 && extra >= pool) { break; }
@@ -6904,6 +6936,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                 vpool.Phase(2LL * K);   // MTG_NCK_VOTE_POOL_FIXED: the round's K searches + about K cells
                                 const std::size_t before = cand.size();
                                 std::map<std::string, int> comp_votes;   // completeness proposals per new key (the admission order)
+                                comp_votes_cur = &comp_votes;
                                 // THE PARALLEL COMPLETENESS ROUND (MTG_NCK_PAR_COMPLETENESS, DEFAULT OFF -- a PLAY change, the USER's
                                 // call; docs/design/duel-parworlds.md). Off (below): world k's search excludes every candidate known
                                 // when it starts, so the proposals of worlds 0..k-1 of THIS round too, which makes the round sequential
@@ -6922,10 +6955,13 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                     { xbase.insert(xbase.end(), m_unexec_keys.begin(), m_unexec_keys.end()); }
                                     std::vector<TurnSolver::SearchLine> xls(static_cast<std::size_t>(K));
                                     std::vector<long long> xused(static_cast<std::size_t>(K), 0);
+                                    std::vector<nck::RootTopCapture> xtops(static_cast<std::size_t>(K));   // s12fix-vote item 4
                                     auto xsearch = [&](int k)
                                     {
                                         const std::size_t kk = static_cast<std::size_t>(k);
                                         nck::FilterScope _f(false, xbase, &views[kk]);
+                                        std::optional<nck::RootTopScope> xsc;   // on this world's lane (t_root_top is thread-local)
+                                        if (comp_nwtop) { xsc.emplace(&xtops[kk]); }
                                         int xd = depths[kk];
                                         SearchBudget xb = DecisionBudget();
                                         xls[kk] = TurnSolver::FullSearchLineHybrid(
@@ -6965,6 +7001,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                         const std::size_t kk = static_cast<std::size_t>(k);
                                         extra += xused[kk];
                                         const std::string xk = nck::RootKey(xls[kk], &views[kk]);
+                                        if (xk == "<none>" && comp_nwtop) { comp_admit_top(k, xtops[kk]); continue; }
                                         if (add_cand(xk) && !xls[kk].phases.empty()) { prop_lines.emplace(xk, xls[kk]); }
                                         ++comp_votes[xk];
                                     }
@@ -6985,6 +7022,10 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                     }
                                     // MTG_NCK_VOTE_POOL: this round search's share (the round's searches left, then about K cells).
                                     duelspeed::VoteSearchScope _vs(vpool, static_cast<long long>(K - k) + K);
+                                    // s12fix-vote item 4 (NcK.h CompNowinTopsOn, DEFAULT ON): the search's top root option, for a no-win.
+                                    nck::RootTopCapture xtc;
+                                    std::optional<nck::RootTopScope> xsc;
+                                    if (comp_nwtop) { xsc.emplace(&xtc); }
                                     TurnSolver::SearchLine xl = TurnSolver::FullSearchLineHybrid(
                                         views[static_cast<std::size_t>(k)], depths[static_cast<std::size_t>(k)], m_max_turns,
                                         m_search_post_combat, nullptr, &xb, &xd, escalate_below, m_budget_ms,
@@ -6994,13 +7035,18 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                         vp_here ? m_profile.value_play.escalation_cap : 0,
                                         vp_here ? m_profile.value_play.escalation_r : -1.0,
                                         /*allow_chain_tape=*/!m_in_rollout);
+                                    xsc.reset();
                                     extra += xb.Used();
                                     {
                                         // Keep the proposing search's line: a candidate that then wins nowhere is never
                                         // handed a line by its scoring searches (FSLineWin returns none on a no-win).
                                         const std::string xk = nck::RootKey(xl, &views[static_cast<std::size_t>(k)]);
-                                        if (add_cand(xk) && !xl.phases.empty()) { prop_lines.emplace(xk, xl); }
-                                        ++comp_votes[xk];
+                                        if (xk == "<none>" && comp_nwtop) { comp_admit_top(k, xtc); }
+                                        else
+                                        {
+                                            if (add_cand(xk) && !xl.phases.empty()) { prop_lines.emplace(xk, xl); }
+                                            ++comp_votes[xk];
+                                        }
                                     }
                                 }
                                 pclk.Lap(3);   // [nc-k-wall] comp_search
@@ -7827,34 +7873,47 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             // play is useless or worse (its cost key), or the worlds consistently favour the pass. In MAIN 1 only a
                             // LAND-ONLY play qualifies: a cast that the pass defers is the 1v1 timing rule's (USER X-1: main 1
                             // only when it affects combat), and the vote cannot tell combat relevance here.
-                            if (nck::IdleYieldsOn() && best >= 0 && cand[agg_idx[static_cast<std::size_t>(best)]] == "<pass>")
+                            // s12fix-vote (set11 item 2; NcK.h IdleNoMain2On / IdleLandOnlyOn / IdleLandFirstOn, all DEFAULT ON,
+                            // USER-ruled as above): a side with no searched second main has ONE main a turn, so a main-1 cast rival
+                            // qualifies there; a LAND-ONLY pick yields too, to a rival making the same land decision and more; and
+                            // among the pass's rivals one making the land drop comes first.
+                            const bool yl_pass = best >= 0 && cand[agg_idx[static_cast<std::size_t>(best)]] == "<pass>";
+                            const bool yl_land = best >= 0 && !yl_pass && nck::IdleLandOnlyOn()
+                                && !cline[agg_idx[static_cast<std::size_t>(best)]].phases.empty()
+                                && nck::IdleShape(cline[agg_idx[static_cast<std::size_t>(best)]].phases.front().plan) == 1;
+                            if (nck::IdleYieldsOn() && best >= 0 && (yl_pass || yl_land))
                             {
                                 const std::size_t n = agg_idx.size();
-                                std::vector<char> isp(n, 0), keep(n, 1), excl(n, 0);
+                                std::vector<char> isp(n, 0), keep(n, 1), excl(n, 0), ext(n, 0), pref(n, 0);
                                 std::vector<unsigned> hold(n, 0);
                                 const duelprov::OpponentProfile* opp = ResolveProvider(views[0]).DuelOpponent();
+                                // One main this turn: no searched post-combat main (the search's lines carry none either).
+                                const bool one_main = !m_search_post_combat && nck::IdleNoMain2On();
+                                const TurnSolver::Plan& lead_plan = cline[agg_idx[static_cast<std::size_t>(best)]].phases.front().plan;
                                 for (std::size_t i = 0; i < n; ++i)
                                 {
+                                    if (cline[agg_idx[i]].phases.empty()) { keep[i] = 0; continue; }
                                     const TurnSolver::Plan& tp = cline[agg_idx[i]].phases.front().plan;
                                     isp[i] = cand[agg_idx[i]] == "<pass>" ? 1 : 0;
                                     hold[i] = holdhint::For(views[0], tp, opp);
-                                    bool land_only = tp.land_decided && !tp.land_to_play.empty();
-                                    for (const Action& a : tp.actions)
-                                    {
-                                        if (a.kind == Action::Kind::PlayLand || TurnSolver::IsLandSearchActivation(a)) { continue; }
-                                        land_only = false;
-                                    }
-                                    excl[i] = ((i < cost_nolife.size() && cost_nolife[i] != 0) || (is_pre_combat_main && !land_only)) ? 1 : 0;
+                                    const bool land_only = nck::IdleShape(tp) == 1;
+                                    excl[i] = ((i < cost_nolife.size() && cost_nolife[i] != 0)
+                                               || (is_pre_combat_main && !one_main && !land_only)) ? 1 : 0;
+                                    ext[i] = yl_land ? (nck::ExtendsLandOnly(lead_plan, tp) ? 1 : 0) : 1;
+                                    pref[i] = nck::MakesLandDrop(tp) ? 1 : 0;
                                 }
                                 const int r = nck::IdleRival(agg_vals, best, keep, isp, hold, excl, m_max_turns, surv,
-                                                             nck::NowinSurvivalOn() ? state.turn_number : -1);
+                                                             nck::NowinSurvivalOn() ? state.turn_number : -1,
+                                                             yl_land ? &ext : nullptr,
+                                                             nck::IdleLandFirstOn() ? &pref : nullptr);
                                 if (r >= 0)
                                 {
                                     if (s_fd_trace || s_nck_trace)
                                     {
-                                        std::fprintf(stderr, "[nc-k]   idle yields: pass cand %zu -> cand %zu {%s}\n",
+                                        std::fprintf(stderr, "[nc-k]   idle yields: %s cand %zu -> cand %zu {%s}%s\n",
+                                                     yl_pass ? "pass" : "land-only",
                                                      agg_idx[static_cast<std::size_t>(best)], agg_idx[static_cast<std::size_t>(r)],
-                                                     cand[agg_idx[static_cast<std::size_t>(r)]].c_str());
+                                                     cand[agg_idx[static_cast<std::size_t>(r)]].c_str(), one_main ? " (one main)" : "");
                                     }
                                     best = r;
                                     ++n_yield;
@@ -7945,12 +8004,12 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         for (const std::string& o : own) { agree0 += (o == own[0]) ? 1 : 0; }
                         std::fprintf(stderr, "[nc-k] seed=%llu T%d pre=%d K=%d agree0=%d proposed=%d cands=%zu rounds=%d dropped=%d "
                                      "pick=%d changed=%d extra_units=%lld nowin=%d landtie=%d drtie=%d drm=%d fid=%d lone=%d bound=%d rescored=%d "
-                                     "nwtop=%d yield=%d lambda=%d swap=%d honest=%d job=%s\n",
+                                     "nwtop=%d yield=%d lambda=%d swap=%d honest=%d cnwtop=%d job=%s\n",
                                      static_cast<unsigned long long>(state.game_seed), state.turn_number,
                                      is_pre_combat_main ? 1 : 0, K, agree0, n_prop, cand.size(), rounds, dropped, picked,
                                      (vote_on && cand[static_cast<std::size_t>(picked)] != own[0]) ? 1 : 0, extra, nowin, landtie,
                                      drtie, drm, fid,
-                                     lone ? 1 : 0, n_bound, n_rescored, n_nwtop, n_yield, n_lambda, n_swap, n_honest,
+                                     lone ? 1 : 0, n_bound, n_rescored, n_nwtop, n_yield, n_lambda, n_swap, n_honest, n_comp_nwtop,
                                      heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-");
                         // duel-speed: the per-decision cost line's vote figures (LOG ONLY; DuelChannel.h duelcost).
                         duelcost::t_vote_extra += extra;
