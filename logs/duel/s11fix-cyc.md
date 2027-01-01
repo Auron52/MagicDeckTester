@@ -66,7 +66,18 @@ Two separate things, and only the second is a defect of the vote.
    when Emrakul's share of the library's creatures is at least a threshold. It is an order among exact ties, so it is sound
    at every budget, but the threshold is an evaluation number the USER owns. I did not build it (USER question 3).
 
-Trace check: see "Replays" below.
+Trace check (replay build/scratch/s11fix-cyc/R1: int13j, `MTG_NCK_TRACE=1`, stop round 4; reproduces the set11 game):
+* seq-62 summary `cands=22 rounds=20 dropped=0 pick=0 changed=1 nowin=155 landtie=0 drtie=0 drm=147`; the r4 A turn
+  `cpu_ms=454826`.
+* `cand 0 {Brainstorm}`, `cand 2 {Brainstorm + Unpredictable Cyclone}`, `cand 3 {Unpredictable Cyclone + Street Wraith}` and
+  `cand 4..21` (the same plan, `#ctt1..#ctt18`) all read `nw nw nw nw 4 nw nw nw`.
+* Cand 3's per-world scores: worlds 0-3 and 5-7 `want_depth=6 reached=6 win=16 got {<none>}` (no win at full depth), world 4
+  `want_depth=1 win=4` (the walk wins this turn). Cand 0 is the same shape.
+* Death lines: `death c=0 k=0 ... surv=4` and `death c=3 k=0 ... surv=4`, with identical `tb`. So the survival key is equal,
+  as argued in point 2.
+* Not in the trace: which card each world's walk hits. Point 1 (one Emrakul hit leaves Merfolk at 1 and A dies in the next
+  Merfolk turn) is inferred from the board: 15 damage into 16 life, annihilator 6 of 8 permanents, A at 1 against an
+  islandwalk board. It fits every observed number, but no per-world walk result was printed.
 
 ## Item 2: completeness rounds re-finding one plan (FIXED, MTG_NCK_CTT_REVEAL_FOLD ON, a sound identity fold)
 
@@ -78,7 +89,7 @@ two target permanents", Ulamog IG's "destroy target permanent"). TurnSolver's ca
 the rank (`#ctt<n>`), so each rank was its own candidate; the completeness round's exclusion (`nck::FilterScope(false, cand)`,
 by key) removed only the ranks already scored, and every round's eight world searches returned the NEXT rank of the same plan
 (no win, the top of FSLineWin's order). 20 rounds, 19 identical columns, `drm=147` death-rank cells for them; the r4 Cyclone
-turn cost 420 s.
+turn cost 420 s (455 s in the R1 replay, where all 22 rows and the 147 death lines are reproduced).
 Why it is a fold, not a loss. The rank matters only if the walk reaches an Ulamog. WHICH card the walk reaches is revealed by
 the walk itself, and a player picks Ulamog's targets then: a post-reveal pin, like Ponder's keep / the Chandra +1's cast pin,
 which the key already leaves out ("Left out, as before: post-reveal pins"). Folded, one candidate covers every rank, each
@@ -99,12 +110,19 @@ Mechanism. The dropping filter (`MTG_NCK_DROPPING_NOT_PLAYED`, ON) correctly ref
 declared cast (Seething Song declared on two lands: the enumeration credits the ritual's mana to casts it cannot pay for). Its
 record argued that the honest subset "is its own (clean) plan in every world's enumeration". It is enumerated, but nothing
 PROPOSES it:
-* inside each world the dropping plan's line reads the win turn of what its apply really did (Bluffs + Ponder, Song and
-  Brainsurge dropped), so it and the honest `{Bluffs + Ponder}` read the SAME win turn;
-* FSLineWin prefers the non-dropping plan only on an exact tie (`MTG_DROPPED_LOSES_TIE`), and the two are not always exact
-  ties (the declared value / plan order differ), so each world returns the Song plan as its top;
-* the vote's proposals are each world's top, the completeness rounds exclude by key and find the NEXT plan of each world
-  (other lands, other casts), and the no-win tops only fire on no-win worlds. No route ever adds `{Bluffs + Ponder}`.
+* Confirmed by the T2 root dump (build/scratch/s11fix-cyc/R2, int13j, `MTG_FS_ROOT_DUMP=2`): `land=Cascade Bluffs: Ponder`
+  IS enumerated in every world, but only at the cheap `scan` stage (`win=-1`, `val=100`, 25 scan lines, no `tail` and no
+  `bp-child` line at all). `Cascade Bluffs: Seething Song + Ponder + Brainsurge` declares `val=600` (it counts the casts its
+  apply drops) against the honest plan's `val=100`, and it is the one that reaches the deep search (inferred: the admission
+  order reads the declared value; I did not trace the admission code line by line). So the dropping plan takes the slot and gets the deep search (`bp-child win=16` mostly, a few
+  `win=3`/`win=4`), and the honest subset is never searched. `MTG_DROPPED_LOSES_TIE` cannot help: it breaks a tie between
+  two searched lines, and here the honest line was never one of them.
+* The T2 vote in the same replay: `cands=4 rounds=0 dropped=1 pick=2`: cand 0 `{Bluffs + Curator cycle}` 5/8, cand 1
+  `{Bluffs + Song + Ponder + Brainsurge}` 8/8 (dropped), cand 2 `{Bluffs}` 6/8 (PLAYED), cand 3 `<pass>`. No Ponder candidate.
+  (The 8/8 are mostly imaginary wins from the Merfolk-lethal forecast gap owned by s11fix-lethal.)
+* The vote's proposals are each world's top (`own k=1/2/6`: the Song plan; `own k=0/3/7`: the Curator cycle; `own k=4/5`:
+  `{Bluffs}`). The completeness rounds exclude by key and find the NEXT plan of each world, again by the same admission;
+  the no-win tops only fire on no-win worlds. No route adds `{Bluffs + Ponder}`.
 Fix: after the land-swap twins, for each scored candidate whose line dropped casts (`root_drops > 0`, not bounded out), take
 its world's view, compute the casts its apply drops (`TurnSolver::DroppedCastNames`, a probe apply with the thread-local drop
 recorder pointed at a local list), remove them from the plan (`nck::HonestReduction`: the LAST copy of each dropped name), and
@@ -116,6 +134,10 @@ probe apply, one enumeration and K restricted searches; nothing when no candidat
 <c> {<key>} (drops <names>, world <w>): {<key>}`, and `honest=<n>` on the `[nc-k]` summary line.
 Flag `MTG_NCK_HONEST_TWIN`, DEFAULT ON (=0 off). Unit tests: test_s11fix_cyc.cpp (HonestReduction: {Song, Ponder, Brainsurge}
 minus {Song, Brainsurge} = {Ponder}; last copy first; a cycle seed and an empty list unchanged).
+Follow-up (not built): the root's admission order could read a dropping plan's HONEST value (declared value minus the
+casts its apply drops), so the honest subset is admitted inside each world too. That is a budget-order change inside
+TurnSolver, nothing refused at unlimited budget, but it touches every deck's root ordering, so it needs the normal play-change
+validation; the vote-level twin above is the narrow fix.
 Whether the twin then WINS the vote is a play question: it is scored against `{Bluffs}` and the Curator cycle on the same
 eight worlds. The point of the fix is that the Ponder line is in the comparison at all.
 
@@ -165,3 +187,45 @@ outcome/won/tier/clock/clock2/board/life). All 8 determinisations were lost (out
 spell at the end step can only beat pass by noise. Casting a draw spell in the opponent's end step is the textbook use of open
 mana, but the USER's item 12 ruling says it *"really depends"*. A fix is either an end-step draw hint (provider, lossy order
 or prune, USER-owned) or a hand-value term in the window leaf (evaluation change, A/B). Reported; USER question 6.
+
+## Repros for the combined build
+
+All on the set11 cards (`build/scratch/duel/set11/cards.json`), one thread, `MTG_NCK_TRACE=1`, stop with
+`duel.stop_after_round` in the manifest (scripts: build/scratch/s11fix-cyc/m1.json / run1.sh as the pattern).
+| item | job | stop round | expected trace signature on the combined build |
+|---|---|---|---|
+| 2 | S11__Cyclone__Merfolk__00 | 4 | r4 seq-62 re-vote: ONE `Unpredictable Cyclone + Street Wraith` candidate (no `#ctt<n>` tags); `rounds=` well below 20; the r4 A turn's `cpu_ms` far below 420 s |
+| 1b | S11__Cyclone__Merfolk__00 | 4 | same vote, if it still reaches a 1/8 vs 1/8 tie: `landtie=0` (the own-life cost component does not split Brainstorm from Cyclone + Wraith); with `MTG_NCK_OWN_LIFE_WALK=0` the same vote shows `landtie=1` and picks `{Brainstorm}` on the 2 life |
+| 3 | S11__Cyclone__Merfolk__00 | 2 | r2 T2 (seq 23): `[nc-k]   honest twin of cand <c> {land=Cascade Bluffs + 0:Seething Song + 0:Ponder + 0:Brainsurge} (drops Seething Song,Brainsurge, world <w>): {land=Cascade Bluffs + 0:Ponder}`, `honest=1` on the summary, and a `cand <n> {land=Cascade Bluffs + 0:Ponder} wt:` row |
+| 3 | S11__Merfolk__Cyclone__00 | 2 | r2 B T2 (seq 17): the same twin line and row for B |
+| 1a | S11__Cyclone__Merfolk__00 | 4 | with job flags `{"MTG_NCK_ADAPT_K": true}`: the seq-62 vote escalates past K=8 (`[nc-k]   adapt ... k0=8 K=12|16 steps=1|2`; `K=` on the summary line) |
+
+## USER questions (defaults taken; nothing blocks on them)
+
+1. **Own-life key scope for the Cyclone walk (`MTG_NCK_OWN_LIFE_WALK`, default ON).** Under *"Any life you can save without
+   costing something else"*, I treated the 2 life a Street Wraith cycle pays while a Cyclone replacement is live as the price
+   of the walk, not saveable life, so the vote's own-life tie key (NCK_OWN_LIFE_TIE, s11fix-vote) does not count it. A blind
+   Wraith cycle (no Cyclone live) still counts its life. Default taken: ON. Related to s11fix-vote's own-life scope question.
+2. **Adopt `MTG_NCK_ADAPT_K` for duels?** Seq 62 is a 1-of-8 vs 1-of-8 tie between a ~15% line and a ~2% line; eight worlds
+   cannot tell them apart, and the survival key cannot either (an extra turn does not advance the turn number). Your item 14
+   ruling (*"we could only do that when we can't come to a reliable consensus"*) is exactly what the lever does (K 8 -> 12 ->
+   16 while a rival is within one win of the leader). It is built and OFF; adopting it needs a held-out A/B on the small set
+   (cost: more worlds only on close votes). Default taken: stays OFF until you rule; I recommend the A/B.
+3. **A "go off now" tie order for Cyclone (not built).** Your item 12 ruling: *"Wraith should be cycled on our turn if we have a
+   decent chance of hitting Emrakul with Cyclone so the opponent doesn't get to go again."* A CycloneDuel order key could rank,
+   among vote candidates tied on every key, a plan that casts a Cyclone (or has one out) and cycles a creature first, when
+   Emrakul's share of the library's creatures is at least X. It only orders exact ties (sound at every budget), but X is yours.
+   Default taken: not built. If you want it, what X (I would start at 20%)?
+4. **Cycler conservation with no Cyclone in hand (item 4; not built).** Your 2026-10-28 ruling (*"No we do need a Cyclone"*) says
+   the cycler rule applies only with a Cyclone. MC00 T1/T2 and MC01 T1 burned cyclers with no Cyclone in hand, but mostly
+   because the worlds read imaginary wins (the Merfolk-lethal forecast gap, s11fix-lethal). Default taken: nothing built; re-read
+   these seqs on the combined build after s11fix-lethal. If they persist, do you want a lossy prune (hold a free creature cycler
+   while no Cyclone is in hand or known, until some turn / life threshold), default OFF with an A/B + DPE check?
+5. **Fetch shuffle of a known junk top vs the own-life tie (item 5 ii).** MC01 seq 51: Crypt over Tarn on a life twin, though the
+   Tarn crack would shuffle away a known Ulamog/Emrakul top before Brainstorm. Your own-life ruling's exception (*"if nothing
+   else changes for the worse"*) covers it. A sound fix (the twin is not a twin when a fetch shuffles a known top before a draw
+   in the same plan) is not cheap. Default taken: reported, not built. Is it worth the work now?
+6. **End-step draw spells (item 5 iii).** CM01 seq 38 passed the end step with Brainsurge and 3 mana open; the window leaf does
+   not price cards in hand, so a draw spell can only beat pass by noise. Your item 12 ruling says it *"really depends"*.
+   Default taken: nothing built. Options: a hand-value term in the window leaf (evaluation change, A/B), or a provider order
+   "cast a draw spell with otherwise idle mana at the opponent's end step" (an order, USER-owned).
