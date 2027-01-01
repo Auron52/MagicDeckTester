@@ -388,6 +388,9 @@ std::vector<int> FlickerProvider::CleanupDiscardCandidates(
 // sources, 3 land and 2 ramp ideally. Myriad Landscape is moreso a ramp card in this deck particularly. [...] I wouldn't try
 // to separate lands and ramp too much. They are mana sources first and split within the bucket in an optimal manner. After
 // that I would get Temur Battle rage or the second threat and then another land before lightning bolt."
+// On the ramp: "the best is actually a combination. Something like Myriad Landscape + Explanar Lens is the best. I would try
+// not to have 2 Myriad Landscape because too more than one can clog up the land drops." "Extraplanar lens is also poor in
+// multiples."
 // Spec: docs/design/discard-bucket-drafts-firebreathing-cipher.md.
 
 const std::vector<std::string>& FirebreathingProvider::BucketShedNames()
@@ -403,8 +406,9 @@ std::vector<int> FirebreathingProvider::BucketShedOrder(const GameState& s)
 {
     static const std::vector<InternedName> order = Intern(BucketShedNames());
     static const InternedName kRage("Temur Battle Rage"), kBolt("Lightning Bolt"), kStorm("Comet Storm");
-    static const InternedName kMyriad("Myriad Landscape");
-    static const std::vector<InternedName> ramps =      // best first
+    static const InternedName kMyriad("Myriad Landscape"), kLens("Extraplanar Lens"), kBauble("Wayfarer's Bauble");
+    static const InternedName kBraid("Braid of Fire");
+    static const std::vector<InternedName> ramps =
         Intern({ "Myriad Landscape", "Wayfarer's Bauble", "Extraplanar Lens", "Braid of Fire" });
     static const std::vector<InternedName> threats =    // the best is nearest the end of the shed order
         Intern({ "Moltensteel Dragon", "Skyship Stalker", "Inferno Titan", "Inferno of the Star Mounts", "Akroma, Angel of Fury" });
@@ -423,11 +427,27 @@ std::vector<int> FirebreathingProvider::BucketShedOrder(const GameState& s)
         land += got ? 1 : 0;
         return got;
     };
+    // Poor in multiples: a further Myriad Landscape or Extraplanar Lens is a spare, taken only when no other source is left.
+    bool have_myriad = CountOurs(s, { kMyriad }) > 0, have_lens = CountOurs(s, { kLens }) > 0;
+    const auto take_as_ramp = [&](const InternedName& n)
+    {
+        if (k.TakeNamed(n) < 0) { return false; }
+        ++ramp;
+        have_myriad |= n == kMyriad;
+        have_lens |= n == kLens;
+        return true;
+    };
+    bool have_bauble = CountOurs(s, { kBauble }) > 0;
     const auto take_ramp = [&]()
     {
-        for (const InternedName& n : ramps) { if (k.TakeNamed(n) >= 0) { ++ramp; return true; } }
-        return false;
+        if (!have_myriad && take_as_ramp(kMyriad)) { return true; }
+        // The Lens completes a combination; alone, the Bauble is the better first ramp card.
+        if (!have_lens && (have_myriad || have_bauble) && take_as_ramp(kLens)) { return true; }
+        if (take_as_ramp(kBauble)) { have_bauble = true; return true; }
+        if (!have_lens && take_as_ramp(kLens)) { return true; }
+        return take_as_ramp(kBraid);
     };
+    const auto take_spare = [&]() { return take_as_ramp(kMyriad) || take_as_ramp(kLens); };
     // One bucket of mana sources: the ideal split first, then whatever there is.
     const auto sources_to = [&](int want, int ideal_lands, int ideal_ramp)
     {
@@ -435,7 +455,7 @@ std::vector<int> FirebreathingProvider::BucketShedOrder(const GameState& s)
         {
             if (land < ideal_lands && take_land()) { continue; }
             if (ramp < ideal_ramp && take_ramp()) { continue; }
-            if (!take_land() && !take_ramp()) { break; }
+            if (!take_land() && !take_ramp() && !take_spare()) { break; }
         }
     };
     const auto take_threat = [&](int upto)
@@ -457,6 +477,14 @@ std::vector<int> FirebreathingProvider::BucketShedOrder(const GameState& s)
     k.TakeNamed(kBolt);
     if (raged) { take_threat(2); }
     k.TakeNamed(kStorm);
+    // State rule: a spare Lens, then a spare Myriad, goes before the surplus Mountains.
+    const int after_first = 10;   // behind Pyroclasm, the first entry
+    for (std::size_t i = 0; i < k.Cards().size(); ++i)
+    {
+        if (k.Cards()[i].kept) { continue; }
+        if (k.NameOf(i) == kLens)   { if (have_lens)   { k.SetRank(i, after_first + 3); } have_lens = true; }
+        if (k.NameOf(i) == kMyriad) { if (have_myriad) { k.SetRank(i, after_first + 6); } have_myriad = true; }
+    }
     return k.Shed();
 }
 

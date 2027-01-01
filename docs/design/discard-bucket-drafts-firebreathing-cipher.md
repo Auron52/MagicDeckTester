@@ -12,7 +12,15 @@ but I wouldn't try to separate lands and ramp too much. They are mana sources fi
 manner. After that I would get Temur Battle rage or the second threat and then another land before lightning bolt. So it's similar
 to what you have."*
 
-Keep order, first kept first. Ramp, best first: Myriad Landscape, Wayfarer's Bauble, Extraplanar Lens, Braid of Fire.
+On the ramp: *"For the Ramp cards the best is actually a combination. Something like Myriad Landscape + Explanar Lens is the best. I
+would try not to have 2 Myriad Landscape because too more than one can clog up the land drops."* and *"Extraplanar lens is also poor
+in multiples."*
+
+Ramp, in the order it is kept: the first Myriad Landscape; the first Extraplanar Lens if we have a Myriad or a Bauble; Wayfarer's
+Bauble (fine in multiples); the first Lens otherwise; Braid of Fire. A second Myriad, then a second Lens, is a spare: kept only when
+no land or other ramp is left, and shed right after Pyroclasm (Lens first), before the surplus Mountains.
+
+Keep order, first kept first:
 1. Mana sources to three: two lands and a ramp card, else whatever there is.
 2. First threat: Moltensteel Dragon, Skyship Stalker, Inferno Titan, Inferno of the Star Mounts, Akroma.
 3. Mana sources to five: three lands and two ramp cards, else whatever there is.
@@ -22,7 +30,8 @@ Keep order, first kept first. Ramp, best first: Myriad Landscape, Wayfarer's Bau
 7. The second threat, if line 4 took the Rage.
 8. Comet Storm.
 
-Agent's readings: Rage first on line 4; the second threat then goes below Bolt (line 7).
+Agent's readings: Rage first on line 4; the second threat then goes below Bolt (line 7); Bauble before Lens with no Myriad; a spare
+Myriad before a spare Lens.
 
 Shed order for everything else, first to go at the top:
 <!-- order:Firebreathing -->

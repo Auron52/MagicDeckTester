@@ -306,10 +306,19 @@ TEST_CASE("Firebreathing: mana sources are one bucket, split two lands and a ram
 {
     // Last kept first: Storm, second threat, Bolt, the sixth source, Rage, sources to five, a threat, sources to three.
     CHECK(Fire({ Mt, Mt, Mt, Mt, Mt, Myr, Baub, Lens, Molt, Titan, Rage, Bolt, Storm, Pyro })
-          == Names{ Pyro, Mt, Lens, Storm, Titan, Bolt, Mt, Rage, Baub, Mt, Molt, Myr, Mt, Mt });
+          == Names{ Pyro, Mt, Baub, Storm, Titan, Bolt, Mt, Rage, Lens, Mt, Molt, Myr, Mt, Mt });
     CHECK(Fire({ Mt, Mt, Mt, Mt, Mt, Titan }) == Names{ Mt, Mt, Titan, Mt, Mt, Mt });         // no ramp: lands fill it
     CHECK(Fire({ Mt, Baub, Lens, Braid, Titan }) == Names{ Braid, Titan, Lens, Baub, Mt });    // one land: ramp fills it
     CHECK(Fire({ Rage, Bolt, Mt }) == Names{ Rage, Bolt, Mt });                               // no creature: no Rage line
     CHECK(Fire({ Rage, Titan, Mt, Mt, Bolt }, { Mt, Mt, Mt, Myr, Baub, Stalk })
           == Names{ Mt, Titan, Bolt, Mt, Rage });                                             // the board fills its lines
+}
+
+TEST_CASE("Firebreathing: the ramp is a combination; a second Myriad Landscape or Extraplanar Lens is a spare")
+{
+    CHECK(Fire({ Mt, Mt, Mt, Mt, Myr, Myr, Titan }) == Names{ Myr, Mt, Mt, Titan, Myr, Mt, Mt });             // a land before the spare
+    CHECK(Fire({ Mt, Mt, Mt, Mt, Lens, Lens, Myr, Titan }) == Names{ Lens, Mt, Lens, Mt, Titan, Myr, Mt, Mt });
+    CHECK(Fire({ Mt, Mt, Mt, Baub, Baub, Lens, Titan }) == Names{ Baub, Lens, Mt, Titan, Baub, Mt, Mt });     // Bauble is fine twice
+    CHECK(Fire({ Mt, Myr, Myr, Lens, Lens, Titan }) == Names{ Lens, Myr, Titan, Lens, Myr, Mt });             // nothing else: spares count
+    CHECK(Fire({ Mt, Lens, Myr }, { Mt, Mt, Mt, Mt, Mt, Lens }) == Names{ Lens, Mt, Myr });                   // the board's copy counts
 }
