@@ -499,6 +499,10 @@ class CantripsProvider : public DeckProvider
 {
 public:
     const char* Name() const override { return "Cantrips"; }
+    // The USER-reviewed complete cast order (2026-12-27), MTG_CANTRIPS_FULL_ORDER; ReviewedCastOrders.cpp.
+    int  CastOrderRank(const GameState& s, const CardDefinition& def) const override;
+    bool CastOrderTotalByName() const override;
+    bool OrderOpaqueCastsByRank() const override;
     std::vector<int> CleanupDiscardCandidates(const GameState&, const std::vector<std::string>*) const override;
     bool HasCleanupDiscardPolicy(const GameState&) const override;   // cantripsbuckets::On()
     bool ShipsBucketBottoming(const GameState&) const override;      // MTG_CANTRIPS_BUCKET_BOTTOM && buckets on

@@ -331,6 +331,16 @@ TEST_CASE("Worldfire reviewed order: tutors before the draws only on a go-off tu
     CHECK(prov.CastOrderRankLatest(s, Def("Mystical Tutor")) > prov.CastOrderRank(s, Def("Overmaster")));
 }
 
+TEST_CASE("Cantrips reviewed order: payoffs, free cantrips, Brainstorm and its cleaners, Bolt, Portent")
+{
+    const CantripsProvider prov;
+    const Names order = { "Guttersnipe", "Talrand, Sky Summoner", "Fiery Inscription", "Manamorphose", "Gitaxian Probe",
+                          "Brainstorm", "Preordain", "Ponder", "Sleight of Hand", "Opt", "Lightning Bolt", "Portent" };
+    CheckOrder(prov, heurarm::CANTRIPS_FULL_ORDER, order, -1);
+    Arm on(heurarm::CANTRIPS_FULL_ORDER, true);
+    CheckCovers(prov, "Cantrips", order, true);
+}
+
 TEST_CASE("Mill reviewed order: Visions late, after the mill")
 {
     const MillProvider prov;
