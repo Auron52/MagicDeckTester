@@ -151,6 +151,27 @@ _EXPLAIN_CAP = int(os.environ.get("MTG_EXPLAIN_CAP", "20"))
 _explained = [0]
 
 
+_ready = {}   # (key, gi) -> future: the capped explanations, replayed concurrently (_prefetch)
+
+
+def _prefetch(games):
+    """Start the replays _explain will ask for, a few at a time. Each is two independent single-game
+    engine processes in their own scratch dir, so only the wall time changes, never a result."""
+    if OLD_GIT or _EXPLAIN_CAP <= 0:
+        return None
+    try:
+        from explain_game import diff_game
+    except Exception:
+        return None
+    from concurrent.futures import ThreadPoolExecutor
+    jobs = max(1, min(int(os.environ.get("MTG_EXPLAIN_JOBS", "8")), os.cpu_count() or 1))
+    pool = ThreadPoolExecutor(max_workers=jobs)
+    for key, gi in games[:_EXPLAIN_CAP]:
+        if (key, gi) not in _ready:
+            _ready[(key, gi)] = pool.submit(diff_game, MODE, key, gi)
+    return pool
+
+
 def _explain(key, gi):
     if OLD_GIT:
         return None
@@ -165,7 +186,8 @@ def _explain(key, gi):
     # every game; counting only successes turns this cap into an unbounded overnight rerun.
     _explained[0] += 1
     try:
-        return diff_game(MODE, key, gi)
+        fut = _ready.get((key, gi))
+        return fut.result() if fut is not None else diff_game(MODE, key, gi)
     except Exception as ex:
         return f"    [explain: {ex}]"
 
@@ -176,6 +198,7 @@ def _label(o, n):
     return f"{os_}->{ns_}"
 
 
+_pool = _prefetch([(g[0], g[1]) for g in searched_slower + searched_played])
 if searched_slower:
     print(f"\n*** SEARCHED-depth SLOWER ({len(searched_slower)}) — ANALYZE EACH (real regression / "
           f"fetch-shuffle variance: draws diverge? / budget churn: recovers at higher budget?):")

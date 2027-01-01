@@ -392,15 +392,15 @@ if [[ " ${MODES[*]} " == *" overnight "* && -z "$DECK_ONLY" ]]; then
 elif [[ " ${MODES[*]} " == *" regression "* || " ${MODES[*]} " == *" overnight "* ]]; then
   UNIT_TARGET=mtg-regression-test
 fi
-if [ -n "$UNIT_TARGET" ]; then
-  UNIT_LOG_DIR="build/scratch/unit-gate/$UNIT_TARGET"
-  mkdir -p "$UNIT_LOG_DIR"
-  UNIT_T0=$(date +%s)
+[ -n "$UNIT_TARGET" ] && UNIT_LOG_DIR="build/scratch/unit-gate/$UNIT_TARGET" && mkdir -p "$UNIT_LOG_DIR"
+# run_unit_stage: build and run $UNIT_TARGET; non-zero (and why, on stderr) when either fails.
+run_unit_stage() {
   if ! ./build.sh release -- --target "$UNIT_TARGET" > "$UNIT_LOG_DIR/build.log" 2>&1; then
     echo "ERROR: $UNIT_TARGET build failed; see $UNIT_LOG_DIR/build.log" >&2
     tail -40 "$UNIT_LOG_DIR/build.log" >&2
-    exit 1
+    return 1
   fi
+  local UNIT_BIN UNIT_RC
   UNIT_BIN="build/Release/$UNIT_TARGET"
   [ -x "$UNIT_BIN" ] || UNIT_BIN="$UNIT_BIN.exe"
   UNIT_RC=0
@@ -412,8 +412,17 @@ if [ -n "$UNIT_TARGET" ]; then
   if [ "${UNIT_RC:-0}" -ne 0 ]; then
     echo "ERROR: $UNIT_TARGET failed; see $UNIT_LOG_DIR/run.log" >&2
     tail -40 "$UNIT_LOG_DIR/run.log" >&2
-    exit "$UNIT_RC"
+    return "$UNIT_RC"
   fi
+}
+# The regression tier's small target runs BESIDE the games (start_unit_stage below): it took 1m48s of wall with the box
+# idle (2027-01-01). The full overnight target (and SIDE_STAGES_SERIAL=1, or a host with no FIFOs) stays in front.
+UNIT_CONCURRENT=0
+if [ "$UNIT_TARGET" = mtg-regression-test ] && [ "${SIDE_STAGES_SERIAL:-0}" != 1 ] && command -v mkfifo >/dev/null 2>&1; then
+  UNIT_CONCURRENT=1
+elif [ -n "$UNIT_TARGET" ]; then
+  UNIT_T0=$(date +%s)
+  run_unit_stage || exit $?
   stage_line "unit $UNIT_TARGET" "$(( $(date +%s) - UNIT_T0 ))"
 fi
 
@@ -702,6 +711,23 @@ elif [ -n "$SCEN" ]; then
   SCEN_PID=$!
 fi
 
+# The regression unit target beside the batch. A failure kills the batch, as a scenario failure does, and fails the tier.
+if [ "$UNIT_CONCURRENT" = 1 ]; then
+  : > "$SIDE_DIR/batch.pid"; printf '' > "$SIDE_DIR/unit.rc"
+  (
+    date +%s > "$SIDE_DIR/unit.t0"
+    export MTG_BUILD_JOBS="${MTG_UNIT_BUILD_JOBS:-2}"   # beside a full batch: two compilers' memory, not the box's
+    run_unit_stage > "$SIDE_DIR/unit.out" 2>&1
+    rc=$?; echo $rc > "$SIDE_DIR/unit.rc"; date +%s > "$SIDE_DIR/unit.t1"
+    if [ $rc != 0 ]; then
+      for _i in 1 2 3 4 5 6 7 8 9 10; do [ -s "$SIDE_DIR/batch.pid" ] && break; sleep 1; done
+      _bp=$(cat "$SIDE_DIR/batch.pid" 2>/dev/null)
+      [ -n "$_bp" ] && kill "$_bp" 2>/dev/null
+    fi
+  ) &
+  UNIT_PID=$!
+fi
+
 TOTAL_START=$(date +%s)
 # `tee` to batch.log so per-job results STREAM to the terminal live as each case
 # finishes (the binary flushes one line per completed job), instead of being buffered
@@ -734,6 +760,18 @@ fi
 ( echo $BASHPID > "$SIDE_DIR/batch.pid"; MTG_JOBSERVER="$JS_FIFO" exec "$BIN" --batch "$MANIFEST" --threads "$THREADS" --game-log-dir "$BDIR/wins" "${BATCH_RESUME[@]}" ) \
     2>"$BDIR/batch.err" | tee "$BDIR/batch.log" "$BATCH_BACKUP"
 BATCH_RC=${PIPESTATUS[0]}
+if [ "$UNIT_CONCURRENT" = 1 ]; then
+  wait "$UNIT_PID"
+  if [ "$(cat "$SIDE_DIR/unit.rc")" != 0 ]; then
+    cat "$SIDE_DIR/unit.out" >&2
+    _kill_side() { local c; for c in $(pgrep -P "$1" 2>/dev/null); do _kill_side "$c"; done; kill "$1" 2>/dev/null; }
+    for _sp in "${SCEN_PID:-}" "${VPC_PID:-}" "${SUB_PID:-}"; do [ -n "$_sp" ] && _kill_side "$_sp"; done
+    wait 2>/dev/null
+    log_all "ABORT: unit tests failed ($UNIT_TARGET); the game batch was stopped."
+    exit 1
+  fi
+  stage_line "unit $UNIT_TARGET" $(( $(cat "$SIDE_DIR/unit.t1") - $(cat "$SIDE_DIR/unit.t0") )) "(concurrent with the batch)"
+fi
 # A batch that DIED (MTG_RSS_CAP_GB's watchdog exits 137; any signal is >= 128) never hands back the
 # jobserver tokens it held, so a side stage still drawing from the FIFO would block forever and the
 # tier would hang, holding any lock its caller took (2026-12-19: Triple Triad cost probes tripped the
