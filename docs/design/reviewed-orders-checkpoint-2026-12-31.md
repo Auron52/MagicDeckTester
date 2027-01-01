@@ -2,10 +2,90 @@
 
 Continues `handoff-mana-redesign-to-claude-2026-12-31.md`. Read this first after a compaction.
 
-## State (2027-01-01, 00:55 UTC, `mtg-b17`)
+## STATUS 2027-01-01, 02:55 UTC (newest; supersedes the "RESUME HERE" section where they differ)
 
-- Worktree `.claude/worktrees/firebreathing-reviewed-order-codex-20261231`, branch `wip/reviewed-orders-20261231`, pushed.
-  NOTHING is on the shared branch yet. At 23:52 UTC the shared branch had no new commits and the queue was empty.
+Everything below is committed in the landing worktree `wip/reviewed-orders-land-20270101`; `tier --both` and the full unit run are going
+(`logs/both-20270101.out`, `build27.log`). Then: per-game audit, accept GT, `check_gt_logs.py`, references check, one push-queue landing.
+
+| Deck | Decision | Fresh games, old -> new |
+|---|---|---|
+| Walls | USER order, default ON | std 2,000: 4.5875 -> 4.5820 (15 faster / 4 slower); 2HG 1,000: 5.0470 -> 5.0440 (5 / 2) |
+| Elves | USER list + Crossroads after the first mana creature + Visionary rule, default ON | std 2,000: 4.1765 -> 4.1645 (24 / 0); 2HG 1,000: 4.5110 -> 4.4890 (25 / 3) |
+| Burn | own-creature targets for Blood and Blaze (searched, no flag); order unchanged | std 4,000: 4.3213 -> 4.3163 (20 / 0); 2HG 2,000: 5.7075 -> 5.6965 (22 / 0) |
+
+- Slower games: Walls 5 of 6 and Elves 3 of 3 tie at d8 b1000 and d8 b0, as do the 25 games the plain Elves list had lost. Walls 2HG
+  19760001 game 930 stays 6 against 5: turn 4 needs Jaddi Offshoot ahead of Birds of Paradise.
+- **Waiting on the USER (both off behind `MTG_ORDER_PROPOSALS=1`, both recommended):** (1) Walls: a non-drawing defender ahead of Birds
+  when nothing else pays (std 0 / 0, 2HG 1 / 0 against the new order); (2) Maze's End: Archdruid's Charm ahead of Sylvan Scrying when
+  only that pays.
+
+## RESUME HERE (2027-01-01, 01:45 UTC; newer than anything below it)
+
+- **Landing worktree:** `.claude/worktrees/reviewed-orders-land-20270101`, branch `wip/reviewed-orders-land-20270101` (pushed; its last
+  commit, a `fixup!`, is local). It is this branch rebased on shared `ff56655c5`. Engine `mtg-b18` built; 109/109 reviewed-order units.
+  At landing: `git rebase --autosquash` folds the fixup. Later commits on `wip/reviewed-orders-20261231` (Walls / Elves variants) are NOT
+  on it: cherry-pick the chosen ones, as plain defaults with the losing variants deleted.
+- **The build14 tier is superseded. Do NOT accept it.** Smoke + regression run ONCE in the landing worktree, after the Walls and
+  Elves games finish (do not wait for USER answers), then per-game audit, accept, `check_gt_logs.py`, references check, push queue.
+- **Running** (scratch `build/scratch/claude-20261231/`, log in `STATUS.md`): `fulltest18` (full `mtg-test` build, landing worktree; then
+  `scripts/unit_par.sh`), Walls `w0/w1/w3/w4` (2HG rows left), `ws.json` (15 shared Walls losses at d8), build20 then `w5` / `ws5`, Elves
+  `x0/x1/x2` (start when the load drops; then `x0d8/x1d8/x2d8.json`, the 25 hard games at d8 b0, with `MTG_ELVES_XROADS_POS=N`),
+  Firebreathing 584 at d8 b0 (`fb584_b14/b15`), `fbs14/fbs15`, `ts1` (Buyback d8 b0). Compare with `cmp.py DIR A B [DIRB]`.
+- **Cleared:** Firebreathing order (2HG 26 / 6, standard 15 / 6, all 12 slower tie at d8 b1000); Kithkin (standard 17 / 0, 2HG 6 / 0);
+  Minotaur (1 / 0, 4 / 0); Figure key in Creature Burn (0 / 0, 2 / 2, both slower tie at d8). Lens fix in Firebreathing 2HG 17 / 5, all
+  five tie; standard 584 is 6 -> 7 at d8 b1000, d8 b0 pending.
+- **Walls, standard 2,000 fresh games (19750001), `MTG_ORDER_PROPOSALS`:** old 4.5875; 0 reviewed 4.5890 (15 / 18); 1 conditional
+  exception = reviewed (dropped); 3 Battlement last 4.5885 (16 / 18); **4 green last 4.5850 (20 / 15; 8 / 0 against reviewed)**.
+  Shared losses (325, 610 traced): turn 3's Wall of Blossoms must come before Zenith, because its entry makes the ready Battlement
+  pay for Zenith. 5 = green last, drawing walls may also fund (building).
+- **Walls, the USER's newest wording (2027-01-01, verbatim):** "But I guess Arcades fetch earlier is better if we can afford it.
+  So perhaps we take the arcades GSZ late only if we cannot afford it early." Coded (build21, `mtg-b21`): 6 = green last, Zenith after
+  every defender, a Zenith for Arcades in Arcades' slot unless only the late slot pays; 7 = 6 but after the fewest defenders that
+  pay; 8 = 6 and drawing walls may also fund a cast Arcades. Runs: `ws6-8` (15 shared losses, d8 b1000), then `w6-8` (fresh games).
+- **Shared Walls losses at d8 b0:** 87, 325, 610, 987, 1205, 1329, 1478, 1792 stay slower under green last; the other 7 tie.
+  Variant 5 (drawing walls may fund) recovers all but 987 and 1329. Variants 1 and 3 are dropped (2HG runs stopped).
+- **Elves, Visionary: ANSWERED by the USER 2027-01-01 (verbatim; do not re-ask):** "For Visionary first I would say that this is
+  suboptimal if it makes us tap a scaling elf to pay whereas a 1-mana elf would not. It is not particularly necessary in
+  clairvoyant play. In non-clairvoyant play you would probably prefer visionary first, but only if it doesn't do the suboptimal
+  line I mentioned here because it gives you more known options. Really what a human does it consider when the scaling elves need
+  to be tapped and plans the order around that in the way I mentioned here. So if I had 2 1-mana elves, 1 Elvish Visonary, 2 land,
+  a scaling elf and maybe another elf I would prefer to play the 1-mana elves first, followed by the visionary with the scaling elf
+  to optimize the mana so we have the most left over for whatever we draw. We could just do it this way everywhere if we want it
+  to be optimal." Test (CONFIRMED by the USER: "Yes, that is the correct test for my rule."): Visionary takes the earliest spot that
+  still leaves the most mana after the line. decks/Elves plays LEAF-CROWNED Visionary (told to the USER); Elvish Visionary is only
+  in the Wellwisher sideboard, unreachable. Count the leftover with the optional {G} draws declined. The unconditional hoist (the V arms of x0/x1/x2) is superseded.
+- **Leaf-Crowned Visionary, the USER's refinement (2027-01-01, verbatim; supersedes the plain "most mana left" test for her):**
+  "Good point on Leaf-Crowned Visionary. That is a little bit different because it depends on what we need more in the line. If we
+  need mana then the critters should go first and if we need cards the Leaf-Crowned Visionary should and then we should pay for the
+  trigger. I guess we can decide if we need mana by what else we are planning to drop in the line, but at some point those different
+  lines will be searched. After all, one drops visionary and pays triggers for the 1-drops as they enter and the other does not pay
+  the triggers. If the triggers are paid we need to put the 1-drops after." So: a plan that pays triggers casts her before the
+  1-mana Elves; a plan that declines them uses the order that leaves the most mana.
+- **BURN: ANSWERED, and the question was wrong (2027-01-01).** The USER: "I'm guessing it is some kind of adjustment to our
+  targeting? If they both kill one creature we cannot cast the other, but then the plan isn't valid in the first place unless we
+  choose a different target." "I don't get how the cast order comes into this beyond casting the less damage first." "what we target
+  with them could need to be different." "The bigger issue within a line is ensuring blood or a follow-up spell can kill its target."
+  "And that a creature survives long enough to absorb the damage, but still dies at the end." (On an earlier TURN they can see Blaze
+  first with landfall; within a line either order deals the 3.) In 244 / 295 the T4 win is Blaze on their creature and Blood on OUR
+  Swiftspear for prowess. The order exception is withdrawn and removed; do not ask again. Fix (landing worktree, committed, not
+  pushed, build23): Blood's own-creature target is a searched variant (`BurnNamesOwnTarget`, `Action::enchant_target`), offered when
+  another hand burn needs the opposing creature and a prowess attacker of ours survives. Scenario `burn_blood_own_swiftspear`. A
+  completeness fix: no flag. 400 fresh games: every multi-creature board had one Blood kills alone, so joint kills were left alone.
+- **Burn, the USER's follow-ups (2027-01-01, verbatim):** "Blood on our creature for Prowess and Blaze on their creature would do the
+  same thing unless we don't have landfall." "In 1v1 my way around would be better because blood would not hit your face. With landfall
+  it is likely worse, though not necessarily if you are low on life." then the correction "I meant without landfall." "It is likely
+  worse." Read as a comparison with the OTHER split: Blaze on US and our Swiftspear, Blood on their creature. With landfall both give
+  3 + two prowess triggers, but that split costs us 3 life, so the USER's way (Blood ours, Blaze theirs) is better in 1v1. Without
+  landfall the USER's way deals 1 and the other split 3, so the USER's way is likely worse, unless we cannot spare the 1 life.
+  TO DO after build23 passes: with one opposing creature, offer the own target only when it cannot survive to take both burns (landfall:
+  toughness 2 or less; none: toughness 1; count a land drop still open as landfall). Full units on `da6774b36`: 6241 / 6241 pass.
+- **Walls results so far:** variant 5: std 4.5810 (19 / 6), 2HG 5.0450 (6 / 4) against old 4.5875 / 5.0470; +23% CPU. Variants 6, 7, 8
+  tie or match old on all 15 shared standard losses at d8 b1000; of 13 slower 2HG games, 12 tie, 930 is 6 (old 5). Full `w6-8` running.
+- **Elves Visionary: implemented on this branch** (`MTG_ELVES_ORDER_VIS_FIRST`, default off): `MihailPayChoices::SourceFirst` pins,
+  `DecisionProvider::PayDrawSourceGoesAheadOf`, source-first rows in the pay-draw fan; unit test in `test_elves.cpp`. build22 ->
+  `mtg-b22`. Then run `x0/x1/x2.json` with `mtg-b22` (`MTG_ELVES_XROADS_POS=0/1/2`, `--game-log-dir x-games`; V arms = the rule), then
+  `x?d8.json`.
+- **Waiting on the USER:** only Maze's End: Archdruid's Charm before Sylvan Scrying when only that pays (recommended).
 - **Default ON:** Kithkin, Merfolk, Minotaur, Zombies, Bruna, Beasts, Mill, Firebreathing, Buyback, plus Burn's landfall
   rule. **Default OFF:** Walls and Maze's End (each waits on the USER's answer about one exception, below), Worldfire.
 - **Tier (smoke + regression, build14) DONE**, NOT accepted. Copies in scratch: `tier-wins/`, `tier-manifest.json`,
@@ -32,7 +112,8 @@ Continues `handoff-mana-redesign-to-claude-2026-12-31.md`. Read this first after
   - **Burn d5 s3003 244 and 295 (4 -> 5), smoke d0 605:** the two searched ones stay slower at d8 b0 under the USER's landfall
     rule. Lone opposing 2/2 after a land drop: Blood first kills it and Blaze has no target; Blaze first wins. The USER's
     rule STAYS ON. To measure and then ASK: after landfall, Blood first unless Blood alone kills the target. Built behind
-    `MTG_ORDER_PROPOSALS=1`: both games return to 4 at the tier setting, d8 b1000 and d8 b0. Fresh-seed check running.
+    `MTG_ORDER_PROPOSALS=1`: both games return to 4 at the tier setting, d8 b1000 and d8 b0. Fresh seeds: standard
+    4,000 and 2HG 2,000 games, 0 faster / 0 slower (60 games play differently). Put to the USER 2027-01-01, recommended.
 - **Running:** `p15` / `p17` / `p17p` (task `b44htyuc6`; logs `p*.log`, games `p-games15`, `p-games17`, `p-games17p`; compare with
   `cmp.py`): the Figure key before and after, orders old and new, the Burn exception. Also `im_b14` / `im_b15` Firebreathing rows (task `bbhw67u0a`; b15 also compares old and reviewed order; `im-games/`),
   `ts1` Buyback d8 b0 (task `bxhevbc9r`).
@@ -127,9 +208,8 @@ seeds (`MTG_NC_SEARCH=1 MTG_NC_K=4 MTG_NC_DEPTH=1`), after smoke and regression.
 6. Buyback's 20 slower holdout games (`bb2s.json`), Worldfire's large non-clairvoyant run (`wf/ncbig.json`, about 66
    thread-hours): both ready, not started.
 7. Maybe later: a `LensImprintValueBonus` for Firebreathing, so ties and depth 0 prefer the imprint (Extra Turns has one).
-8. Open USER questions, asked in full on 2027-01-01 (1 Walls exception, 2 Maze's End exception, 3 Elves, 4 Bruna's
-   agent-chosen positions, which include Auroral Procession and Reborn Hope after Open the Armory): the Elves order (Visionary right after Crossroads; Crossroads
-   last unless a mana creature in the line can use haste).
+8. USER answers of 2027-01-01 (verbatim at the end of this file): **Walls** and **Elves** variants to build and measure, **Bruna**
+   approved as listed. Still open: the Maze's End exception; the Elves Visionary move (the USER answered only on Crossroads).
 9. Closing report also names: Bruna's agent-chosen Aura sequence; the cast-before-put tie rule used for Merfolk and Minotaur
    (and the Ragemonger exception); Fractured Sanity cycling and Mutavault animation are not ranked casts.
 10. Later: payer life (1v1-only default), PHANTOM folds (re-measure after the orders land).
@@ -423,3 +503,23 @@ seeds (`MTG_NC_SEARCH=1 MTG_NC_K=4 MTG_NC_DEPTH=1`), after smoke and regression.
 **Q:** Please review Firebreathing’s complete preferred cast order: land drop → Extraplanar Lens → Braid of Fire → Wayfarer’s Bauble → Pyroclasm (if selected) → Akroma face-down morph → Skyship Stalker → Moltensteel Dragon → Inferno Titan → Inferno of the Star Mounts → Akroma hard cast → Temur Battle Rage → Lightning Bolt → Comet Storm. Akroma’s two modes are alternative positions for one card. Braid upkeep spends, Lens imprint, Bauble/Myriad activations, haste, face-up, firebreathing, and Rage’s target are included in the action table. Does this match your intended order? Full path: /workspaces/MagicDeckTester/.claude/worktrees/firebreathing-reviewed-draft-20261231/docs/design/firebreathing-order-review-2026-12-31.md. 
 
 **USER:** Approve the full order
+
+### 01-01T01:02 (2027, asked by Claude in the session)
+
+**Q1 (Walls):** new Overgrown Battlements after the other defenders, only when the reviewed order cannot pay?
+**Q2 (Maze's End):** Archdruid's Charm before Sylvan Scrying, only when that is what pays?
+**Q3 (Elves):** Visionary right after Crossroads; Crossroads last unless a mana creature in the line can use the haste?
+**Q4 (Bruna):** the agent-chosen positions: Glittering Wish, Open the Armory, Auroral Procession, Reborn Hope, Mother of Runes, Bruna,
+Linvala, Vexing Shusher, Arcanum Wings, Prodigious Growth, Mythic Proportions, Eldrazi Conscription, Indrik Umbra, Almost
+Perfect, Unflinching Courage, Steel of the Godhead, Detention Sphere, Colossification?
+
+**USER:** 1. You have a point, but in that case aren't we better off just putting Battlement after the other defenders in general and maybe even moving all of the green defenders to the end of the creature list so they are easier to cast with the Battlement mana? 3. Okay, one possible position for Crossroads is likely just after our first mana creature. Then again, in reality the position is quite tricky because you might actually want to put it just before we need the mana from creatures with summoning sickness. 4. Okay, let's go with that.
+
+(No answer to 2.)
+
+### 01-01T01:43 (2027)
+
+**Told:** green last is the best Walls order so far; the shared losses need Wall of Blossoms before Zenith; a fifth version lets the
+drawing walls go ahead of Zenith when that is what pays.
+
+**USER:** Yeah, I was actually thinking about Zenith last unless Zenith is searching Arcades. Though arguably Arcades fetch in either spot is the correct move.

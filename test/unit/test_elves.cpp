@@ -1558,10 +1558,11 @@ TEST_CASE("Elves cast order: with haste, cheapest-first is KEPT when it pays")
                                                           "Elvish Clancaller" });
 }
 
-TEST_CASE("Elves cast order: the USER's list -- Crossroads, the 1-mana Elves, the 1-drops, then the Visionary; kicked last")
+TEST_CASE("Elves cast order: the USER's list -- Crossroads after the first mana creature, the 1-drops, then the Visionary; kicked last")
 {
     // USER-reviewed list 2026-12-06: line 1 Crossroads, 2 Llanowar, 4 Taunting Elf, 6 Leaf-Crowned Visionary ("first
     // of the 2-drops"), 19 a kicked Warcaller after every other creature (after the 3-drop Archdruid, line 10).
+    // USER 2027-01-01: Crossroads "just after our first mana creature"; with none cast in the line, after the creatures.
     static const ElvesProvider prov;
     GameState s = EBase();
     s.m_provider = &prov;
@@ -1569,8 +1570,11 @@ TEST_CASE("Elves cast order: the USER's list -- Crossroads, the 1-mana Elves, th
     const std::vector<Action> acts = { ECastAct("Leaf-Crowned Visionary", 0), ECastAct("Taunting Elf", 1),
                                        ECastAct("Concordant Crossroads", 2), ECastAct("Llanowar Elves", 3) };
     EOrderArm on(1);
-    CHECK(EArranged(s, acts) == std::vector<std::string>{ "Concordant Crossroads", "Llanowar Elves", "Taunting Elf",
+    CHECK(EArranged(s, acts) == std::vector<std::string>{ "Llanowar Elves", "Concordant Crossroads", "Taunting Elf",
                                                           "Leaf-Crowned Visionary" });
+    const std::vector<Action> no_dork = { acts[0], acts[1], acts[2] };
+    CHECK(EArranged(s, no_dork) == std::vector<std::string>{ "Taunting Elf", "Leaf-Crowned Visionary",
+                                                             "Concordant Crossroads" });
     Action wc = ECastAct("Joraga Warcaller", 0);
     wc.kicked = true; wc.kick_count = 2;
     wc.cost.generic = 2; wc.cost.green = 3;
