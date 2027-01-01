@@ -99,3 +99,11 @@ Runner: `build/scratch/claude/tiers36.sh` (smoke, then regression; resumable; re
 - `panglacial*`: expected from `MTG_PANGLACIAL_BUCKET_BOTTOM` (USER-adopted); replay with it at 0 running.
 - `grozoth_regression_d5_s3003`: changed digest, same average; not attributed yet (Gemstone Mine deck, so
   `MTG_PAY_SPARE_COUNTER` is the first suspect).
+- 15 more changed smoke games (Alchemist, Cipher, Wild Pair): all equal GT with both payment rules at 0. Slower:
+  `alchemist2hg` gi2 (T7 -> no win), `wildpair2hg` gi15 (T6 -> T7); faster: `cipher2hg` gi2 (T5 -> T4). The two slower ones
+  must recover at d8 b0 before GT is accepted (running: `build/scratch/claude/bis/d8.*`).
+- `beasts2hg_smoke_d5_s1001` gi5 (T5 both ways): no switch explains it. Likely the unswitched land-Aura walk fixes
+  (c87f8e834d, c05e805bc6, 00d1cd8df1), not proven.
+- `panglacial2hg` and `panglacial` d5: equal GT with `MTG_PANGLACIAL_BUCKET_BOTTOM=0`. d3 replay running.
+- Replay tools: `build/scratch/claude/bis/changed.py <tier> <out.json>` lists changed games and writes a manifest;
+  `bis/arm.sh <tag> <manifest> <threads> [ENV=..]` plays it. A depth override needs `"ignore_play_profile": true`.
