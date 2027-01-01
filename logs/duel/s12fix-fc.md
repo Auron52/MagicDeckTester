@@ -6,7 +6,8 @@ EE-Merfolk.md, the s10fix-forecast and s11fix-fcast records, s11fix-lethal (in t
 
 Inference first: the tree was never built. Syntax: `build/scratch/s12fix-fc/syntax_run.sh` (ctl-int13k's Release
 compile_commands, paths rewritten to this tree; `-fsyntax-only` on DuelChannel.cpp, ManaPayment.cpp and the new unit
-test), through the lane. RESULT: @@SYNTAX@@. Two replays (r1, r2) through the lane on `build/scratch/duel/set11/mtg.s11`, the
+test), through the lane. RESULT: `SYNTAX DONE bad=0` at 8e30a117f0 + record (all three files OK, no warnings in the changed code; the first run,
+queued by the previous agent, checked nothing because it resolved relative paths under the scratch dir). Two replays (r1, r2) through the lane on `build/scratch/duel/set11/mtg.s11`, the
 exact set11 binary (int13k-b had not been built when they were queued), so they show the BASELINE behaviour, without any
 fix of this branch or of int13k-b.
 
@@ -84,7 +85,11 @@ Three parts. 9a and 9b are fixed here. 9c is covered by int13k-b fixes from othe
 
 * **The question the review left open** was "no sampled EE hand held Opalescence" versus "the forecast omits the loop".
   The set11 trace already refutes the first for sample 0: its forecast of EE holds the lock (turn 2 `hit=5`; turn 3
-  Enchanted Evening `hit=3`), yet world 0 read `win T7`. @@R2@@
+  Enchanted Evening `hit=3`), yet world 0 read `win T7`. r2 (S10r__Merfolk__EE__00, stop 4, the set11 binary) reproduced the
+  set11 vote exactly (cand 2 `T7 T7 T7 T6 T11 T7 T7 T10`, played; even `<pass>` reads 8/8). Its `[fc-trace]` of the 8 EE
+  samples at r4 A: **4 of 8 (samples 0, 1, 3, 5) forecast the full lock** (Opalescence in round 6 with `x_creatures=[]`
+  after it, Enchanted Evening in round 7); samples 2, 4, 6, 7 hold no Opalescence route in the horizon (Calming Verse /
+  Presence / a second Wave hands). So "no sampled hand held Opalescence" is refuted, and the 8/8 is a lookahead defect.
 * **Mechanism (a), confirmed in code.** Our lookahead removed our creatures in the forecast side's turns only by the
   forecast's hits (`apply_hits` in `LookaheadOpponentCombatImpl`, DuelChannel.cpp ~5178), and a hit names one of OUR card
   numbers on the board the forecast was made from. A creature the line ADDED (Silvergill Adept and Tide Shaper cast at
@@ -97,6 +102,25 @@ Three parts. 9a and 9b are fixed here. 9c is covered by int13k-b fixes from othe
 * **Mechanism (c), the same gap beyond the horizon.** Beyond the forecast horizon no turn of the other side removes
   anything. Only our attackers meet the loop, through `dueldef::ApplyDefenderAttackerExile` in our own combat (which
   does know the loop). Creatures kept home survive, and so does every creature that does not attack into it.
+* **Mechanism (d), the larger one, found in r2: the Wave's counters never reconcile between our line and the
+  forecast.** In the r2 `[la-trace]` for cand `Tide Shaper`, EE's Wave in Merfolk's state is at `[fc=2]` after the T4
+  attack and `[fc=0]` after the T5 attack. The defender model (`dueldef::ApplyDefenderAttackerExile`,
+  DuelDefenderModel.cpp ~339-415) spends a counter on every attacker whose exile removes damage, until the counters run
+  out. The real EE did not: at seq 50 it exiled 2 of 3 attackers and kept 3 counters, cast Opalescence in r5, and looped
+  at its end step (seq 63-64: Tide Shaper x2 and Silvergill exiled, Lord and Mistbinder re-exiled for good). So when the
+  forecast's round-6 Opalescence develops into Merfolk's state, the Wave there has no counter, the loop is not live, and
+  nothing sweeps. Of about 13.1k lookahead exits at T5-T6 with Opalescence developed, only 656 have a Wave with counters
+  (the rest `fc=0` or no Wave). Two rules gaps sit on the same path: `DevelopTo` copies a present projection's card and
+  until-end-of-turn pumps but not its `fade_counters` (DuelChannel.cpp ~4736-4752), so the forecast's refilled Wave
+  never reaches our state; and nothing applies fading at the forecast side's upkeep (CR 702.32a), so a 0-counter Wave
+  stays on its board as a 4/4 attacker and keeps our linked creatures exiled forever. **Not coded; next fix, in order:**
+  (d1) the forecast side's upkeep in `one_turn`: each of its fading projections loses a counter, or is sacrificed with
+  none (its linked exiles return to us): a rules fact, default ON; (d2) `DevelopTo` takes the view's `fade_counters`
+  when the view's Wave has MORE than ours (a Wave gains counters only by re-entering, i.e. the forecast's loop or blink
+  refilled it): a sound sync, default ON; (d3) the defender model keeps a Wave's last counter (so the loop stays
+  reachable) when the defender's sampled hand or the forecast shows Opalescence next turn: a model of the opponent's
+  choice, lever default OFF until measured, USER question Q3. Only (d1)+(d2)+(d3) together make the r4 lines meet the
+  lock; `LaOppLoopSweep` is the sweep they then trigger.
 * **Mechanism (b), an Image copying the Wave, read as unanswered.** This is not a separate defect. With the loop live,
   the fix below exiles an animated Image-Wave like any other creature of ours. With the loop broken (our Image-Wave
   exiled EE's Wave in our line), EE's later answer is the forecast's business (in the real game an Oblivion Ring, r6).
@@ -150,7 +174,7 @@ MTG_DUEL_LA_TRACE=1`. Manifests: `build/scratch/s12fix-fc/r1/m.json` and `r2/m.j
 |---|---|---|
 | S11__EE__Merfolk__01 | 4 | seq 40-45: fewer attack wins in the vote, or a hold of Presence. In `[la-trace]` for cand `Utopia Sprawl(x1)@17 #rad1`, the Wave of EE's next turn meets the forecast Hexcatcher (9b) |
 | S11__EE__Merfolk__01 | 6 | seq 76: EE reads its death (no 8/8 win row). After a forecast Seas on Forest #17, `[la-trace]` `ours:` shows #17 as an Island and no Utopia Sprawl (9a). The 9c items confirm the int13k-b window and relink |
-| S10r__Merfolk__EE__00 | 4 | seq 46: fewer than 8/8 wins for Merfolk. `[la-trace]` shows `opp loop sweep (pre-attack) exiled=N` in EE's notional turns once Opalescence is developed, and Silvergill / Tide Shaper absent from `ours:` afterwards |
+| S10r__Merfolk__EE__00 | 4 | seq 46: `[la-trace]` shows `opp loop sweep (pre-attack) exiled=N` in the lines where EE's developed Wave still has counters with Opalescence (about 5% of the T5-T6 exits in r2). The 8/8 itself is expected to stay until (d1)-(d3) land: most lines drain the Wave to `fc=0` first |
 | unit | -- | `mtg-test -tc="s12fix-fc*"`: 4 cases |
 
 ## USER questions (default taken in each case; nothing waits on an answer)
@@ -166,4 +190,9 @@ MTG_DUEL_LA_TRACE=1`. Manifests: `build/scratch/s12fix-fc/r1/m.json` and `r2/m.j
 * **Q2. Model more than one Hexcatcher counter per spell?** Proposal: a lever, default OFF, letting the own-turn model
   counter again while Merfolk fodder remains and the caster cannot pay the {1}. Seq 61-64 shows three counters on one
   Wave; the current model stops at one. Not built here; it belongs with FIX-QUEUE item 13.
+* **Q3. Should the defender model keep a Wave's last counter for the loop?** Default taken: not built (it is the
+  opponent's choice, so a lever default OFF plus an A/B). Numbers: S10r__Merfolk__EE__00 r4, the model drained EE's
+  Wave from 5 to 0 over Merfolk's T4 and T5 attacks in most lines, while the real EE spent 2 and kept 3 for its
+  Opalescence loop; with the Wave empty, the lock never forms in Merfolk's lookahead, and 8/8 worlds read wins that
+  the real game (EE won in round 8) did not give.
 * Information, not a question: the Tide Shaper own-land kicker is left branched (legal, useful with Kumena's Speaker).
