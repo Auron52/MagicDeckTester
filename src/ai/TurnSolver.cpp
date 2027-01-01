@@ -77615,7 +77615,9 @@ static int DropGreedyTutorTargetTies(const std::vector<Action>& cands, std::vect
 // caller's gate); an equal eval goes to the lower index, except that index 31 (the mask's sign bit) beats every other
 // (CanonSubsetMaskLess). The dropped options could never be the walk's choice. An option aimed at one of OUR OWN permanents
 // keeps its target in the key (the attack projection may read an own target). Groups only: `cands` and every mask bit are
-// untouched, so the walk returns what it returned before; MTG_GREEDY_FOLD_VERIFY=1 re-runs each walk unfolded and compares.
+// untouched, so the walk should return what it returned before; MTG_GREEDY_FOLD_VERIFY=1 re-runs each walk unfolded and compares.
+// NOT A PROVEN IDENTITY (2027-01-01): on Planeswalkers seed 3011 gi8 the verify finds 0 of 226,644 walks differing, yet the
+// search's units move (1,032,817 off, 1,431,527 on, same win turn). Cause unknown, so treat it as a play change.
 // EnumeratePlans (the searched walk) keeps every option. 5-6 walkers of 5-15 options each made this walk most of a
 // Planeswalkers rollout.
 static bool GreedyLoyaltyDomOn()
