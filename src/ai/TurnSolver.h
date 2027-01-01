@@ -1005,6 +1005,9 @@ struct Action
     // the surge cost, legal only beside another cast ordered first (SubsetHasUnenabledSurge). In the padding
     // after the bools above (sizeof(Action) unchanged). false for every other action.
     bool surge_pending         = false;
+    // The uncredited variant of a land-put cast whose credited picks are SIBLING variants (LandSearchCreditGroups):
+    // its in-plan pins offer only the picks no sibling covers. Read by the enumeration's pin fan alone.
+    bool land_put_plain        = false;
     bool is_draw_until_nonland = false;// Treasure Hunt (Solve's LE/TH combo valuation)
     int  discard_land_damage   = 0;    // if this card IS a Land's Edge being cast (Solve)
 

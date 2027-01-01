@@ -69491,15 +69491,25 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             if (actions[i].kind != Action::Kind::CastFromHand || actions[i].alt_cost) { continue; }
             const CardDefinition* ld = actions[i].def;
             if (ld == nullptr || !LandSearchPutsUntapped(*ld)) { continue; }
-            const std::vector<ManaPool> groups =
-                LandSearchCreditGroups(state, state.active_player_index, LandSearchSpecOf(ld->params));
-            if (groups.empty()) { continue; }   // no basic left / an uncreditable pick: no credit
-            actions[i].rock_mana = groups.front();
+            bool plain = false, front_plain = false;
+            const std::vector<ManaPool> groups = LandSearchCreditGroups(
+                state, state.active_player_index, LandSearchSpecOf(ld->params), &plain, &front_plain);
+            if (groups.empty()) { continue; }   // nothing it can find makes mana this turn: no credit
+            // The cast keeps the provider's FRONT pick's class, credited or not (what a leaf resolves).
+            const Action base = actions[i];
+            if (!front_plain) { actions[i].rock_mana = groups.front(); }
             if (!lp_decision_space) { continue; }
-            for (std::size_t g = 1; g < groups.size(); ++g)
+            if (front_plain) { actions[i].land_put_plain = true; }
+            for (std::size_t g = front_plain ? 0 : 1; g < groups.size(); ++g)
             {
-                Action v = actions[i];           // copy BEFORE push_back (reallocation)
+                Action v = base;
                 v.rock_mana = groups[g];
+                actions.push_back(std::move(v));
+            }
+            if (plain && !front_plain)
+            {
+                Action v = base;
+                v.land_put_plain = true;
                 actions.push_back(std::move(v));
             }
         }
@@ -132606,20 +132616,22 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         // for a list holding a Karoo, each Karoo pick's bounce sub-choices b = 1 .. bound-1 (the
         // extended pick list, LandSearchBouncePinValue), the bound by PutKarooBounceBound with the
         // pick's other battlefield lands as the co-put. With neither, exactly 0 .. width-1.
-        struct PinValsKey { const CardDefinition* d; bool hand_land; ManaPool credit; };
+        struct PinValsKey { const CardDefinition* d; bool hand_land; ManaPool credit; bool plain; };
         std::vector<std::pair<PinValsKey, std::vector<int>>> vals_cache;
         auto values_of = [&](const CardDefinition* d, const Action* a, auto&& hand_land_fn) -> std::vector<int>
         {
             ManaPool credit{};
             if (a != nullptr && a->rock_mana.Total() > 0 && LandSearchPutsUntapped(*d)) { credit = a->rock_mana; }
             const LandSearchSpec spec = LandSearchSpecOf(d->params);
+            const bool plain = a != nullptr && a->land_put_plain;
             // Whether a land may be in hand matters only to a list holding a Karoo pick: asked lazily.
             bool hand_land = false;
             if (credit.Total() <= 0 && !LandSearchMemoSlot(state, me, spec).karoo_picks.empty())
             { hand_land = hand_land_fn(); }
             for (const auto& e : vals_cache)
             {
-                if (e.first.d == d && e.first.hand_land == hand_land && e.first.credit == credit)
+                if (e.first.d == d && e.first.hand_land == hand_land && e.first.credit == credit
+                    && e.first.plain == plain)
                 { return e.second; }
             }
             std::vector<int> v;
@@ -132634,7 +132646,16 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             }
             else
             {
-                for (int i = 0; i < std::max(w, 1); ++i) { v.push_back(i); }
+                // An uncredited variant beside credited siblings: the front (the base plan's pin) and the picks
+                // no sibling covers.
+                ManaPool pick_credit;
+                for (int i = 0; i < std::max(w, 1); ++i)
+                {
+                    if (plain && i > 0
+                        && LandSearchPickCredit(state, spec, ms.pick_defs[static_cast<std::size_t>(i)], pick_credit, me))
+                    { continue; }
+                    v.push_back(i);
+                }
                 if (spec.optional) { v.push_back(kLandSearchPinMask); }
                 // Copied out of the memo slot before anything else runs (its reference is transient).
                 std::vector<std::vector<const CardDefinition*>> partners;
@@ -132660,7 +132681,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     for (int b = 1; b < ub; ++b) { v.push_back(LandSearchBouncePinValue(w, r, b)); }
                 }
             }
-            vals_cache.push_back({ PinValsKey{ d, hand_land, credit }, std::move(v) });
+            vals_cache.push_back({ PinValsKey{ d, hand_land, credit, plain }, std::move(v) });
             return vals_cache.back().second;
         };
         auto union_into = [](std::vector<int>& dst, const std::vector<int>& src)
@@ -171546,6 +171567,12 @@ TurnSolver::Plan TurnSolver::ReshuffleAvgChoosePlan(const GameState& state, int 
             s.shuffle_salt_search = rs;             // honest continuation folds this (varies per k)
             ShuffleEvalGuard   _seg(true);
             HonestTeacherGuard _htg(depth > 0);     // decouple the depth>0 continuation lookahead
+            // The horizon a mid-main draw's continuation is searched under, as every other host opens it (FSLineWin).
+            // Without it a deck with native priority windows (Cantrips) threw at its first cantrip.
+            std::optional<greedywindow::Frame>   native_window;
+            std::optional<MainContinuationScope> native_context;
+            if (s.HasOwnedStackRules())
+            { native_window.emplace(depth); native_context.emplace(max_turns, second_main, nullptr); }
             std::vector<Action> bp;
             ApplyPlanDirect(s, plans[i], is_pre_combat, &bp);
             int wt = max_turns + 1;
