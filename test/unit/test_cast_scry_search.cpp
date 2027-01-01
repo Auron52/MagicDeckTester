@@ -155,3 +155,38 @@ TEST_CASE("cast-scry search: an empty library emits no twin (nothing to look at)
     }
     CHECK(pins == std::set<int>{ -1 });
 }
+
+// A DRAW SPELL'S OWN SCRY IS SEARCHED ONLY WHERE THE DECK OPTED IN (DecisionProvider::SearchesNonBurnCastScry). The
+// Cantrips landing once twinned Preordain in every deck that holds it, unmeasured: Hinata's suite games took twice the
+// work and one of them over an hour. A new deck must opt in on its own paired measurement.
+TEST_CASE("cast-scry search: Preordain is twinned only for a provider that opts in; burn is twinned for every provider")
+{
+    const auto pins_of = [](const DecisionProvider& provider, const std::string& spell)
+    {
+        GameState s = JetBoard();
+        s.m_provider = &provider;
+        if (spell != "Magma Jet")
+        {
+            for (std::size_t i = 0; i < s.battlefield.size(); ++i)
+            { s.battlefield[i].card = CardCs("Island", 5101 + static_cast<int>(i)); }
+            s.players[0].hand.clear();
+            s.players[0].hand.push_back(CardCs(spell, 5110));
+        }
+        std::set<int> pins;
+        for (const auto& p : TurnSolver::EnumerateMainPlans(s, true))
+        {
+            for (const Action& a : p.actions) { if (a.card_name.str() == spell) { pins.insert(a.scry_pin); } }
+        }
+        return pins;
+    };
+    static const HinataProvider hinata;
+    static const WorldfireProvider worldfire;
+    static const DonateProvider donate;
+    static const NivMizzetComboProvider niv;
+    const std::set<int> base{ -1 }, fan{ -1, 1, 2, 3, 4 };
+    CHECK(pins_of(hinata, "Preordain") == base);
+    CHECK(pins_of(worldfire, "Preordain") == base);
+    CHECK(pins_of(donate, "Preordain") == fan);
+    CHECK(pins_of(niv, "Preordain") == fan);
+    CHECK(pins_of(hinata, "Magma Jet") == fan);
+}
