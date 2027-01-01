@@ -14,7 +14,7 @@ test_s11fix_lethal.cpp; SpellEffects.h is reached through them). Replays ran on 
 | 1 S11__Merfolk__Stompy__01 seq 39-40 (GAME-DECIDING) | CONFIRMED by replay r1: the notional combat's mirror state lost the Island Tide Shaper made of our Turntimber, so lord-granted islandwalk lapsed there and the forecast side's attack hold-back kept EVERY islandwalker home ("opp holds 3 of 3") | `LaMirrorRelink` (DuelChannel.cpp) + `Walk::MirrorActive` links (DuelHold.cpp). Model correction, no lever, always on |
 | 2 S10__Stompy__Merfolk__01 T2 Image | NOT item 1's cause (no land-type link exists on that board). Replay r2: world 3's Image survival is s10fix-forecast item 2's mechanism. In OUR turn the opponent's block rule trades Stompy's Llanowar Elves with the attacking 1/1 Tide Shaper; the mana-creature removal counterfactual then reads a Stompy that cannot cast Natural Order -> Craterhoof. The Master line's 2/2 Shaper is no even trade, so Stompy keeps the elf there and kills | none (the OTHER side's block heuristic: s10fix-forecast USER question 4, still open) |
 | 3 Terastodon own targets | the own victim ORDER put Forests first and the menu prune admitted K = 0 only (own_kmin = own_kmax = 0: no spare mana for the 4-drop need, not desperate) | `TeraOwnVictimClass`: an own land that enables an opposing landwalk is class 0 (others +1, only while one exists); `TeraMenuPrune` admits that count. Provider order + prune widening; K stays searched |
-| 4 Elderscale floor in Merfolk's lookahead | __ITEM4__ | __ITEM4FIX__ |
+| 4 Elderscale floor in Merfolk's lookahead | NOT a floor defect (replay r3): the floor IS applied (every line that keeps the Wurm holds Stompy at 7). The "win T5" lines are ones where Stompy's NOTIONAL attack sends Elderscale into Merfolk's lethal double block: the forecast side's hold-back clock says "pays", so everything attacks. Stompy then falls below 7 on Merfolk's T5 | none (the shared attack hold-back ignores the crack-back; USER question 2) |
 | 5 empty forecast after the lone attacker is bounced | NOT a defect: the notional combat re-declares every untapped forecast-side creature (only `la_held` / `la_sick` stay home); the all-no-win tie at v=100 is that combat killing Merfolk with Archdruid + Priest | none |
 | parent (b) S11__Merfolk__MBurn__00 r7 seq 103 | same mechanism as item 1 (a Spreading Seas on Burn's Mountain: its aura and Island links named Burn's land in Burn's numbering, which the mirror renumbers) | covered by item 1's fix |
 | parent (a) S11__Merfolk__MBurn__00 r5 seq 75 | NOT this mechanism: Merfolk's own attack is judged in its own state, where its Seas' Island holds; the attack lines' lost worlds come from elsewhere (not replayed) | none |
@@ -151,6 +151,49 @@ classes and the prune (kmax 0) are the default ones again.
 
 ---
 
+## Item 4: Elderscale Wurm in Merfolk's lookahead (S11__Stompy__Merfolk__00 seq 44): the floor works; the attack model throws the Wurm away
+
+**Replay r3** (`S11__Stompy__Merfolk__00`, `stop_after_round=4`, `MTG_DUEL_LA_TRACE=1 MTG_DUEL_LA_TRACE_K=0
+MTG_NCK_TRACE=1`; the whole game replayed, digests a=3353af7f3b8a1551 b=2b690df8761447fc = set11's; B's r4 section in
+`build/scratch/s11fix-lethal/r3/b4.txt`).
+
+**The floor is modelled** (s8fix-floor's `core/LifeFloor.h`, `MTG_DUEL_LIFE_FLOOR_PROJ` default ON, in Combat.cpp's
+combat damage to a player). Every world-0 turn that reaches Merfolk's T5 with the Wurm still on Stompy's board enters at
+`them=7`. Examples: after Merfolk's 6-point swing, `T5 enter us=3 them=7 ... theirs: ... Elderscale Wurm (opp)` and then
+`combat ... us=-17 them=7`: Stompy floored, Merfolk dead.
+
+**Where "win T5" comes from.** Sample 0's forecast of Stompy's T4 attacks with Llanowar, Ghalta and Elderscale
+(`fc_k=1 ... atk=[ Llanowar Elves (opp) Ghalta, Stampede Tyrant (opp) Elderscale Wurm (opp) ]`). The notional combat
+re-declares every untapped creature minus what the hold-back keeps home. No `opp holds` line appears, so the Wurm
+attacks. Merfolk's rule blocks then double-block it (Speaker 4/4 + Master 3/3 = 7 damage):
+
+```
+[la-trace] k=0 T4 enter us=19 them=13 | ours: Aether Vial Kumena's Speaker(4) Master of the Pearl Trident(3) Lord of Atlantis(3) | theirs: Llanowar Elves (opp)(1) Ghalta, Stampede Tyrant (opp)(12) Elderscale Wurm (opp)(7)
+[la-trace]   combat atk=3 wave_left=0 us=7 them=13 died=[ Kumena's Speaker Master of the Pearl Trident ]
+[la-trace] k=0 T4 exit alive=1 us=7 them=13 | ours: Aether Vial Lord of Atlantis(2) | theirs: Ghalta, Stampede Tyrant (opp)(12){T} Llanowar Elves (opp)(1)
+```
+
+(`died=` lists only our creatures; the Wurm is gone from the exit board.) About 600 world-0 T4 exits lose the Wurm this
+way. The ones that reach Merfolk's T5 enter with Stompy below 7 (`T5 enter us=6 them=2 ... theirs: Ghalta ... Llanowar`),
+and those lines are the "win T5" reads. So the 5-of-8 vote is not impossible under the model. It rests on Stompy
+attacking with its only defence.
+
+**Whose defect.** It is in the forecast side's notional attack: `ctrlblock::TeamHeldAmong` -> `TeamHeldCore`. Its
+rule declaration kills the Wurm (it is "threatened"), but the clock projection says the whole attack "pays" (Merfolk at
+13-19 dies within `MTG_CTRL_CLOCK_SWINGS` = 3 swings to 20 trample power), and then nothing is held (inferred from the
+code and the absent `opp holds` line; `MTG_CTRL_HOLD_TRACE` prints only in a real game). The clock never asks whether
+losing an attacker loses the race: here the Wurm's floor is the only thing that stops Merfolk's islandwalk crack-back. The
+real Stompy's attack uses the same rule (`HoldBackAttacker` -> `TeamHeld`), so the model agrees with how Stompy would
+really play that board, and that play would be a misplay. This is a heuristic in the shared attack rule (both sides,
+goldfish control mode included), so the USER decides it (question 2). Not changed.
+
+**A stale note:** the Elderscale Wurm entry in `cards.json` still says the floor is "NOT modelled in a search's own
+projection of our life". That has been false since s8fix-floor (6cc8d1cc4d). It misled this review and set10's. I did not
+edit `cards.json` from a fix branch, because its content can feed the artifact fingerprints. The parent should correct
+the note in a data commit.
+
+---
+
 ## Item 5: "empty forecast after the lone lethal attacker is removed" (S11__Stompy__Merfolk__01 seq 87): not a defect
 
 The forecast-side attack in the lookahead is NOT the forecast's attacker list. `one_turn` declares every untapped
@@ -176,3 +219,21 @@ at 2 life with no blockers dies to Archdruid + Priest in that line, as it did in
   cand 1) need their own trace (`MTG_NCK_TRACE=1 MTG_DUEL_LA_TRACE=1`, A's r5); not run here (lane budget spent on items
   1, 2, 4). The review's suspicion that they are artifacts stays open.
 
+
+---
+
+## USER questions (defaults taken; nothing blocks on them)
+
+1. **The other side's block rule trades away a mana creature its lethal turn needs** (item 2; this is s10fix-forecast's
+   question 4, still open). In our own turn, `ctrlblock::RulePlan` has the opponent take "a trade when even or better".
+   S10__Stompy__Merfolk__01: Stompy's Llanowar trades with a 1/1 Tide Shaper, the removal counterfactual then denies
+   Stompy its Craterhoof turn, and Merfolk's weaker Image line outvotes Master 5-4.
+   Options: (a) leave it; (b) the opponent never trades a mana-producing creature in that rule; (c) price the mana
+   creature in the rule (the `MTG_DUEL_LEAF_MANA` idea, applied to `RulePlan`). **Default: (a), unchanged.**
+2. **The attack hold-back's clock ignores the crack-back** (item 4). `TeamHeldCore` holds nothing once the attack kills
+   within 3 swings. It never checks that an attacker the blocks would kill is what keeps us alive next turn, such as the
+   damage floor of Stompy's Elderscale Wurm against islandwalkers. It is the shared attack rule, used by the real side and
+   by the forecast side's notional attack.
+   Options: (a) leave it; (b) with the clock "paying", still hold a threatened attacker whose loss makes the opponent's
+   next attack lethal (or whose loss drops a damage floor we are at). **Default: (a), unchanged.** This is a play change
+   for every deck in control mode, and it would need its own A/B.
