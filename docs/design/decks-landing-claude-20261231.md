@@ -291,3 +291,15 @@ casts in Hinata, Niv, Donate and Worldfire. Root cause and fix: `wip/h102-fix-20
   (`AppendSubdecisionAxes`, ponder block), which does not multiply the subset walk (the 90-minute Hinata gi102 cost).
 * Regression timing run died at 68 min on the 12 GB memory cap (rc=137), with Hinata gi102 still in flight.
 * `gods-pbs-20261231` waits for this batch before landing (Gods: 0.60x search work, neutral quality).
+
+## 2027-01-01 06:00: scry fix decided per deck and built
+
+Table and decision: `docs/design/searched-scry-disposition.md`, last section. Hinata / Worldfire / Stuffy off; Donate, Niv, Cantrips
+opted in. Build `mtg-land1` (rc 0, `mtg-cast-scry-test` 4/4). Hinata gi102: T5, 163,618 units, digest b13668255bdb1fc6 = pre-Cantrips.
+* Coin Flip bottoming with the fixed land rule: pooled +13 turns / 800 games (se ~0.018/game), about half the time. Stays OFF
+  (bar is net <= 0); numbers go to the USER with the CF-1..7 draft.
+* Cost bar side effect to report: Hinata is the 0.65x yardstick and is now ~2x faster. Recorded ratio vs the slow Hinata:
+  Cantrips 0.533 (about 1.1 after). Decks gated since 12-26 need a fresh `suite_gate.py --cost`. Report only, USER decides.
+* Running: timed smoke (`claude-suitespeed/smoke-land1.log`). Next: timed regression, PGO rebuild + timing, queue, land.
+* Card-type A/B stopped twice for higher priorities; rerun after regression (`claude-handtype/m2.json`, mtg-3 vs mtg-new).
+* Flicker/Panglacial rules: agent acdc20143ace8106f building in `colddiag-20270101-claude`, measures on the box lock after.
