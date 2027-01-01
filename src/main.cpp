@@ -12794,6 +12794,26 @@ static int RunScenario(const std::filesystem::path& scenario_path)
                 else if (e.contains("enchanted_player"))
                 { throw std::runtime_error("scenario: \"enchanted_player\" on " + p.card.m_name.str()
                                            + ", which is not an enchant_player Curse"); }
+                // Metallic Mimic / Adaptive Automaton: the creature type named as it entered ("chosen_type": "Kithkin").
+                if (e.contains("chosen_type") && ChoosesCreatureTypeOnEnter(pd->params))
+                {
+                    const std::string ct = e.at("chosen_type").get<std::string>();
+                    p.chosen_subtype_id = SubtypeRegistry::Instance().Id(ct);
+                    if (pd->params.chosen_type_added_to_self && !CardHasSubtype(p.card, ct))
+                    { p.card.m_subtypes.push_back(ct); }
+                }
+                // Figure of Destiny's level, which lasts: "figure_form" 2 or 4 stages what PermAbilityMode::FigureTwo /
+                // FigureFour leave on the permanent.
+                if (const int form = e.value("figure_form", 0);
+                    (form == 2 || form == 4) && pd->params.figure_two_cost.has_value())
+                {
+                    p.card.m_power = form;
+                    p.card.m_toughness = form;
+                    p.card.m_subtypes.clear();
+                    p.card.m_subtypes.push_back("Kithkin");
+                    p.card.m_subtypes.push_back("Spirit");
+                    if (form == 4) { p.card.m_subtypes.push_back("Warrior"); }
+                }
                 if (pd->params.etb_choose_player)
                 {
                     const std::string cp = e.value("chosen_player", std::string("opponent"));

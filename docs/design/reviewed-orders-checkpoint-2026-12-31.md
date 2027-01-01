@@ -2,7 +2,7 @@
 
 Continues `handoff-mana-redesign-to-claude-2026-12-31.md`. Read this first after a compaction.
 
-## State (2027-01-01, 00:55 UTC)
+## State (2027-01-01, 00:55 UTC, `mtg-b17`)
 
 - Worktree `.claude/worktrees/firebreathing-reviewed-order-codex-20261231`, branch `wip/reviewed-orders-20261231`, pushed.
   NOTHING is on the shared branch yet. At 23:52 UTC the shared branch had no new commits and the queue was empty.
@@ -22,19 +22,19 @@ Continues `handoff-mana-redesign-to-claude-2026-12-31.md`. Read this first after
   - Mill (game 2 in three rows): ties at d8 b1000 and d8 b0. Buyback (2): tie at d8 b1000; d8 b0 in `ts1.log`.
   - Minotaur d5 s2002 124: FIXED. A Ragemonger Vial put now goes before a Ragemonger cast (it makes the cast cheaper). The
     cast-first tie was the agent's extension of the USER's Kithkin rule. Needs a unit case; report it to the USER.
-  - **Kithkin d5 s2002 107 and 121 (4 -> 5, also at d8 b0): OPEN, BLOCKS Kithkin.** The T4 win (Figure of Destiny to 4/4)
-    is unfindable with the order ON at any budget. Scenarios: scratch `k2.py` (turn 1, d4 b0), `k3.py` variant `t2`
-    (turn 2, d3 b0); turn-3 boards do not reproduce it (Mimic's chosen type cannot be staged). Hook bisect (`komask.patch`,
-    binary `mtg-b16t`, `MTG_TMP_KO_MASK`): the win returns only with rank, put-after-cast AND name tie all off; any ONE of
-    them loses it. So having any non-default order hides the line (look for a fold or condemnation gated on that), not
-    a position in the list. Smallest losing board: `k6.py` variant `oneG` (`sc/x_oneG.1.json`): turn 2, Plains + Vial (1
-    charge), hand Plains, Knight of Meadowgrain, ONE Goldmeadow Stalwart, Mimic, Figure, opponent 17, d3 b0 (4 -> 5). Without
-    the Goldmeadow, or without the Knight, both orders tie. Winning turn 3: cast Goldmeadow, put Knight, level Figure
-    (Goldmeadow must reveal the Knight while it is still in hand).
+  - **Kithkin d5 s2002 107 and 121: FIXED (00:52 UTC), an engine bug, not the order.** `BuildSimKey` left out Figure of
+    Destiny's level, so a board with the 2/2 Spirit shared cache entries with the printed 1/1 and the T4 4/4 kill was
+    unfindable once the order changed which board was searched first. `FigureLevelKey` (TurnSolver.cpp) now feeds the sim
+    key, `BoardSignature` and the plain-permanent fold. Affects Kithkin and Creature Burn only. Scenario
+    `kithkin_figure_level_key` passes on `mtg-b17`, fails on `mtg-b15`; both games are back to 4. A completeness defect: no
+    flag. Scenario files can now set `chosen_type` and `figure_form` on a permanent.
+  - **Minotaur d5 s2002 124: FIXED** (a Ragemonger put goes before a Ragemonger cast); 5 on `mtg-b17`.
   - **Burn d5 s3003 244 and 295 (4 -> 5), smoke d0 605:** the two searched ones stay slower at d8 b0 under the USER's landfall
     rule. Lone opposing 2/2 after a land drop: Blood first kills it and Blaze has no target; Blaze first wins. The USER's
-    rule STAYS ON. To measure and then ASK: after landfall, Blood first unless Blood alone kills the target.
-- **Running:** `im_b14` / `im_b15` Firebreathing rows (task `bbhw67u0a`; b15 also compares old and reviewed order; `im-games/`),
+    rule STAYS ON. To measure and then ASK: after landfall, Blood first unless Blood alone kills the target. Built behind
+    `MTG_ORDER_PROPOSALS=1`: both games return to 4 at the tier setting, d8 b1000 and d8 b0. Fresh-seed check running.
+- **Running:** `p15` / `p17` / `p17p` (task `b44htyuc6`; logs `p*.log`, games `p-games15`, `p-games17`, `p-games17p`; compare with
+  `cmp.py`): the Figure key before and after, orders old and new, the Burn exception. Also `im_b14` / `im_b15` Firebreathing rows (task `bbhw67u0a`; b15 also compares old and reviewed order; `im-games/`),
   `ts1` Buyback d8 b0 (task `bxhevbc9r`).
 - Codex's Firebreathing d8 b0 replays were stopped (they played with the imprint bug); finished rows are kept.
 - Scratch: `build/scratch/claude-20261231/` (`STATUS.md` = running log). Session timer `bb7bcab6` (2-hourly): delete it when
@@ -117,7 +117,7 @@ seeds (`MTG_NC_SEARCH=1 MTG_NC_K=4 MTG_NC_DEPTH=1`), after smoke and regression.
 
 ## Next
 
-1. Root-cause the Kithkin loss above; add a scenario; check whether other decks' orders hit the same gate.
+1. Read the `p15` / `p17` / `p17p` comparison; replay its slower games at d8.
 2. Burn amendment behind `MTG_ORDER_PROPOSALS`, paired check, then ask the USER.
 3. Firebreathing old vs reviewed order on b15 (`im-games/`): slower games at d8.
 4. Extra Turns CPU cost of the imprint fix, by instruction count.
@@ -127,7 +127,8 @@ seeds (`MTG_NC_SEARCH=1 MTG_NC_K=4 MTG_NC_DEPTH=1`), after smoke and regression.
 6. Buyback's 20 slower holdout games (`bb2s.json`), Worldfire's large non-clairvoyant run (`wf/ncbig.json`, about 66
    thread-hours): both ready, not started.
 7. Maybe later: a `LensImprintValueBonus` for Firebreathing, so ties and depth 0 prefer the imprint (Extra Turns has one).
-8. Open USER questions: the Walls and Maze's End exceptions; the Elves order (Visionary right after Crossroads; Crossroads
+8. Open USER questions, asked in full on 2027-01-01 (1 Walls exception, 2 Maze's End exception, 3 Elves, 4 Bruna's
+   agent-chosen positions, which include Auroral Procession and Reborn Hope after Open the Armory): the Elves order (Visionary right after Crossroads; Crossroads
    last unless a mana creature in the line can use haste).
 9. Closing report also names: Bruna's agent-chosen Aura sequence; the cast-before-put tie rule used for Merfolk and Minotaur
    (and the Ragemonger exception); Fractured Sanity cycling and Mutavault animation are not ranked casts.

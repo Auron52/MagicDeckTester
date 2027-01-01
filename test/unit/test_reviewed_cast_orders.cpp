@@ -191,6 +191,11 @@ TEST_CASE("Minotaur reviewed order: Scarhide's two faces, and Sethron before Rag
     // Sethron {3}{R}{R}, Ragemonger {1}{B}{R}: 8 mana in full; Ragemonger first saves Sethron one {R}.
     CHECK(Realised(with_lands(8), pair) == Names({ "Sethron, Hurloon General", "Ragemonger" }));
     CHECK(Realised(with_lands(7), pair) == Names({ "Ragemonger", "Sethron, Hurloon General" }));
+
+    // A Ragemonger put makes a Ragemonger cast {B}{R} cheaper, so it goes first; any other tie is the cast first.
+    CHECK(Realised(StateFor(prov), { Cast("Ragemonger"), Put("Ragemonger") }) == Names({ "put Ragemonger", "Ragemonger" }));
+    CHECK(Realised(StateFor(prov), { Put("Boros Reckoner"), Cast("Boros Reckoner") })
+          == Names({ "Boros Reckoner", "put Boros Reckoner" }));
 }
 
 TEST_CASE("Zombies reviewed order and its three named exceptions")

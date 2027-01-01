@@ -4173,6 +4173,19 @@ static std::vector<std::string> PlanActionKeys(const TurnSolver::Plan& p)
 // construction and are all perfectly good plays -- their payoff is in hand, library or mana. Only
 // an action that is board-null AND converts nothing is the duplicate-legend shape. The classifying
 // question stays human: would a player ever consider this play?
+// FIGURE OF DESTINY's level (base P/T, creature types, the 8/8's flying and first strike) is written onto the
+// permanent's card and lasts, so it decides which level a later turn can buy. Power and keywords name the level:
+// 2 = Kithkin Spirit, 4 = + Warrior, 8 = + Avatar. 0 = an unlevelled Figure or any other card, so every deck
+// without a levelled Figure keeps its EXACT prior keys.
+static std::uint64_t FigureLevelKey(const Card& c)
+{
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+    if (d == nullptr || !d->params.figure_two_cost.has_value()) { return 0; }
+    if (c.m_power == d->card.m_power && c.m_keyword_mask == d->card.m_keyword_mask) { return 0; }
+    return (static_cast<std::uint64_t>(c.m_power.value_or(0)) << 1 | 1u)
+         ^ (static_cast<std::uint64_t>(c.m_keyword_mask) * 0x9E3779B97F4A7C15ull);
+}
+
 static std::string BoardSignature(const GameState& s)
 {
     std::vector<std::string> perms;
@@ -4222,6 +4235,7 @@ static std::string BoardSignature(const GameState& s)
         if (const CardDefinition* gd = CardDatabase::Instance().LookupCached(p.card);
             gd != nullptr && DefHasMutableBasePT(*gd))
         { e += "/bp" + std::to_string(p.card.m_power.value_or(0)) + "," + std::to_string(p.card.m_toughness.value_or(0)); }
+        if (const std::uint64_t fl = FigureLevelKey(p.card); fl != 0) { e += "/fl" + std::to_string(fl); }
         e += "/d" + std::to_string(p.damage);
         e += "/a" + std::to_string(p.aura_attached_to);
         e += "/o" + std::to_string(p.controller_index);
@@ -26919,6 +26933,7 @@ static bool PermIsPlainForFoldImpl(const GameState& state, const Permanent& p, i
     if (const CardDefinition* gd = CardDatabase::Instance().LookupCached(p.card);
         gd != nullptr && DefHasMutableBasePT(*gd)
         && (p.card.m_power != gd->card.m_power || p.card.m_toughness != gd->card.m_toughness)) { return false; }
+    if (FigureLevelKey(p.card) != 0) { return false; }   // a levelled Figure is not its printed self
     // ...and nothing ATTACHED TO it. This is the "land auras" case: the attachment lives on the
     // OTHER permanent, so it cannot be seen from p's own fields.
     why = foldcensus::kAttachedScan;
@@ -146065,6 +146080,11 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
             Fold(tk, static_cast<uint64_t>(static_cast<int64_t>(perm.card.m_power.value_or(-1))));
             Fold(tk, static_cast<uint64_t>(static_cast<int64_t>(perm.card.m_toughness.value_or(-1))));
         }
+        // FIGURE OF DESTINY's level. Without it a turn-4 board with the 2/2 Spirit shared its entry with the same board
+        // holding the printed 1/1, whose 4/4 level does nothing: whichever was searched first answered for both, so a
+        // win on turn 4 was unfindable at any budget once a different cast order changed the visiting order
+        // (kithkin regression d5 s2002 games 107 and 121; scenario kithkin_figure_level_key).
+        if (const std::uint64_t fl = FigureLevelKey(perm.card); fl != 0) { Fold(tk, 0xF16); Fold(tk, fl); }
         if (bf_has_fade)
         {
             // Fade wiring (see bf_has_fade): the source's copy id and each token's link + live P/T, so

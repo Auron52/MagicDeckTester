@@ -1,0 +1,41 @@
+{
+ "comment": "Figure of Destiny's level is part of the board's identity. Turn 2: Mimic, put Figure. Turn 3: cast Goldmeadow (revealing the Knight), put the Knight, level Figure to 2/2. Turn 4: the 4/4 level is exact lethal. Before 2027-01-01 the simulation key left the level out, so a turn-4 board with the 2/2 Spirit shared its entry with the same board holding the printed 1/1 (whose 4/4 level does nothing), and under the reviewed cast order the win came on turn 5 at any budget. Reduced from kithkin_regression_d5_s2002 game 107.",
+ "deck": "decks/Kithkin/Kithkin.cod",
+ "profile": "decks/Kithkin/Kithkin.profile.json",
+ "turn": 2,
+ "on_the_play": false,
+ "active_life": 20,
+ "opponent_life": 17,
+ "resume_at": "main1",
+ "lands_played_this_turn": 0,
+ "battlefield": [
+  {
+   "name": "Plains",
+   "controller": 0,
+   "tapped": false
+  },
+  {
+   "name": "Aether Vial",
+   "controller": 0,
+   "tapped": false,
+   "charge_counters": 1
+  }
+ ],
+ "hand": [
+  "Plains",
+  "Knight of Meadowgrain",
+  "Goldmeadow Stalwart",
+  "Metallic Mimic",
+  "Figure of Destiny"
+ ],
+ "library_top": [
+  "Plains",
+  "Plains"
+ ],
+ "library_filler": "Plains",
+ "library_size": 30,
+ "depth": 3,
+ "budget_ms": 0,
+ "max_turns": 8,
+ "expect_win_turn": 4
+}
