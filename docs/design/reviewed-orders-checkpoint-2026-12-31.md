@@ -567,8 +567,27 @@ drawing walls go ahead of Zenith when that is what pays.
   replaying at d8 b0 (`mz131.log`). Ground truth accepted.
 - **Maze's End, known gap:** on a turn with an extra drop (Exploration), a multi-land plan still plays its first land before Guild Summit
   (holdout games 33 and 58), missing one Gate draw. Summit, then both lands, stays findable through the draw breakpoint.
-- **Waiting on the USER (not approved, default OFF, `MTG_MAZE_AMULET_WAITS`):** Amulet of Vigor after Guild Summit when casting it first
-  would stop us paying for Summit before the land drop. 2 / 0 standard (1,500), 2 / 0 2HG (750). Put to the USER 2027-01-01, recommended.
+- **Amulet of Vigor and Guild Summit: ANSWERED by the USER 2027-01-01 (verbatim; do not re-ask):** "Yes, it can wait in the case
+  where the land enters untapped. In fact, we'll have to see which is more common but you could argue Amulet after Guild Summit is
+  the more natural default order and then we could just switch them when required to pay." Built as Summit, then Amulet; the
+  temporary `MTG_MAZE_AMULET_WAITS` flag is gone (below).
 - **Buyback's 20 slower holdout games:** 19 tie at d8 b1000. Standard 612 stays 8 -> 9: turn 2 casts Brainstorm then Whispers of the Muse;
   the old order cast Whispers, Brainstorm, Windswept Heath (shuffle), Whispers. d8 b0 running (`bb612b0.log`); if it stays 9, bring the
   USER the example with a proposed exception.
+
+## Third batch (branch `wip/maze-amulet-20270101`), 2027-01-01
+
+- **Unfindable line, fixed (no flag, a completeness defect):** Amulet of Vigor, then a land that enters tapped (the Amulet untaps
+  it), then a cast its mana pays for. No plan held it at any budget. `EnumeratePlansWithLand` now lists it (`untapper_first`), and an
+  Amulet counts as a land position for a land that enters tapped (`TurnSolver::LandSlotCounts`). Scenario
+  `mazesend_amulet_then_tapped_gate_pays_spell`: 5 -> 4.
+- **Fresh seeds (standard 1,500 at 20090001, 2HG 750 at 20100001), against the landed order:** standard 23 faster / 9 slower (5.3147
+  -> 5.3053), 2HG 9 / 3 (5.1653 -> 5.1560). "Amulet first, waits" and "Summit first" win on the same turn in all 2,250 games, so the
+  simpler Summit first is the order.
+- **Open, for the mana redesign:** the payer taps Maze's End for the Amulet's {1} with spare Gates untapped, so Maze's End cannot
+  activate this turn. `test/scenarios/open/mazesend_amulet_taps_maze.json`.
+- **Batch start-up:** the keep-table sweep fix (39.1 s -> 0.7 s for two tables, same digests;
+  `docs/design/keeptable-cache-accumulation.md`).
+- **Fill mode (USER: "That's a good idea if we can do it as well."):** `scripts/box_fill.sh`, `scripts/quiet_box.sh`,
+  `src/runner/FillGate.h`. First use: Worldfire's large non-clairvoyant run (`wf/ncbig.log`) beside the Amulet measurement; as
+  that run tapered from 26 cores to 9, the filler went from 0 to 20 in about a minute.

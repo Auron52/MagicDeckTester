@@ -92,6 +92,11 @@ Beside it, small work (a few single games, a d8 b0 replay, a unit-test run, a wo
 4 cores through `scripts/box_lane.sh --slots N [--cap-gb G] -- <cmd>`: per-slot memory cap, admitted only
 when the memory is free, **at most 2 slots per job** (a 3- or 4-slot job at the head of the arrival-order queue
 blocked the whole lane for hours on 2026-11-22). The USER: *"I wouldn't try 2 32-core processes, but your suggestion makes sense."*
+**Fill mode takes the tail (USER 2027-01-01: *"That's a good idea if we can do it as well."*).** A big pooled batch may
+run beside the big run through `scripts/box_fill.sh [--cap-gb G] [--reserve-gb R] -- <mtg --batch ... --threads N>`: nice 19,
+one at a time, and before every game each worker checks that the machine has an idle core and free memory. Its timings mean
+nothing, and a game in flight is never stopped, so do not fill with games that run for hours. Wrap a timing measurement in
+`scripts/quiet_box.sh -- <cmd>`, which holds the filler off.
 **Do not leave the box underused.** Start the next big process when the current one is stuck in a long tail
 or is only waiting on long-running d8 b0 results (*"We should avoid getting stuck in a way that poorly uses
 the CPU if possible."*), checking memory (`free -g`) first.
