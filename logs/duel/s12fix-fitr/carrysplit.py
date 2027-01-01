@@ -75,9 +75,7 @@ prev_R = None
 tot = collections.Counter()
 for h in halves:
     if h['dec'] == 0:
-        Rs = [p['R'] for p in h['p12']]
-        if Rs: prev_R = statistics.median(Rs)
-        continue
+        continue   # a half-turn with no forecast decision of this model (e.g. the model's own real turn): the carry stays
     same = n = both1 = 0
     rows = []
     for (T, pre, post, cu) in h['p16']:
