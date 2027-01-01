@@ -320,5 +320,8 @@ TEST_CASE("Firebreathing: the ramp is a combination; a second Myriad Landscape o
     CHECK(Fire({ Mt, Mt, Mt, Mt, Lens, Lens, Myr, Titan }) == Names{ Lens, Mt, Lens, Mt, Titan, Myr, Mt, Mt });
     CHECK(Fire({ Mt, Mt, Mt, Baub, Baub, Lens, Titan }) == Names{ Baub, Lens, Mt, Titan, Baub, Mt, Mt });     // Bauble is fine twice
     CHECK(Fire({ Mt, Myr, Myr, Lens, Lens, Titan }) == Names{ Lens, Myr, Titan, Lens, Myr, Mt });             // nothing else: spares count
+    CHECK(Fire({ Baub, Lens }, { Mt, Mt, Mt, Mt, Mt }) == Names{ Baub, Lens });                               // many Mountains: the Lens
+    CHECK(Fire({ Baub, Lens, Titan }, { Mt, Mt, Mt, Mt, Mt, Mt }) == Names{ Baub, Lens, Titan });
+    CHECK(Fire({ Baub, Lens }, { Mt, Mt, Mt, Braid, Braid }) == Names{ Lens, Baub });                         // few: the Bauble
     CHECK(Fire({ Mt, Lens, Myr }, { Mt, Mt, Mt, Mt, Mt, Lens }) == Names{ Lens, Mt, Myr });                   // the board's copy counts
 }

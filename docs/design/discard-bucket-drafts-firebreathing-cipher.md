@@ -16,8 +16,11 @@ On the ramp: *"For the Ramp cards the best is actually a combination. Something 
 would try not to have 2 Myriad Landscape because too more than one can clog up the land drops."* and *"Extraplanar lens is also poor
 in multiples."*
 
-Ramp, in the order it is kept: the first Myriad Landscape; the first Extraplanar Lens if we have a Myriad or a Bauble; Wayfarer's
-Bauble (fine in multiples); the first Lens otherwise; Braid of Fire. A second Myriad, then a second Lens, is a spare: kept only when
+On Lens against Bauble: *"if we had space for a fair amount of mountains I would prefer the lens over bauble. That said, this seems
+like it will work out because in that situation we would keep bauble over a mountain and retain both."*
+
+Ramp, in the order it is kept: the first Myriad Landscape; the first Extraplanar Lens if we have a Myriad, a Bauble or at least four
+Mountains (four is the agent's reading of "a fair amount"); Wayfarer's Bauble (fine in multiples); the first Lens otherwise; Braid of Fire. A second Myriad, then a second Lens, is a spare: kept only when
 no land or other ramp is left, and shed right after Pyroclasm (Lens first), before the surplus Mountains.
 
 Keep order, first kept first:
@@ -30,8 +33,8 @@ Keep order, first kept first:
 7. The second threat, if line 4 took the Rage.
 8. Comet Storm.
 
-Agent's readings: Rage first on line 4; the second threat then goes below Bolt (line 7); Bauble before Lens with no Myriad; a spare
-Myriad before a spare Lens.
+Agent's readings: Rage first on line 4; the second threat then goes below Bolt (line 7); a spare Myriad before a spare
+Lens (the USER on these and Bauble first with few Mountains: *"I think those rules are probably fine"*).
 
 Shed order for everything else, first to go at the top:
 <!-- order:Firebreathing -->
