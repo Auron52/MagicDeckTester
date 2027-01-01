@@ -2,6 +2,51 @@
 
 Continues `handoff-mana-redesign-to-claude-2026-12-31.md`. Read this first after a compaction.
 
+## STATUS 2027-01-01, 21:40 UTC (newest)
+
+Branch `wip/cantrips-order-20270101`, worktree `orders-birds-charm-20270101`. Scratch and run logs:
+`build/scratch/claude-20261231/` (`STATUS.md` there is the running log).
+
+**Cantrips, the USER-approved order** (`MTG_CANTRIPS_FULL_ORDER`, still default off): standard 2,000 games 126 faster /
+98 slower, mean -0.0155 (se .0091); 2HG 1,000 games 89 / 67, mean -0.0240 (se .0147); d0 mean -0.0425. At d8 b1000, 117 of
+the first 150 slower games recover. The rest look like library luck (game 1646: the free Gitaxian Probe before Preordain
+on turn 1, and worse cards follow). The judge is the no-foresight comparison (`ctnc.sh`), which needs the fix below.
+Then: default ON, accept GT, report.
+
+**No-foresight mode crashed on Cantrips.** `TurnSolver::ReshuffleAvgChoosePlan` opened no search horizon, so the first
+mid-main draw had nothing to continue under. Fix written in `patch53.py` (not applied while the g51 build runs).
+
+**Mana checker.** Fixed in this tree: Crop Rotation's land pays for a later cast, surge X sizing (Storage Lands 36 -> 0),
+growth of scaled dorks past the flat credit (Wellwisher 4 -> 1), Marwyn's growth in the payment walk and the tap order.
+`patch53.py` adds: Nature's Lore / Three Visits finding a shock land credits its mana (Keep Mana, Last Stand).
+Elves' 6 remaining ENUM-GAP flags are smaller-X twins of Genesis Wave lines the menu already holds: not worth work.
+Open: Selesnya Lifegain, 3 APPLY-DROP-ORDER in 40 games. `ElvesBaseProvider::ArrangeCastOrder`'s ladder picks an order
+that taps the Priest before the last two elves on a board with no mana to spare (seed 7310038 T3, seed 7310009 T3).
+
+**Next:** b51 (tests, recheck) -> b52 (six-deck A/B, then d8 replays) -> apply `patch53.py`, rebuild -> Cantrips
+no-foresight run, Keep Mana / Last Stand A/B -> flip Cantrips, one smoke + regression tier, accept, land through the queue.
+
+## STATUS 2027-01-01, 20:00 UTC
+
+- **Batches 3 + 4 LANDED 19:53 UTC (`fa7977054`).** Maze's End (Summit / Amulet rulings, spare lands pay its activation), Worldfire order ON,
+  fill mode, and the helper-engine leak fix (a helper engine switched the run's searched-play flag off part way through a game).
+- **Cantrips:** the USER-approved order of 2026-12-27 (`cast-order-drafts-cantrips-pw-triple.md`) had never been built; the deck ran the
+  generic cantrip-first order, which contradicts it (cantrips before Guttersnipe / Talrand / Fiery Inscription). The leak fix made that visible
+  (std d5 17 faster / 36 slower). Built on `wip/cantrips-order-20270101` behind `MTG_CANTRIPS_FULL_ORDER` (default off while measuring).
+  Ignore the 12-29 redraft `cantrips-order-review-2026-12-29.md`: it did not know of the approval.
+- **Mana checker census with the reviewed orders** (23 decks x 40, seed 7310001, against 12-27): ENUM-GAP 145 -> 96, APPLY-DROP 29 -> 1,
+  APPLY-DROP-ORDER 37 -> 11, DOMINATED-CREATURE 144 -> 151, DOMINATED-LIFE 92 -> 86, ORACLE-GAP 72 -> 62. Groups "others" and "heavy" are owed
+  a rerun (the first crashed on Cantrips, an oracle defect now fixed; heavy needs ~36 GB alone).
+- **The remaining ENUM-GAPs, by cause:**
+  - Creature Giving (20): Crop Rotation's fetched untapped land now pays later casts in every gate and walk. 20 -> 0.
+  - Storage Lands (36): Fall of the Titans. Its X at the surge price was sized as if the enabling spell were free, and a printed X had no
+    surge-priced twin. Both fixed in `CollectActions`.
+  - Elves / Wellwisher: growth of a Priest / Archdruid / Marwyn past the prefix the flat credit stages in selection order
+    (`growth_uncredited`) now asks the payment walk.
+  - Goblins (14): NOT a defect. Each line casts a body only to eat it for mana; the exact inert-fodder prune drops it as dominated.
+  - Unpredictable Cyclone (8 + 8 orders): mostly lines that need a land drawn mid-line; the re-solve after the draw offers them.
+  - Singles left: Boars, Keep Mana, Mirrorwing, Stuffy Doll, Beasts.
+
 ## USER ANSWERS 2027-01-01, ~05:10 UTC (Walls Birds, Maze's End Charm): both questions ANSWERED, do not re-ask
 
 > 1. Honestly, Birds can go late in the deck and I'm not sure if there is an actual reason to have it early. We have no haste, so it

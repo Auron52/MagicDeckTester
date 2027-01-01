@@ -5330,6 +5330,9 @@ public:
     struct ObservedContinuation;
     // An internal same-main priority continuation inherits the caller's actual
     // horizon and table; it never invents a new turn limit or decision budget.
+    // The mana oracle's applies (ManaOracle.cpp) run a plan outside any search: a native priority window mid-plan is a
+    // new decision there, so the apply ends at it instead of searching its continuation. Diagnostic only.
+    struct AuditApplyScope { bool saved; AuditApplyScope(); ~AuditApplyScope(); };
     class MainContinuationScope
     {
         bool saved_live;

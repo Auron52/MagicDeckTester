@@ -891,6 +891,61 @@ TEST_CASE("Elves mana: a HASTED Priest of Titania is credited its Elf count, not
     CHECK(chk.verdict != TurnSolver::LineCheck::Verdict::Illegal);
 }
 
+TEST_CASE("Elves mana: every cheap Elf first, then Dwynen off the grown Priest, whatever the selection order")
+{
+    // Forest, Llanowar Elves, Priest of Titania (2 Elves). Pelt Collector off one {G}, Fyndhorn Elves off the other,
+    // then the Priest taps for 4: Dwynen. The growth credit stopped at Dwynen when it was selected before Fyndhorn.
+    static const WellwisherElvesProvider prov;   // its order: one-drops before Dwynen
+    GameState s = EBase();
+    s.m_provider = &prov;
+    EForests(s, 1);
+    EPut(s, "Llanowar Elves", 2);
+    EPut(s, "Priest of Titania", 3);
+    EHand(s, "Pelt Collector", 20);
+    EHand(s, "Dwynen, Gilt-Leaf Daen", 21);
+    EHand(s, "Fyndhorn Elves", 22);
+    const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);
+    const TurnSolver::Plan* p = EFind(plans, [](const TurnSolver::Plan& q)
+    {
+        int n = 0;
+        for (const Action& a : q.actions)
+        { n += IsCast(a, "Pelt Collector") || IsCast(a, "Dwynen, Gilt-Leaf Daen") || IsCast(a, "Fyndhorn Elves"); }
+        return n == 3;
+    });
+    REQUIRE(p != nullptr);
+    GameState roll, real;
+    EBoth(s, *p, roll, real);
+    for (const GameState* g : { &roll, &real })
+    { for (int id : { 20, 21, 22 }) { CHECK(EN(*g, id) != nullptr); } }
+}
+
+TEST_CASE("Elves mana: Visionary first, then Genesis Wave off Marwyn grown by a counter and the lord bonus")
+{
+    // Forest, Elvish Mystic (the payer must spend it, not Marwyn, on the Visionary: a scaling Elf taps last), Wirewood Lodge, Marwyn 1/1. Visionary off the first two: Marwyn gets a counter and +1/+1, so she taps
+    // for three; with the Lodge's {C} that is Genesis Wave at X = 1.
+    static const ElvesProvider prov;
+    GameState s = EBase();
+    s.m_provider = &prov;
+    EForests(s, 1);
+    EPut(s, "Elvish Mystic", 4);
+    EPut(s, "Wirewood Lodge", 2);
+    EPut(s, "Marwyn, the Nurturer", 3);
+    EHand(s, "Leaf-Crowned Visionary", 20);
+    EHand(s, "Genesis Wave", 21);
+    const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);
+    const TurnSolver::Plan* p = EFind(plans, [](const TurnSolver::Plan& q)
+    { return PlanCastsInOrder(q, { "Leaf-Crowned Visionary", "Genesis Wave" }); });
+    REQUIRE(p != nullptr);
+    GameState roll, real;
+    EBoth(s, *p, roll, real);
+    for (const GameState* g : { &roll, &real })
+    {
+        CHECK(EN(*g, 20) != nullptr);
+        CHECK(std::none_of(g->players[0].hand.begin(), g->players[0].hand.end(),
+                           [](const Card& c) { return c.m_number == 21; }));
+    }
+}
+
 TEST_CASE("Elves mana: with no live Priest, only the hasted Priest's own count can fund the line")
 {
     // Concordant Crossroads, three Forests, Joraga Warcaller. Priest of Titania off two Forests; HASTED it taps for 2
