@@ -148,7 +148,8 @@ Burn's r3 forecast of Stompy (seed ..417384702150, lines 790409-971008): Natural
 in sample 5, and never with an attack that turn. The forecast copy develops on r3 (Archdruid / elves) and casts NO on r4,
 killing Burn on r4-r5 in most samples. The real r3 line needed Worldly Tutor cast at BURN'S END STEP (Hoof to the top,
 drawn r3) plus Terastodon in hand. In the samples that hold Worldly Tutor (2, 6) the copy casts it in its own main phase
-(sample 2 r3, sample 6 r4), a full turn slower than the end-step use. Likely gap: the forecast does not play Y's
-instant-speed tutor in X's end step before Y's first forecast turn (not verified in code; the forecast starts at Y's
-turn). Not fixed: it is the forecast's pre-turn window, shared code; recorded for the forecast owner. Consequence for
+(sample 2 r3, sample 6 r4), a full turn slower than the end-step use. Gap (code read): a forecast game is `PlayForecast` -> `GameEngine::RunDuelTurn` per Y turn (DuelRunner.cpp ~4437,
+~4582) with X passive; nothing in it calls `RunDeferredOpponentEndStep`, so Y's instant-speed plays in X's end step
+(Worldly Tutor to the top, then drawn) are never made -- neither before Y's first forecast turn nor between forecast
+turns. The real duel does run them (DuelSplit.inc ~2917 `TakeDeferredOpponentEndSteps`). Not fixed: it is the forecast's pre-turn window, shared code; recorded for the forecast owner. Consequence for
 seq 36: the Fyndhorn kill (the only NO sacrifice) is worth most in exactly the samples the forecast under-plays.
