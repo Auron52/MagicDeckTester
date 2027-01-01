@@ -1,3 +1,4 @@
+#include "FillGate.h"
 #include "../core/Tier1Ledger.h"
 #include "../core/WorkCounters.h"
 #include "BatchRunner.h"
@@ -1979,6 +1980,13 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
         std::function<std::pair<std::string, uint64_t>(const WorkItem&)> seed_key;
         std::function<int(const WorkItem&)> seed_limit;
 
+        // Is every game started or held back? (A parked fill-mode worker then goes on to Take, which ends or waits.)
+        bool NothingToStart()
+        {
+            std::lock_guard<std::mutex> lk(mtx);
+            return ready.empty() && cursor >= items->size();
+        }
+
         bool Take(WorkItem& out)
         {
             std::unique_lock<std::mutex> lk(mtx);
@@ -2484,6 +2492,7 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
     std::vector<std::thread> threads;
     threads.reserve(num_threads);
     JobServer jobserver;   // MTG_JOBSERVER: shared CPU tokens (no-op when unset)
+    fillgate::Gate fill(num_threads);   // MTG_FILL: play only on cores nothing else uses (no-op when unset)
 
     for (int t = 0; t < num_threads; ++t)
     {
@@ -2499,6 +2508,7 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
 
             for (;;)
             {
+                fillgate::Seat seat(fill, [&pool] { return pool.NothingToStart(); });
                 JobToken token(jobserver);   // held for this game only (see JobServer)
                 WorkItem wi;
                 if (!pool.Take(wi)) { break; }
