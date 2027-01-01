@@ -23,6 +23,17 @@ Elves' 6 remaining ENUM-GAP flags are smaller-X twins of Genesis Wave lines the 
 Open: Selesnya Lifegain, 3 APPLY-DROP-ORDER in 40 games. `ElvesBaseProvider::ArrangeCastOrder`'s ladder picks an order
 that taps the Priest before the last two elves on a board with no mana to spare (seed 7310038 T3, seed 7310009 T3).
 
+**Deferred, suite-wide stock-take (USER 2027-01-01):** "At some point we should take stock of where we are across the
+suite, but we'll wait a few days for some of the other agents to start finishing up their work. Only a few decks remain
+to land at this point." Not before the other agents' decks have landed. Useful inputs: the full mana census (light,
+others, heavy) on one binary, and each deck's cast-order, keep-table and value-leaf state. Same 22 light decks, same
+games, for the before/after: ENUM-GAP 153 -> 145 -> 96, APPLY-DROP 59 -> 29 -> 1, APPLY-DROP-ORDER 23 -> 37 -> 11
+(before the 2026-12-27 landing, after it, with the cast orders; the 2027-01-01 fixes are not in the last figure).
+Missing mulligan tables and value leaves are EXPECTED then (USER 2027-01-01): "There will be some where mulligan tables
+and value-leaf entries are missing to start. Other agents will be working on that after everything else is landed." So
+list them as missing, do not generate them from this work stream, and land play changes from here before those
+generations freeze a commit.
+
 **Next:** b51 (tests, recheck) -> b52 (six-deck A/B, then d8 replays) -> apply `patch53.py`, rebuild -> Cantrips
 no-foresight run, Keep Mana / Last Stand A/B -> flip Cantrips, one smoke + regression tier, accept, land through the queue.
 
