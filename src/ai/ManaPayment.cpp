@@ -4972,6 +4972,21 @@ bool DuelIsHexcatcher(const Card& c)
 
 // A duel side's state shows the other side's Vodalian Hexcatcher on its real board (ManaPayment.h): more controller-1
 // Hexcatchers than the forecast added to this line (GameState::duel_fc_hex).
+// S12FIX-FC item 9 (logs/duel/s12fix-fc.md; MTG_DUEL_FC_HEX_COUNTS, DEFAULT ON; =0 = the int13k-b model): A HEXCATCHER
+// THE FORECAST CAST COUNTS ON OUR LATER TURNS. The forecast-Hexcatcher exclusion dates from the single-determinisation
+// forecast (duel-handoff.md 12-10: "Reacts to a predicted-future Hexcatcher too early"), when one sampled hand decided
+// every line. Under the NC-K vote each world's forecast is that world's own sample of the hidden hand, and the lookahead
+// already trusts it for everything else the forecast side does (its attackers, its lords, its removal hits). Excluding
+// only its counter made every EE line optimistic against Merfolk: S11__EE__Merfolk__01 r4, Merfolk's forecast casts
+// Hexcatcher on its turn (as the real Merfolk did), and EE's next-turn Parallax Wave resolved in the lookahead in every
+// world -- the Wave + Opalescence lock, "win T6-T9" -- while the real Wave was countered three times. The root turn is
+// untouched (no forecast turn has run there, so duel_fc_hex is 0): only a LATER own turn of a line, after the notional
+// turn that cast it, meets the Hexcatcher. A model correction of the other side, not a lever on our choice.
+bool DuelFcHexCountsOn()
+{
+    static const bool on = EnvOn("MTG_DUEL_FC_HEX_COUNTS", true);
+    return on;
+}
 bool DuelOtherSideShowsHexcatcher(const GameState& state)
 {
     int n = 0;
@@ -4979,7 +4994,7 @@ bool DuelOtherSideShowsHexcatcher(const GameState& state)
     {
         if (p.controller_index == 1 && DuelIsHexcatcher(p.card)) { ++n; }
     }
-    return n > static_cast<int>(state.duel_fc_hex);
+    return n > (DuelFcHexCountsOn() ? 0 : static_cast<int>(state.duel_fc_hex));
 }
 
 int DuelHexcatcherFodderIndex(const GameState& state)

@@ -570,6 +570,7 @@ add_executable(mtg-test
     test/unit/test_s11fix_cyc.cpp   # s11fix-cyc: cycle-walk cast-trigger key fold, walk life not saveable
     test/unit/test_s11fix_sb.cpp  # s11fix-sb: expiring staged spell not spare; Stompy/Burn set11 items
     test/unit/test_s11fix_fcast.cpp  # s11fix-fcast: the forecast side's end-step window (menu half)
+    test/unit/test_s12fix_fc.cpp  # s12fix-fc: the opponent-turn model (Seas islandize stamp in the lookahead, forecast Hexcatcher)
     test/unit/test_s9fix_suspend.cpp  # s9fix-suspend: the upkeep suspended-burn / rebound nodes vote over the duel's K samples (MTG_DUEL_SUSPEND_KVOTE)
     test/unit/test_s10fix_exec.cpp  # s10fix-exec: breakpoint = phase re-search on a blind duel real turn, clean-loop tutor arm, SWL pass 0 never rolled back
     test/unit/test_s9fix_gatetest.cpp  # slow-merfolk sweep-axis gate: no "sweep anyway" variant on an armed board without a Purity / Tamanoa-class engine

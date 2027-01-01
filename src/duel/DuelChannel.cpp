@@ -4659,12 +4659,41 @@ const Permanent* InView(const PublicView& v, int num)
     for (const PubPerm& pp : v.perms) { if (pp.perm.card.m_number == num) { return &pp.perm; } }
     return nullptr;
 }
+// S12FIX-FC item 9 (logs/duel/s12fix-fc.md; MTG_DUEL_LA_ISLANDIZE, DEFAULT ON: a rules fact the lookahead reads, no
+// lever on a choice; =0 = the int13k-b lookahead). A forecast turn in which the other side puts a land-type changer on
+// OUR land (Spreading Seas: "Enchanted land is an Island"; a kicked Tide Shaper's link; Harbinger of the Seas) develops
+// that permanent into our lookahead state carrying islandize_target (Snapshot maps the link into our numbering), but
+// LandTypeChangedToIsland returns false at once unless the state's deck_has_islandize stamp is set, and a deck with no
+// islandizer of its own (Enchanted Evening) has it clear until the REAL channel first projects one (Project stamps it).
+// So in every line of EE's lookahead the Seas'd Forest stayed a Forest: it still tapped for {G}, Utopia Sprawl on it
+// stayed attached and kept making mana (CR 305.7 / 704.5m: the Aura goes to the graveyard), and the line planned its
+// next turns on mana it no longer has (S11__EE__Merfolk__01 r6: Seas on the Sprawl Forest). The mirror's combat already
+// reads the Island (s11fix-lethal's relink, the mirror's stamp defaults true); this is the same fact on OUR side.
+// The fix stamps the state when a developed projection carries an island link (as Project does), and runs the SBA
+// sweep for an "Enchant Forest" Aura whose host stopped being a Forest (SweepOrphanedAuras, the real channel's Island
+// message does the same). A stamp is sound (it only gates a scan; with no islandizer present the scan finds nothing).
+bool LaIslandizeOn()
+{
+    static const bool env = EnvOn("MTG_DUEL_LA_ISLANDIZE", true);
+    return env;
+}
+// Does projection `q` (the other side's permanent, as developed into our state) change one of our lands' types?
+bool ProjectionIslandizes(const Permanent& q)
+{
+    if (q.islandize_target != 0) { return true; }
+    std::string nm = q.card.m_name.str();
+    if (nm.size() > 6 && nm.compare(nm.size() - 6, 6, " (opp)") == 0) { nm.resize(nm.size() - 6); }
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+    if (d == nullptr) { d = CardDatabase::Instance().Lookup(nm); }
+    return d != nullptr && d->params.nonbasic_lands_are_islands;
+}
 // Bring the opponent's projections in `s` to view `v`: a projection present in both takes the view's characteristics
 // and until-end-of-turn pumps (keeping its tapped flag and damage); a permanent of `v` that is in neither `prev` nor
 // `s` is NEW (developed) and is added when `add` says so. Returns the number added.
 int DevelopTo(GameState& s, const PublicView& v, const std::vector<int>& prev, const std::function<bool(int)>& add)
 {
     int added = 0;
+    bool islandized = false;   // S12FIX-FC item 9: a developed projection changes one of our lands' types
     for (Permanent& p : s.battlefield)
     {
         if (p.controller_index != 1) { continue; }
@@ -4697,8 +4726,15 @@ int DevelopTo(GameState& s, const PublicView& v, const std::vector<int>& prev, c
         const CardDefinition* projected_def = CardDatabase::Instance().LookupCached(q.card);
         if (projected_def != nullptr && projected_def->params.incinerator_damage_trigger)
         { s.deck_tracks_noncombat_damage = true; }
+        if (LaIslandizeOn() && ProjectionIslandizes(q)) { islandized = true; }
         s.battlefield.push_back(std::move(q));
         ++added;
+    }
+    if (islandized)
+    {
+        // S12FIX-FC item 9 (above): the stamp, then CR 704.5m for an Aura whose land stopped being its host type.
+        s.deck_has_islandize = true;
+        (void)SweepOrphanedAuras(s);
     }
     // WP5d. Re-apply the live type statics to what was just copied in. Snapshot sends the PRINTED types and base of a
     // type-statics side's permanents (the receiving board re-applies Enchanted Evening / Opalescence itself), so a
