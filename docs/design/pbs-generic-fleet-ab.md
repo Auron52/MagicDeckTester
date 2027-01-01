@@ -1,5 +1,69 @@
 # PASS_BUDGET_STOP generic: the cross-deck held-out A/B (2026-12-28)
 
+## CHECKPOINT 2026-12-31 (Claude): Gods opt-in in validation; 12x ceiling and Prevent Damage not adopted
+
+No source or default has changed. Everything is in `build/scratch/claude/pbs-mult/` (frozen `pbs-fleet/bin`, max 6 threads).
+
+**USER rulings (2026-12-31):** (1) lower the engine-wide overrun ceiling if larger samples show less work for neutral
+quality; (2) adopt PBS on Gods if a further 550 pairs, judged ALONE, are not slower; if they are slower, run 1,000 more;
+(3) a larger Prevent Damage set, worth it only if very close to neutral.
+
+**Overrun ceiling (`MTG_OVERRUN_MULT`, today 25x), an engine-wide constant.** Fleet, 11,750 pairs, seeds 63000+g:
+
+| ceiling | net turns | slower / faster | real units |
+|---|---|---|---|
+| 4x | +6 | 8 / 2 | 0.924x |
+| 6x | +3 | 5 / 1 | 0.939x |
+| 8x | +1 | 3 / 1 | 0.949x |
+| 12x | -1 | 1 / 1 | 0.963x |
+
+4x is REJECTED, as are 6x and 8x. The looser ceilings replayed only the games whose work changed at 4x: a ceiling that
+never fired at 4x cannot fire higher. 12x is being confirmed fleet-wide on 110000+g.
+
+12x held-out set 1 (seeds 100000+g, 650 pairs on the four heaviest decks): **+3 net turns** (3 slower, 1 faster), 0.897x
+units, 0.902x CPU. Coin Flip 200: +3 (2 slower), 0.797x units; Gods 200: 0 (1 / 1), 1.014x; Snow 100: 0, 0.930x; Modern
+Auras 150: 0, 0.995x. The ceiling changed work in 21 games. Not enough to adopt; the fleet run decides.
+
+12x fleet confirmation (seeds 110000+g, 12,000 pairs, 81 decks, rc=0): **+4 net turns**, 0.961x units; both turns-changing
+games are Coin Flip (y0031 4->6, y0048 5->7). **Both held-out sets, 12,650 pairs: +7 net** (Coin Flip 400 pairs: +7, 4
+slower / 0 faster, 0.799x units; every other deck: 0 net, 1 / 1). The saving is real but the quality cost lands on the one
+deck that saves most, so 12x does NOT meet the ruling "less work for neutral quality". Recommendation: stay at 25x.
+
+**PBS on Gods** (pbs minus base; negative = faster): 450 pairs -0.0378 (SE 0.0207), 0.649x units, 0.456x CPU. The newest
+200 alone: -0.0300 (SE 0.0324). The 550-pair set uses seeds 120000+g; the optional 1,000 use 130000+g.
+
+**Gods 550 (seeds 120000+g, judged alone): -0.0036 turns/game (SE 0.0173; 29 faster / 26 slower), 0.603x units, 0.565x
+CPU.** Neutral, so under the USER's rule it moves to adoption and the extra 1,000 pairs are not run. All 1,000 pairs: -19
+net turns. The first 450 were partly luck, as the USER suspected: expect neutral quality for ~40% less work, not faster wins.
+Adoption is on branch `gods-pbs-20261231` (`.claude/worktrees/gods-pbs`), being re-measured on CURRENT source
+(`chain5.sh`: build -> `nG` 550 pairs -> `nR` d8 b0 replays of its slower games; marker `n.DONE`).
+
+Current source (`gods-pbs` branch, commit 9d6410ba14's code): the same 550 pairs -0.0091 (SE 0.0177; 25 slower / 30 faster), 0.599x
+units. Its 25 slower games are replaying at d8 b0 (`mkr.txt`, `nR.out`; the first 9 to finish are in). Smoke on the pre-rebase base: 346 pass, 3
+fail, all Gods rows (net -3 turns over 40 searched games); both slower d3 games recover by 16x. The branch is now rebased on
+`ff56655c5` (653c30573), whose landing moved Gods' own regression GT, so every tier result above is void for acceptance.
+**USER 2026-12-31: no regression-tier runs until this session holds the push lease.** Replays: `nR` + `nR2` (the 10
+unstarted ones, reverse order); when all 25 are in: `join`, and under the lease rebase, build, tiers, accept Gods GT, `land`.
+
+**Status 2027-01-01 05:00 UTC.** Branch `gods-pbs-20261231` (pushed; not landed). d8 b0 replays: 16 of 25 in, all 16 recovered
+(z0112 took about 10 h); 9 running: z0071 z0123 z0219 z0232 z0256 z0318 z0474 z0480 z0494. At 16x budget z0123 recovers, z0112
+and z0232 do not (`nL`, still running). Landing order: preferably after `wip/bucket-optin-20270101-claude` (the suite-speed
+fixes, another machine), then `join`, rebase, build, tiers under the lease, accept the Gods GT, `land`.
+12x ceiling: not adopted; recommendation to the USER is to stay at 25x.
+Smoke cost, for the suite-speed work: the pre-rebase smoke (base `70f62f589`) used 62,058 CPU core-s and 391,958,816 units over
+349 rows; bottoming 25% of CPU; Flicker, Panglacial and Donate with their 2HG rows 21%.
+The run data is in `build/scratch/claude/pbs-mult/` on the 24-thread machine only.
+
+**PBS on Prevent Damage: NOT neutral, not adopted.** All 2,700 pairs +0.0141 turns/game (SE 0.0029; 95% interval
+[+0.0084, +0.0198]; 50 slower, 12 faster), 0.645x units, 0.586x CPU. The final 1,600 alone (seeds 110000+g): +0.0187
+(SE 0.0040; 36 / 6). The first 500 pairs (+0.0020) were a favourable sample. The USER's condition was "very close to
+neutral"; this is about three times the 0.005 warning line.
+
+Queue: `chain.sh` -> `chain2.sh` -> `chain3.sh` (Gods 550, split into `hG1` / `hG2` / `hG3`, joined in `hG.out`; `hG1` died on a 4 GB RSS cap at game
+z0130 with PBS on, and `hG3` replays everything missing at 12 GB) -> `chain4.sh`; markers `held.DONE`, `big.DONE`, `hG.DONE`, `gods.DONE`.
+Reports: `pairs2.py <deck> <outs>`, `m12.py <m12 outs> <base outs>`. Still owed before landing: d8 b0 replays of the slower
+games, and a check of Gods with both changes together.
+
 ## Current setting and follow-up (2026-12-29)
 
 Keep generic PBS **OFF**. Recursion's existing deck-specific opt-in remains ON.
