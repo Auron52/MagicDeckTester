@@ -276,3 +276,18 @@ Tool: `build/scratch/claude-suitespeed/regbreak.py` (rerun when it ends).
 Running: regression (box lock); PGO build waits for it; card-type A/B (agent a0e51255063787a6c; its 19 tests pass) and
 Coin Flip bottoming rerun queued on the box lock; Flicker + Panglacial drafted rules being built default OFF by an agent
 in worktree `colddiag-20270101-claude`, which also carries the CMake hook for `ColdDiagnostics.h`.
+
+## 2027-01-01 05:10: USER PRIORITY, the Cantrips scry regression
+
+USER: the Cantrips landing "made the search try every scry choice as a separate cast and it messed up the performance
+for a number of decks." Confirmed. `25402952e` removed the burn-only limit on cast-scry twins, so each Preordain became 5
+casts in Hinata, Niv, Donate and Worldfire. Root cause and fix: `wip/h102-fix-20261228` (`logs/h102/report.md`), never landed.
+* Cherry-picked here as `4e19946567` (`MTG_CAST_SCRY_OPT_IN`, a provider opts in; only Cantrips does), on top of the
+  `wip/bucket-optin` speed commits. NOT BUILT. This worktree is now the landing batch.
+* First sample (`scry_ab`): the fix needs 0.47-0.55x units, but costs turns: Hinata +4/200 (se 0.021/game), Donate +14/160
+  (se 0.030), Niv +23/200 (se 0.028). Rejecting it for ALL decks on that was wrong; decide per deck.
+* Running: `scry2.json` on fresh seeds (`scry2.py` reads it; `all` pools both). Stuffy identical; Worldfire -2 in 400 at 0.9x.
+* If a deck really gains from searching the scry: opt it in, and move the choice to a plan-level fan like Ponder's
+  (`AppendSubdecisionAxes`, ponder block), which does not multiply the subset walk (the 90-minute Hinata gi102 cost).
+* Regression timing run died at 68 min on the 12 GB memory cap (rc=137), with Hinata gi102 still in flight.
+* `gods-pbs-20261231` waits for this batch before landing (Gods: 0.60x search work, neutral quality).
