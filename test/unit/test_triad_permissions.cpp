@@ -1,3 +1,4 @@
+#include "core/WorkCounters.h"
 #include "core/UpkeepPriority.h"
 #include "ai/BoardIdentity.h"
 #include <unordered_map>
@@ -3604,6 +3605,20 @@ TEST_CASE("native combat continuation: incomplete boundary prefixes bill finite 
         CHECK(hard_cut.second); CHECK(hard.Used() == 2); CHECK(hard.Overrun());
     }
     CHECK_FALSE(hard.SoftLimitSuspended()); CHECK(hard.OverrunLimit() == 2);
+    // No hard ceiling armed: the spent budget stops the fan once it holds a completed crossing (its all-pass line), so
+    // the candidate is scored; every prefix also reaches the priced meter. A budget that covers the walk does not stop it.
+    {
+        TurnSolver::ClearPerGameCaches();
+        SearchBudget spent(1), ample(1'000'000);
+        SearchBudget::ShallowPassCompletionScope first(&spent,true), second(&ample,true);
+        const auto priced = workctr::t_n[workctr::kDeadCross];
+        const auto stopped = NativeCombatContinuationScoreForTest(initial,&spent);
+        CHECK(stopped.second); CHECK(stopped.first == unbudgeted.first);
+        CHECK(workctr::t_n[workctr::kDeadCross] - priced >= spent.Used());
+        TurnSolver::ClearPerGameCaches();
+        CHECK(NativeCombatContinuationScoreForTest(initial,&ample) == unbudgeted);
+        CHECK(ample.Used() > spent.Used());
+    }
     CHECK(initial.phase == Phase::PostCombatMain); CHECK(initial.stack.empty());
     CHECK_FALSE(initial.scripted_upkeep_responses);
 }

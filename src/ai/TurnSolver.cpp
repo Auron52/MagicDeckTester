@@ -155731,6 +155731,24 @@ static inline int DeadCrossUnitW()
     static const int w = std::max(1, EnvInt("MTG_DEAD_CROSS_UNIT_W", 2));
     return w;
 }
+// One priority prefix of a response walk: a unit, and the same priced work as any other dead crossing. The unit alone
+// left the PRICED decision ceiling blind: a Triple Triad main phase (seed 9712700421072141934 + gi 808) charged 19.2M
+// units of them while that ceiling read 28 s of its 45 s, so an armed ceiling never fired for hours.
+static inline void BillResponsePrefix(SearchBudget* budget)
+{
+    ConsumeAt(budget, unitsite::kDeadCross);
+    BillFailedCrossing();
+}
+// THE FAN'S STOP UNDER A SUSPENDED SOFT LIMIT (MTG_RESPONSE_FAN_STOP, DEFAULT ON; =0 walks on). In a response node's
+// first pass Exhausted() is held false, so an upkeep fan below it could not see that the budget was gone: the executor's
+// upkeep decision of gi 832 (same run) spent 120M units against a limit of 18,000. Once the fan holds ONE completed
+// crossing (its first walk is the all-pass line) the spent budget stops it, like every other anytime fan. Every
+// candidate of the pass is still scored. A RE-PRICE: never true at an unlimited budget, and a larger budget walks further.
+static inline bool FanSpent(const SearchBudget* budget, bool have_line)
+{
+    static const bool s_on = EnvOn("MTG_RESPONSE_FAN_STOP", true);
+    return s_on && have_line && budget != nullptr && budget->SpentWhileSuspended();
+}
 struct DeadCrossMeter
 {
     SearchBudget* b = nullptr;
@@ -156295,44 +156313,6 @@ struct CrossingPassCeiling
     CrossingPassCeiling(const CrossingPassCeiling&) = delete;
     CrossingPassCeiling& operator=(const CrossingPassCeiling&) = delete;
 };
-// THE SHALLOW PASS'S ALLOWANCE (MTG_SHALLOW_PASS_CEILING, DEFAULT ON; =0 the unbounded pass). Pass 0 of a response node
-// must answer, so ShallowPassCompletionScope takes the soft limit away, and CrossingPassCeiling never arms a pass 0.
-// At a node that is its own decision root nothing else is armed either (the priced ceiling belongs to the
-// SolveWithLookahead / FullSearchLine roots, MTG_DECISION_WORK_X is off): every budget test answered "go on" for
-// ever. So pass 0 gets an OVERRUN ceiling of its own: kMult (25, the multiple every other pass is stopped at) x the
-// budget, or one more budget when the decision has already spent that.
-// WHEN IT TRIPS, the node keeps the best of what it has scored, once at least two candidates are scored; before that
-// it is given the same allowance again (Extend), so a spent budget never collapses the choice to the first candidate.
-// A candidate whose rollout the ceiling cut counts with the line it did find (a real line, so an upper bound).
-// A RE-PRICE: inert without a finite budget, and the ceiling grows with the budget.
-struct ShallowPassAllowance
-{
-    static constexpr long long kMult = 25;
-    SearchBudget* b = nullptr;
-    long long saved = 0, own = 0;
-    ShallowPassAllowance(SearchBudget* budget, int sub)
-    {
-        static const bool s_on = EnvOn("MTG_SHALLOW_PASS_CEILING", true);
-        if (!s_on || sub != 0 || budget == nullptr || budget->Unlimited()) { return; }
-        b = budget; saved = budget->OverrunLimit();
-        Extend();
-    }
-    void Extend()
-    {
-        const long long most = SearchBudget::SatMulD(static_cast<double>(kMult), b->Limit());
-        own = SearchBudget::SatAdd(b->Used(), std::max(b->Limit(), most - b->Used()));
-        b->SetOverrunLimit(saved > 0 ? std::min(saved, own) : own);
-    }
-    // This allowance, and nothing inherited, is what stopped the pass.
-    bool Tripped() const
-    {
-        return b != nullptr && b->Used() >= own && !(saved > 0 && b->Used() >= saved)
-            && !gamework::Abandoned() && !decisionwork::Exceeded() && !decisionwork::PricedExceededQuiet();
-    }
-    ~ShallowPassAllowance() { if (b != nullptr) { b->SetOverrunLimit(saved); } }
-    ShallowPassAllowance(const ShallowPassAllowance&) = delete;
-    ShallowPassAllowance& operator=(const ShallowPassAllowance&) = delete;
-};
 }   // namespace
 // THE EXECUTOR'S CROSSING NODE for Profane Tutor's fetch. USER 2026-11-04, on the executor's upkeep falling back to the
 // provider's pick: "We should search and use a heuristic on that decision like any other." The fetch is normally
@@ -156790,6 +156770,7 @@ static int ScoreAfterCurrentCombat(GameState state, CombatContinuationPosition p
     if (RunPostMain2ExtraCombats(state)) { return state.turn_number; }
     if (SelfHasLost(state)) { return max_turns + 1; }
     int win = max_turns + 1;
+    bool have_line = false;
     BoundaryFan fan(state,true);
     DeadCrossMeter upkeep_meter(budget,fan);
     while (fan.Next())
@@ -156802,9 +156783,11 @@ static int ScoreAfterCurrentCombat(GameState state, CombatContinuationPosition p
         // cannot notice a spent budget until this entire fan returns.
         if (fan.UpkeepIncomplete() || fan.UpkeepRejected())
         {
-            if (upkeep_meter.Dead()) { ++g_fs_trunc_events; break; }
+            BillFailedCrossing();
+            if (upkeep_meter.Dead() || FanSpent(budget,have_line)) { ++g_fs_trunc_events; break; }
             continue;
         }
+        have_line = true;
         if (OpponentHasLost(tail)) { win = std::min(win,tail.turn_number); continue; }
         if (!crossed) { continue; }
         ExpireStagedCards(tail);
@@ -156845,14 +156828,15 @@ UpkeepResponseScriptRef TurnSolver::ChooseDeclaredAttackResponses(const GameStat
         { if (truncated) { *truncated = true; } break; }
         SearchBudget::ShallowPassCompletionScope shallow_completion(budget,sub == 0);
         CrossingPassCeiling ceiling(budget,sub);
-        ShallowPassAllowance allowance(budget,sub);
-        int scored = 0;
-        auto trunc_before = g_fs_trunc_events;
-        auto binds_before = budgetbind::t_binds;
+        const auto trunc_before = g_fs_trunc_events;
+        const auto binds_before = budgetbind::t_binds;
+        // Something below was cut. In pass 0 on a spent budget that is only a boundary fan stopping after its first
+        // completed crossing (FanSpent): the candidate still has a real score, and the pass must answer.
+        const auto inexact = [&] { return g_fs_trunc_events != trunc_before || budgetbind::t_binds != binds_before; };
         auto incomplete = [&]
         {
             return (budget && (budget->Exhausted() || budget->Overrun()))
-                || g_fs_trunc_events != trunc_before || budgetbind::t_binds != binds_before
+                || (inexact() && !(budget && budget->SpentWhileSuspendedQuiet()))
                 || decisionwork::Exceeded() || decisionwork::PricedExceededQuiet() || gamework::Abandoned();
         };
         const greedywindow::Frame current_round(sub + 1);
@@ -156866,22 +156850,13 @@ UpkeepResponseScriptRef TurnSolver::ChooseDeclaredAttackResponses(const GameStat
         visited.insert(root_key);
         UpkeepResponseScriptRef best;
         int best_turn = max_turns + 2;
-        bool cut = incomplete(), stopped = false;
-        // Our own pass-0 allowance ran out (ShallowPassAllowance): keep going until two candidates are scored, then stop
-        // with the best so far. True = the cut was ours and is settled (`cut` cleared, `stopped` set when done).
-        const auto settle_allowance = [&]
-        {
-            if (!cut || !allowance.Tripped()) { return; }
-            if (scored >= 2) { stopped = true; }
-            else { allowance.Extend(); trunc_before = g_fs_trunc_events; binds_before = budgetbind::t_binds; }
-            cut = false;
-        };
-        while (!cut && !stopped && !pending.empty())
+        bool cut = incomplete();
+        while (!cut && !pending.empty())
         {
             auto node = std::move(pending.back()); pending.pop_back();
             const auto menu = [&]
             { MainPreparationContextScope neutral; return CollectUpkeepResponses(node.state, node.script.control); }();
-            for (auto it = menu.rbegin(); it != menu.rend() && !cut && !stopped; ++it)
+            for (auto it = menu.rbegin(); it != menu.rend() && !cut; ++it)
             {
                 GameState child = node.state;
                 AIEngine response_ai(MulliganProfile::DefaultProfile(),1);
@@ -156893,10 +156868,9 @@ UpkeepResponseScriptRef TurnSolver::ChooseDeclaredAttackResponses(const GameStat
                     MainPreparationContextScope neutral;
                     return ApplyDrawnUpkeepResponse(child,game,*it,node.script.control);
                 }();
-                ConsumeAt(budget,unitsite::kDeadCross);
+                BillResponsePrefix(budget);
                 cut = incomplete();
-                settle_allowance();
-                if (cut || stopped || result == UpkeepResponseResult::Invalid) { continue; }
+                if (cut || result == UpkeepResponseResult::Invalid) { continue; }
                 auto script = node.script; script.choices.push_back(*it);
                 const auto key = priority_key(child);
                 if (result == UpkeepResponseResult::NeedChoice)
@@ -156923,8 +156897,6 @@ UpkeepResponseScriptRef TurnSolver::ChooseDeclaredAttackResponses(const GameStat
                     }
                 }
                 cut = incomplete();
-                ++scored;
-                settle_allowance();
                 if (!cut && turn < best_turn)
                 { best_turn = turn; best = std::make_shared<const UpkeepResponseScript>(std::move(script)); }
             }
@@ -156938,9 +156910,8 @@ UpkeepResponseScriptRef TurnSolver::ChooseDeclaredAttackResponses(const GameStat
         if (!best) { break; }
         chosen = best;
         if (selected_subdepth) { *selected_subdepth = sub; }
-        // A stopped pass 0 answers the node but is no completed comparison: nothing above may cache it, and no deeper
-        // pass is started on a budget this far gone.
-        if (stopped) { ++g_fs_trunc_events; if (truncated) { *truncated = true; } break; }
+        // A pass 0 whose fans stopped on a spent budget answers the node, but nothing above may cache it.
+        if (inexact()) { ++g_fs_trunc_events; if (truncated) { *truncated = true; } break; }
     }
     return chosen;
 }
@@ -157052,14 +157023,15 @@ UpkeepResponseScriptRef TurnSolver::ChooseRealCleanupResponses(const GameState& 
         { if (truncated) { *truncated = true; } break; }
         SearchBudget::ShallowPassCompletionScope shallow_completion(budget, sub == 0);
         CrossingPassCeiling ceiling(budget, sub);
-        ShallowPassAllowance allowance(budget, sub);
-        int scored = 0;
-        auto trunc_before = g_fs_trunc_events;
-        auto binds_before = budgetbind::t_binds;
+        const auto trunc_before = g_fs_trunc_events;
+        const auto binds_before = budgetbind::t_binds;
+        // Something below was cut. In pass 0 on a spent budget that is only a boundary fan stopping after its first
+        // completed crossing (FanSpent): the candidate still has a real score, and the pass must answer.
+        const auto inexact = [&] { return g_fs_trunc_events != trunc_before || budgetbind::t_binds != binds_before; };
         auto incomplete = [&]
         {
             return (budget && (budget->Exhausted() || budget->Overrun()))
-                || g_fs_trunc_events != trunc_before || budgetbind::t_binds != binds_before
+                || (inexact() && !(budget && budget->SpentWhileSuspendedQuiet()))
                 || decisionwork::Exceeded() || decisionwork::PricedExceededQuiet() || gamework::Abandoned();
         };
         const greedywindow::Frame current_round(sub + 1);
@@ -157067,21 +157039,14 @@ UpkeepResponseScriptRef TurnSolver::ChooseRealCleanupResponses(const GameState& 
         BoundaryFan fan(root, false, false, false, false, false, false, false, false, true);
         int best_turn = max_turns + 2;
         UpkeepResponseScriptRef best;
-        bool cut = incomplete(), stopped = false;
-        const auto settle_allowance = [&]   // see ChooseDeclaredAttackResponses
-        {
-            if (!cut || !allowance.Tripped()) { return; }
-            if (scored >= 2) { stopped = true; }
-            else { allowance.Extend(); trunc_before = g_fs_trunc_events; binds_before = budgetbind::t_binds; }
-            cut = false;
-        };
-        while (!cut && !stopped && fan.Next())
+        bool cut = incomplete();
+        while (!cut && fan.Next())
         {
             GameState copy = root; fan.Stamp(copy);
             const bool crossed = fan.Cross(copy);
-            ConsumeAt(budget, unitsite::kDeadCross);
+            BillResponsePrefix(budget);
             if (fan.UpkeepIncomplete() || fan.UpkeepRejected())
-            { cut = incomplete(); settle_allowance(); continue; }
+            { cut = incomplete(); continue; }
             int turn = max_turns + 1;
             if (OpponentHasLost(copy)) { turn = copy.turn_number; }
             else if (crossed && !SelfHasLost(copy))
@@ -157090,8 +157055,6 @@ UpkeepResponseScriptRef TurnSolver::ChooseRealCleanupResponses(const GameState& 
                 turn = SimulateToEnd(std::move(copy), sub, max_turns, budget, cutoff, second_main, &tt);
             }
             cut = incomplete();
-            ++scored;
-            settle_allowance();
             if (!cut && turn < best_turn) { best_turn = turn; best = fan.UpkeepScript(); }
         }
         if (cut)
@@ -157103,7 +157066,7 @@ UpkeepResponseScriptRef TurnSolver::ChooseRealCleanupResponses(const GameState& 
         if (!best) { break; }
         chosen = best;
         if (selected_subdepth) { *selected_subdepth = sub; }
-        if (stopped) { ++g_fs_trunc_events; if (truncated) { *truncated = true; } break; }
+        if (inexact()) { ++g_fs_trunc_events; if (truncated) { *truncated = true; } break; }
     }
     return chosen;
 }
@@ -157137,6 +157100,15 @@ UpkeepResponseScriptRef TurnSolver::ChooseRealUpkeepResponses(const GameState& s
         UpkeepResponseScriptRef best;
         int best_turn = max_turns + 2;
         bool cut = false;
+        // THE WINDOW FOLD here (nativepriorityfold, MTG_UPKEEP_WINDOW_FOLD): this node is ONE window, so two orders that
+        // reach one board share every continuation, as in the declaration node's visited / completed sets.
+        nativepriorityfold::WindowKeySet visited, completed;
+        const auto repeats = [&](const GameState& board, nativepriorityfold::WindowKeySet& seen)
+        {
+            if (!nativepriorityfold::WindowOn()) { return false; }
+            const MainPreparationContextScope neutral;
+            return !seen.insert(BuildBreakpointKey(board, true)).second;
+        };
         while (!pending.empty())
         {
             auto prefix = std::move(pending.back()); pending.pop_back();
@@ -157145,13 +157117,14 @@ UpkeepResponseScriptRef TurnSolver::ChooseRealUpkeepResponses(const GameState& s
             GameEngine game(response_ai);
             std::vector<UpkeepResponseChoice> offer;
             const auto result = ApplyUpkeepResponsePrefix(copy, game, prefix, &offer);
-            ConsumeAt(budget, unitsite::kDeadCross);
-            if (result == UpkeepResponseResult::NeedChoice)
+            BillResponsePrefix(budget);
+            if (result == UpkeepResponseResult::NeedChoice && repeats(copy, visited)) {}
+            else if (result == UpkeepResponseResult::NeedChoice)
             {
                 for (auto it = offer.rbegin(); it != offer.rend(); ++it)
                 { auto branch = prefix; branch.choices.push_back(*it); pending.push_back(std::move(branch)); }
             }
-            else if (result == UpkeepResponseResult::Complete)
+            else if (result == UpkeepResponseResult::Complete && !repeats(copy, completed))
             {
                 int turn = max_turns + 1;
                 if (OpponentHasLost(copy)) { turn = copy.turn_number; }
@@ -170122,7 +170095,8 @@ static BoundaryChoice BoundaryChooseByRollout(GameState& copy, int sub_depth, in
         }
         else if (fan.UpkeepIncomplete() || fan.UpkeepRejected())
         {
-            if (upkeep_meter.Dead())
+            BillFailedCrossing();
+            if (upkeep_meter.Dead() || FanSpent(budget, best_wt <= max_turns + 1))
             { best.truncated = true; ++g_fs_trunc_events; break; }
             continue; // NeedChoice is not a completed loss or a cacheable answer
         }

@@ -138,6 +138,18 @@ public:
         if (b) { ++budgetbind::t_binds; }
         return b;
     }
+    // THE BUDGET IS SPENT although ShallowPassCompletionScope hides it from Exhausted(). That scope lets a response
+    // node's first pass SCORE every candidate; it is no licence for one candidate's boundary fan to walk every priority
+    // sequence, so a fan that already holds a completed crossing reads this and stops. Never true at an unlimited budget.
+    bool SpentWhileSuspendedQuiet() const { return m_soft_limit_suspended && !Unlimited() && m_used >= m_limit; }
+    bool SpentWhileSuspended() const
+    {
+        if (Unlimited()) { return false; }
+        ++budgetbind::t_reads;
+        const bool b = SpentWhileSuspendedQuiet();
+        if (b) { ++budgetbind::t_binds; }
+        return b;
+    }
     // The same predicates with no side effect on the bind / read counters (a cache's hit test).
     bool ExhaustedQuiet() const { return !m_soft_limit_suspended && !Unlimited() && m_used >= m_limit; }
     bool OverrunQuiet() const
