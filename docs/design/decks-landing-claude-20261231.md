@@ -178,3 +178,15 @@ Planeswalkers agent: patch written (per-turn main 2 `MTG_PW_M2_RESTRICT`, round-
   same win turns, cause under test. Wide `_VERIFY` run owed before adoption.
 - Bucket bottoming: Donate, Buyback, Coin Flip and Recursion have discard rules but no `HasCleanupDiscardPolicy` opt-in; each
   needs its empty-board check and that override before the A/B.
+
+## Checkpoint 2027-01-01 00:50 UTC
+
+- **Bucket bottoming, comparison opt-ins:** `wip/bucket-optin-20270101-claude` (worktree `.claude/worktrees/bucket-optin-20270101-claude`).
+  Buyback, Coin Flip and Donate answer `HasCleanupDiscardPolicy`; none ships it. Donate's follows `MTG_DONATE_KEEP_BUCKETS`
+  (default off), so its arm must set that too. Build and unit test queued, no result yet. Next: the A_c vs C_c comparison, Standard and 2HG.
+- **Recursion must NOT opt in:** its discard buckets shed first what the deck wants in the graveyard; a bottom puts those
+  cards in the library. It needs its own bottom rule (USER-owned, to be drafted).
+- **Curses tie-break** was started with 12 threads on a 2-slot lane reservation, against the lane rule. Pinned to 2 cores
+  at 00:39; a waiter restores all threads once it holds `claude-box.lock`. It lost no work.
+- **Planeswalkers perf agent** passed 250K context and was asked to hand off (`logs/planeswalkers/pwperf-handoff.md` in
+  its worktree). Its interim report: cost down a lot, units still about 4x over the bar. Game 3011's unit change is still unexplained.
