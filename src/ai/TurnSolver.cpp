@@ -14912,6 +14912,16 @@ static bool ScaledLandCreaturePersists(const GameState& state, const CardDefinit
 static void NumberWalkAura(const GameState& cp, Permanent& aura)
 { if (aura.card.m_number == 0) { aura.card.m_number = 2000000000 + static_cast<int>(cp.battlefield.size()); } }
 
+// A walk pays its casts in one fixed order, and a land Aura's mana pays only for what comes after it. When no payment makes
+// the walk's line in that order (AuraLineProvablyShort, in_order), the line backtracker cannot either, so the failed walk
+// is not run a second time with it. Returns the index into `ord` of the last cast of a part that cannot be paid (the
+// shortest from `from` on when `shortest`), or -1: no claim. Numbering the walk's Auras (above) opened that second pass to
+// every line with two of them, and nearly all of those lines have no payment: Eldrazi Displacer Flicker d0 seed 2777 took
+// over 1.5 h instead of 55 s. MTG_AURA_LINE_BOUND=0 turns it off; _VERIFY=1 runs the second pass and counts one that pays.
+static int AuraOrderShortAt(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& ord, int from,
+                            bool shortest);
+struct AuraOrderVerify { AuraOrderVerify(); bool Check(bool paid); bool saved = false; };   // one walk's verify mode (inert otherwise)
+
 static bool SubsetPayableWithFiltersWalk(const GameState& state, const std::vector<Action>& cands,
                                          const std::vector<int>& sel, bool tap_sources, GameState* inplace);
 // The filter-aware per-cast payment walk. With the line payer live (MTG_LINE_PAYER, LinePayProbe.h WalkLinePay) a walk
@@ -14923,7 +14933,8 @@ static bool SubsetPayableWithFiltersImpl(const GameState& state, const std::vect
 {
     if (inplace != nullptr || !linepay::WalkOn())
     { return SubsetPayableWithFiltersWalk(state, cands, sel, tap_sources, inplace); }
-    return linepay::WalkLinePay([&] { return SubsetPayableWithFiltersWalk(state, cands, sel, tap_sources, nullptr); });
+    AuraOrderVerify verify;
+    return verify.Check(linepay::WalkLinePay([&] { return SubsetPayableWithFiltersWalk(state, cands, sel, tap_sources, nullptr); }));
 }
 static bool SubsetPayableWithFiltersWalk(const GameState& state, const std::vector<Action>& cands,
                                          const std::vector<int>& sel, bool tap_sources, GameState* inplace)
@@ -15102,6 +15113,16 @@ static bool SubsetPayableWithFiltersWalk(const GameState& state, const std::vect
             }
         }
     }
+    // The order the two passes below pay in, for AuraOrderShortAt: the land Auras first, then the rest (the other first-pass
+    // producers -- rocks, Treasure makers, grants -- make that bound claim nothing).
+    const auto aura_first_order = [&]
+    {
+        std::vector<int> paid = walk_ord;
+        std::stable_partition(paid.begin(), paid.end(), [&](int j)
+        { const CardDefinition* d = cands[static_cast<std::size_t>(j)].def;
+          return d != nullptr && d->params.is_land_aura && d->params.land_aura_extra_mana > 0; });
+        return paid;
+    };
     // Pay each selected cast's mana cost with real sources; taps persist across casts in cp, so a
     // filter consumed by one cast is unavailable to the next. Mana producers (rocks) pay first and
     // join the board so their mana is online for later casts in the subset.
@@ -15231,7 +15252,9 @@ static bool SubsetPayableWithFiltersWalk(const GameState& state, const std::vect
             if (_lp_walk && def != nullptr)
             {
                 if (cost_ok) { ++_lp_oks; }
-                else if (_lp_oks > 0 && !_lp_unmod && linepay::BoardNumbersUnique(cp)) { linepay::NoteWalkPayFail(); }   // pass 2 can only help here
+                else if (_lp_oks > 0 && !_lp_unmod && linepay::BoardNumbersUnique(cp)   // pass 2 can only help here
+                         && (inplace != nullptr || linepay::WalkPass2Active()           // in place, `state` is the paid board
+                             || AuraOrderShortAt(state, cands, aura_first_order(), 0, /*shortest=*/false) < 0)) { linepay::NoteWalkPayFail(); }
                 linepay::CastPost(cp, cost_ok);   // HookA on a failure: a realised line restarts the walk
             }
             if (!cost_ok) { return false; }
@@ -16728,8 +16751,9 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
 {
     if (dfs != nullptr || !linepay::WalkOn())
     { return SeqWalkFixedOrderImpl(state, cands, sel, ord, seq_rv_charged, fail_at, vial_in_order, dfs); }
-    return linepay::WalkLinePay(
-        [&] { return SeqWalkFixedOrderImpl(state, cands, sel, ord, seq_rv_charged, fail_at, vial_in_order, nullptr); });
+    AuraOrderVerify verify;
+    return verify.Check(linepay::WalkLinePay(
+        [&] { return SeqWalkFixedOrderImpl(state, cands, sel, ord, seq_rv_charged, fail_at, vial_in_order, nullptr); }));
 }
 static bool SeqWalkFixedOrderImpl(const GameState& state, const std::vector<Action>& cands,
                                   const std::vector<int>& sel, const std::vector<int>& ord,
@@ -16738,6 +16762,7 @@ static bool SeqWalkFixedOrderImpl(const GameState& state, const std::vector<Acti
 {
     if (fail_at != nullptr) { *fail_at = -1; }
     int walk_pos = -1;   // index into `ord` of the cast being paid (reported through fail_at)
+    int _lp_short_at = -1;   // AuraOrderShortAt's answer at the failed payment
     static const bool _dbg = EnvOn("MTG_DBG_SEQ");   // the same static read as the caller's
     const DecisionProvider& prov = ResolveProvider(state);
     const bool sac_ritual_line = SacRitualOrderDomain(cands, ord);
@@ -17162,13 +17187,18 @@ static bool SeqWalkFixedOrderImpl(const GameState& state, const std::vector<Acti
             if (_lp_walk)
             {
                 if (paid_ok) { ++_lp_oks; }
-                else if (_lp_oks > 0 && !_lp_unmod && linepay::BoardNumbersUnique(cp)) { linepay::NoteWalkPayFail(); }   // pass 2 can only help here
+                else if (_lp_oks > 0 && !_lp_unmod && linepay::BoardNumbersUnique(cp))   // pass 2 can only help here
+                {
+                    if (!linepay::WalkPass2Active() && sel.size() == ord.size())
+                    { _lp_short_at = AuraOrderShortAt(state, cands, ord, walk_pos, /*shortest=*/fail_at != nullptr); }
+                    if (_lp_short_at < 0) { linepay::NoteWalkPayFail(); }
+                }
                 linepay::CastPost(cp, paid_ok);   // HookA on a failure: a realised line restarts the walk
             }
             if (!paid_ok)
             {
                 if (_dbg) { std::fprintf(stderr, "[dbgseq]   -> FAIL\n"); }
-                if (fail_at != nullptr) { *fail_at = walk_pos; }
+                if (fail_at != nullptr) { *fail_at = std::max(walk_pos, _lp_short_at); }   // where the second pass would fail
                 return false;
             }
             // Paid -> the walk no longer owes it (mirrors apply_one's decrement; clamped).
@@ -108994,7 +109024,7 @@ struct Dump
 inline Dump g_dump;
 }   // namespace eftotal
 // A definition whose cast cost the walk prices exactly as `combined` does, and which adds no supply (see above).
-static bool EfTotalDefPlain(const CardDefinition& d)
+static bool EfTotalDefPlain(const CardDefinition& d, bool untapper_priced = false)
 {
     const CardParams& q = d.params;
     if (d.card.m_mana_cost.has_x || CostFallsAsCreaturesEnter(q) || q.cost_less_per_cycle_or_discard > 0
@@ -109005,7 +109035,7 @@ static bool EfTotalDefPlain(const CardDefinition& d)
     { return false; }
     if (IsBaselineManaSource(d) || q.ritual_floating_mana > 0 || q.etb_creates_treasures > 0 || q.land_search_on_resolve
         || q.land_tap_bonus > 0 || !q.granted_tap_mana_subtypes.empty() || q.untap_x_mana_sources
-        || q.etb_untap_lands > 0 || q.other_nontoken_enters_counter_haste > 0 || q.mana_per_life_gained
+        || (q.etb_untap_lands > 0 && !untapper_priced) || q.other_nontoken_enters_counter_haste > 0 || q.mana_per_life_gained
         || q.mana_per_own_enchantment || IsScaledManaLand(d) || IsSacManaOutlet(q) || q.lens_imprint_land)
     { return false; }
     return true;
@@ -109131,7 +109161,8 @@ static void EfScalarVerifyRefusal(const GameState& state, const std::vector<Acti
 // Is the total ceiling exact for this subset? `reducer_credit` = the subset's same-turn reducer credit was applied
 // to `combined` (any_reducer && reducer_attach_safe && CostTricksEnabled).
 static bool EfTotalCeilEligible(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel,
-                                bool reducer_credit, bool enchantment_land_priced = false)
+                                bool reducer_credit, bool enchantment_land_priced = false,
+                                bool untapper_priced = false)
 {
     for (int j : sel)
     {
@@ -109141,7 +109172,7 @@ static bool EfTotalCeilEligible(const GameState& state, const std::vector<Action
             || a.convoke_green != 0 || a.convoke_other != 0 || a.ritual_float > 0 || a.rock_mana.Total() > 0
             || a.cost.phyrexian_count != 0 || a.cost.twobrid_count != 0 || IsRevealCostCast(a))
         { return false; }
-        if (!EfTotalDefPlain(*a.def)) { return false; }
+        if (!EfTotalDefPlain(*a.def, untapper_priced)) { return false; }
         if (IsSpellReducerDef(*a.def) && !reducer_credit) { return false; }
         if (CastHasEtbLibraryPut(*a.def))
         {
@@ -109182,12 +109213,24 @@ static bool EfTotalCeilEligible(const GameState& state, const std::vector<Action
 //     of at most four is tried). Without it two Auras could each be paid by the mana the other adds;
 //   - Serra's Sanctum makes one {W} per enchantment on the battlefield when it taps, so an enchantment counts there only
 //     if it was paid in full by the other mana.
+//   - a hybrid pip takes either of its colours;
+//   - a member that untaps up to N lands as it enters (Peregrine Drake) adds at most the N best taps of our lands, every
+//     member Aura's mana on its host included, in any colour. That mana exists only after the creature resolved, so it
+//     pays neither for it nor for an Aura or untapper that resolved before it: the untappers take a place in the order
+//     beside the Auras. A host may then tap once before a later untap and once after, so it is barred from an Aura's
+//     cost only when no untapper resolves after that Aura was paid.
 // No such assignment, no payment. The board and the members are read against a whitelist, and anything it does not know
-// (another mana source, an untapper, a cost reducer, a hybrid or X cost) makes no claim. MTG_AURA_LINE_BOUND_VERIFY=1
+// (another mana source, a cost reducer, an X cost, a card that could make an untapper enter twice) makes no claim.
+// MTG_AURA_LINE_BOUND_VERIFY=1
 // walks and pays every refused line and counts the ones that pay (must be 0; diagnostic only).
+// A card that cannot make a creature enter a second time in the line (a closed list: the cards met beside the untappers).
+static bool AuraLineNoReentry(const CardParams& q)
+{ return q.is_land_aura || q.etb_untap_lands > 0 || q.tutor_to_hand || q.reduces_creature_activation > 0 || q.blink_cost.has_value(); }
 static bool AuraBoundOrderOn()
 { static const bool on = EnvOn("MTG_AURA_BOUND_ORDER", true); return heurarm::Flag(heurarm::AURA_BOUND_ORDER, on); }   // DEFAULT ON; =0 bars only an Aura's own host
-static bool AuraLineProvablyShort(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel)
+// `in_order`: the members are paid in `sel`'s own order, so each is paid by no mana of a later one (nor of itself).
+static bool AuraLineProvablyShort(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel,
+                                  bool in_order = false)
 {
     if (sel.empty() || sel.size() > 16) { return false; }
     if (std::none_of(sel.begin(), sel.end(), [&](int j)
@@ -109200,9 +109243,13 @@ static bool AuraLineProvablyShort(const GameState& state, const std::vector<Acti
     struct Aura { int host = 0, units = 0; unsigned mask = 0; int member = 0; bool usable = false; };
     Aura auras[4];
     int n_aura = 0;
+    struct Untapper { int lands = 0, member = 0; };
+    Untapper untaps[2];
+    int n_untap = 0;
+    bool reentry = false, any_hybrid = false;
     std::vector<int> casts;
     casts.reserve(sel.size());
-    struct Member { int colour[6] = { 0, 0, 0, 0, 0, 0 }; int generic = 0; bool grows = false; };
+    struct Member { int colour[6] = { 0, 0, 0, 0, 0, 0 }; int generic = 0; int n_hybrid = 0; unsigned hybrid[6] = { 0, 0, 0, 0, 0, 0 }; bool grows = false; };
     Member mem[16];
     int n_mem = 0, demand = 0, non_white = 0;
     for (int j : sel)
@@ -109212,13 +109259,22 @@ static bool AuraLineProvablyShort(const GameState& state, const std::vector<Acti
         if (!cast && !(a.kind == Action::Kind::ActivatePermAbility && a.ability_mode == Action::AbilityMode::SacTutorTop
                        && !TurnSolver::IsSacTutorTopLead(a))) { return false; }
         const ManaCost& c = a.cost;
-        if (c.has_x || c.hybrid_count != 0 || c.phyrexian_count != 0 || c.twobrid_count != 0) { return false; }
+        if (c.has_x || c.phyrexian_count != 0 || c.twobrid_count != 0) { return false; }
         Member& m = mem[n_mem];
         m.colour[static_cast<int>(Color::White)] = c.white;   m.colour[static_cast<int>(Color::Blue)] = c.blue;
         m.colour[static_cast<int>(Color::Black)] = c.black;   m.colour[static_cast<int>(Color::Red)] = c.red;
         m.colour[static_cast<int>(Color::Green)] = c.green;   m.colour[static_cast<int>(Color::Colorless)] = c.colorless;
         m.generic = c.generic;
         if (c.white + c.blue + c.black + c.red + c.green + c.colorless + c.generic != c.ManaValue()) { return false; }
+        // A hybrid pip sits in its first colour's count (ManaCost): taken out of there, it is a need either colour meets.
+        for (int h = 0; h < c.hybrid_count; ++h)
+        {
+            const int first = c.hybrid_pair[h] >> 4, second = c.hybrid_pair[h] & 0xF;
+            if (first > 5 || second > 5 || m.colour[first] <= 0) { return false; }
+            --m.colour[first];
+            m.hybrid[m.n_hybrid++] = (1u << first) | (1u << second);
+            any_hybrid = true;
+        }
         demand += c.ManaValue();
         non_white += c.ManaValue() - c.generic - c.white;
         if (cast)
@@ -109227,8 +109283,17 @@ static bool AuraLineProvablyShort(const GameState& state, const std::vector<Acti
             // The Aura assignment below only models land taps and Aura bonuses; refusing such a
             // subset would treat that resolution mana as unavailable and reject a payable line.
             if (a.def != nullptr && a.def->params.impulse_float_amount > 0) { return false; }
+            // One that gives our lands basic types (Prismatic Omen) widens the colours of every later tap.
+            if (a.def != nullptr && (a.def->params.lands_you_control_all_basic_types
+                                     || a.def->params.each_land_gains_basic_type_mask != 0)) { return false; }
             casts.push_back(j);
             m.grows = CastGrowsEnchantmentLand(a);
+            if (a.def == nullptr || !AuraLineNoReentry(a.def->params)) { reentry = true; }
+            if (a.def != nullptr && a.def->params.etb_untap_lands > 0)
+            {
+                if (n_untap == 2 || a.def->params.cipher || !a.def->card.IsCreature()) { return false; }
+                untaps[n_untap++] = Untapper{ a.def->params.etb_untap_lands, n_mem };
+            }
             if (a.def != nullptr && a.def->params.is_land_aura && a.def->params.land_aura_extra_mana > 0)
             {
                 if (n_aura == 4 || a.enchant_target <= 0) { return false; }
@@ -109241,10 +109306,14 @@ static bool AuraLineProvablyShort(const GameState& state, const std::vector<Acti
         }
         ++n_mem;
     }
-    if (casts.empty() || !EfTotalCeilEligible(state, cands, casts, /*reducer_credit=*/false, /*enchantment_land_priced=*/true))
+    if (n_untap > 0 && reentry) { return false; }
+    if (casts.empty() || !EfTotalCeilEligible(state, cands, casts, /*reducer_credit=*/false, /*enchantment_land_priced=*/true,
+                                              /*untapper_priced=*/n_untap > 0))
     { return false; }
-    // The supply: one entry per unit of mana, with the colours it can be and the source it comes from.
+    // The supply: one entry per unit of mana, with the colours it can be, the source it comes from and the member that
+    // adds it (`aura`: a member Aura's index, or 4 + an untapper's; -1 the board's own).
     struct Unit { unsigned mask = 0; int src = 0; int aura = -1; };
+    std::vector<int> taps;   // with an untapper: what each of our lands makes in one tap, member Auras included
     Unit u[64];
     int nu = 0;
     auto add = [&](int count, unsigned mask, int src, int aura)
@@ -109266,6 +109335,7 @@ static bool AuraLineProvablyShort(const GameState& state, const std::vector<Acti
     {
         const CardDefinition* d = p.def_absent ? nullptr : db.LookupCached(p.card);
         if (d != nullptr && (d->params.land_tap_bonus > 0 || d->params.hinata_cost_reducer)) { return false; }   // either side's
+        if (n_untap > 0 && d != nullptr && d->params.enter_trigger_doubler_mask != 0) { return false; }   // Panharmonicon
         if (p.controller_index != me) { continue; }
         if (d == nullptr)
         {
@@ -109274,10 +109344,12 @@ static bool AuraLineProvablyShort(const GameState& state, const std::vector<Acti
         }
         if (!p.card.IsLand())
         {
-            if (!EfTotalDefPlain(*d) || IsSpellReducerDef(*d) || UntapLandSourceDef(state, p) != nullptr) { return false; }
+            // An untapper already out has untapped: it adds nothing unless a member makes it enter again.
+            if (!EfTotalDefPlain(*d, /*untapper_priced=*/!reentry) || IsSpellReducerDef(*d) || UntapLandSourceDef(state, p) != nullptr)
+            { return false; }
             continue;
         }
-        if (p.tapped) { continue; }
+        if (p.tapped && n_untap == 0) { continue; }
         const CardParams& q = d->params;
         if (q.reflecting || q.domain_mana || q.is_filter || q.ramp_filter || q.any_color_filter || q.storage_land
             || q.untap_creature_cost.has_value() || IsScaledManaLand(*d) || q.lens_imprint_land
@@ -109288,6 +109360,14 @@ static bool AuraLineProvablyShort(const GameState& state, const std::vector<Acti
         unsigned mask = 0;
         for (const Color k : EffectiveProducesFor(state, me, *d, &p, /*in_hand=*/false)) { mask |= 1u << static_cast<int>(k); }
         if (mask == 0) { return false; }   // a fetchland, a mined-out land: not priced here
+        if (n_untap > 0)
+        {
+            if (q.mana_per_own_enchantment) { return false; }
+            int tap = std::max(SourceMaxNetLive(state, p, *d), PermanentManaYield(state, p, *d));
+            for (int i = 0; i < n_aura; ++i) { if (auras[i].host == p.card.m_number) { tap += auras[i].units; } }
+            taps.push_back(tap);
+            if (p.tapped) { continue; }
+        }
         if (q.mana_per_own_enchantment)
         {
             if (sanctum != 0) { return false; }
@@ -109299,6 +109379,7 @@ static bool AuraLineProvablyShort(const GameState& state, const std::vector<Acti
         for (int i = 0; i < n_aura; ++i) { if (auras[i].host == p.card.m_number) { auras[i].usable = true; } }
     }
     if (n_aura == 0 && sanctum == 0) { return false; }
+    if (sanctum != 0 && any_hybrid) { return false; }   // `non_white` counts a pip by its one colour
     // A source this walk of the board missed would make the bound claim too much.
     {
         const ManaPool pool = AvailableManaPool(state);
@@ -109311,6 +109392,13 @@ static bool AuraLineProvablyShort(const GameState& state, const std::vector<Acti
         if (!auras[i].usable) { continue; }
         if (!add(auras[i].units, auras[i].mask, auras[i].host, i)) { return false; }
         fixed_units += auras[i].units;
+    }
+    std::sort(taps.begin(), taps.end(), std::greater<int>());
+    for (int j = 0; j < n_untap; ++j)
+    {
+        int extra = 0;
+        for (std::size_t k = 0; k < taps.size() && static_cast<int>(k) < untaps[j].lands; ++k) { extra += std::max(0, taps[k]); }
+        if (!add(extra, 0x3Fu, -1, 4 + j)) { return false; }
     }
     if (sanctum != 0)
     {
@@ -109336,18 +109424,28 @@ static bool AuraLineProvablyShort(const GameState& state, const std::vector<Acti
     need.reserve(static_cast<std::size_t>(demand));
     for (int c = 0; c < 6; ++c)
     { for (int i = 0; i < n_mem; ++i) { for (int k = 0; k < mem[i].colour[c]; ++k) { need.push_back({ 1u << c, i }); } } }
+    for (int i = 0; i < n_mem; ++i) { for (int k = 0; k < mem[i].n_hybrid; ++k) { need.push_back({ mem[i].hybrid[k], i }); } }
     for (int i = 0; i < n_mem; ++i) { for (int k = 0; k < mem[i].generic; ++k) { need.push_back({ 0x3Fu, i }); } }
     std::vector<std::uint64_t> reach(need.size());
-    // `later`: per Aura, the added Auras whose hosts cannot pay for it (itself, and those that resolve after it).
-    using Later = std::array<unsigned, 4>;
+    // `later`: per Aura (bits 0-3) and untapper (bits 4-5), itself and the added ones that resolve after it: none of their
+    // mana pays for it, and neither does an added Aura's host -- unless an untapper among them lets the host tap again.
+    using Later = std::array<unsigned, 6>;
     auto assigns = [&](unsigned added, const Later& later)
     {
         for (std::size_t d = 0; d < need.size(); ++d)
         {
             unsigned barred = 0;
             for (int i = 0; i < n_aura; ++i) { if (auras[i].member == need[d].member) { barred = later[static_cast<std::size_t>(i)]; } }
+            for (int j = 0; j < n_untap; ++j) { if (untaps[j].member == need[d].member) { barred = later[static_cast<std::size_t>(4 + j)]; } }
+            if (in_order)
+            {
+                barred = 0;
+                for (int i = 0; i < n_aura; ++i) { if (((added >> i) & 1u) && auras[i].member >= need[d].member) { barred |= 1u << i; } }
+                for (int j = 0; j < n_untap; ++j) { if (untaps[j].member >= need[d].member) { barred |= 1u << (4 + j); } }
+            }
             const auto is_barred = [&](int src)
             {
+                if ((barred >> 4) != 0) { return false; }
                 for (int i = 0; i < n_aura; ++i) { if (((barred >> i) & 1u) && auras[i].host == src) { return true; } }
                 return false;
             };
@@ -109355,6 +109453,7 @@ static bool AuraLineProvablyShort(const GameState& state, const std::vector<Acti
             for (int k = 0; k < nu; ++k)
             {
                 if ((u[k].mask & need[d].mask) == 0 || (u[k].aura >= 0 && !((added >> u[k].aura) & 1u))
+                    || (u[k].aura >= 0 && ((barred >> u[k].aura) & 1u))
                     || (barred != 0 && is_barred(u[k].src))) { continue; }
                 reach[d] |= std::uint64_t{ 1 } << k;
             }
@@ -109375,23 +109474,32 @@ static bool AuraLineProvablyShort(const GameState& state, const std::vector<Acti
         for (std::size_t d = 0; d < need.size(); ++d) { tried = 0; if (!place(place, static_cast<int>(d))) { return false; } }
         return true;
     };
-    unsigned usable = 0;
+    unsigned usable = 0, untap_bits = 0;
     for (int i = 0; i < n_aura; ++i) { if (auras[i].usable) { usable |= 1u << i; } }
-    if (!assigns(usable, Later{})) { return true; }
+    for (int j = 0; j < n_untap; ++j) { untap_bits |= 1u << (4 + j); }
+    if (!in_order && !assigns(usable | untap_bits, Later{})) { return true; }
+    if (in_order)
+    {
+        for (unsigned added = usable;; added = (added - 1) & usable)
+        {
+            if (assigns(added | untap_bits, Later{})) { return false; }
+            if (added == 0) { return true; }
+        }
+    }
     const bool ordered = AuraBoundOrderOn();
     for (unsigned added = usable;; added = (added - 1) & usable)
     {
         Later later{};
-        int seq[4], n = 0;
-        for (int i = 0; i < n_aura; ++i) { if ((added >> i) & 1u) { later[static_cast<std::size_t>(i)] = 1u << i; seq[n++] = i; } }
-        if (assigns(added, later))
+        int seq[6], n = 0;
+        for (int i = 0; i < 6; ++i) { if (((added | untap_bits) >> i) & 1u) { later[static_cast<std::size_t>(i)] = 1u << i; seq[n++] = i; } }
+        if (assigns(added | untap_bits, later))
         {
             if (!ordered || n < 2) { return false; }
             do
             {
                 unsigned after = 0;
                 for (int k = n - 1; k >= 0; --k) { after |= 1u << seq[k]; later[static_cast<std::size_t>(seq[k])] = after; }
-                if (assigns(added, later)) { return false; }
+                if (assigns(added | untap_bits, later)) { return false; }
             } while (std::next_permutation(seq, seq + n));
         }
         if (added == 0) { return true; }
@@ -109403,17 +109511,45 @@ static bool AuraLineBoundVerifyOn() { static const bool on = EnvOn("MTG_AURA_LIN
 namespace auraline
 {
 inline thread_local bool t_verifying = false;   // MTG_AURA_LINE_BOUND_VERIFY's own payers do not ask the bound again
-inline std::atomic<long long> g_refused{0}, g_bad{0};
+inline std::atomic<long long> g_refused{0}, g_bad{0}, g_order{0}, g_order_bad{0};
+inline thread_local bool t_order_short = false;   // verify mode: AuraOrderShortAt proved this walk's order short
 struct Dump
 {
     ~Dump()
     {
         if (AuraLineBoundVerifyOn())
-        { std::fprintf(stderr, "[aura-line] refused=%lld VERIFY_MISMATCH=%lld (must be 0)\n", g_refused.load(), g_bad.load()); }
+        { std::fprintf(stderr, "[aura-line] refused=%lld VERIFY_MISMATCH=%lld (must be 0)\n", g_refused.load(), g_bad.load());
+          std::fprintf(stderr, "[aura-line] orders refused=%lld VERIFY_MISMATCH=%lld (must be 0)\n", g_order.load(), g_order_bad.load()); }
     }
 };
 inline Dump g_dump;
 }   // namespace auraline
+static int AuraOrderShortAt(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& ord, int from,
+                            bool shortest)
+{
+    if (!AuraLineBoundOn() || HumanPlayActive() || ord.empty()) { return -1; }
+    if (state.floating_mana.Total() + state.floating_creature_mana.Total() + state.floating_bigspell_mana.Total() != 0) { return -1; }
+    if (!AuraLineProvablyShort(state, cands, ord, /*in_order=*/true)) { return -1; }
+    int at = static_cast<int>(ord.size()) - 1;
+    for (int n = std::max(1, from + 1); shortest && n <= at; ++n)
+    {
+        if (AuraLineProvablyShort(state, cands, std::vector<int>(ord.begin(), ord.begin() + n), /*in_order=*/true)) { at = n - 1; }
+    }
+    if (!AuraLineBoundVerifyOn()) { return at; }
+    auraline::t_order_short = true;
+    return -1;
+}
+AuraOrderVerify::AuraOrderVerify() : saved(auraline::t_order_short) { auraline::t_order_short = false; }
+bool AuraOrderVerify::Check(bool paid)
+{
+    if (auraline::t_order_short)
+    {
+        auraline::g_order.fetch_add(1, std::memory_order_relaxed);
+        if (paid) { auraline::g_order_bad.fetch_add(1, std::memory_order_relaxed); }
+    }
+    auraline::t_order_short = saved;
+    return paid;
+}
 static bool SubsetPayableAsExecuted(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel);
 static bool AuraLineRefused(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel)
 {
@@ -109463,6 +109599,9 @@ static bool AuraLineRefusedByPayer(const GameState& state, const std::vector<Act
     static const bool env_on = EnvOn("MTG_AURA_BOUND_PAYERS", false);
     return heurarm::Flag(heurarm::AURA_BOUND_PAYERS, env_on) && AuraLineRefused(state, cands, sel);
 }
+// The filter-aware walk's own answer, uncached (test/unit/test_shrines_rest.cpp declares it).
+bool FilterWalkPaysForTest(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel)
+{ return SubsetPayableWithFiltersImpl(state, cands, sel, /*tap_sources=*/false, nullptr); }
 bool TurnSolver::AuraLineShort(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel)
 { return AuraLineProvablyShort(state, cands, sel); }
 // The devotion land's TOTAL-mana growth term for the ceiling above: with no live devotion land, 0. Otherwise its fed tap

@@ -23,6 +23,7 @@
 #include <set>
 #include <string>
 #include <vector>
+bool FilterWalkPaysForTest(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel);   // TurnSolver.cpp
 
 namespace
 {
@@ -1130,6 +1131,119 @@ Action SrAuraCast(const char* name, int host, int colour = 0)
     a.card_name = name; a.def = d; a.cost = d->card.m_mana_cost; a.enchant_target = host; a.chosen_x = colour;
     return a;
 }
+}
+
+TEST_CASE("Land-Aura line bound: a hybrid pip takes either colour, an untapper's mana comes after it")
+{
+    const auto cast = [](const char* name) { return SrAuraCast(name, 0); };
+    // Trace of Abundance, {R/W}{G}, adds one mana of any colour. Forest and Plains pay it; the Swamp under it pays {U}.
+    const GameState h = SrBoard({ "Forest", "Plains", "Swamp" });
+    CHECK_FALSE(SrShort(h, { SrAuraCast("Trace of Abundance", 3), cast("Training Grounds") }));
+    CHECK(SrShort(h, { SrAuraCast("Trace of Abundance", 2), cast("Training Grounds") }));      // the Plains is spent on it
+    CHECK_FALSE(SrShort(SrBoard({ "Forest", "Mountain", "Swamp" }), { SrAuraCast("Trace of Abundance", 3), cast("Training Grounds") }));
+    CHECK(SrShort(SrBoard({ "Forest", "Swamp", "Swamp" }), { SrAuraCast("Trace of Abundance", 3) }));     // neither {R} nor {W}
+    // Peregrine Drake, {4}{U}, untaps five lands. Four lands never reach it, with a Growth or without.
+    CHECK(SrShort(SrBoard({ "Forest", "Island", "Island", "Island" }), { SrAuraCast("Wild Growth", 1), cast("Peregrine Drake") }));
+    // Five do: the Growth on a second land first, or the Drake first and the Growth off the Forest it untapped.
+    CHECK_FALSE(SrShort(SrBoard({ "Forest", "Island", "Island", "Island", "Island" }), { SrAuraCast("Wild Growth", 2), cast("Peregrine Drake") }));
+    CHECK_FALSE(SrShort(SrBoard({ "Forest", "Island", "Island", "Island", "Island" }), { SrAuraCast("Wild Growth", 1), cast("Peregrine Drake") }));
+    // A Cloud of Faeries already out untapped its lands when it entered.
+    CHECK(SrShort(SrBoard({ "Brushland", "Cloud of Faeries" }), { SrAuraCast("Wild Growth", 1), SrAuraCast("Wild Growth", 1) }));
+    // No claim with a Panharmonicon out (the Drake untaps twice).
+    CHECK_FALSE(SrShort(SrBoard({ "Forest", "Island", "Island", "Panharmonicon" }), { SrAuraCast("Wild Growth", 1), cast("Peregrine Drake") }));
+}
+
+namespace
+{
+// Board / hand pairs of Eldrazi Displacer Flicker: hybrid Auras, land untappers in hand and already out.
+const std::vector<std::pair<std::vector<const char*>, std::vector<const char*>>>& SrEdfBoards()
+{
+    static const std::vector<std::pair<std::vector<const char*>, std::vector<const char*>>> boards = {
+        { { "Yavimaya Coast", "Brushland", "Aether Hub", "Wild Growth" }, { "Trace of Abundance", "Overgrowth", "Fertile Ground", "Training Grounds", "Living Wish" } },
+        { { "Yavimaya Coast", "Yavimaya Coast", "Conservatory", "Adarkar Wastes" }, { "Wild Growth", "Wild Growth", "Cloud of Faeries", "Overgrowth", "Eldrazi Displacer" } },
+        { { "Yavimaya Coast", "Brushland", "Conservatory", "Kitchen", "Mariposa Military Base" }, { "Overgrowth", "Trace of Abundance", "Peregrine Drake", "Cloud of Faeries" } },
+        { { "Yavimaya Coast", "Brushland", "Azorius Chancery", "Kitchen" }, { "Wild Growth", "Fertile Ground", "Peregrine Drake", "Emiel the Blessed" } },
+        { { "Yavimaya Coast", "Brushland", "Aether Hub", "Cloud of Faeries", "Training Grounds" }, { "Trace of Abundance", "Overgrowth", "Overgrowth", "Fertile Ground", "Living Wish" } },
+    };
+    return boards;
+}
+GameState SrEdfBoard(const std::pair<std::vector<const char*>, std::vector<const char*>>& b)
+{
+    GameState s = SrBoard(b.first, b.second);
+    for (Permanent& q : s.battlefield) { if (q.card.m_name == "Wild Growth") { q.aura_attached_to = s.battlefield[0].card.m_number; } }
+    return s;
+}
+}
+
+TEST_CASE("Land-Aura line bound: on Eldrazi Displacer Flicker boards it refuses no line that is made in full")
+{
+    int made = 0, refused = 0, untap_made = 0;
+    SrArm bound(heurarm::AURA_LINE_BOUND, 0);
+    for (const auto& b : SrEdfBoards())
+    {
+        const GameState s = SrEdfBoard(b);
+        // The menu of the board with every land untapped, each line then asked with one land tapped as well.
+        TurnSolver::ClearPerGameCaches();
+        for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+        {
+            if (p.actions.empty() || !std::all_of(p.actions.begin(), p.actions.end(), [](const Action& x) { return x.kind == Action::Kind::CastFromHand; })) { continue; }
+            for (std::size_t k = 0; k <= s.battlefield.size(); ++k)
+            {
+                GameState t = s;
+                if (k < s.battlefield.size())
+                {
+                    if (!t.battlefield[k].card.IsLand()) { continue; }
+                    t.battlefield[k].tapped = true;
+                }
+                const bool full = SrMadeInFull(t, p), refuse = SrShort(t, p.actions);
+                made += full ? 1 : 0;
+                refused += refuse ? 1 : 0;
+                untap_made += full && (SrCasts(p).count("Peregrine Drake") || SrCasts(p).count("Cloud of Faeries")) ? 1 : 0;
+                CHECK_FALSE((full && refuse));
+            }
+        }
+    }
+    MESSAGE("EDF lines made in full " << made << " (with an untapper " << untap_made << "), refused " << refused);
+    CHECK(made > 20);
+    CHECK(untap_made > 5);
+    CHECK(refused > 20);
+}
+
+TEST_CASE("Land-Aura line bound: skipping the second pass changes no order's answer")
+{
+    int pays = 0, fails = 0, filter_pays = 0, filter_fails = 0;
+    for (const auto& b : SrEdfBoards())
+    {
+        const GameState s = SrEdfBoard(b);
+        TurnSolver::ClearPerGameCaches();
+        std::vector<TurnSolver::Plan> plans;
+        { SrArm off(heurarm::AURA_LINE_BOUND, 0); plans = TurnSolver::EnumerateMainPlans(s, true); }
+        for (const TurnSolver::Plan& p : plans)
+        {
+            if (p.actions.size() < 2 || p.actions.size() > 4
+                || !std::all_of(p.actions.begin(), p.actions.end(), [](const Action& x) { return x.kind == Action::Kind::CastFromHand; })) { continue; }
+            std::vector<int> ord;
+            for (std::size_t k = 0; k < p.actions.size(); ++k) { ord.push_back(static_cast<int>(k)); }
+            do
+            {
+                bool on = false, off = false;
+                { SrArm a(heurarm::AURA_LINE_BOUND, 0); TurnSolver::ClearPerGameCaches(); off = TurnSolver::OrderPaysSequentially(s, p.actions, ord); }
+                { SrArm a(heurarm::AURA_LINE_BOUND, 1); TurnSolver::ClearPerGameCaches(); on = TurnSolver::OrderPaysSequentially(s, p.actions, ord); }
+                CHECK(on == off);
+                (off ? pays : fails) += 1;
+                // The filter-aware walk pays the Auras first whatever the selection order.
+                { SrArm a(heurarm::AURA_LINE_BOUND, 0); TurnSolver::ClearPerGameCaches(); off = FilterWalkPaysForTest(s, p.actions, ord); }
+                { SrArm a(heurarm::AURA_LINE_BOUND, 1); TurnSolver::ClearPerGameCaches(); on = FilterWalkPaysForTest(s, p.actions, ord); }
+                CHECK(on == off);
+                (off ? filter_pays : filter_fails) += 1;
+            } while (std::next_permutation(ord.begin(), ord.end()));
+        }
+    }
+    MESSAGE("EDF orders that pay " << pays << ", that do not " << fails << "; filter walk " << filter_pays << " / " << filter_fails);
+    CHECK(filter_pays > 50);
+    CHECK(filter_fails > 50);
+    CHECK(pays > 50);
+    CHECK(fails > 50);
 }
 
 TEST_CASE("Shrines: the line bound knows the Auras resolve in some order")

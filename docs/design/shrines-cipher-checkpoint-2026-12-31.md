@@ -150,3 +150,25 @@ move. The merge had duplicated their declarations in `DecisionProviders.h` and `
   (status `tiers39.status`, log `regression39.log`): the decks in `sel.txt`, 18% of the tier's work. NOT run before landing: the decks in `rest.txt`.
 - Before the rest run: move `test/logs/regression/wins/hinata_regression_d{3,5}_s30001.abandoned` aside (old markers, 2026-12-31) so those rows are played.
 - After landing: rest of regression, `verify_deck.py` in full, Shrines overnight entry rows, then the Panglacial Ramp mulligan profile.
+
+### NOT landable: EDF depth-0 cost (found 2027-01-01 19:45 UTC). Queue released (requeued at the back)
+
+- `edf_regression_d0_s2002`: gi775 did not finish in 1.5 h; gi601 25 min, gi938 22 min, gi941 8 min. Builds up to 2026-12-20 play gi775 in 1.5 s;
+  later upstream builds take 55 s (2026-12-27 build), ours over 1.5 h: nearly all of it is ours.
+- OUR part: c05e805bc6 (each land Aura on the payment walk's scratch board gets its own number). Same play, 2.3-4x the CPU: gi971 11.4 s on mtg.9,
+  39.8 s on mtg.10. The walks now reach the line backtracker (pass 2): 4,062 -> 20,911 second passes, 20,733 -> 396,932 nodes. 3,460 restarts, of
+  which 3,445 drop again at a later cast. No switch avoids it. The fix itself is right (two Wild Growths + Sanctum of All was unpayable without it).
+- Wanted: the same verdicts for less work. Repro: `build/scratch/claude/bis/em971.json` (35 s), `em24.json`, `em411.json`.
+- Scoped regression otherwise finished (105 of 106 rows). One slower searched game: gods d5 s2002 gi46 T6 -> T7 (both formats); equals GT with both
+  payment rules at 0; d8 b0 recovery replay running. Results kept as the next audit baseline in `audit1/{smoke,regression}_wins`.
+- `verify_deck.py` Shrines: viewer, mismatch and play-invariant gates all pass.
+
+### The EDF fix, in progress (2027-01-01 20:30 UTC)
+
+- v2 (built, tested; saved as `build/scratch/claude/TurnSolver.v2.cpp`): `AuraLineProvablyShort` handles hybrid pips and land untappers. It refuses
+  600-1,000 lines a game with 0 verify mismatches, but is only 3-7% faster.
+- v3 (being built by `build/scratch/claude/b40.sh`, binary `mtg.int7`): when a walk fails on payment, the same proof is asked about that exact cast
+  order; if the order is provably unpayable, the second pass (the line backtracker) is skipped. Off: `MTG_AURA_LINE_BOUND=0`. Check:
+  `MTG_AURA_LINE_BOUND_VERIFY=1` (must print VERIFY_MISMATCH=0).
+- Accept v3 only if: `bis/ab.sh` shows the same play as mtg.int6 at near mtg.9's time; gi775 takes about a minute; all Shrines and Cipher unit tests pass.
+- Then: commit, take our queue turn, rebase, build, smoke, scoped regression (`sel.txt` decks), audit, accept, land, watch Windows CI.
