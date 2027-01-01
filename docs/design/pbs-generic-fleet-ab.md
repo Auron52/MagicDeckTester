@@ -125,8 +125,9 @@ the graveyard. The Gods rule 4 with `MTG_GODS_RETRIEVAL_DREDGE` (the USER's stri
 - Found while coding it: `GodsDiscardTier` discards Loam third, after Troll and Imp and before any God, so a Loam dredged during
   Looting / Study / Magus usually goes straight back to the graveyard.
 - RUNNING (`chain11.sh`, `cmpB4.py`): same 400 games as `b2`, draw order hidden, leak closed. `11` = one Loam, from two lands up, when lands
-  in play plus hand are under four and the graveyard has a land, and that Loam is kept from our discards; otherwise the biggest of Troll /
-  Imp, never Loam (an ordinary draw if Loam is the only dredger). `12` = 11 without the discard protection. `13` = 11 but with rule 7's
+  in play plus hand are under four and the graveyard has a land, and that Loam is kept from our discards; otherwise the biggest
+  dredger, so Loam when it is the only one there (USER 2027-01-01: *"We use it for dredge only when there is no other option because it
+  is the worst at it. We keep it in hand if we want to cast it due to lacking lands etc. and have the means to do so."*). `12` = 11 without the discard protection. `13` = 11 but with rule 7's
   ordinary draw in place of Troll / Imp, to show whether drawing adds anything. Default unchanged (4). A winner needs fresh seeds (`b3`'s).
 - ON HOLD until a rule is chosen: `n7` (`chain7.sh`), budget stop off and on under the new rule.
 - OPEN, USER: keep the strict rule (and close the leak), or let the search choose dredge or draw.

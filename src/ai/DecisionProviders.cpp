@@ -39521,7 +39521,8 @@ static std::vector<int> GodsDredgeCandidatesForRule(
         // Trials 11-13 (USER 2027-01-01: "you only dredge 1 Loam, do so when you can keep it in hand
         // to cast and when you need lands. It is not great as a dredger on its own."). One Loam,
         // from two lands up, while lands in play plus hand are short of Replenish's four and the
-        // graveyard has a land to return; otherwise the biggest of Troll / Imp, never Loam.
+        // graveyard has a land to return; otherwise the biggest dredger, which is Loam only when it
+        // is the only one there (USER: "We use it for dredge only when there is no other option").
         // 11 also protects that Loam from our own discards (GodsDiscardTier); 12 does not;
         // 13 is 11 with trial 7's natural draw in place of Troll / Imp (attribution arm).
         if (rule >= 11)
@@ -39532,7 +39533,7 @@ static std::vector<int> GodsDredgeCandidatesForRule(
                                 [](const Card& c) { return c.m_name == "Life from the Loam"; }))
             { return { loam }; }
             if (rule == 13 && has_replenish && hand_lands == 0 && lands_in_play < 4) { return { 0 }; }
-            return { best_mill > 3 ? best : 0 };
+            return { best };
         }
         // Trial 7: when Replenish is ready but its fourth land is missing,
         // take a land via Loam or a natural draw before spending more draws on
