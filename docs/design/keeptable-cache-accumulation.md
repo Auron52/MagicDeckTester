@@ -51,8 +51,8 @@ All three options from the deferral note, together:
 **The cap.** `MTG_KEEP_TABLE_CACHE_GB` is a whole number of GB; 0 means unbounded and turns off LRU eviction (orphan,
 stale-ref and stale-temp removal stay on). The **default is 64**. The content-keyed working set is ~13 GB per
 generation of the whole deck set, so 64 GB holds ~5 distinct generations, which covers every branch a busy machine
-plausibly plays in a day, and is ~6% of this 1 TB disk. The sweep also clamps the cap to a quarter of
-(cache + free space). A smaller disk (the viewer's Windows machine), or a disk filling for other reasons, therefore
+plausibly plays in a day, and is ~6% of this 1 TB disk. The sweep also clamps the cap to half of
+(cache + free space) (a quarter until 2027-01-01, see the end). A smaller disk (the viewer's Windows machine), or a disk filling for other reasons, therefore
 shrinks the cache instead of running out of space.
 
 The cap is **soft**. Tables in active use are never evicted for it, because on POSIX unlinking an open file frees
@@ -70,3 +70,18 @@ sweep rebuilds it on its next launch.
 `scripts/critter_order_ab/{make_ab,kt_check}.py` compute the **v1** table name to find a checkout with a warm
 cache. Under v2 every checkout with the same sidecar bytes shares the table, so their root choice no longer
 matters. They fall back to the worktree root, which is harmless.
+
+## 2027-01-01: the sweep itself stalled every launch
+
+A landing smoke spent over 15 minutes on ONE thread before its first game, at about 20 s per deck whatever the table's
+size (4 MB to 3.2 GB). Two causes:
+
+* **Thrash.** The disk was 95% full (53 GB free), so the quarter clamp put the cap at 17 GB, below one full set of
+  tables. Each run evicted tables the next one rebuilt. The clamp is now half of (cache + free space).
+* **A full sweep after every build.** It checks each ref's sidecar: 5,470 refs (about 90 checkouts), one stat each over
+  9p at about 2 ms. Now the full sweep runs at most hourly. The pass after a build inside that hour
+  (`CollectOptions::check_sources = false`) only drops old temps and enforces the size cap, which needs the local
+  directory alone.
+
+Still serial: `mtg --batch` builds the tables one job at a time while it prepares the manifest
+(`batch-serial-job-prep.md`).
