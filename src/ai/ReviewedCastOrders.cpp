@@ -36,6 +36,10 @@ constexpr int RankAt(int position) { return 100 + 2 * position; }
 // every green defender after the white, blue and colourless ones (the Battlement's mana is green only); 5 = 4, and the
 // funding exceptions may also move the drawing walls (Blossoms, Omens). Walls std 19750001 games 325 and 610: turn 3's
 // Wall of Blossoms raises the ready Battlement enough to pay for Zenith, and no order of 4 casts both.
+// 6 = 4 with Zenith after every defender (USER 2027-01-01, "Zenith last unless Zenith is searching Arcades"); a Zenith
+// for Arcades keeps Arcades' slot and goes last only when that slot cannot pay ("we take the arcades GSZ late only if we
+// cannot afford it early"). 7 = 6, but then after the fewest defenders that pay instead of all of them. 8 = 6, and the
+// exception that funds a cast Arcades may also use the drawing walls.
 int OrderProposals() { static const int v = EnvInt("MTG_ORDER_PROPOSALS", 0); return v; }
 
 template <std::size_t N>
@@ -436,9 +440,34 @@ int WallsProvider::CastOrderRank(const GameState& s, const CardDefinition& def) 
         "Overgrown Battlement",
         "Assault Formation"
     };
+    static constexpr std::array<const char*, 12> zenith_last = {
+        "Birds of Paradise",
+        "Arcades, the Strategist",
+        "Shield Sphere",
+        "Perimeter Captain",
+        "Wall of Omens",
+        "Wall of Denial",
+        "Jaddi Offshoot",
+        "Wall of Blossoms",
+        "Tree of Redemption",
+        "Overgrown Battlement",
+        "Green Sun's Zenith",
+        "Assault Formation"
+    };
+    if (OrderProposals() >= 6) { return ReviewedRank(s, def, zenith_last, *this); }
     if (OrderProposals() == 3) { return ReviewedRank(s, def, battlement_last, *this); }
     if (OrderProposals() == 4 || OrderProposals() == 5) { return ReviewedRank(s, def, green_last, *this); }
     return ReviewedRank(s, def, order, *this);
+}
+// A Zenith that fetches Arcades takes Arcades' slot (directly after a cast Arcades).
+static bool ZenithForArcades(const Action& a)
+{ return IsHandCast(a, "Green Sun's Zenith") && a.tutor_target.str() == "Arcades, the Strategist"; }
+
+int WallsProvider::CastOrderActionRank(const GameState& s, const Action& a, int rank) const
+{
+    if (!WallsFullOrderOn() || OrderProposals() < 6 || !ZenithForArcades(a)) { return rank; }
+    static const CardDefinition* const arcades = CardDatabase::Instance().Lookup("Arcades, the Strategist");
+    return arcades != nullptr ? CastOrderRank(s, *arcades) + 1 : rank;
 }
 bool WallsProvider::CastOrderTotalByName() const { return WallsFullOrderOn(); }
 bool WallsProvider::OrderOpaqueCastsByRank() const { return WallsFullOrderOn(); }
@@ -448,7 +477,9 @@ void WallsProvider::ArrangeCastOrder(const GameState& s, const std::vector<Actio
                                      std::vector<int>& order) const
 {
     if (!WallsFullOrderOn() || order.size() < 2) { return; }
-    auto zenith = [](const Action& a) { return IsHandCast(a, "Green Sun's Zenith"); };
+    const bool zenith_last = OrderProposals() >= 6;
+    auto zenith = [&](const Action& a)
+    { return zenith_last ? ZenithForArcades(a) : IsHandCast(a, "Green Sun's Zenith"); };
     auto arcades = [](const Action& a) { return IsHandCast(a, "Arcades, the Strategist"); };
     auto cheap_defender = [](const Action& a)   // the defenders with no enter-draw: a draw opens a breakpoint
     {
@@ -459,10 +490,11 @@ void WallsProvider::ArrangeCastOrder(const GameState& s, const std::vector<Actio
     };
     auto defender = [&](const Action& a)
     { return cheap_defender(a) || IsHandCast(a, "Wall of Blossoms") || IsHandCast(a, "Wall of Omens"); };
-    auto funder = [&](const Action& a) { return OrderProposals() == 5 ? defender(a) : cheap_defender(a); };
+    auto funder = [&](const Action& a)
+    { return OrderProposals() == 5 || OrderProposals() == 8 ? defender(a) : cheap_defender(a); };
     auto new_battlement = [](const Action& a) { return IsHandCast(a, "Overgrown Battlement"); };
     const bool anchors = FindAt(actions, order, zenith) >= 0 || FindAt(actions, order, arcades) >= 0;
-    if (FindAt(actions, order, funder) < 0
+    if (FindAt(actions, order, defender) < 0
         || (!anchors && !(OrderProposals() == 1 && FindAt(actions, order, new_battlement) >= 0))) { return; }
     // The board's mana covers the whole line as it stands, so no defender has to fund anything: skip the walk below,
     // which plays the line out on a scratch board (a quarter of the deck's instructions when asked of every line).
@@ -515,20 +547,35 @@ void WallsProvider::ArrangeCastOrder(const GameState& s, const std::vector<Actio
     // Two USER exceptions, both only when the reviewed order cannot pay the whole line: the selected non-drawing
     // defenders ahead of Zenith (their entry raises Overgrown Battlement's mana), then ahead of Arcades. Defenders
     // keep their relative order, and the first prefix that pays wins.
-    auto fund = [&](auto anchor)
+    auto fund = [&](auto anchor, auto by)
     {
         std::vector<int> trial = order;
         int at = FindAt(actions, trial, anchor);
         if (at < 0) { return false; }
         for (int p = at + 1; p < static_cast<int>(trial.size()); ++p)
         {
-            if (!funder(At(actions, trial, static_cast<std::size_t>(p)))) { continue; }
+            if (!by(At(actions, trial, static_cast<std::size_t>(p)))) { continue; }
             MoveBefore(trial, p, at++);
             if (pays(trial)) { order.swap(trial); return true; }
         }
         return false;
     };
-    if (fund(zenith) || fund(arcades) || OrderProposals() != 1) { return; }
+    if (zenith_last)
+    {
+        if (OrderProposals() == 7) { if (fund(zenith, defender)) { return; } }
+        else if (const int at = FindAt(actions, order, zenith); at >= 0)
+        {
+            std::vector<int> trial = order;
+            int end = at + 1;
+            for (int p = at + 1; p < static_cast<int>(trial.size()); ++p)
+            { if (defender(At(actions, trial, static_cast<std::size_t>(p)))) { end = p + 1; } }
+            MoveBefore(trial, at, end);
+            if (pays(trial)) { order.swap(trial); return; }
+        }
+        fund(arcades, funder);
+        return;
+    }
+    if (fund(zenith, funder) || fund(arcades, funder) || OrderProposals() != 1) { return; }
     // PROPOSAL, not the USER's order: a new Battlement cannot tap this turn, so it goes after the other defenders when
     // only their entry lets the ready Battlement pay for it.
     std::vector<int> trial, late;
