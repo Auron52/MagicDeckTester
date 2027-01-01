@@ -213,3 +213,24 @@ Branch `wip/bucket-optin-20270101-claude` holds both fixes, Donate's validated K
 opt-ins. Running: `build-sweep.log` (build), `scry_ab.{out,err,done}` (scry on/off, 1,240 games), PW lock window
 (`claude-land/qual/pw.done`), Curses tie-break. Next: check both fixes, read the A/B, land as one batch with smoke +
 regression GT, then time both tiers on an idle machine.
+
+## 2027-01-01 02:50 — suite speed: corrections and state
+
+Timed smoke alone (landed engine, Release, at most 5 cores of other work): **24.5 min, all pass** (limit 15). 657 CPU-min, of
+which 161 is bottoming in decks without a keep table. Regression not yet timed alone.
+
+Corrections to the 01:30 entry:
+- **Scry prune rejected.** Held-out pairs, off vs on: Hinata +4 turns/200, 2HG 0/60, Niv +23/200, Donate +14/160. Searching
+  Preordain's scry wins games (part of that may be clairvoyance). Removed; patch in scratch `scry-prune-rejected.patch`.
+- **The breakpoint-cache walk was already fixed** in the landed engine (`efda79b167`); the profile was of an earlier build.
+  Rewrite dropped. What remains in Gods: `MTG_DISCARD_SET_FOLD` rebuilt its list on every call (memoised in `163305d3ca`, -2%) and
+  `MTG_BP_CACHE_KEEP_CURRENT` (off: -17% instructions, same play). All-deck on/off panel queued (`kp0/kp1`).
+- **`MTG_ENUM_CHARGE` at W=64/256 is no fix**: at least one unit per enumeration, so both rates act alike; 0 faster / 4 slower
+  of 940 and more CPU. Runaway Hinata games do expensive work that no charge covers; being profiled (`h3g1w*.data`).
+
+Bucket bottoming, confounded (interim): Buyback net -5 turns/200 in each format and 2.3x faster; Coin Flip net +5/115, 1.6x.
+
+Landed `c0b6a5fd4d`: Windows CI fix (two libstdc++-only capacity witnesses in `test_land_scry_storage.cpp`). CI run 53077640230.
+
+Curses tie-break: 116 better / 63 worse, net -82 turns of 12,000; keep the default ON. PW lock window 1 vs 2: 1 / 1 of 200, no
+difference (USER's call; unchanged). Still owed: Curses `verify_deck.py` and its play sweep.
