@@ -93744,6 +93744,44 @@ void ElvesBaseProvider::ArrangeCastOrder(const GameState& s, const std::vector<A
     // 4. the comparator's order.
     std::vector<std::vector<int>> cand;
     std::vector<const char*> rung;
+    // MTG_ELVES_XROADS_POS (MEASUREMENT VARIANTS of the USER's 2027-01-01 remarks on Concordant Crossroads, default 0 = line
+    // 1, first): only a mana creature cast in this line needs the haste before combat.
+    //   1 = right after the line's first mana creature (last when the line casts none);
+    //   2 = the latest place that still pays for the line ("just before we need the mana from creatures with summoning
+    //       sickness"). The list order and its rungs stay behind it as the fallback.
+    static const int s_xpos = EnvInt("MTG_ELVES_XROADS_POS", 0);
+    const auto xroads = s_xpos == 0 ? mem.end() : std::find_if(mem.begin(), mem.end(), [&](int i)
+    {
+        const CardDefinition* d = ElvesActDef(actions[static_cast<std::size_t>(i)]);
+        return d != nullptr && ElvesHasteEnabler(*d);
+    });
+    if (xroads != mem.end())
+    {
+        const int xr = *xroads;
+        const std::size_t from = static_cast<std::size_t>(xroads - mem.begin());
+        std::vector<int> rest = mem;
+        rest.erase(rest.begin() + static_cast<std::ptrdiff_t>(from));
+        auto add_at = [&](std::size_t p)
+        {
+            if (p <= from) { return; }   // the list's own place is the ladder's "ideal"
+            std::vector<int> m = rest;
+            m.insert(m.begin() + static_cast<std::ptrdiff_t>(p), xr);
+            assemble(m, trial);
+            cand.push_back(trial); rung.push_back("xroads-later");
+        };
+        if (s_xpos == 1)
+        {
+            std::size_t p = 0;
+            for (; p < rest.size(); ++p)
+            {
+                const CardDefinition* d = ElvesActDef(actions[static_cast<std::size_t>(rest[p])]);
+                if (d != nullptr && d->card.IsCreature() && d->tmpl == CardTemplate::ManaDork) { ++p; break; }
+            }
+            add_at(p);
+        }
+        else { for (std::size_t p = rest.size(); p > from; --p) { add_at(p); } }
+    }
+    const std::size_t later = cand.size();
     cand.push_back(ideal); rung.push_back("ideal");
     // 2. The haste exception: the k cheapest scaled mana dorks right after lines 0-1 (Marwyn, the Crossroads).
     std::vector<std::vector<int>> hasted;
@@ -93816,8 +93854,10 @@ void ElvesBaseProvider::ArrangeCastOrder(const GameState& s, const std::vector<A
     }
     // Nothing to fall back to (no haste rung, no Marwyn rung, the comparator's order IS the list order): no walk.
     if (!haste && first_if_paid < 0 && ideal == order) { take(ideal, "ideal (no rung differs)"); return; }
+    for (std::size_t c = 0; c < later; ++c)
+    { if (ElvesOrderPays(s, actions, cand[c]) == 1) { take(cand[c], rung[c]); return; } }
     if (ElvesOrderPays(s, actions, ideal) != 0) { take(ideal, "ideal"); return; }
-    for (std::size_t c = 1; c < cand.size(); ++c)
+    for (std::size_t c = later + 1; c < cand.size(); ++c)
     { if (ElvesOrderPays(s, actions, cand[c]) == 1) { take(cand[c], rung[c]); return; } }
     // 4. The comparator's order; 5. nothing the walk can PROVE pays -> the comparator's order as well (DIAG lever
     // MTG_ELVES_NONEPAY_IDEAL=1 -> the list order, the first build's rule).

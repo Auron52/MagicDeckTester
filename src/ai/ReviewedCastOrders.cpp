@@ -32,6 +32,8 @@ bool IsZombie(const Card& c)
 
 constexpr int RankAt(int position) { return 100 + 2 * position; }
 // MTG_ORDER_PROPOSALS=1: measures the exceptions PROPOSED to the USER (Walls, Maze's End). 0 = the reviewed orders.
+// Walls, the USER's own alternatives (2027-01-01): 3 = Overgrown Battlement after every other defender; 4 = that, and
+// every green defender after the white, blue and colourless ones (the Battlement's mana is green only).
 int OrderProposals() { static const int v = EnvInt("MTG_ORDER_PROPOSALS", 0); return v; }
 
 template <std::size_t N>
@@ -404,6 +406,36 @@ int WallsProvider::CastOrderRank(const GameState& s, const CardDefinition& def) 
         "Tree of Redemption",
         "Assault Formation"
     };
+    static constexpr std::array<const char*, 12> battlement_last = {
+        "Birds of Paradise",
+        "Arcades, the Strategist",
+        "Green Sun's Zenith",
+        "Shield Sphere",
+        "Jaddi Offshoot",
+        "Perimeter Captain",
+        "Wall of Blossoms",
+        "Wall of Omens",
+        "Wall of Denial",
+        "Tree of Redemption",
+        "Overgrown Battlement",
+        "Assault Formation"
+    };
+    static constexpr std::array<const char*, 12> green_last = {
+        "Birds of Paradise",
+        "Arcades, the Strategist",
+        "Green Sun's Zenith",
+        "Shield Sphere",
+        "Perimeter Captain",
+        "Wall of Omens",
+        "Wall of Denial",
+        "Jaddi Offshoot",
+        "Wall of Blossoms",
+        "Tree of Redemption",
+        "Overgrown Battlement",
+        "Assault Formation"
+    };
+    if (OrderProposals() == 3) { return ReviewedRank(s, def, battlement_last, *this); }
+    if (OrderProposals() == 4) { return ReviewedRank(s, def, green_last, *this); }
     return ReviewedRank(s, def, order, *this);
 }
 bool WallsProvider::CastOrderTotalByName() const { return WallsFullOrderOn(); }
@@ -428,7 +460,7 @@ void WallsProvider::ArrangeCastOrder(const GameState& s, const std::vector<Actio
     auto new_battlement = [](const Action& a) { return IsHandCast(a, "Overgrown Battlement"); };
     const bool anchors = FindAt(actions, order, zenith) >= 0 || FindAt(actions, order, arcades) >= 0;
     if (FindAt(actions, order, cheap_defender) < 0
-        || (!anchors && !(OrderProposals() && FindAt(actions, order, new_battlement) >= 0))) { return; }
+        || (!anchors && !(OrderProposals() == 1 && FindAt(actions, order, new_battlement) >= 0))) { return; }
     // The board's mana covers the whole line as it stands, so no defender has to fund anything: skip the walk below,
     // which plays the line out on a scratch board (a quarter of the deck's instructions when asked of every line).
     if (AvailableManaPool(s).CanPay(LineCastCostTotal(actions))) { return; }
@@ -493,7 +525,7 @@ void WallsProvider::ArrangeCastOrder(const GameState& s, const std::vector<Actio
         }
         return false;
     };
-    if (fund(zenith) || fund(arcades) || !OrderProposals()) { return; }
+    if (fund(zenith) || fund(arcades) || OrderProposals() != 1) { return; }
     // PROPOSAL, not the USER's order: a new Battlement cannot tap this turn, so it goes after the other defenders when
     // only their entry lets the ready Battlement pay for it.
     std::vector<int> trial, late;

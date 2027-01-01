@@ -127,9 +127,8 @@ seeds (`MTG_NC_SEARCH=1 MTG_NC_K=4 MTG_NC_DEPTH=1`), after smoke and regression.
 6. Buyback's 20 slower holdout games (`bb2s.json`), Worldfire's large non-clairvoyant run (`wf/ncbig.json`, about 66
    thread-hours): both ready, not started.
 7. Maybe later: a `LensImprintValueBonus` for Firebreathing, so ties and depth 0 prefer the imprint (Extra Turns has one).
-8. Open USER questions, asked in full on 2027-01-01 (1 Walls exception, 2 Maze's End exception, 3 Elves, 4 Bruna's
-   agent-chosen positions, which include Auroral Procession and Reborn Hope after Open the Armory): the Elves order (Visionary right after Crossroads; Crossroads
-   last unless a mana creature in the line can use haste).
+8. USER answers of 2027-01-01 (verbatim at the end of this file): **Walls** and **Elves** variants to build and measure, **Bruna**
+   approved as listed. Still open: the Maze's End exception; the Elves Visionary move (the USER answered only on Crossroads).
 9. Closing report also names: Bruna's agent-chosen Aura sequence; the cast-before-put tie rule used for Merfolk and Minotaur
    (and the Ragemonger exception); Fractured Sanity cycling and Mutavault animation are not ranked casts.
 10. Later: payer life (1v1-only default), PHANTOM folds (re-measure after the orders land).
@@ -423,3 +422,16 @@ seeds (`MTG_NC_SEARCH=1 MTG_NC_K=4 MTG_NC_DEPTH=1`), after smoke and regression.
 **Q:** Please review Firebreathing’s complete preferred cast order: land drop → Extraplanar Lens → Braid of Fire → Wayfarer’s Bauble → Pyroclasm (if selected) → Akroma face-down morph → Skyship Stalker → Moltensteel Dragon → Inferno Titan → Inferno of the Star Mounts → Akroma hard cast → Temur Battle Rage → Lightning Bolt → Comet Storm. Akroma’s two modes are alternative positions for one card. Braid upkeep spends, Lens imprint, Bauble/Myriad activations, haste, face-up, firebreathing, and Rage’s target are included in the action table. Does this match your intended order? Full path: /workspaces/MagicDeckTester/.claude/worktrees/firebreathing-reviewed-draft-20261231/docs/design/firebreathing-order-review-2026-12-31.md. 
 
 **USER:** Approve the full order
+
+### 01-01T01:02 (2027, asked by Claude in the session)
+
+**Q1 (Walls):** new Overgrown Battlements after the other defenders, only when the reviewed order cannot pay?
+**Q2 (Maze's End):** Archdruid's Charm before Sylvan Scrying, only when that is what pays?
+**Q3 (Elves):** Visionary right after Crossroads; Crossroads last unless a mana creature in the line can use the haste?
+**Q4 (Bruna):** the agent-chosen positions: Glittering Wish, Open the Armory, Auroral Procession, Reborn Hope, Mother of Runes, Bruna,
+Linvala, Vexing Shusher, Arcanum Wings, Prodigious Growth, Mythic Proportions, Eldrazi Conscription, Indrik Umbra, Almost
+Perfect, Unflinching Courage, Steel of the Godhead, Detention Sphere, Colossification?
+
+**USER:** 1. You have a point, but in that case aren't we better off just putting Battlement after the other defenders in general and maybe even moving all of the green defenders to the end of the creature list so they are easier to cast with the Battlement mana? 3. Okay, one possible position for Crossroads is likely just after our first mana creature. Then again, in reality the position is quite tricky because you might actually want to put it just before we need the mana from creatures with summoning sickness. 4. Okay, let's go with that.
+
+(No answer to 2.)
