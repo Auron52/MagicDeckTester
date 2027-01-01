@@ -1116,6 +1116,178 @@ void LoopSweepOption(const duelresp::MenuCtx& c, std::vector<duelresp::Option>& 
     }
     out.push_back(std::move(o));
 }
+
+// ==== S12FIX-EE ITEM 1: A PLAIN WAVE ANSWERS AN ENTERS TRIGGER THAT BENEFITS THE OTHER CREATURES ======================
+// set11 S11__EE__Stompy__01 r5 seq 67-70: Natural Order -> Craterhoof Behemoth (X = 8) against our Parallax Wave with 4
+// counters, and the Wave did nothing: without the Opalescence loop this menu offered nothing at the enters-trigger window
+// (the line `if (c.window == Window::EtbTrigger) return;`), nor anything in response to Natural Order, and every
+// block-step exile subset lost. Exiling Hornet Queen and Insects in response to the trigger (or to the Natural Order)
+// cuts X from 8 to 4 and EE lives. The USER's exception (2026-12-31 prune item 3, verbatim): *"The only case where you
+// might wnat to remove earlier is say if the opponents creature provides some benefit to other creatures via ETB or cost
+// reductions."* MENU COMPLETENESS ONLY: pass stays a candidate and wins ties; the window search scores every option.
+// MTG_DUEL_EE_WAVE_ETB (default ON; =0 -> the menu as before).
+bool WaveEtbOn()
+{
+    static const bool env = EnvOn("MTG_DUEL_EE_WAVE_ETB", true);
+    return env;
+}
+
+// The entering creature's own enters trigger benefits its controller's OTHER creatures (read from the card data: a team
+// pump that counts creatures, a flat pump / grant to the others). The class the USER named.
+bool EtbBenefitsOthers(const CardDefinition& d)
+{
+    const CardParams& p = d.params;
+    return p.etb_team_pump_per_creature || p.etb_other_creatures_pump_power != 0 || p.etb_other_creatures_pump_tough != 0
+        || p.etb_other_creatures_grant_vigilance || p.etb_other_creatures_grant_evasion != 0;
+}
+
+// A spell that puts a creature card from the library onto the battlefield (Natural Order): the creature it puts enters
+// inside the spell's resolution, so no EtbTrigger window opens for it; the spell's after-cast window is the last priority
+// before that enters trigger (CR 117.4). The creature is chosen at resolution and is hidden from us (we respond to the
+// spell, not to a named creature); the window search scores the exile against the pass.
+bool PutsCreatureFromLibrary(const CardDefinition& d)
+{
+    if (!d.params.tutor_to_battlefield_single) { return false; }
+    const auto& ty = d.params.tutor_types;
+    return std::find(ty.begin(), ty.end(), "Creature") != ty.end();
+}
+
+// The active side's creatures our Wave may target now (active-state numbers), MOST DANGEROUS FIRST: a creature that can
+// attack this turn (the pump rides into the attack) before one that cannot, then combat power, then mana value, then card
+// number. An ORDER (which k to exile for a given count); every count is offered.
+std::vector<int> DangerOrder(const GameState& act)
+{
+    struct K { int atk; int pw; int mv; int num; };
+    std::vector<K> ks;
+    const int ai = act.active_player_index;
+    for (const Permanent& q : act.battlefield)
+    {
+        if (q.controller_index != ai || !CreatureNow(q) || !FadeExileTargetLegal(act, q, 1)) { continue; }
+        ks.push_back(K{ CanAttackFull(q, act.battlefield, ai) ? 1 : 0, std::max(0, CombatPowerOf(q, act)),
+                        q.card.m_mana_cost.ManaValue(), q.card.m_number });
+    }
+    std::stable_sort(ks.begin(), ks.end(), [](const K& x, const K& y)
+    {
+        if (x.atk != y.atk) { return x.atk > y.atk; }
+        if (x.pw != y.pw) { return x.pw > y.pw; }
+        if (x.mv != y.mv) { return x.mv > y.mv; }
+        return x.num < y.num;
+    });
+    std::vector<int> out;
+    for (const K& k : ks) { out.push_back(k.num); }
+    return out;
+}
+
+// The options: for each live Wave, the k most dangerous creatures of theirs (k = min(counters, creatures) down to 1),
+// exiled NOW (before the entering creature's trigger resolves, so a creature-counting pump counts fewer). At the
+// EtbTrigger window also the same with the ENTERING creature as one of the k: it is exiled right after its trigger
+// resolved (PrioritySite::after_resolve: the engine resolves the trigger inline). Exiling it in response means the
+// trigger resolves without it (CR 608.2h: X is counted on resolution), so for a creature-counting team pump
+// (etb_team_pump_per_creature) the after-resolve part also takes the one point of X it would not have given (each
+// creature that received the pump loses +1/+1): the same end state as the exile in response.
+void WaveEtbOptions(const duelresp::MenuCtx& c, const std::vector<OwnWave>& waves, const StackEntry* entering,
+                    const CardDefinition* entering_def, std::vector<duelresp::Option>& out)
+{
+    const GameState& act = *c.active;
+    const std::vector<int> tg = DangerOrder(act);
+    bool entrant_ok = false;
+    if (entering != nullptr && entering_def != nullptr)
+    {
+        Permanent q;
+        q.card = entering->source;
+        q.controller_index = act.active_player_index;
+        q.owner_index = act.active_player_index;
+        entrant_ok = CreatureNow(q) && FadeExileTargetLegal(act, q, 1);
+    }
+    // The entering card as our state will hold it (the projection card Snapshot bakes, as OppExileOption parks its
+    // targets): a probe of the active state with the creature on its battlefield.
+    Card entrant_proj;
+    if (entrant_ok)
+    {
+        GameState probe = act;
+        Permanent q;
+        q.card = entering->source;
+        q.controller_index = act.active_player_index;
+        q.owner_index = act.active_player_index;
+        probe.battlefield.push_back(q);
+        entrant_ok = false;
+        const duel::PublicView xv = duel::Snapshot(probe);
+        for (const duel::PubPerm& pp : xv.perms)
+        {
+            if (pp.perm.card.m_number != kProj + entering->source.m_number) { continue; }
+            entrant_proj = pp.perm.card;
+            entrant_ok = true;
+            break;
+        }
+    }
+    const std::string why = entering != nullptr
+        ? "in response to " + entering->source.m_name.str() + "'s enters trigger"
+        : "in response to " + SpellName(c);
+    for (const OwnWave& w : waves)
+    {
+        const int kmax = std::min(w.counters, static_cast<int>(tg.size()));
+        for (int k = kmax; k >= 1; --k)
+        {
+            std::vector<int> t(tg.begin(), tg.begin() + k);
+            out.push_back(OppExileOption(act, w, t, "Parallax Wave exiles " + NamesOf(act, t) + " " + why,
+                                         duelresp::Option::Counter::None));
+            out.back().remap_spell_targets = true;
+        }
+        if (!entrant_ok || w.counters < 1) { continue; }
+        const int km = std::min(w.counters - 1, static_cast<int>(tg.size()));
+        const int entrant = entering->source.m_number;
+        const Card entrant_card = entrant_proj;
+        const bool pump_x = entering_def->params.etb_team_pump_per_creature;
+        for (int k = km; k >= 0; --k)
+        {
+            std::vector<int> t(tg.begin(), tg.begin() + k);
+            duelresp::Option o = k > 0 ? OppExileOption(act, w, t, "", duelresp::Option::Counter::None)
+                                       : duelresp::Option{};
+            o.label = "Parallax Wave exiles " + (k > 0 ? NamesOf(act, t) + " and " : std::string())
+                    + entering->source.m_name.str() + " " + why;
+            o.counter = duelresp::Option::Counter::None;
+            o.remap_spell_targets = true;
+            const int wave = w.num;
+            o.after_resolve = [wave, entrant, pump_x](GameState& s)
+            {
+                const int i = FindNum(s, entrant);
+                const int wi = FindNum(s, kProj + wave);
+                if (i < 0 || wi < 0) { return; }
+                const Permanent& q = s.battlefield[static_cast<std::size_t>(i)];
+                if (q.controller_index != s.active_player_index || !CreatureNow(q) || !FadeExileTargetLegal(s, q, 1))
+                { return; }
+                Permanent& wp = s.battlefield[static_cast<std::size_t>(wi)];
+                if (wp.fade_counters < 1) { return; }
+                --wp.fade_counters;
+                const std::string name = wp.card.m_name.str();
+                if (!FadeExilePermanent(s, 1, kProj + wave, name, entrant, /*linked=*/true)) { return; }
+                if (pump_x)
+                {
+                    for (Permanent& p : s.battlefield)
+                    {
+                        if (p.controller_index != s.active_player_index || !CreatureNow(p)) { continue; }
+                        if (p.temp_power_bonus > 0) { --p.temp_power_bonus; }
+                        if (p.temp_tough_bonus > 0) { --p.temp_tough_bonus; }
+                    }
+                }
+                (void)SbaKillDeadCreatures(s, "a duel response");
+            };
+            // Our state after the turn: one more counter, and the entering card parked with the Wave (it returns when the
+            // Wave leaves, CR 610.3c). A cast creature is a card, never a token.
+            const auto base_pay = o.pay;
+            o.pay = [base_pay, wave, entrant_card](GameState& st)
+            {
+                if (base_pay) { base_pay(st); }
+                const int wi = FindNum(st, wave);
+                if (wi < 0) { return; }
+                Permanent& wp = st.battlefield[static_cast<std::size_t>(wi)];
+                wp.fade_counters = std::max(0, wp.fade_counters - 1);
+                duel::ParkLinked(st, wave, entrant_card);
+            };
+            out.push_back(std::move(o));
+        }
+    }
+}
 }  // namespace
 
 unsigned EnchantedEveningDuel::DuelResponseWindows(const GameState& own) const
@@ -1140,6 +1312,10 @@ unsigned EnchantedEveningDuel::DuelResponseWindows(const GameState& own) const
     }
     if (wave || grove) { m |= duelhook::WindowBit(Window::AfterCast) | duelhook::WindowBit(Window::AfterBlockers); }
     if (wave) { m |= duelhook::WindowBit(Window::BeginCombat) | duelhook::WindowBit(Window::AfterAttackers); }
+    // S12FIX-EE item 1: a plain Wave's answer to an enters trigger that benefits the other creatures. The window opens
+    // for every creature spell with its own enters trigger; the menu is empty (so nothing is searched) unless the
+    // entering card is in that class (WaveEtbOptions).
+    if (wave && WaveEtbOn()) { m |= duelhook::WindowBit(Window::EtbTrigger); }
     for (const Card& h : own.players[0].hand)
     { if (h.m_name.str() == "Force of Vigor") { m |= duelhook::WindowBit(Window::AfterCast); break; } }
     return m | opresp::CounterMenuWindows(own)    // WP10d: a counterspell, if the list ever holds one (A4: a duel deck)
@@ -1157,7 +1333,18 @@ void EnchantedEveningDuel::DuelResponseMenu(const duelresp::MenuCtx& c, std::vec
     const GameState& own = *c.owner;
     using duelresp::Option;
     using duelhook::Window;
-    if (c.window == Window::EtbTrigger) { return; }   // WP10b offers nothing there beyond the loop
+    if (c.window == Window::EtbTrigger)
+    {
+        // S12FIX-EE item 1: beyond the loop (which, when live, already sweeps here), a plain Wave answers an enters
+        // trigger that benefits the other creatures (Craterhoof Behemoth).
+        if (!WaveEtbOn() || c.site->spell == nullptr) { return; }
+        const CardDefinition* ed = CardDatabase::Instance().LookupCached(c.site->spell->source);
+        if (ed == nullptr || !EtbBenefitsOthers(*ed)) { return; }
+        LoopNow ln;
+        if (LoopLive(own, &act, ln)) { return; }
+        WaveEtbOptions(c, LiveOwnWaves(own, act), c.site->spell, ed, out);
+        return;
+    }
     const std::vector<OwnWave> waves = LiveOwnWaves(own, act);
     if (c.window == Window::BeginCombat)
     {
@@ -1412,6 +1599,14 @@ void EnchantedEveningDuel::DuelResponseMenu(const duelresp::MenuCtx& c, std::vec
                 return;
             }
             if (d == nullptr) { return; }
+            // S12FIX-EE item 1: a spell that puts a creature from the library onto the battlefield (Natural Order). Its
+            // creature's enters trigger opens no window of its own, so this is the last priority before it.
+            if (WaveEtbOn() && PutsCreatureFromLibrary(*d) && !waves.empty())
+            {
+                LoopNow ln;
+                if (!LoopLive(own, &act, ln)) { WaveEtbOptions(c, waves, nullptr, nullptr, out); }
+                return;
+            }
             // A sweeper (USER 2026-12-12: "Parallax Wave can guard other enchantments leaving only the two cards
             // Parallax Wave and Opalescence on board"): the Wave exiles what it would kill -- another threatened Wave
             // included ("with two Parallax wave one can defend the other") -- and they come back when it leaves (the
@@ -1891,6 +2086,75 @@ bool EnchantedEveningDuel::BottomByProvider(const GameState& s, int count, std::
     for (int i : eehand::ShedOrder(ap.hand, {}, t))
     { if (!kept[static_cast<std::size_t>(i)]) { bottom.push_back(i); } }
     return static_cast<int>(bottom.size()) == count;
+}
+
+// s12fix-ee item 8: THE FORCE OF VIGOR PITCH FROM THE DISCARD BUCKETS. set11 S11__Merfolk__EE__01 seq 34: the searched
+// pitch (SearchPitch: EE's next two turns played out, scored alive / won / DefenderLeaf / resources) exiled Enchantress's
+// Presence, the card engine, over Calming Verse, which does nothing against Merfolk. DefenderLeaf prices the race and the
+// creature board, not EE's engine, and a playout that casts Presence (and pays a shock for it) can read worse on it
+// than one that holds a dead card. The pitch is a discard choice, so it reads the deck's discard bucketing: keep the
+// candidate(s) whose removal costs the bucket valuation least (eehand::RemovalLoss over the hand, quotas net of our
+// board, the opponent terms raised for an answer with a target now -- exactly the cleanup shed's view); an exact tie
+// keeps every tied card for the searched pitch. A RESTRICTION (the caller searches what is left; one card: no search).
+// Not in human play. MTG_DUEL_EE_PITCH_BUCKET (default ON, with MTG_DUEL_EE_HANDEVAL); =0 -> every candidate searched.
+void EnchantedEveningDuel::DuelPitchRestrict(const GameState& s, int controller, std::vector<int>& cands) const
+{
+    static const bool env = EnvOn("MTG_DUEL_EE_PITCH_BUCKET", true);
+    if (!env || !EeHandEvalOn() || cands.size() < 2 || HumanPlayActive() || DecisionUnpruned()) { return; }
+    const Player& me = s.players[static_cast<std::size_t>(controller)];
+    std::vector<Card> hand, board;
+    for (const Card& c : me.hand) { if (!c.m_is_staged) { hand.push_back(c); } }
+    for (const Permanent& p : s.battlefield) { if (p.controller_index == controller) { board.push_back(p.card); } }
+    const std::vector<double> loss = eehand::RemovalLoss(hand, board, eehand::TermsNow(Opp(), s, controller));
+    auto loss_of = [&](int num)
+    {
+        for (std::size_t i = 0; i < hand.size(); ++i) { if (hand[i].m_number == num) { return loss[i]; } }
+        return 1e18;   // not in the valued hand: never the restriction's pick
+    };
+    double best = 1e18;
+    for (int n : cands) { best = std::min(best, loss_of(n)); }
+    if (best >= 1e17) { return; }
+    std::vector<int> kept;
+    for (int n : cands) { if (loss_of(n) <= best + 1e-9) { kept.push_back(n); } }
+    if (!kept.empty()) { cands.swap(kept); }
+}
+
+// s12fix-ee item 3: LAND AURAS SPREAD OVER LANDS. set10 item 3 / set11 (S10r__EE__Stompy__01 end state: Wild Growth x4 +
+// Utopia Sprawl x2 on one Forest; S10r__Stompy__EE__01: three Wild Growths and a Sprawl on one Temple Garden). Each host
+// is a searched cast variant, and a host with Auras on it never folds with a bare one (FoldInterchangeableAuraHosts), but
+// the search's leaf does not price the exposure, so equal lines tie and the tie goes to the first host in battlefield
+// order -- the oldest land, which already holds every Aura. One answer then takes all of that mana: Stompy's Terastodon
+// (destroy up to three noncreature permanents), Merfolk's Spreading Seas / kicked Tide Shaper (the land stops being a
+// Forest and Utopia Sprawl falls off, CR 704.5m; S11__EE__Merfolk__01 round 6). This ORDERS the hosts: fewest of our land
+// Auras attached first, then battlefield order; for Utopia Sprawl a basic Forest before a nonbasic one (an islandize
+// effect and a nonbasic-land punisher both prefer nonbasics). Nothing is removed; a strictly better host still wins.
+// MTG_DUEL_EE_AURA_SPREAD (default ON: an order); =0 -> battlefield order.
+void EnchantedEveningDuel::LandAuraHostOrder(const GameState& s, int controller, const CardDefinition& aura,
+                                             std::vector<int>& land_numbers) const
+{
+    static const bool env = EnvOn("MTG_DUEL_EE_AURA_SPREAD", true);
+    if (!env || land_numbers.size() < 2) { return; }
+    auto auras_on = [&](int land)
+    {
+        int n = 0;
+        for (const Permanent& p : s.battlefield)
+        {
+            if (p.controller_index != controller || p.aura_attached_to != land) { continue; }
+            const CardDefinition* d = DefOf(p);
+            if (d != nullptr && d->params.is_land_aura) { ++n; }
+        }
+        return n;
+    };
+    const bool enchant_forest = !aura.params.land_aura_host_subtype.empty();
+    auto nonbasic = [&](int land)
+    {
+        const int i = FindNum(s, land);
+        return i >= 0 && !s.battlefield[static_cast<std::size_t>(i)].card.HasSupertype(Supertype::Basic);
+    };
+    std::vector<std::pair<std::pair<int, int>, int>> keyed;   // ((auras, nonbasic for an Enchant-Forest aura), land)
+    for (int n : land_numbers) { keyed.push_back({ { auras_on(n), enchant_forest && nonbasic(n) ? 1 : 0 }, n }); }
+    std::stable_sort(keyed.begin(), keyed.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+    for (std::size_t i = 0; i < keyed.size(); ++i) { land_numbers[i] = keyed[i].second; }
 }
 
 // ==== PARALLAX WAVE WINDOWS (prunes-ee task B; EnchantedEveningDuel.h) ================================================

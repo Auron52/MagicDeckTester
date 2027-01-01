@@ -61,6 +61,13 @@ public:
     KeepGuard KeepFloorState(const GameState& s, const std::vector<Card>& hand, int mulligan_count,
                              bool on_the_play) const override;
     bool BottomByProvider(const GameState& s, int count, std::vector<int>& bottom) const override;
+    // s12fix-ee item 8: the pitch (Force of Vigor's exiled green card) is the card the bucket hand policy loses least by
+    // exiling (eehand::RemovalLoss; exact ties stay for the searched pitch). MTG_DUEL_EE_PITCH_BUCKET, default ON.
+    void DuelPitchRestrict(const GameState& s, int controller, std::vector<int>& cands) const override;
+    // s12fix-ee item 3: land Auras SPREAD over our lands (hosts holding fewer of our land Auras first). An ORDER only.
+    // MTG_DUEL_EE_AURA_SPREAD, default ON.
+    void LandAuraHostOrder(const GameState& s, int controller, const CardDefinition& aura,
+                           std::vector<int>& land_numbers) const override;
     // The keep depends on the opponent (its answers' targets): the opponent terms join the shared-mulligan key.
     std::string DuelMulliganKey() const override;
 

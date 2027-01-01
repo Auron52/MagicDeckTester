@@ -597,6 +597,22 @@ std::vector<int> ShedOrder(const std::vector<Card>& hand, const std::vector<Card
     return ShedF(all, Feats(board), t, live);
 }
 
+std::vector<double> RemovalLoss(const std::vector<Card>& hand, const std::vector<Card>& board, const OppTerms& t)
+{
+    const FV F = Feats(hand), B = Feats(board);
+    const double v0 = StaticSum(F, B, t);
+    std::vector<double> out;
+    out.reserve(F.size());
+    FV rest;
+    for (std::size_t q = 0; q < F.size(); ++q)
+    {
+        rest.clear();
+        for (std::size_t j = 0; j < F.size(); ++j) { if (j != q) { rest.push_back(F[j]); } }
+        out.push_back(v0 - StaticSum(rest, B, t));
+    }
+    return out;
+}
+
 std::vector<int> BottomKeep(const std::vector<Card>& hand, int count, const OppTerms& t)
 {
     std::vector<int> live(hand.size());

@@ -6500,9 +6500,15 @@ int SearchVariants(const SideConfig& ycfg, const AIEngine& yai, const GameState&
     return best_idx;
 }
 
-int SearchPitch(const SideConfig& ycfg, const AIEngine& yai, const GameState& st, const std::vector<int>& cands,
+int SearchPitch(const SideConfig& ycfg, const AIEngine& yai, const GameState& st, const std::vector<int>& cands_in,
                 std::uint64_t seed, long long abandon_units, int gi, bool pitch_res, int& pitch_ties, long long& cpu_us)
 {
+    // s12fix-ee item 8: the deck's provider may RESTRICT the candidates (DecisionProvider::DuelPitchRestrict: the discard
+    // bucketing picks the card it can best afford to lose; Enchanted Evening). One card left: no playout.
+    std::vector<int> cands = cands_in;
+    if (!cands.empty()) { ResolveProvider(st).DuelPitchRestrict(st, 0, cands); }
+    if (cands.empty()) { cands = cands_in; }
+    if (cands.size() == 1) { cpu_us = 0; return cands[0]; }
     const int k = SearchVariants(ycfg, yai, st, static_cast<int>(cands.size()), [&cands](GameState& g, int i)
     {
         Player& me = g.players[0];

@@ -6238,6 +6238,14 @@ public:
     // (nck::RestsOnOneSample): then the hinted option is played; otherwise the searched pick stands. Default -1 (inert).
     virtual int PonderHintVerdict(const GameState& s, int controller, const std::vector<Card>& looked) const
     { (void)s; (void)controller; (void)looked; return -1; }
+    // THE PITCH ALTERNATIVE COST'S CANDIDATES (s12fix-ee item 8; Force of Vigor's "exile a green card from your hand",
+    // Force of Will's blue card). `cands` = card numbers in `controller`'s hand of `s` (one per name, cheapest first:
+    // DuelRunner PitchCandidates); the caller SEARCHES the pitch among what is left (SearchPitch), and skips the search
+    // when one card is left. A RESTRICTION only (never empty it): the deck's DISCARD BUCKETING picks the card it can best
+    // afford to lose (USER 2026-08-21: discard choices are bucket-shaped; USER 2026-12-31 prune item 5: "We already should
+    // be using our discard bucketing, but modify it to work in 1v1"). Default: no restriction (every card searched).
+    virtual void DuelPitchRestrict(const GameState& s, int controller, std::vector<int>& cands) const
+    { (void)s; (void)controller; (void)cands; }
     // The SHARED-MULLIGAN key component (duel-provider.md B.3): two sides whose mulligans may differ must not share one
     // cached mulligan. DuelBase answers "duel:<DuelName>" (profile-independent: no duel class reads the profile in the
     // mulligan yet). A duel class that makes its keep / bottoming depend on the opponent profile MUST override this to
@@ -6279,6 +6287,11 @@ public:
     // IslandizeHostOrder (MER4): ORDER the land targets (card numbers) of an islandize effect we control (Spreading
     // Seas' host, kicked Tide Shaper). An order only. Default: no reorder.
     virtual void IslandizeHostOrder(const GameState&, int /*controller*/, std::vector<int>& /*land_numbers*/) const {}
+    // LandAuraHostOrder (s12fix-ee item 3): ORDER the hosts (land card numbers) of OUR land Aura `aura` (Wild Growth,
+    // Utopia Sprawl) before the cast variants are emitted (TurnSolver CollectActions). An order only: every host stays a
+    // variant; it decides which host a tie between equal lines takes. Default: no reorder.
+    virtual void LandAuraHostOrder(const GameState&, int /*controller*/, const CardDefinition& /*aura*/,
+                                   std::vector<int>& /*land_numbers*/) const {}
 
     // ---- the duel switches that move INTO DuelBase (duel-provider.md B.1). Today they are thread-locals set by
     // DuelRunner (core/DuelHooks.h) and read at their engine / channel sites; DuelBase answers from the same
