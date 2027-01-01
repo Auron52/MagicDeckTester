@@ -156,3 +156,17 @@ drawn r3) plus Terastodon in hand. In the samples that hold Worldly Tutor (2, 6)
 (Worldly Tutor to the top, then drawn) are never made -- neither before Y's first forecast turn nor between forecast
 turns. The real duel does run them (DuelSplit.inc ~2917 `TakeDeferredOpponentEndSteps`). Not fixed: it is the forecast's pre-turn window, shared code; recorded for the forecast owner. Consequence for
 seq 36: the Fyndhorn kill (the only NO sacrifice) is worth most in exactly the samples the forecast under-plays.
+
+## USER-owned levers (unchanged) and open USER questions (defaults taken)
+
+- MTG_NCK_MAIN2 (OFF): relevant to items 4 and A -- main 2 is decided on sample 0 alone when main 1 idles.
+- MTG_DUEL_LEAF_CLOCK_HORIZON (0): touches item 3's block score (clock -3) only marginally.
+1. Item 4: widen the idle yield / escalation to a one-world margin (7 vs 8 worlds)? [not changed]
+2. Item 2: MTG_DUEL_EOT_SACBURN_DEFER default ON after an A/B? [OFF; recommend ON]
+3. Item C: a lossy restriction (landfall spell in an opponent's-turn window without landfall, unless lethal or it
+   kills its target)? [not built; would be OFF]
+4. MTG_DUEL_RULE_BLOCK_REACH default ON acceptable? [ON, as a correctness fix of the notional defender]
+5. Item 1: escalate K (more futures) when the faster line's margin is thin in most worlds, or evaluate a land-denial
+   Terastodon line through the LDF counterfactual ahead of the budget cut? [not built]
+6. Item 5: play Y's end-step instants (RunDeferredOpponentEndStep) inside forecast games? A shared-forecast play change
+   with a CPU cost. [not built; for the forecast owner]
