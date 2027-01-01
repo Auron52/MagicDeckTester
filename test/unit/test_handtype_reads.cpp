@@ -261,9 +261,16 @@ TEST_CASE("Hand types: Maze's End counts the lands in hand")
 TEST_CASE("Hand types: Blood Sun's cleanup keeps its land floor")
 {
     static const BloodSunProvider bs;
-    const GameState s = HtState(bs, { "Swamp" }, { "City of Brass", "Scorched Ruins", "Swamp", "Blood Sun", "Time Warp", "Grim Tutor",
-                                                   "Exploration", "Fastbond", "Dimir Machinations" });
-    CHECK(HtShed(bs, HtReal(s)) == HtShed(bs, s));
+    // The bucket discard is behind MTG_BLOODSUN_BUCKET_DISCARD (default OFF), so the case arms it. Every card fills a
+    // keep slot: the second drop-maker (Burgeoning) goes before the three-land floor. With the lands unseen (the old
+    // read) they held no slot and went first. No Dimir Machinations or Fastbond: either leaves a junk card to shed.
+    const HtArm a(heurarm::BLOODSUN_BUCKET_DISCARD, 1);
+    const GameState s = HtState(bs, { "Swamp" }, { "City of Brass", "Scorched Ruins", "Copperline Gorge", "Blood Sun", "Time Warp",
+                                                   "Grim Tutor", "Exploration", "Burgeoning" });
+    const std::vector<std::string> full = HtShed(bs, s);
+    REQUIRE_FALSE(full.empty());
+    CHECK(full.front() == "Burgeoning");
+    CHECK(HtShed(bs, HtReal(s)) == full);
 }
 
 TEST_CASE("Hand types: Planeswalkers' dig, +3 target and discard")
