@@ -3688,6 +3688,16 @@ public:
     bool OrderOpaqueCastsByRank() const override;
     void RestrictCopyTokenTargets(const GameState& s, int controller, std::vector<CopyTokenCand>& cands) const override;
     bool ComboCardValue(const GameState& s, const CardDefinition& def, int dmg_unit, int& out) const override;
+    // THE USER-REVIEWED KEEP ORDER (2027-01-01; DiscardKeepLines.cpp): MTG_CIPHER_BUCKET_DISCARD = the cleanup discard,
+    // MTG_CIPHER_BUCKET_BOTTOM = London bottoming before a keep table. Both DEFAULT ON.
+    static bool BucketDiscardOn();
+    static const std::vector<std::string>& BucketShedNames();        // first to go first; every mainboard card once
+    static std::vector<int> BucketShedOrder(const GameState& s);     // hand indices, first to go first; staged omitted
+    std::vector<int> CleanupDiscardCandidates(
+        const GameState& s, const std::vector<std::string>* required_pieces) const override;
+    bool CleanupDiscardShedStable() const override;
+    bool HasCleanupDiscardPolicy(const GameState&) const override;
+    bool ShipsBucketBottoming(const GameState&) const override;
     CertStance Certificate() const override
     { return { CertState::NotAssessed, "Combat-time free casts and per-cast damage need a reachable-damage bound first." }; }
 };

@@ -1,4 +1,4 @@
-// KEEP-LINE DISCARD POLICIES: Flicker, Firebreathing (spec and rulings at its block below; same two-flag shape).
+// KEEP-LINE DISCARD POLICIES: Flicker, Firebreathing, Cipher (spec and rulings at its block below; same two-flag shape).
 //
 // Spec: docs/design/discard-bucket-drafts-panglacial-flicker-grozoth.md, the agent's
 // draft reordered by the USER (2027-01-01, quoted at the lines). Both flags are DEFAULT ON:
@@ -510,6 +510,159 @@ bool FirebreathingProvider::ShipsBucketBottoming(const GameState& s) const
 }
 bool FirebreathingProvider::CleanupDiscardShedStable() const { return !BucketDiscardOn(); }
 std::vector<int> FirebreathingProvider::CleanupDiscardCandidates(
+    const GameState& s, const std::vector<std::string>* required_pieces) const
+{
+    if (!HasCleanupDiscardPolicy(s)) { return DeckProvider::CleanupDiscardCandidates(s, required_pieces); }
+    return OneShed(s, required_pieces, BucketShedOrder(s));
+}
+
+// ---- Cipher ----------------------------------------------------------------------------------------------------------
+// USER 2027-01-01: "we should prefer wild growth and regular lands if we can manage it. If there is no Wild Growth the
+// bounceland would be fine to keep, if there is we should keep it only if there aren't alternatives or we can keep an
+// additional non-bounceland. Having both can be pretty good if we have hidden strings. Either way the combination should be
+// deprioritized since they don't work super well together. I agree with the rest of the order. I think the first cipher spell
+// should come before Sentinel Tower, though I probably would not put hands of binding there unless there are creatures to
+// target already out. Stolen Identity indeed should go over last thoughts when we can produce the 6 for it."
+// On the bounceland: "actually pretty solid to good when we have hidden strings because it untaps for more mana. However, it is
+// kind of a negative when we have Wild Growth so it is a mixed bag."
+// Spec: docs/design/discard-bucket-drafts-firebreathing-cipher.md.
+
+const std::vector<std::string>& CipherProvider::BucketShedNames()
+{
+    static const std::vector<std::string> names = {
+        "Hands of Binding", "Aetherflux Reservoir", "Forest", "Island", "Simic Growth Chamber", "Breeding Pool",
+        "Botanical Sanctum", "Scalding Tarn", "Misty Rainforest", "Sentinel Tower", "Silhana Ledgewalker", "Wild Growth",
+        "Stolen Identity", "Invisible Stalker", "Ponder", "Last Thoughts", "Hidden Strings" };
+    return names;
+}
+
+std::vector<int> CipherProvider::BucketShedOrder(const GameState& s)
+{
+    static const std::vector<InternedName> order = Intern(BucketShedNames());
+    static const InternedName kChamber("Simic Growth Chamber"), kGrowth("Wild Growth"), kPonder("Ponder");
+    static const InternedName kStrings("Hidden Strings"), kIdentity("Stolen Identity"), kHands("Hands of Binding");
+    static const std::vector<InternedName> creatures = Intern({ "Invisible Stalker", "Silhana Ledgewalker" });
+    static const std::vector<InternedName> ciphers =
+        Intern({ "Hidden Strings", "Last Thoughts", "Stolen Identity", "Hands of Binding" });
+    static const std::vector<InternedName> payoffs = Intern({ "Sentinel Tower", "Aetherflux Reservoir" });
+    const auto in = [](const std::vector<InternedName>& v, const InternedName& n)
+    { return std::find(v.begin(), v.end(), n) != v.end(); };
+
+    KeepLines k(s, order, { { kU, 0 }, { kG, 0 } });
+    int chamber = CountOurs(s, { kChamber }), growth = CountOurs(s, { kGrowth });
+    int regular = k.Lands() - chamber;                  // every land but the bounceland; a fetchland counts
+    int creature = CountOurs(s, creatures), payoff = CountOurs(s, payoffs), cipher = 0;
+    const int me = s.active_player_index;
+    bool target = false;                                // an opposing creature for Hands of Binding
+    for (const Permanent& p : s.battlefield) { target |= p.controller_index != me && p.card.IsCreature(); }
+    bool strings = false;                               // Hidden Strings, in hand or encoded: it untaps the bounceland
+    for (const GameState::CipherLink& l : s.cipher_links)   // an encoded spell is a cipher spell we already have
+    {
+        for (const Permanent& p : s.battlefield)
+        {
+            if (p.controller_index != me || p.card.m_number != l.host_number) { continue; }
+            ++cipher;
+            strings |= l.card.m_name == kStrings;
+        }
+    }
+    const auto mana = [&]() { return regular + 2 * chamber + growth; };
+
+    // What the hand holds, before anything is kept: does it make six mana, and is Hidden Strings there?
+    int all_mana = mana();
+    for (std::size_t i = 0; i < k.Cards().size(); ++i)
+    {
+        all_mana += k.NameOf(i) == kChamber ? 2 : (k.NameOf(i) == kGrowth || k.Cards()[i].land) ? 1 : 0;
+        strings |= k.NameOf(i) == kStrings;
+    }
+    const auto rank_of = [&](const char* n)
+    { return static_cast<int>(std::find(order.begin(), order.end(), InternedName(n)) - order.begin() + 1) * 10; };
+    if (all_mana >= 6)   // Stolen Identity over Last Thoughts, below Hidden Strings
+    { for (std::size_t i = 0; i < k.Cards().size(); ++i) { if (k.NameOf(i) == kIdentity) { k.SetRank(i, rank_of("Last Thoughts") + 5); } } }
+
+    const auto take_regular = [&]()
+    {
+        const bool got = k.TakeLand([&](std::size_t i) { return k.NameOf(i) != kChamber; }) >= 0;
+        regular += got ? 1 : 0;
+        return got;
+    };
+    const auto take_growth = [&]()
+    {
+        const bool got = regular + chamber > 0 && k.TakeNamed(kGrowth) >= 0;
+        growth += got ? 1 : 0;
+        return got;
+    };
+    // The bounceland needs a land to return, so it is never the only one.
+    const auto take_chamber = [&]()
+    {
+        const bool got = regular + chamber > 0 && k.TakeNamed(kChamber) >= 0;
+        chamber += got ? 1 : 0;
+        return got;
+    };
+    // Two regular lands, one Wild Growth, then regular lands, more Wild Growth, and the bounceland last. With Hidden Strings and no
+    // Wild Growth the first bounceland comes right after the two regular lands. Beside a Wild Growth it
+    // is taken for the first three mana only because nothing else is left; later it needs a second regular land or Hidden Strings.
+    const auto mana_to = [&](int want)
+    {
+        while (mana() < want)
+        {
+            if (regular < 2 && take_regular()) { continue; }
+            if (growth == 0 && take_growth()) { continue; }
+            if (strings && growth == 0 && chamber == 0 && take_chamber()) { continue; }
+            if (take_regular() || take_growth()) { continue; }
+            if (growth > 0 && want > 3 && regular < 2 && !strings) { break; }
+            if (!take_chamber()) { break; }
+        }
+    };
+    const auto take_of = [&](const std::vector<InternedName>& names, int& have, int upto, const InternedName* except = nullptr)
+    {
+        if (have >= upto) { return; }
+        have += k.Take([&](std::size_t i)
+            { return in(names, k.NameOf(i)) && (except == nullptr || k.NameOf(i) != *except); }) >= 0 ? 1 : 0;
+    };
+
+    mana_to(3);
+    for (const unsigned colour : { kU, kG })            // a source of a colour we still cannot make
+    {
+        if (k.Makes(colour)) { continue; }
+        if (k.TakeLand([&](std::size_t i)
+            { return k.NameOf(i) != kChamber && (ColourMask(*k.Cards()[i].def) & colour) != 0; }) >= 0) { ++regular; }
+        else { take_chamber(); }
+    }
+    take_of(creatures, creature, 1);
+    take_of(ciphers, cipher, 1, target ? nullptr : &kHands);
+    mana_to(4);
+    take_of(payoffs, payoff, 1);
+    take_of(ciphers, cipher, 2);
+    k.TakeNamed(kPonder);
+    take_of(creatures, creature, 2);
+    mana_to(5);
+    take_of(ciphers, cipher, 3);
+    mana_to(6);
+    // State rule for a spare bounceland: beside a Wild Growth it goes before the spare basics; with Hidden Strings and no Wild
+    // Growth the first one goes after every other spare land.
+    for (std::size_t i = 0; i < k.Cards().size(); ++i)
+    {
+        if (k.Cards()[i].kept || k.NameOf(i) != kChamber) { continue; }
+        if (growth > 0) { k.SetRank(i, rank_of("Aetherflux Reservoir") + 5); }
+        else if (strings && chamber == 0) { k.SetRank(i, rank_of("Misty Rainforest") + 5); chamber = 1; }
+    }
+    return k.Shed();
+}
+
+bool CipherProvider::BucketDiscardOn()
+{
+    static const bool on = EnvOn("MTG_CIPHER_BUCKET_DISCARD", true);   // DEFAULT ON (the USER-reviewed order, 2027-01-01)
+    return heurarm::Flag(heurarm::CIPHER_BUCKET_DISCARD, on);
+}
+bool CipherProvider::HasCleanupDiscardPolicy(const GameState&) const
+{ return BucketDiscardOn() && !HumanPlayActive() && !DecisionUnpruned(); }
+bool CipherProvider::ShipsBucketBottoming(const GameState& s) const
+{
+    static const bool on = EnvOn("MTG_CIPHER_BUCKET_BOTTOM", true);   // DEFAULT ON; =0 trial games
+    return heurarm::Flag(heurarm::CIPHER_BUCKET_BOTTOM, on) && HasCleanupDiscardPolicy(s);
+}
+bool CipherProvider::CleanupDiscardShedStable() const { return !BucketDiscardOn(); }
+std::vector<int> CipherProvider::CleanupDiscardCandidates(
     const GameState& s, const std::vector<std::string>* required_pieces) const
 {
     if (!HasCleanupDiscardPolicy(s)) { return DeckProvider::CleanupDiscardCandidates(s, required_pieces); }
