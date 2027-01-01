@@ -4568,7 +4568,9 @@ struct SearchedPlayScope
 // be measured alone.
 // TEST HOOK (DuelFcEotWindowForTest): -1 = the flags, 0 = both windows off, 1 = both on. Play never sets it.
 std::atomic<int> g_fc_eot_test{ -1 };
+}  // namespace (closed so the test hook has external linkage: test_duel_forecast_threat.cpp declares duel::DuelFcEotWindowForTest)
 void DuelFcEotWindowForTest(int v) { g_fc_eot_test.store(v, std::memory_order_relaxed); }
+namespace {
 static bool FcEotWindowOn()
 {
     const int t = g_fc_eot_test.load(std::memory_order_relaxed);
