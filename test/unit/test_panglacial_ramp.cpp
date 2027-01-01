@@ -16,8 +16,7 @@
 #include "core/EffectHandler.h"
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
-#include "core/LandSearch.h"
-#include "core/SpellEffects.h"
+#include "core/SpellEffects.h"   // brings LandSearch.h in after the spec it reads
 #include "deck/DeckLoader.h"
 
 #include <algorithm>
