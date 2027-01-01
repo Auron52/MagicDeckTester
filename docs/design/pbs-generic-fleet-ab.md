@@ -95,8 +95,19 @@ the graveyard. The Gods rule 4 with `MTG_GODS_RETRIEVAL_DREDGE` (the USER's stri
   (SE 0.0318; 44 slower / 7 faster; 1.06x units), stop on +0.2842 (SE 0.0411; 60 / 8; 1.18x). BUDGET STOP WITH THE LEAK CLOSED IS NOT
   NEUTRAL: +0.0893 (SE 0.0286; 32 / 12; 0.652x units), against -0.0109 (SE 0.0177; 24 / 30; 0.584x) for the same games with the leak.
   z0232: 8 stop off, 6 stop on. This test knows the draw order.
-- RUNNING `b1`: 1,000 fresh pairs (seeds 9300100+), draw order hidden (settings of the 2026-11-15 test: K=4, depth 1, blind bottoming),
-  leak open vs closed, stop off. `blind.sh`, compare with `cmpB.py`.
+- DONE `b1` (18:47 UTC): 999 fresh pairs (seeds 9300100+), draw order hidden (settings of the 2026-11-15 test: K=4, depth 1, blind
+  bottoming), stop off, 8-turn limit. Rule applied to EVERY draw (`MTG_DREDGE_UNPINNED_POLICY=1`, leak closed) minus today's engine:
+  **+0.0110 (SE 0.0594), 336 slower / 397 faster, 0.839x units, but unwon by turn 8 goes 179 -> 317.** Won by turn 5: 156 -> 255; by
+  turn 7: 687 -> 637; by turn 8: 820 -> 682. Unwon scores 9, so the level average understates the loss. Pair bl|00750 is missing:
+  the leak-closed arm was stopped by the agent after 1.5 h on that one game. The early -0.185 at n=216 did not hold.
+- **Why:** in 119 pairs today's engine wins by turn 6 and the leak-closed arm never wins. The 40 quickest were replayed with logs
+  (`stall/`): none cast Replenish, 33 ended on fewer than four lands, 20 held Replenish, 27 had five or fewer cards left in the library.
+  Rule 4 dredges on every draw from two lands up, so a hand short of its fourth land mills its library away. The leaked ordinary
+  draws were finding those lands. The November blind gain was measured WITH the leak.
+- RUNNING `b2`: 400 pairs (the first 400 `b1` seeds), leak closed, existing alternatives: `r6` (`MTG_GODS_DREDGE_RULE=6`: draws at <2
+  lands, near-empty library, or 3 Gods without Replenish), `r7` (rule 4, but seeks a land when Replenish is in hand and lands are
+  2-3), `r4n` (rule 4 with `MTG_GODS_RETRIEVAL_DREDGE=0`). `blind2.sh`, compare with `cmpB2.py`. A screen only: a winner needs fresh
+  seeds, then a PBS re-check under it.
 - OPEN, USER: keep the strict rule (and close the leak), or let the search choose dredge or draw.
 
 **PBS on Prevent Damage: NOT neutral, not adopted.** All 2,700 pairs +0.0141 turns/game (SE 0.0029; 95% interval
