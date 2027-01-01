@@ -117,3 +117,12 @@ Runner: `build/scratch/claude/tiers36.sh` (smoke, then regression; resumable; re
   own number (a fix: two land Auras made the walk refuse a payable line), by elimination. 2 more changed by mtg.9; 9 differ
   from GT on every pre-merge build tested, so their base moved upstream after those builds.
 - Smoke is ready to accept. Accept it together with regression.
+
+### Rebased onto c4700e7518 (2027-01-01 10:50 UTC)
+
+Upstream landed play changes (scry twins, several reviewed cast orders) and new GT, so the regression run on the old base was
+stopped at 4 rows and both tiers rerun on the new one. Grozoth gi3 (T5 both ways) was attributed first: `MTG_PAY_SPARE_COUNTER`.
+- Runner: `build/scratch/claude/tiers37.sh` (build at 2 jobs, Cipher + Shrines unit tests, smoke, regression). Status:
+  `tiers37.status`; logs `build37.log`, `smoke37.log`, `regression37.log`. Rerun it after a restart; finished stages are skipped.
+- Old-base smoke results, for telling new changes from known ones: `build/scratch/claude/audit1/`. Pre-rebase tag `shrines-int-prerebase2`.
+- Next: audit what differs from `audit1`, accept both tiers, `test/check_gt_logs.py`, `verify_deck.py` for Shrines, push queue.
