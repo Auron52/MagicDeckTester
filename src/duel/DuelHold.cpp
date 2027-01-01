@@ -193,6 +193,18 @@ Walk::Walk(GameState& s, LookaheadCfg& cfg) : s_(s), cfg_(cfg)
     if (!active_ && s_census && cfg.forecast != nullptr && HeldWindows(s) != 0) { ++cfg.react_unpinned; }
 }
 
+Walk::Walk(GameState& s, LookaheadCfg& cfg, const duelresp::Responder* r, std::vector<int> pin,
+           duelhook::ReactProbe* probe)
+    : s_(s), cfg_(cfg)
+{
+    pin_ = std::move(pin);
+    pinned_ = !pin_.empty() && pin_[0] == GameState::kOppReactionPinTag;
+    probe_ = probe;
+    r_ = r;
+    active_ = r_ != nullptr && pinned_;
+    if (active_) { y_lands_ = YLands(s); }
+}
+
 // One reaction digit of `width` candidates (rank 0 = pass / the default). A forced point (width 1) is no digit. `kind`
 // is the point's wave weight (core/DuelHooks.h ReactPoint; TurnSolver.cpp "THE REACTION WAVES").
 int Walk::Decide(int width, int policy, duelhook::ReactPoint kind)
@@ -697,6 +709,32 @@ int EndStepPlayout(const duelresp::Responder& r, GameState& active, GameState& o
         if (!applied) { break; }
     }
     return taken;
+}
+
+// S11FIX-FCAST item 2 (DuelHold.h): the walk's EndStep point with a one-rank pin. Pin {tag, 0} records the point's width
+// in the probe and passes; pin {tag, rank} takes that option once, then every later digit (its sub-choices, the
+// re-priority point after it) reads 0: the provider's default, then pass. The caller searches the point (one decision
+// per priority it takes).
+int ForecastEndStepWidth(const GameState& s)
+{
+    const duelresp::Responder* r = ResponderOf(s);
+    if (r == nullptr || (HeldWindows(s) & WindowBit(Window::EndStep)) == 0) { return 1; }
+    GameState t = s;
+    LookaheadCfg cfg;
+    duelhook::ReactProbe probe;
+    Walk w(t, cfg, r, { GameState::kOppReactionPinTag, 0 }, &probe);
+    w.EndStep();
+    return probe.sizes.empty() ? 1 : probe.sizes.front();
+}
+
+void ForecastEndStepTake(GameState& s, int rank)
+{
+    if (rank <= 0) { return; }
+    const duelresp::Responder* r = ResponderOf(s);
+    if (r == nullptr) { return; }
+    LookaheadCfg cfg;
+    Walk w(s, cfg, r, { GameState::kOppReactionPinTag, rank }, nullptr);
+    w.EndStep();
 }
 }  // namespace hold
 }  // namespace duel

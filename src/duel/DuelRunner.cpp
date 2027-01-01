@@ -1149,11 +1149,28 @@ std::uint64_t FovSeed(const RespCtx& r, const GameState& s, int window, std::uin
 // its side's model budget (budget_ms, what every other forecast uses) and never less than 1 virtual ms. Every candidate
 // is still scored; a larger B buys each forecast more search, up to the model budget; at an unlimited B (budget_ms 0)
 // the forecasts run at the model budget, exactly the scorer without the price.
+// S11FIX-FCAST item 1 (MTG_DUEL_FOV_MODEL_PRICE, DEFAULT ON; =0 restores the split price below as the A/B control arm).
+// USER 2026-12-31: "I don't think cutting the forecast games or turns is a particularly good idea because it misses too
+// much." The split price made every window forecast SHORTER in search than every other forecast: at the set11 shape (play
+// budget 100, model budget 20, fov_turns 2) a 2-leaf window priced each forecast decision at 12 virtual ms and a 48-leaf
+// one at 1-5, so the "hold it for my own turn" branch was scored by a starved copy of the responder while the "use it
+// now" branch was scored exactly (s11fix-sb items 2 and C: Burn's copy never found the landfall Searing Blaze or the
+// Archdruid kill on its own turn). Now each window forecast decision searches at its side's MODEL budget, exactly what the
+// development forecast (PlayForecast) and every other scratch copy use: a window forecast is as good a model of a turn as
+// a main-phase forecast. The window's CPU then grows with its leaf count (measured in logs/duel/s11fix-fcast.md); the
+// exchange's depth waves (ExchLeafFloorMs below) keep their own admission rule.
+static bool FovModelPriceOn()
+{
+    static const bool on = EnvOn("MTG_DUEL_FOV_MODEL_PRICE", true);   // DEFAULT ON (a completeness fix); =0 = old price
+    return on;
+}
+
 int FovForecastMs(const RespCtx& r, int model_ms)
 {
     // DIAGNOSTIC (MTG_FOV_FC_MS=<ms>, root-cause probes only): every forecast decision at this many virtual ms.
     static const int s_fc_ms = [] { const char* v = std::getenv("MTG_FOV_FC_MS"); return v != nullptr ? std::atoi(v) : 0; }();
     if (s_fc_ms > 0) { return s_fc_ms; }
+    if (FovModelPriceOn()) { return model_ms; }
     const SideConfig& pc = r.price_cfg != nullptr ? *r.price_cfg : *r.y_cfg;   // W3-R3 / D4: the decider's price
     const int b = pc.PlayBudgetMs();
     // W3 review (D4): the DECIDER's unlimited budget when the decision is priced by its settings (r.unlimited is Y's).
@@ -4426,6 +4443,108 @@ struct SearchedPlayScope
     SearchedPlayScope& operator=(const SearchedPlayScope&) = delete;
 };
 
+// S11FIX-FCAST item 2: THE FORECAST SIDE'S END-STEP WINDOW IN A FORECAST GAME (a MODEL COMPLETENESS FIX, DEFAULT ON).
+// WHAT WAS MISSING (s11fix-sb item 5, S11__Stompy__MBurn__00 seq 36): the real duel gives the non-active side priority at
+// the active side's end step (GenericWindow at Window::EndStep, DuelRunner / DuelSplit), where Stompy casts Worldly Tutor
+// for Craterhoof (drawn next turn) and Burn points its open mana at a face or a creature. A forecast game never did: the
+// development forecast (PlayForecast) runs Y's turns back to back with X passive, and the window scorer (FovForecast)
+// plays X's and Y's turns with no priority hook installed, so Y's open mana at X's end step did nothing. The forecast then
+// played such a card in Y's own main phase, a full turn slower (Worldly Tutor in Stompy's r3/r4 main), and a held card's
+// "later" value at a window was scored with its end-step use missing.
+// THE FIX: at the start of each forecast turn of Y that follows an end step of X (every regular turn of PlayForecast;
+// FovForecast's Y plies after an X ply that reached X's end step), Y's end-step menu (hold::ForecastEndStepWidth: the
+// provider's EndStep menu, exactly the reaction walk's) is SEARCHED, as the project's other end-of-turn decisions are
+// (SearchBoundary: the fetch crack, the gifts, the sweep windows): each candidate -- pass FIRST, then each option -- is
+// applied to a COPY of Y's state, Y's next turn is played on it by a COPY of the forecast's own engine (same settings, same
+// determinised library: common random numbers), and the candidates are compared by BoundaryKey (alive, won, DefenderLeaf,
+// nonland mana value on the battlefield); exact ties keep the earlier candidate, so pass keeps every tie and "do nothing"
+// is always a candidate. A taken option is applied to Y's real forecast state and the point re-opens (re-priority, CR
+// 117.3b) until pass wins or the menu empties (the bound only guards a provider bug). The option's own resolution
+// sub-choices take the provider's default (the window scorer's leaf does the same: RespCtx::owner_search false). No
+// nested window and no nested forecast: each candidate's playout is one plain forecast turn. An empty menu (no responder,
+// no EndStep window named, no usable option -- the common case) costs one menu read and changes nothing. The playouts run
+// inside the forecast game's unit meter (its abandon ceiling and FCOST price see them).
+// Stated model limits: the window's EFFECTS on X (end-step burn at X's face, a removed X permanent) are applied to X's
+// projection in Y's state like Y's own-turn spells (in PlayForecast the burn is counted in that turn's ForecastTurn::burn,
+// since the window runs inside the turn's accounting); an X permanent destroyed there is not a ForecastEvent hit (the
+// consumer's hit list only records casts of Y's turn). The candidates' playouts cost one forecast turn each.
+// =0 restores the old forecast (the A/B control arm). Two switches: PlayForecast's and FovForecast's, so each CPU share can
+// be measured alone.
+static bool FcEotWindowOn()
+{
+    static const bool on = EnvOn("MTG_DUEL_FC_EOT_WINDOW", true);   // DEFAULT ON (completeness fix); =0 = no window
+    return on;
+}
+static bool FovEotWindowOn()
+{
+    static const bool on = EnvOn("MTG_DUEL_FOV_EOT_WINDOW", true);   // DEFAULT ON (completeness fix); =0 = no window
+    return on;
+}
+
+// The searched end-step window above, on Y's forecast state `st` (player 0 = Y), with `ai` the forecast game's own engine
+// (copied per candidate, never mutated). Returns the options taken. MTG_DUEL_FC_EOT_TRACE=1 (diagnostic) prints each
+// decided point: site, turn, width, pick, the candidates' keys and the playouts' CPU.
+static int ForecastEndStepWindow(GameState& st, const AIEngine& ai, const char* site)
+{
+    static const bool s_trace = EnvOn("MTG_DUEL_FC_EOT_TRACE");
+    int taken = 0;
+    const int bound = 2 * static_cast<int>(st.players[0].hand.size() + st.battlefield.size()) + 8;
+    for (int it = 0; it < bound && !SideLost(st) && !OpponentHasLost(st) && !gamework::Abandoned(); ++it)
+    {
+        const int width = hold::ForecastEndStepWidth(st);
+        if (width <= 1) { break; }
+        const long long c0 = ThisThreadCpuUs();
+        std::vector<BoundaryKey> keys(static_cast<std::size_t>(width));
+        for (int c = 0; c < width; ++c)
+        {
+            GameState g = st;
+            hold::ForecastEndStepTake(g, c);
+            BoundaryKey& key = keys[static_cast<std::size_t>(c)];
+            if (SideLost(g)) { key.alive = 0; }
+            else if (OpponentHasLost(g)) { key.won = 2; }   // the window itself won: earlier than any playout win
+            else
+            {
+                AIEngine a(ai);
+                a.SetLogger(nullptr);
+                GameEngine e(a);
+                GameLogger lg{ /*digest_only=*/true };
+                lg.StartGame(std::string(), 0, std::string(), 0, {});
+                e.SetLogger(&lg);
+                e.RunDuelTurn(g);
+                g.proven_no_win = false;
+                e.SetLogger(nullptr);
+                if (SideLost(g)) { key.alive = 0; }
+                else if (OpponentHasLost(g)) { key.won = 1; }
+            }
+            GameState v = g;
+            v.active_player_index = 1;   // DefenderLeaf scores the non-active player: Y (player 0)
+            key.leaf = DefenderLeaf(v);
+            for (const Permanent& p : g.battlefield)
+            { if (p.controller_index == 0 && !p.card.IsLand()) { key.res += p.card.m_mana_cost.ManaValue(); } }
+        }
+        // A candidate playout's cache entries must not leak into the forecast's own turn (as SearchBoundary clears).
+        TurnSolver::ClearPerGameCaches();
+        const int pick = BoundaryBest(keys);
+        if (s_trace)
+        {
+            std::string ks;
+            for (std::size_t i = 0; i < keys.size(); ++i)
+            {
+                char buf[96];
+                std::snprintf(buf, sizeof buf, "%s%zu:a%d/w%d/t%d/c%d/b%lld/r%lld", i == 0 ? "" : " ", i, keys[i].alive,
+                              keys[i].won, keys[i].leaf.tier, keys[i].leaf.clock, keys[i].leaf.board, keys[i].res);
+                ks += buf;
+            }
+            std::fprintf(stderr, "[fc-eot] site=%s turn=%d it=%d width=%d pick=%d keys=[%s] cpu_ms=%lld\n", site,
+                         st.turn_number, it, width, pick, ks.c_str(), (ThisThreadCpuUs() - c0) / 1000);
+        }
+        if (pick == 0) { break; }
+        hold::ForecastEndStepTake(st, pick);
+        ++taken;
+    }
+    return taken;
+}
+
 // One forecast game: `turns` turns of Y from `st` (X's board projected in), its hidden zones determinised with `seed`,
 // played by a COPY of Y's engine `yai` at Y's settings. Runs on the CALLER's thread, which must be a scratch thread
 // prepared as MakeForecast prepares one (InstallThreadSettings + the goldfish setup's side effects); its per-game
@@ -4564,7 +4683,9 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
     }
     // One turn of the forecast side into `ft` (`rec_turn`: the H5 recorder's turn number, 0 = never struck). `k` is the
     // forecast round (trace only).
-    auto play_turn = [&](ForecastTurn& ft, int k, int rec_turn)
+    // `eot`: the turn follows an end step of X, where Y's end-step window opens first (S11FIX-FCAST item 2; an extra turn
+    // of Y follows Y's own turn: no X end step before it).
+    auto play_turn = [&](ForecastTurn& ft, int k, int rec_turn, bool eot)
     {
         const fcastpool::TurnScope pool_scope(pool_units);   // FCOST R2: this turn's pool (unarmed at 0)
         cap.ft = &ft;
@@ -4579,6 +4700,9 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
         rec.turn = rec_turn;
         fc_turn.store(k);
         const long long hook0 = t_lookahead.hook_calls, atk0 = t_lookahead.calls, kill0 = t_lookahead.kills;
+        // S11FIX-FCAST item 2: Y's end-step window at X's end step, inside this turn's accounting (its burn at X's face is
+        // this turn's burn; a flash creature it puts is this turn's development).
+        if (eot && FcEotWindowOn()) { (void)ForecastEndStepWindow(st, ai, "fc"); }
         eng.RunDuelTurn(st);
         if (s_fc_trace)
         {
@@ -4673,11 +4797,11 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
         // the forecast side's board at the start of the round the line added them in (round k + 1 here).
         if (adds != nullptr) { InsertForecastAdditions(st, *adds, k + 1); }
         ForecastTurn ft;
-        play_turn(ft, k, k + 1);
+        play_turn(ft, k, k + 1, /*eot=*/true);
         for (int x = 0; s_extra_rounds && x < kMaxExtra && !ended() && st.NextExtraTurnIsOurs(); ++x)
         {
             ForecastTurn e;
-            play_turn(e, k, 0);
+            play_turn(e, k, 0, /*eot=*/false);
             ft.opp_alt_loss = ft.opp_alt_loss || e.opp_alt_loss;
             ft.extra.push_back(std::move(e));
         }
@@ -5907,6 +6031,11 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
     });
     const int kTurns = std::max(1, yc.fov_turns);
     bool closed_on_x = false;   // the schedule's closing X ply ran ("fov_window_close": "opp")
+    // S11FIX-FCAST item 2: did x0 pass through X's end step (the window resumed before it), and did the H4 end-step
+    // playout (MTG_DUEL_HOLD_WINDOW_EOT, default off) already play Y's end step there (the condition it ran under above)?
+    const bool x0_reached_end = resume != static_cast<int>(GameEngine::ResumeAt::NewTurn)
+                             && resume <= static_cast<int>(GameEngine::ResumeAt::End);
+    const bool h4_eot = r.hold_eot_after && hold::HoldWindowEotOn() && r.y_menu != nullptr;
     for (int k = 0; k < kTurns && !stop; ++k)
     {
         fy.Run([&]
@@ -5915,6 +6044,12 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
             yg = Project(*ys, xv);
             DuelLifeScope life_rec(*ys);
             yai->DropCommittedLineForCtrlInject();   // the other side acted since any line was committed
+            // S11FIX-FCAST item 2 (ForecastEndStepWindow): Y's end-step window at the X end step this ply follows -- x1,
+            // x2, ... always end at X's end step; x0 only when the continuation reached it (the scored window is before
+            // X's end step) and the H4 end-step playout has not already played that end step (its lever, default off).
+            // After Project: its effects on X's projection reach X through this ply's Diff, as Y's own-turn spells do.
+            if (FovEotWindowOn() && (k > 0 || (x0_reached_end && !h4_eot)))
+            { (void)ForecastEndStepWindow(*ys, *yai, "fov"); }
             ye->RunDuelTurn(*ys);
             ys->proven_no_win = false;
             // WP-C2: the extra turn a response of this window gave Y (Emrakul cast for free at X's end step) is taken
