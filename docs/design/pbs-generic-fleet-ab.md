@@ -120,9 +120,14 @@ the graveyard. The Gods rule 4 with `MTG_GODS_RETRIEVAL_DREDGE` (the USER's stri
   drawing normally might not be? I don't think it is a good idea to draw normally. It would be better to dredge either loam or a big
   dredger in my estimation."* The record agrees: the USER's November clarification was "use Life from the Loam to recover lands when it
   can"; the limit of fewer than three lands for Loam in rule 4 was an agent's. So do not call rule 4 "the USER's rule".
-- RUNNING (`chain8.sh`, `cmpB4.py`): three rules with no natural draw at 2-3 lands and no land in hand, same 400 games as `b2`:
-  `8` Replenish held: Loam if the graveyard has a land, else the biggest dredger; `9` Replenish held: Loam whenever it is in the
-  graveyard, else the biggest; `10` is 8 whether or not Replenish is held. Trial code in `GodsDredgeCandidatesForRule`, default unchanged (4).
+- **USER 2027-01-01, the Loam rule:** *"To be clear, you only dredge 1 Loam, do so when you can keep it in hand to cast and when you need
+  lands. It is not great as a dredger on its own."* Trials 8-10 (never run) were dropped for it.
+- Found while coding it: `GodsDiscardTier` discards Loam third, after Troll and Imp and before any God, so a Loam dredged during
+  Looting / Study / Magus usually goes straight back to the graveyard.
+- RUNNING (`chain11.sh`, `cmpB4.py`): same 400 games as `b2`, draw order hidden, leak closed. `11` = one Loam, from two lands up, when lands
+  in play plus hand are under four and the graveyard has a land, and that Loam is kept from our discards; otherwise the biggest of Troll /
+  Imp, never Loam (an ordinary draw if Loam is the only dredger). `12` = 11 without the discard protection. `13` = 11 but with rule 7's
+  ordinary draw in place of Troll / Imp, to show whether drawing adds anything. Default unchanged (4). A winner needs fresh seeds (`b3`'s).
 - ON HOLD until a rule is chosen: `n7` (`chain7.sh`), budget stop off and on under the new rule.
 - OPEN, USER: keep the strict rule (and close the leak), or let the search choose dredge or draw.
 
