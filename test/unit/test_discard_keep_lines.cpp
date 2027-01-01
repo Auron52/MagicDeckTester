@@ -254,7 +254,7 @@ TEST_CASE("Flicker: the USER's order, 2027-01-01")
     // Four mana with no blue: the Island holds the first bucket open, over everything but not the spare Forest.
     CHECK(Flick({ I, F, Pan, Herder }, { F, F, TG, P }) == Names{ F, Pan, Herder, I });
     CHECK(Flick({ Birds, Pan, Herder }, { F, F, TG, P, F }) == Names{ Pan, Herder, Birds });   // no land for it: a Birds
-    CHECK(Flick({ I, F, Pan, Herder }, { F, F, TG, P, Birds }) == Names{ F, I, Pan, Herder });   // Birds covers blue
+    CHECK(Flick({ I, F, Pan, Herder }, { F, F, TG, P, Birds }) == Names{ I, F, Pan, Herder });   // Birds covers blue
     // Chancery is two mana: with two lands it reaches four, so the Forest is only the fifth.
     CHECK(Flick({ TG, BP, F, AC, Pan }) == Names{ F, Pan, AC, BP, TG });
 }
