@@ -57,6 +57,12 @@ void NoteTopFreeCast(const GameState& state, int card_number)
     { t_hook->top_free_casts.push_back(card_number); }
 }
 
+static void AuditApply(GameState& s, const TurnSolver::Plan& plan, bool pre)
+{
+    const TurnSolver::AuditApplyScope ends_at_windows;
+    TurnSolver::ApplyPlan(s, plan, pre);
+}
+
 void RouteLinkApply(GameState& s, const TurnSolver::Plan& plan, bool in_dfs)
 {
     RouteTape* const tape = t_route_tape;
@@ -5453,7 +5459,7 @@ Realization Realize(const GameState& root, const TurnSolver::Plan& plan, bool pr
                     g_play_dropped_cast_sink = saved_cast;
                     g_act_drop_sink          = saved_act;
                 };
-                try { TurnSolver::ApplyPlan(copy, plan, pre); }
+                try { AuditApply(copy, plan, pre); }
                 catch (const std::logic_error& e)
                 {
                     restore_apply_sinks();
@@ -6617,7 +6623,7 @@ EngineReal EngineApply(const GameState& root, bool pre, const TurnSolver::Plan& 
         // The reveal points of the engine's own line (RevealTrack; MTG_ORACLE_DOM_REVEAL_POINT), for the DOMINATED verdict.
         RevealTrack rt;
         if (RevealPointRuleOn()) { rt.target = &e.st; t_reveal_track = &rt; }
-        TurnSolver::ApplyPlan(e.st, plan, pre);
+        AuditApply(e.st, plan, pre);
         t_reveal_track = restore.saved_reveal;
         e.reveal_pts = std::move(rt.points);
         if (!e.sweep_taps.empty()) { e.presweep_life[0] = g_endm1_presweep_life[0]; e.presweep_life[1] = g_endm1_presweep_life[1]; }
@@ -6911,7 +6917,7 @@ bool ReplayScript(const GameState& root, bool pre, const TurnSolver::Plan& plan,
     g_act_drop_sink          = &act_drops;
     Hook* const saved_hook = t_hook;
     t_hook = &h;
-    TurnSolver::ApplyPlan(out, plan, pre);
+    AuditApply(out, plan, pre);
     t_hook = saved_hook;
     g_play_dropped_cast_sink = saved_cast;
     g_act_drop_sink          = saved_act;
@@ -6973,7 +6979,7 @@ bool ContLandCastProviderPruned(const GameState& root, bool pre, const TurnSolve
     g_act_drop_sink          = &act_drops;
     Hook* const saved_hook = t_hook;
     t_hook = &h;
-    TurnSolver::ApplyPlan(copy, plan, pre);
+    AuditApply(copy, plan, pre);
     t_hook = saved_hook;
     g_play_dropped_cast_sink = saved_cast;
     g_act_drop_sink          = saved_act;

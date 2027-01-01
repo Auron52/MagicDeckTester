@@ -103,7 +103,7 @@ void CheckCovers(const DecisionProvider& prov, const std::string& deck, const Na
     std::string text = ss.str();
     if (!side) { text = text.substr(0, text.find("<zone name=\"side\"")); }
     std::set<std::string> names;
-    const std::regex re("name=\"([^\"]+)\"/>");
+    const std::regex re("<card [^>]*name=\"([^\"]+)\"");   // printing attributes may follow the name
     for (std::sregex_iterator it(text.begin(), text.end(), re), end; it != end; ++it)
     {
         std::string n = std::regex_replace((*it)[1].str(), std::regex("&apos;"), "'");

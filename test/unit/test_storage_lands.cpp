@@ -20,6 +20,7 @@
 
 #include <algorithm>
 #include <array>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -337,6 +338,35 @@ TEST_CASE("Fall of the Titans: alone it is offered at the printed {X}{X}{R}, nev
         }
     }
     CHECK(best_x == 2);   // (5 - 1) / 2
+}
+
+TEST_CASE("Fall of the Titans: beside Exploration, X is sized after paying for Exploration, and every X at the surge price")
+{
+    // Five Mountains and a Forest. Exploration {G}, then Fall at surge {X}{R} off the Mountains: X = 4. The printed
+    // sizing's X = 2 ({X}{X}{R}) costs three beside Exploration, so it is offered at that price too.
+    GameState s; s.active_player_index = 0; s.turn_number = 3; s.players[1].life = 20;
+    for (int i = 0; i < 5; ++i) { SLPut(s, "Mountain", 10 + i); }
+    SLPut(s, "Forest", 15);
+    s.players[0].hand = { SLCard("Exploration", 20), SLCard("Fall of the Titans", 21) };
+    for (int i = 0; i < 4; ++i) { s.players[0].library.push_back(SLCard("Forest", 40 + i)); }
+    std::set<int> xs;
+    for (const TurnSolver::Plan& pl : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        bool expl = false; const Action* fall = nullptr;
+        for (const Action& a : pl.actions)
+        {
+            if (a.kind != Action::Kind::CastFromHand) { continue; }
+            if (a.card_name.str() == "Exploration") { expl = true; }
+            if (a.card_name.str() == "Fall of the Titans") { fall = &a; }
+        }
+        if (fall == nullptr || !expl) { continue; }
+        CHECK(fall->surge_pending);
+        xs.insert(fall->chosen_x);
+        GameState roll = s;
+        TurnSolver::ApplyPlan(roll, pl, true);
+        CHECK(SLInZone(roll.players[0].graveyard, "Fall of the Titans"));
+    }
+    CHECK(xs == std::set<int>{ 2, 4 });
 }
 
 TEST_CASE("Fall of the Titans: after Seething Song the surge-priced cast is findable and pays {X}{R}")

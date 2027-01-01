@@ -1032,3 +1032,35 @@ TEST_CASE("Breakpoint occurrences: only the targeted one can mismatch; pre-targe
     CHECK_FALSE(TurnSolver::ExecMirrorsUnreplayedBp(O::None,       true, false));
     CHECK_FALSE(TurnSolver::ExecMirrorsUnreplayedBp(O::PreTarget,  false, false));
 }
+
+// Creature Giving, oracle census 2027-01-01 (seed 7310001 gi 14 T2 and 19 more): the reviewed order casts Crop Rotation
+// before the givers, and the Forbidden Orchard it finds pays one of them.
+TEST_CASE("Crop Rotation then Hunted Phantasm off the fetched Orchard is enumerated and realised")
+{
+    LoadCardsGaps();
+    const CreatureGivingProvider provider;
+    const auto both_on_menu = [](const GameState& s) -> std::optional<TurnSolver::Plan>
+    {
+        for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, /*is_pre_combat=*/true))
+        { if (CastOf(p, "Crop Rotation") != nullptr && CastOf(p, "Hunted Phantasm") != nullptr) { return p; } }
+        return std::nullopt;
+    };
+    GameState s = FreshG(3);
+    s.m_provider = &provider;
+    PutG(s, "Forest", 1, false);
+    PutG(s, "Breeding Pool", 2, false);
+    PutG(s, "City of Brass", 3, false);
+    HandG(s, "Crop Rotation", 20);
+    HandG(s, "Hunted Phantasm", 21);
+    for (int i = 0; i < 12; ++i) { LibG(s, "Massacre Wurm", 60 + i); }
+    CHECK_FALSE(both_on_menu(s).has_value());   // no land to find: three lands cannot pay four mana
+    LibG(s, "Forbidden Orchard", 50);
+    const std::optional<TurnSolver::Plan> both = both_on_menu(s);
+    REQUIRE(both.has_value());
+    GameState roll = s;
+    TurnSolver::ApplyPlan(roll, *both, /*is_pre_combat=*/true);
+    CHECK_FALSE(InHandG(roll, "Crop Rotation"));
+    CHECK_FALSE(InHandG(roll, "Hunted Phantasm"));
+    CHECK(CountBf(roll, "Forbidden Orchard") == 1);
+    CHECK(CountBf(roll, "Hunted Phantasm") == 1);
+}

@@ -13884,9 +13884,70 @@ static void FixedOrderRevealCharged(const GameState& state, const std::vector<Ac
 // takes -- enters untapped and leaves the scratch library (so a second credited search in the same
 // walk cannot find the same last copy). No landfall, no shuffle: the walk answers mana sequencing only.
 // A restriction nothing earns any more adds nothing (the walk then fails honestly).
+//
+// CROP ROTATION is the same producer with a sacrificed land as its additional cost: the land it finds enters untapped
+// and pays a later cast of the line. Its credit is the whole first tap of the land the cast names (or the provider's
+// front candidate), so no partition is needed: the tutor axis already makes each named land its own plan. The walk
+// gives up a TAPPED land where one exists (some Plan::sac_pins variant takes it), else the provider's pick.
+// Creature Giving, Crop Rotation before Hunted Phantasm: the line was payable off the fetched Forbidden Orchard and
+// no gate counted it, so it was offered by no plan.
+static bool SacLandTutorPutsUntapped(const CardDefinition& d)
+{
+    return d.params.tutor_land_to_battlefield && d.params.sacrifice_land
+        && (d.card.IsInstant() || d.card.IsSorcery());
+}
+static bool CastPutsUntappedLand(const CardDefinition& d)
+{ return LandSearchPutsUntapped(d) || SacLandTutorPutsUntapped(d); }
+static const CardDefinition* SacLandTutorCreditLand(const GameState& s, const Action& a)
+{
+    std::string want = a.tutor_target.str();
+    if (want.empty())
+    {
+        const std::vector<std::string> names =
+            RankedTutorCandidates(ResolveProvider(s), s, s.active_player_index, a.def->params);
+        if (names.empty()) { return nullptr; }
+        want = names.front();
+    }
+    const CardDefinition* d = CardDatabase::Instance().Lookup(want);
+    if (d == nullptr || !d->card.IsLand() || d->params.enters_tapped || d->params.enters_tapped_with_depletion > 0)
+    { return nullptr; }
+    for (const Card& c : s.ActivePlayer().library) { if (c.m_name == d->card.m_name) { return d; } }
+    return nullptr;
+}
+static void PutSacLandTutorCreditOnScratch(GameState& cp, const Action& a)
+{
+    const CardDefinition* d = SacLandTutorCreditLand(cp, a);
+    const int me = cp.active_player_index;
+    std::vector<int> lands;
+    int victim = -1;
+    for (int i = 0; i < static_cast<int>(cp.battlefield.size()); ++i)
+    {
+        const Permanent& p = cp.battlefield[static_cast<std::size_t>(i)];
+        if (p.controller_index != me || !p.card.IsLand()) { continue; }
+        lands.push_back(i);
+        if (victim < 0 && p.tapped) { victim = i; }
+    }
+    if (victim < 0 && !lands.empty())
+    {
+        const std::vector<int> ranked = ResolveProvider(cp).SacrificeLandCandidates(cp, me, lands);
+        if (!ranked.empty()) { victim = ranked.front(); }
+    }
+    if (victim < 0) { return; }
+    cp.battlefield.erase(cp.battlefield.begin() + victim);
+    Card lc;
+    if (d == nullptr || !TakeLandFromLibraryDef(cp.players[static_cast<std::size_t>(me)], d, lc)) { return; }
+    Permanent perm;
+    perm.card              = d->card;
+    perm.card.m_number     = lc.m_number;
+    perm.controller_index  = me;
+    perm.owner_index       = me;
+    perm.entered_this_turn = true;
+    cp.battlefield.push_back(perm);
+}
 static void PutLandPutCreditOnScratch(GameState& cp, const Action& a)
 {
-    if (a.def == nullptr || a.rock_mana.Total() <= 0 || !LandSearchPutsUntapped(*a.def)) { return; }
+    if (a.def == nullptr || a.rock_mana.Total() <= 0 || !CastPutsUntappedLand(*a.def)) { return; }
+    if (SacLandTutorPutsUntapped(*a.def)) { PutSacLandTutorCreditOnScratch(cp, a); return; }
     const int me = cp.active_player_index;
     const LandSearchSpec spec = LandSearchSpecOf(a.def->params);
     thread_local std::vector<int> idx;
@@ -14248,7 +14309,7 @@ static bool SpwfProvablySupplyShort(const GameState& state, const std::vector<Ac
         demand += a.cost.ManaValue();
         if (def == nullptr) { continue; }
         if (a.kind == Action::Kind::CastFromHand && a.rock_mana.Total() > 0
-            && (def->params.etb_creates_treasures > 0 || LandSearchPutsUntapped(*def)
+            && (def->params.etb_creates_treasures > 0 || CastPutsUntappedLand(*def)
                 || !def->params.granted_tap_mana_subtypes.empty()
                 || def->params.land_tap_bonus > 0)) { return false; }
         if (def->params.mana_rock && !def->card.IsCreature() && !def->params.enters_tapped) { return false; }
@@ -15172,7 +15233,7 @@ static bool SubsetPayableWithFiltersWalk(const GameState& state, const std::vect
             // post-pass) is a producer the same way: it pays first, and the basic its credit names
             // joins the board untapped (PutLandPutCreditOnScratch).
             const bool is_land_put = a.kind == Action::Kind::CastFromHand && a.rock_mana.Total() > 0
-                                  && def && LandSearchPutsUntapped(*def);
+                                  && def && CastPutsUntappedLand(*def);
             // A credited same-plan GRANT cast (Brightcap Badger; MTG_GRANT_CAST_CREDIT) is a producer
             // too: it pays first, and once it is on the scratch board the grant is live for every
             // later payment of the walk (LiveManaGrant reads the board) -- so the bodies it unlocks pay
@@ -17411,7 +17472,10 @@ static bool SeqWalkFixedOrderImpl(const GameState& state, const std::vector<Acti
                 for (std::size_t q = 0; !plan_haste_join && q < cp.battlefield.size(); ++q)
                 {
                     const Permanent& p = cp.battlefield[q];
-                    if (p.controller_index == me && !p.def_absent && counts(CardDatabase::Instance().LookupCached(p.card)))
+                    if (p.controller_index != me || p.def_absent) { continue; }
+                    const CardDefinition* sd = CardDatabase::Instance().LookupCached(p.card);
+                    // Marwyn taps for her POWER: an Elf entering puts a counter on her (added below), a lord pumps her.
+                    if (counts(sd) || (sd != nullptr && sd->params.mana_per_own_power && CastGrowsScaledDork(*sd, p, def)))
                     { plan_haste_join = true; }
                 }
             }
@@ -17535,6 +17599,23 @@ static bool SeqWalkFixedOrderImpl(const GameState& state, const std::vector<Acti
                 if (perm.anvil_imprinted_card_number == 0) { return false; }
             }
             cp.battlefield.push_back(perm);
+            // Marwyn, the Nurturer: "whenever another Elf you control enters, put a +1/+1 counter on Marwyn" -- her next
+            // tap makes the grown power (Elves 2027-01-01: Visionary, then Genesis Wave off Marwyn at 3, was refused).
+            if (def.card.IsCreature())
+            {
+                for (std::size_t q = 0; q + 1 < cp.battlefield.size(); ++q)
+                {
+                    Permanent& w = cp.battlefield[q];
+                    if (w.controller_index != cp.active_player_index || w.def_absent) { continue; }
+                    const CardDefinition* wd = CardDatabase::Instance().LookupCached(w.card);
+                    if (wd == nullptr || !wd->params.mana_per_own_power || wd->params.own_creature_enters_self_counters <= 0)
+                    { continue; }
+                    const auto& subs = wd->params.enters_watch_subtypes;
+                    if (subs.empty() || std::any_of(subs.begin(), subs.end(),
+                                                    [&](const std::string& sub) { return CardHasSubtype(def.card, sub); }))
+                    { AddPlusCounters(w, wd->params.own_creature_enters_self_counters); }
+                }
+            }
             if (fleshbag_mana_line && def.params.etb_each_player_sacrifice_creature)
             { ResolveEachPlayerSacrificeCreatureEtb(cp, cp.active_player_index, perm.card.m_number, a.chosen_x); }
         }
@@ -17549,7 +17630,7 @@ static bool SeqWalkFixedOrderImpl(const GameState& state, const std::vector<Acti
         }
         // LAND-PUT CREDIT (Search for Tomorrow hard-cast): the basic its credit names enters
         // untapped AFTER this cast paid, so it funds a later cast and never itself.
-        if (a.rock_mana.Total() > 0 && LandSearchPutsUntapped(def)) { PutLandPutCreditOnScratch(cp, a); }
+        if (a.rock_mana.Total() > 0 && CastPutsUntappedLand(def)) { PutLandPutCreditOnScratch(cp, a); }
         // WOODLAND BELLOWER (Beasts H): the permanent its ETB PUTS from the library joins right after it paid -- a
         // devotion grower (a live Nykthos) or a reducer (Krosan Warchief) the live recompute prices later casts off.
         if (a.kind == Action::Kind::CastFromHand && CastHasEtbLibraryPut(def))
@@ -18069,6 +18150,7 @@ inline bool TutorWalkSame(const GameState& state, const Action& a, const Action&
         if (IsFireblastAlternative(def, pin) || IsWalkBuyback(def, pin)
             || IsManaBuyback(def, pin) || pin == "buyback:counter") { return false; }
         if (def.params.archive_trap_free_if_opponent_searched && pin == "archive_trap_zero") { return false; }
+        if (SacLandTutorPutsUntapped(def)) { return false; }   // the walk puts the named land (its credit)
     }
     return TutoredUntapperHostId(state, a) == TutoredUntapperHostId(state, b);
 }
@@ -21357,12 +21439,12 @@ static void BuildAttackTapCtx(const GameState& state, bool is_pre_combat, int pe
     // Point 9: which candidates feed a live subtype scaler (ComputePlanTraits' casts_scaler_food).
     if (pending_atk > 0 && AttackTapPayerOrderEnabled())
     {
-        std::vector<const CardParams*> scaler_subs;   // each live scaler's params (subtype OR keyword form)
+        std::vector<std::pair<const CardDefinition*, const Permanent*>> scaler_subs;   // each live scaler (CastGrowsScaledDork)
         for (const Permanent& p : state.battlefield)
         {
             if (p.controller_index != active || p.tapped || p.def_absent) { continue; }
             const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-            if (d != nullptr && IsScaledManaDork(*d)) { scaler_subs.push_back(&d->params); }
+            if (d != nullptr && IsScaledManaDork(*d)) { scaler_subs.emplace_back(d, &p); }
         }
         if (!scaler_subs.empty())
         {
@@ -21372,9 +21454,9 @@ static void BuildAttackTapCtx(const GameState& state, bool is_pre_combat, int pe
                 if (a.kind != Action::Kind::CastFromHand) { continue; }
                 const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
                 if (d == nullptr) { continue; }
-                for (const CardParams* sub : scaler_subs)
+                for (const auto& [sd, body] : scaler_subs)
                 {
-                    if (!ScaledDorkCountsCast(d->card, *sub)) { continue; }
+                    if (!CastGrowsScaledDork(*sd, *body, *d)) { continue; }
                     if (ctx.cand_food.empty()) { ctx.cand_food.assign(cands.size(), 0); }
                     ctx.cand_food[static_cast<std::size_t>(j)] = 1;
                     break;
@@ -26029,9 +26111,13 @@ struct DorkGrowthGroup
     const std::string* sub; Color col; int live; int burst;
     int kw = -1;   // Overgrown Battlement's keyword form (mana_per_creature_keyword): grouped on the KEYWORD, sub = ""
     bool ench = false;   // Serra's Sanctum: every enchantment cast feeds it (sub = "")
+    int own_power = 0;   // of `live`, the dorks tapping for their own POWER (Marwyn): a lord feeder adds its bonus too
     int per_feeder() const { return live + burst; }
     // Can this CAST feed the group? Creatures only, except that the Sanctum counts enchantments.
     bool CountsCast(const Card& c) const { return ench ? c.IsEnchantment() : (c.IsCreature() && Counts(c)); }
+    // ...plus what a LORD feeder (Leaf-Crowned Visionary) adds to the power of each own-power dork, re-taps included.
+    int lord_gain(const CardDefinition& d) const
+    { return own_power > 0 ? (own_power + burst) * std::max(0, d.params.power_bonus) : 0; }
     // Does a creature card feed this group? The subtype read verbatim, or the keyword (ScaledDorkCountsCard's rule).
     bool Counts(const Card& c) const
     { return kw >= 0 ? c.HasKeyword(static_cast<Keyword>(kw)) : CardHasSubtype(c, *sub); }
@@ -26059,12 +26145,13 @@ static std::vector<DorkGrowthGroup> ScanDorkGrowthGroups(const GameState& state)
             gsub = &d->params.enters_watch_subtypes[0];
         }
         bool found = false;
+        const int own = d->params.mana_per_own_power ? 1 : 0;
         for (DorkGrowthGroup& g : out)
         {
             if (*g.sub == *gsub && g.kw == gkw && g.ench == d->params.mana_per_own_enchantment && g.col == d->params.produces[0])
-            { ++g.live; found = true; break; }
+            { ++g.live; g.own_power += own; found = true; break; }
         }
-        if (!found) { out.push_back({ gsub, d->params.produces[0], 1, 0, gkw, d->params.mana_per_own_enchantment }); }
+        if (!found) { out.push_back({ gsub, d->params.produces[0], 1, 0, gkw, d->params.mana_per_own_enchantment, own }); }
     }
     if (out.empty() || !UntapBurstGrowthEnabled()) { return out; }
     for (const Permanent& p : state.battlefield)
@@ -36915,9 +37002,13 @@ TurnSolver::MainContinuationScope::~MainContinuationScope()
 // Most likely the dredge probe applies are not billed to the decision budget and the nested search was what drained it
 // for a window-reaching probe, so more priced enumeration ran on, each list probed in full. That collapse wants a probe
 // charge first (wildpairfan::ProbeCharge is the shape); see logs/tt-native-crash/report.md on wip/tt-native-crash.
+static thread_local bool t_audit_apply = false;
+TurnSolver::AuditApplyScope::AuditApplyScope() : saved(std::exchange(t_audit_apply, true)) {}
+TurnSolver::AuditApplyScope::~AuditApplyScope() { t_audit_apply = saved; }
 static bool NativeWindowClosesOfferProbe()
 {
     if (t_main_continuation.live && greedywindow::t_depth >= 0) { return false; }   // searchable: run it as before
+    if (t_audit_apply) { return true; }   // a mana-oracle apply: the window opens a NEW decision, audited on its own
     return (g_dredge_probe_offer != nullptr && g_apd_depth == g_dredge_probe_depth)
         || (g_dredge_singleton_record != nullptr && g_apd_depth == g_dredge_singleton_record_depth)
         || (g_keranos_probe_offer != nullptr && g_apd_depth == g_keranos_probe_depth);
@@ -56151,8 +56242,9 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             // `credit_drop`: ritual credit withheld from this pass's pool (0 = the full credit, the
             // pre-existing pass). `seen`: X values already offered for this cost variant; a pass with
             // `credit_drop > 0` skips them (the full-credit pass never filters: byte-identical).
+            // `only_x`: these X values instead of the provider's sizing (the surge twins below).
             auto emit_x = [&](const ManaCost& xbase, const int pips_in, const bool surge_pending,
-                              const int credit_drop, std::vector<int>& seen)
+                              const int credit_drop, std::vector<int>& seen, const std::vector<int>* only_x = nullptr)
             {
                 // Each point of X is paid x_pips times (Crackle {X}{X}{X} = 3), so the max
                 // affordable X divides the leftover mana by x_pips.
@@ -56195,7 +56287,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                                           && (HinataInPlay(state) || gamesetup::OpponentHeads() >= 2);
                 const int  active_ci      = state.active_player_index;
                 const int  opp_life       = state.players[1 - active_ci].life;
-                for (int x : (mana_waived ? std::vector<int>{0}
+                for (int x : (mana_waived ? std::vector<int>{0} : only_x != nullptr ? *only_x
                     : ResolveProvider(state).XCandidates(state, def, max_x)))
                 {
                     if (x < 0 || (!mana_waived && x == 0)) { continue; }
@@ -56282,16 +56374,23 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     }
                 }
             };
-            {
-                std::vector<int> seen;
-                emit_x(base, CastXPips(def, state), false, 0, seen);
-                for (int c : lesser_credits) { emit_x(base, CastXPips(def, state), false, ritual_credit - c, seen); }
-            }
+            std::vector<int> printed_x;   // the X values offered at the cost payable now (the printed cost before any cast)
+            emit_x(base, CastXPips(def, state), false, 0, printed_x);
+            for (int c : lesser_credits) { emit_x(base, CastXPips(def, state), false, ritual_credit - c, printed_x); }
             if (!mana_waived && def.params.surge_cost.has_value() && state.spells_cast_this_turn == 0)
             {
                 bool co_cast = false;   // another non-land card in hand (a hand-cast spell can enable it)
-                for (std::size_t k = 0; k < ap.hand.size() && !co_cast; ++k)
-                { if (static_cast<int>(k) != i && !ap.hand[k].IsLand()) { co_cast = true; } }
+                std::vector<int> enabler_mvs;   // the distinct costs of those cards
+                for (std::size_t k = 0; k < ap.hand.size(); ++k)
+                {
+                    if (static_cast<int>(k) == i || ap.hand[k].IsLand()) { continue; }
+                    co_cast = true;
+                    const CardDefinition* ed = CardDatabase::Instance().LookupCached(ap.hand[k]);
+                    if (ed == nullptr) { continue; }
+                    const int mv = spell_cost(*ed, state).ManaValue();
+                    if (mv > 0 && std::find(enabler_mvs.begin(), enabler_mvs.end(), mv) == enabler_mvs.end())
+                    { enabler_mvs.push_back(mv); }
+                }
                 if (co_cast)
                 {
                     std::vector<int> seen;
@@ -56299,6 +56398,22 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     const int      spips = CastXPips(def, state, true);
                     emit_x(sbase, spips, true, 0, seen);
                     for (int c : lesser_credits) { emit_x(sbase, spips, true, ritual_credit - c, seen); }
+                    // The enabler is paid out of the same mana, so "Exploration, then Fall for the rest" needs the X that is
+                    // left after it: the passes above size X as if the enabler were free (right only for a ritual, whose
+                    // credit is already net of its cost), so beside a one-drop every X they offered was unpayable.
+                    for (int mv : enabler_mvs)
+                    {
+                        emit_x(sbase, spips, true, mv, seen);
+                        for (int c : lesser_credits) { emit_x(sbase, spips, true, ritual_credit - c + mv, seen); }
+                    }
+                    // ...and a TWIN for every printed X the surge sizing did not pick. Beside an enabling cast the apply
+                    // prices the printed variant at the surge cost anyway, so without a twin the mana gates charged the
+                    // printed cost for a line that costs the surge one and refused it (Storage Lands, 2027-01-01: 36
+                    // ENUM-GAPs, Exploration + Fall x7). Every X is now offered at both prices, each priced as paid.
+                    std::vector<int> twins;
+                    for (int x : printed_x)
+                    { if (std::find(seen.begin(), seen.end(), x) == seen.end()) { twins.push_back(x); } }
+                    if (!twins.empty()) { emit_x(sbase, spips, true, 0, seen, &twins); }
                 }
             }
             // The X-spell path exits here, before the ordinary multikicker fan
@@ -69388,6 +69503,20 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 actions.push_back(std::move(v));
             }
         }
+    }
+
+    // CROP ROTATION's credit (SacLandTutorPutsUntapped): one per cast, the named land's whole first tap. Only where the
+    // deck casts a sac-land spell in sequence: in the trailing sac pass its land arrives after every cast.
+    const bool sac_land_in_order = ResolveProvider(state).SacLandCastsInOrder();
+    for (Action& a : actions)
+    {
+        if (!sac_land_in_order) { break; }
+        if (a.kind != Action::Kind::CastFromHand || a.alt_cost || a.def == nullptr || !SacLandTutorPutsUntapped(*a.def))
+        { continue; }
+        const CardDefinition* ld = SacLandTutorCreditLand(state, a);
+        if (ld == nullptr) { continue; }
+        AddSourceToPool(a.rock_mana, state, *ld);
+        a.rock_mana.AddPool(LandTapBonusForDef(state, state.active_player_index, *ld));
     }
 
     // TIMELESS WITNESS post-pass ("When this creature enters, return target card from your
@@ -83819,6 +83948,7 @@ PlanTraits TurnSolver::ComputePlanTraits(const GameState& state, const std::vect
 
     // Board scan: copy magnet + the untapped subtype scalers (whose subtype the food test needs).
     const CardDefinition* scalers[4];
+    const Permanent* scaler_body[4];   // ...and its permanent (CastGrowsScaledDork: Marwyn grows by counters and lords)
     int n_scalers = 0;
     // Line {C} hold: a blink OUTLET already on the board whose activation carries a {C} pip
     // (Eldrazi Displacer {2}{C}). A plan that casts an ETB-untap payload beside it assembles a
@@ -83842,7 +83972,8 @@ PlanTraits TurnSolver::ComputePlanTraits(const GameState& state, const std::vect
         // double-Draught turn tapped the dorks and forfeited the winning attack).
         if (HeroismMagnetTraitOn() && d->params.frontline_copy_tokens > 0)
         { t.copy_magnet_live = true; }
-        if (!p.tapped && IsScaledManaDork(*d) && n_scalers < 4) { scalers[n_scalers++] = d; }
+        if (!p.tapped && IsScaledManaDork(*d) && n_scalers < 4)
+        { scaler_body[n_scalers] = &p; scalers[n_scalers++] = d; }
     }
 
     // Plan scan: an own-creature pump (Invigorate-class target_own_creature with a bonus, or any
@@ -84040,7 +84171,7 @@ PlanTraits TurnSolver::ComputePlanTraits(const GameState& state, const std::vect
         {
             for (int s = 0; s < n_scalers && !t.casts_scaler_food; ++s)
             {
-                if (ScaledDorkCountsCast(d->card, scalers[s]->params))
+                if (CastGrowsScaledDork(*scalers[s], *scaler_body[s], *d))
                 { t.casts_scaler_food = true; }
             }
         }
@@ -85764,7 +85895,7 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
         // SfT-first by the funding order.
         const bool etb_treasure_only = a.ritual_float == 0 && a.def != nullptr
                                     && (a.def->params.etb_creates_treasures > 0
-                                        || LandSearchPutsUntapped(*a.def))
+                                        || CastPutsUntappedLand(*a.def))
                                     && !a.def->params.mana_rock;
         // A PURE COLOUR CONVERTER is not a producer. An any-colour filter with no free mode
         // (Arcum's Astrolabe: "{1}, {T}: Add one mana of any color", `filter_no_free_colorless`)
@@ -109793,7 +109924,8 @@ static bool LodgeUntapDeadInSelection(const GameState& state, const std::vector<
         if (a.def->params.etb_untap_lands > 0 || a.def->params.untap_x_mana_sources
             || UntapLandActionBoundCredit(&state, a) > 0) { return false; }
         demand += std::max(0, a.cost.ManaValue());
-        for (const DorkGrowthGroup& dg : dork_growth) { if (dg.CountsCast(a.def->card)) { grow += dg.per_feeder(); } }
+        for (const DorkGrowthGroup& dg : dork_growth)
+        { if (dg.CountsCast(a.def->card)) { grow += dg.per_feeder() + dg.lord_gain(*a.def); } }
         if (!lg_w.empty()) { grow += lg_w[static_cast<std::size_t>(j)]; }
     }
     if (n_untap == 0) { return false; }
@@ -109924,39 +110056,7 @@ static void BuildOdoLineSupply(const GameState& state, const ManaPool& pool, con
     }
     const int lands = LiveDevotionLands(state);
     const std::size_t m = cands.size();
-    // SURGE (CR 702.117; Fall of the Titans). Before any spell is cast this turn a PRINTED-cost variant carries its
-    // printed cost in a.cost, yet beside an enabling cast the apply and the walk price it at the SURGE cost (the live
-    // count; see SubsetHasUnenabledSurge). Where its surge-priced twin (same slot, X, targets) is a candidate the
-    // printed variant is folded beside an enabler, and alone the printed price is the right one. Where NO twin exists
-    // (the surge emission sizes its own X values), the gate charged the printed price for a line the payer pays at
-    // the surge price. Credit printed - surge (same X) as this candidate's own gain whenever ANOTHER hand cast is a
-    // candidate (a possible enabler; the cast-order rank is not checked, so a lone or unordered selection is LOOSE,
-    // never tight). Storage Lands 2026-12-28: 46 odo-selgate ENUM-GAPs, Crackle x1 + Seething Song + Fall x2/x3.
-    std::vector<int> surge_rel;
-    if (state.spells_cast_this_turn == 0)
-    {
-        for (std::size_t j = 0; j < m; ++j)
-        {
-            const Action& a = cands[j];
-            if (a.kind != Action::Kind::CastFromHand || a.surge_pending || a.def == nullptr
-                || !a.def->params.surge_cost.has_value()) { continue; }
-            bool enabler = false, twin = false;
-            for (std::size_t k = 0; k < m && !twin; ++k)
-            {
-                const Action& o = cands[k];
-                if (k == j || o.kind != Action::Kind::CastFromHand) { continue; }
-                if (o.surge_pending && o.hand_index == a.hand_index && o.chosen_x == a.chosen_x
-                    && o.crackle_targets == a.crackle_targets && o.card_name == a.card_name) { twin = true; }
-                else if (o.hand_index != a.hand_index) { enabler = true; }
-            }
-            if (twin || !enabler) { continue; }
-            const int sc = CastBaseCost(*a.def, state, true).ManaValue()
-                         + std::max(0, static_cast<int>(a.chosen_x)) * CastXPips(*a.def, state, true);
-            const int rel = static_cast<int>(a.cost.ManaValue()) - sc;
-            if (rel > 0) { if (surge_rel.empty()) { surge_rel.assign(m, 0); } surge_rel[j] = rel; }
-        }
-    }
-    if (n_alch == 0 && n_rag == 0 && lands == 0 && surge_rel.empty()) { return; }
+    if (n_alch == 0 && n_rag == 0 && lands == 0) { return; }
     out.gain.assign(m, 0);
     int cast_cands = 0;
     for (const Action& a : cands) { if (a.kind == Action::Kind::CastFromHand) { ++cast_cands; } }
@@ -109979,7 +110079,6 @@ static void BuildOdoLineSupply(const GameState& state, const ManaPool& pool, con
         if (n_rag > 0 && best_creature > 0 && a.kind == Action::Kind::CastFromHand
             && (a.cost.has_x || a.cost.ManaValue() >= rag_min))
         { g += static_cast<long long>(n_rag) * best_creature; }
-        if (!surge_rel.empty()) { g += surge_rel[j]; }
         out.scalar_all += g;
         if (lands > 0)
         {
@@ -111940,12 +112039,19 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
         // the same order the executor's stable within-tier sort realises, so the credit never
         // promises a sequencing the apply will not take. EnumeratePlans only, never Solve (the
         // Medallion precedent: an optimistic hint is sound only where a rollout validates it).
+        // `growth_uncredited`: the growth this credit leaves out -- the feeders past the prefix it can stage in selection
+        // order, and a lord's bonus on a dork tapping for its own power. New total mana only the sequenced walk can
+        // judge: exec_feas_rescues asks it when the flat total plus this could pay. Wellwisher Elves, 2027-01-01: Pelt
+        // Collector, Fyndhorn Elves, then Dwynen off a Priest of Titania grown to four was refused because Dwynen came
+        // before the second one-drop in the selection.
+        int growth_uncredited = 0;
         if (!dork_growth.empty())
         {
             for (const DorkGrowthGroup& dg : dork_growth)
             {
                 static thread_local std::vector<int> s_growth_mvs;
                 s_growth_mvs.clear();
+                int lord_gain = 0;
                 ManaCost feeder_costs;
                 for (int j : sel)
                 {
@@ -111954,6 +112060,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
                     if (!dg.CountsCast(c.def->card)) { continue; }
                     s_growth_mvs.push_back(c.cost.ManaValue());
                     AddCostCarryingHybrids(feeder_costs, c.cost);
+                    lord_gain += dg.lord_gain(*c.def);
                 }
                 if (s_growth_mvs.empty()) { continue; }
                 int units = 0;
@@ -111963,6 +112070,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
                     int avail = pool.Total();   // scalar prefix: partial chains still earn partial credit
                     for (int mv : s_growth_mvs) { if (avail < mv) { break; } avail -= mv; ++units; }
                 }
+                growth_uncredited += dg.per_feeder() * (static_cast<int>(s_growth_mvs.size()) - units)
+                                   + lord_gain;
                 if (units <= 0) { continue; }
                 ManaPool grow;
                 grow.Add(dg.col, dg.per_feeder() * units);   // + the Lodge burst re-tapping the grown dork
@@ -112501,11 +112610,14 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
                                                  || pending_enter_haste || pending_plan_haste || pending_devotion_growth
                                                  || pending_put_reducer || pending_lord_reducer)
                 && SpellReducerOrderDomainSel(state, cands, sel);
-            if (!ef_on && !seq_on_etb && !seq_on_aura && !pending_noncombat_discount
+            // A scaled dork grown by the line itself, past what the flat credit counted (`growth_uncredited`, above).
+            const bool pending_dork_growth = growth_uncredited > 0
+                && combined.ManaValue() <= static_cast<int>((credited ? eff : pool).Total()) + growth_uncredited;
+            if (!ef_on && !seq_on_etb && !seq_on_aura && !pending_noncombat_discount && !pending_dork_growth
                 && !pending_enter_haste && !pending_plan_haste && !pending_devotion_growth && !pending_put_reducer
                 && !pending_lord_reducer && !pending_spell_reducer)
             { return false; }
-            bool interacts = (ef_on && any_hinata_credit) || pending_noncombat_discount
+            bool interacts = (ef_on && any_hinata_credit) || pending_noncombat_discount || pending_dork_growth
                           || pending_enter_haste || pending_plan_haste || pending_devotion_growth || pending_put_reducer
                           || pending_lord_reducer || pending_spell_reducer;
             int  aura_bonus  = 0;           // new mana a same-subset land Aura brings online
@@ -112714,7 +112826,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
             // pay. EDF seed 1100006 gi5 T2 (Kitchen + Adarkar Wastes, {Trace of Abundance, Cloud of Faeries x2}):
             // four coloured pips against pool 2 + Trace 1, rejected here, where each Cloud's two untaps pay the next
             // cast (mana-oracle ENUM-GAP). Computed only when the ceiling would reject; still an upper bound.
-            int ef_ceiling = static_cast<int>((credited ? eff : pool).Total()) + aura_bonus + plan_haste_sel;
+            int ef_ceiling = static_cast<int>((credited ? eff : pool).Total()) + aura_bonus + plan_haste_sel + growth_uncredited;
             const int ef_pips = combined.ManaValue() - combined.generic;
             // ...and what the members' RESOLUTIONS add (MTG_EF_SCALAR_MEMBER_SUPPLY, DEFAULT ON; =0 -> as before): Apex's
             // ten, a joining land-tap bonus, Three Tree City growth (EfScalarMemberSupply), plus the Aura bonus once more
@@ -112811,7 +112923,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
                                + (FloatLeftoverManaEnabled() ? 0
                                   : static_cast<int>(state.floating_mana.Total() + state.floating_creature_mana.Total()
                                                      + state.floating_bigspell_mana.Total()))
-                               + aura_bonus * (1 + untap_land_srcs)
+                               + aura_bonus * (1 + untap_land_srcs) + growth_uncredited
                                + EfTotalMemberFloat(cands, sel);
                 int dev_x = 0;
                 int spend[16];
@@ -114356,7 +114468,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
         int matches = 0;
         for (const Action& a : cands)
         {
-            if (a.kind == Action::Kind::CastFromHand && a.def && dg.CountsCast(a.def->card)) { ++matches; }
+            if (a.kind == Action::Kind::CastFromHand && a.def && dg.CountsCast(a.def->card))
+            { ++matches; growth_bound += dg.lord_gain(*a.def); }
         }
         growth_bound += dg.per_feeder() * matches;
     }
