@@ -3364,6 +3364,10 @@ public:
     // flips run at their queued steps). Read by both plan summaries (LineSummaryOfPlan, main.cpp SummarizePlan).
     static std::vector<std::size_t> FaceUpDisplayOrder(const GameState* state, const Plan& plan);
     static void              ApplyPlan(GameState& state, const Plan& plan, bool is_pre_combat);
+    // The names of the casts `plan` DECLARES but its apply on a copy of `state` drops (an unpayable cast: the
+    // enumeration's simultaneous ritual credit, a missing reveal). The same apply as ApplyPlan, with the drop sink
+    // armed; `state` is untouched. s11fix-cyc item 3 (the NC-K vote's honest twin of a dropping candidate).
+    static std::vector<std::string> DroppedCastNames(const GameState& state, const Plan& plan, bool is_pre_combat);
     // Build the real dynamic replay script while applying a fixed plan, for executor parity tests.
     static void ApplyPlanWithRecordsForTest(GameState& state, Plan& plan, bool is_pre_combat);
     // How many candidates the SUMMIT-TWIN FOLD has declined in this process (TurnSolver.cpp SummitTwinFold).

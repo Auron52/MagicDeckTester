@@ -6300,6 +6300,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         int adapt_steps = 0, n_cgate = 0;   // vote-adaptive (log only): worlds escalations, gated rounds
                         int n_suspect = 0, n_yield = 0, n_lambda = 0;   // s11fix-vote (log only): suspect escalations, idle yields, lambda changes
                         int n_swap = 0;   // s11fix-vote2 item A (log only): land-swap twins added
+                        int n_honest = 0;   // s11fix-cyc item 3 (log only): honest twins of dropping candidates added
                         const bool vote_on = (n_prop > 1 || lone || n_nwtop > 0) && smaj_k < 0;
                         if (vote_on)
                         {
@@ -7176,6 +7177,75 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                     if (cand.size() > swap_from) { score(swap_from); }
                                 }
                             }
+                            // THE HONEST TWIN OF A DROPPING CANDIDATE (s11fix-cyc item 3; nck::HonestReduction,
+                            // MTG_NCK_HONEST_TWIN, DEFAULT ON, =0 off; a completeness addition: candidates are added, none
+                            // removed). The dropping filter below does not play a candidate whose root apply dropped a
+                            // declared cast (Seething Song declared on two lands: the enumeration's simultaneous ritual credit).
+                            // Its record said "the honest subset of such a plan is its own (clean) plan in every world's
+                            // enumeration" -- true, but enumerated is not proposed: inside each world the dropping plan reads the
+                            // win turn of what its apply really did, the honest subset's tie goes to it only on an EXACT tie
+                            // (MTG_DROPPED_LOSES_TIE), and no world returned the subset. S11__Cyclone__Merfolk__00 seq 23 and
+                            // S11__Merfolk__Cyclone__00 seq 17: `{Bluffs + Song + Ponder + Brainsurge}` won 8/8 and 7/8, was
+                            // correctly not played, and the choice fell to "Bluffs, nothing" or a blind Curator cycle -- the T2
+                            // Ponder was never scored. So: for each scored candidate whose line dropped a cast, its plays minus
+                            // the casts its apply drops (TurnSolver::DroppedCastNames on its world's view) are looked up in that
+                            // world's root enumeration (the same plays, lifetwin::SpellsKey; the candidate's own land group
+                            // first, then basics, other lands, fetches) and the first such plan joins the candidates, scored on
+                            // every world like any other (the sound bound drops one that cannot reach the leader). Real duel
+                            // turns only (exec_unpaid_is_drop, the dropping filter's arming). Bounded: at most
+                            // MTG_NCK_HONEST_TWIN_CAP (default 2) candidates per decision, each one probe apply plus up to K
+                            // restricted searches charged to the decision's extra units; nothing when no candidate drops.
+                            if (nck::HonestTwinOn() && exec_unpaid_is_drop && !HumanPlayActive())
+                            {
+                                static const int s_honest_cap = std::max(1, EnvInt("MTG_NCK_HONEST_TWIN_CAP", 2));
+                                const std::size_t honest_from = cand.size();
+                                for (std::size_t c = 0; c < honest_from && c < cline.size(); ++c)
+                                {
+                                    if (static_cast<int>(cand.size() - honest_from) >= s_honest_cap) { break; }
+                                    if (bounded[c] != 0 || cline[c].phases.empty() || cline[c].root_drops <= 0) { continue; }
+                                    const TurnSolver::Plan& P = cline[c].phases.front().plan;
+                                    const int w = (line_k[c] < K) ? line_k[c] : 0;
+                                    const GameState& wv = views[static_cast<std::size_t>(w)];
+                                    nck::InstallSample(w);
+                                    const std::vector<std::string> gone = TurnSolver::DroppedCastNames(wv, P, is_pre_combat_main);
+                                    if (gone.empty()) { continue; }
+                                    const TurnSolver::Plan R = nck::HonestReduction(P, gone);
+                                    const std::uint64_t sk = lifetwin::SpellsKey(R, wv);
+                                    std::vector<nck::LandSwapCand> found;
+                                    const auto p_group = nck::LandSwapGroup(P);
+                                    for (TurnSolver::Plan& q : TurnSolver::EnumerateMainPlans(wv, is_pre_combat_main))
+                                    {
+                                        if (q.land_from_top || q.land_from_gy || q.land_decided != R.land_decided) { continue; }
+                                        if (lifetwin::SpellsKey(q, wv) != sk) { continue; }
+                                        const CardDefinition* qd = (q.land_decided && !q.land_to_play.empty())
+                                            ? CardDatabase::Instance().Lookup(q.land_to_play) : nullptr;
+                                        const int q_fetch_life = qd != nullptr ? qd->params.land_search_activation_life_cost : 0;
+                                        nck::LandSwapCand lc;
+                                        lc.group = nck::LandSwapGroup(q);
+                                        lc.rank = lc.group == p_group ? -1
+                                                : (qd != nullptr && qd->card.HasSupertype(Supertype::Basic)) ? 0 : q_fetch_life > 0 ? 2 : 1;
+                                        lc.plan = std::move(q);
+                                        found.push_back(std::move(lc));
+                                    }
+                                    for (const nck::LandSwapCand& lc : nck::LandSwapOrder(std::move(found)))
+                                    {
+                                        const std::string tk = nck::RootKey(lc.plan, &wv);
+                                        if (tk == "<pass>" || !add_cand(tk)) { continue; }
+                                        prop_lines.emplace(tk, nck::LandTwinLine(lc.plan, is_pre_combat_main, m_max_turns));
+                                        ++n_honest;
+                                        if (s_fd_trace || s_nck_trace)
+                                        {
+                                            std::string g;
+                                            for (const std::string& x : gone) { g += (g.empty() ? "" : ",") + x; }
+                                            std::fprintf(stderr, "[nc-k]   honest twin of cand %zu {%s} (drops %s, world %d): {%s}\n",
+                                                         c, cand[c].c_str(), g.c_str(), w, tk.c_str());
+                                        }
+                                        break;   // one per dropping candidate
+                                    }
+                                }
+                                nck::InstallSample(0);
+                                if (cand.size() > honest_from) { score(honest_from); }
+                            }
                             // THE DECIDING-CELL RE-SCORE (MTG_NCK_RESCORE_NW, DEFAULT ON, =0 off; logs/duel/s7fix-vote.md item 3). A
                             // restricted score is ONE decision budget, and under a budget its "no win" is not a refutation: a
                             // larger board is a larger tree, so the same budget can end before the line's win is found. Then one
@@ -7534,6 +7604,10 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                                 ? CardDatabase::Instance().Lookup(lp.land_to_play) : nullptr;
                                             if (ld != nullptr) { life = ld->params.land_search_activation_life_cost; }
                                         }
+                                        // s11fix-cyc item 1b (nck::WalkCycleLife, MTG_NCK_OWN_LIFE_WALK, DEFAULT ON): the cycling
+                                        // life paid into a live Cyclone walk buys the win attempt; it is not saveable life.
+                                        if (!tl.phases.empty())
+                                        { life = std::max(0, life - nck::WalkCycleLife(tl.phases.front().plan, tv)); }
                                         cost[i] = cost[i] * 64 + std::min(63, std::max(0, life));
                                     }
                                 }
@@ -7871,12 +7945,12 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         for (const std::string& o : own) { agree0 += (o == own[0]) ? 1 : 0; }
                         std::fprintf(stderr, "[nc-k] seed=%llu T%d pre=%d K=%d agree0=%d proposed=%d cands=%zu rounds=%d dropped=%d "
                                      "pick=%d changed=%d extra_units=%lld nowin=%d landtie=%d drtie=%d drm=%d fid=%d lone=%d bound=%d rescored=%d "
-                                     "nwtop=%d yield=%d lambda=%d swap=%d job=%s\n",
+                                     "nwtop=%d yield=%d lambda=%d swap=%d honest=%d job=%s\n",
                                      static_cast<unsigned long long>(state.game_seed), state.turn_number,
                                      is_pre_combat_main ? 1 : 0, K, agree0, n_prop, cand.size(), rounds, dropped, picked,
                                      (vote_on && cand[static_cast<std::size_t>(picked)] != own[0]) ? 1 : 0, extra, nowin, landtie,
                                      drtie, drm, fid,
-                                     lone ? 1 : 0, n_bound, n_rescored, n_nwtop, n_yield, n_lambda, n_swap,
+                                     lone ? 1 : 0, n_bound, n_rescored, n_nwtop, n_yield, n_lambda, n_swap, n_honest,
                                      heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-");
                         // duel-speed: the per-decision cost line's vote figures (LOG ONLY; DuelChannel.h duelcost).
                         duelcost::t_vote_extra += extra;

@@ -161994,6 +161994,17 @@ void TurnSolver::ApplyPlan(GameState& state, const Plan& plan, bool is_pre_comba
     ApplyPlanDirect(state, plan, is_pre_combat);
 }
 
+std::vector<std::string> TurnSolver::DroppedCastNames(const GameState& state, const Plan& plan, bool is_pre_combat)
+{
+    std::vector<std::string> dropped;
+    std::vector<std::string>* const saved = g_enum_drop_names;
+    g_enum_drop_names = &dropped;
+    GameState copy = state;
+    ApplyPlanDirect(copy, plan, is_pre_combat);
+    g_enum_drop_names = saved;
+    return dropped;
+}
+
 void TurnSolver::ApplyPlanWithRecordsForTest(GameState& state, Plan& plan, bool is_pre_combat)
 {
     std::vector<Action> records;

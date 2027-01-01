@@ -213,6 +213,36 @@ inline void AppendPinList(std::string& s, const char* t, const std::vector<int>&
 // sample). Left out, as before: post-reveal pins (scry / etbdig / ponder / putback / look_top / keranos -- re-decided
 // after the reveal), later-window pins (combat, end step, cleanup, next upkeep: the window re-decides or the plan's
 // recorded state pin rides along), breakpoint continuations, and metadata (value, groups, move_tier, labels).
+// A CYCLE WALK'S CAST-TRIGGER TARGET PIN IS POST-REVEAL (s11fix-cyc item 2; MTG_NCK_CTT_REVEAL_FOLD, DEFAULT ON, =0 keys it
+// as before; a sound identity fold). Plan::cast_trigger_target_choice is the rank policy for a targeted cast trigger
+// (Ulamog's "exile two target permanents" / "destroy target permanent"). When the plan CASTS such a card from hand the
+// trigger's source is known at the root and the rank is a root decision (keyed). When the only route to the trigger is the
+// plan's cycle seed (Unpredictable Cyclone's walk free-casts whatever creature it reaches; TurnSolver
+// CycleSeedCastTriggerTargets gives the axis to every such plan), WHICH card the walk reaches -- and so whether any trigger
+// fires, with how many targets -- is revealed only by the walk, and a player picks the targets then: a post-reveal pin like
+// Ponder's keep or the Chandra +1's cast pin, which the key already leaves out. Keyed, every rank was its own candidate:
+// S11__Cyclone__Merfolk__00 seq 62 ran 20 completeness rounds, each re-finding `Unpredictable Cyclone + Street Wraith`
+// with the next rank (#ctt1 .. #ctt18: one plan scored 19 times, the exclusion round never excluding the next rank), and
+// the turn cost 420 s. Folded, the exclusion removes every rank at once and each world's restricted search takes its own
+// best rank (the targets the walk's actual hit wants). Nothing is removed: every rank stays a searched root variant.
+inline bool CttRevealFoldOn()
+{
+    static const bool on = EnvOn("MTG_NCK_CTT_REVEAL_FOLD", true);
+    return on;
+}
+inline bool CttIsPostReveal(const TurnSolver::Plan& p)
+{
+    if (!CttRevealFoldOn() || CycleSeedOf(p.actions) == nullptr) { return false; }
+    for (const Action& a : p.actions)
+    {
+        if (IsCycleSeed(a)) { continue; }
+        const CardDefinition* d = a.def != nullptr ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+        if (d == nullptr) { continue; }
+        if (d->params.cast_trigger_exile_target_permanents > 0 || d->params.cast_trigger_destroy_target_permanents > 0)
+        { return false; }   // a hand-cast trigger card: the rank is a root decision
+    }
+    return true;
+}
 inline void AppendPlanAxes(std::string& s, const TurnSolver::Plan& p, const GameState* root)
 {
     auto tok = [&s](const char* t, long long v) { s += " #"; s += t; s += std::to_string(v); };
@@ -226,7 +256,7 @@ inline void AppendPlanAxes(std::string& s, const TurnSolver::Plan& p, const Game
     if (p.land_search_act_slot != -1) { tok("lsa", p.land_search_act_slot); }
     if (p.land_search_before_land) { s += " #lsb"; }
     if (p.landfall_target_choice >= 0) { tok("lft", p.landfall_target_choice); }
-    if (p.cast_trigger_target_choice >= 0) { tok("ctt", p.cast_trigger_target_choice); }
+    if (p.cast_trigger_target_choice >= 0 && !CttIsPostReveal(p)) { tok("ctt", p.cast_trigger_target_choice); }
     if (p.etbcounter_choice >= 0) { tok("etbc", p.etbcounter_choice); }
     if (p.sweep_choice >= 0) { tok("sweep", p.sweep_choice); }
     if (p.le_fire_choice >= 0) { tok("lef", p.le_fire_choice); }
@@ -1235,9 +1265,70 @@ inline std::vector<std::size_t> DroppingFilter(const std::vector<char>& drops)
     }
     return keep;
 }
+// THE HONEST TWIN OF A DROPPING CANDIDATE (s11fix-cyc item 3; MTG_NCK_HONEST_TWIN, DEFAULT ON, =0 off; a completeness
+// addition). `p` with one declared action removed per name in `dropped` (the casts its own apply dropped, TurnSolver::
+// DroppedCastNames), each the LAST not-yet-removed action of that name (a drop happens at the cast's turn in the order,
+// and a later copy is the one the mana ran out for). Only hand / graveyard casts are removed. Pure; unit-tested.
+inline TurnSolver::Plan HonestReduction(const TurnSolver::Plan& p, const std::vector<std::string>& dropped)
+{
+    TurnSolver::Plan q = p;
+    for (const std::string& nm : dropped)
+    {
+        for (std::size_t i = q.actions.size(); i-- > 0;)
+        {
+            const Action& a = q.actions[i];
+            if ((a.kind == Action::Kind::CastFromHand || a.kind == Action::Kind::CastFromGraveyard) && a.card_name.str() == nm)
+            {
+                q.actions.erase(q.actions.begin() + static_cast<std::ptrdiff_t>(i));
+                break;
+            }
+        }
+    }
+    return q;
+}
+inline bool HonestTwinOn()
+{
+    static const bool on = EnvOn("MTG_NCK_HONEST_TWIN", true);
+    return on;
+}
 // Life spent for nothing by a root plan: its apply cost our life (`life_lost` > 0: a fetch, a paid shock, Street Wraith)
 // and did nothing with it -- no spell cast (`casts_made` == 0) and no declared action besides casts, the land and fetch
 // cracks (`other_actions` == 0). `casts_made` < 0 = not measured: never wasted (the old order).
+// LIFE THAT BUYS THE WALK IS NOT SAVEABLE LIFE (s11fix-cyc item 1b; MTG_NCK_OWN_LIFE_WALK, DEFAULT ON, =0 counts it as
+// before). The vote's own-life key (MTG_NCK_OWN_LIFE_TIE) applies the USER's ruling "Any life you can save without costing
+// something else can potentially be the life that keeps you alive" to exactly tied candidates whose plays may DIFFER. Life
+// paid as the cost of cycling a card INTO A LIVE CYCLE-DRAW REPLACEMENT (Unpredictable Cyclone on our battlefield, or cast
+// by the same plan: the cycle walks to a free-cast creature) is the price of the deck's win attempt, not life that a
+// cheaper line saves "without costing something else": the cheaper line gives up the walk. S11__Cyclone__Merfolk__00 seq
+// 62: `Unpredictable Cyclone + Street Wraith` (2 life, the walk) tied `Brainstorm` on every world; under the key the
+// Wraith's 2 life ranked the walk below the cantrip. A plain cycle with no replacer live (a blind Street Wraith cycle for
+// one card) keeps its life counted: holding the Wraith there does save the life (USER item 6 / the blind-cycle finding).
+// Returns the cycling life the plan's cycles pay into a live replacer; 0 when none (or the lever is off).
+inline bool OwnLifeWalkOn()
+{
+    static const bool on = EnvOn("MTG_NCK_OWN_LIFE_WALK", true);
+    return on;
+}
+inline int WalkCycleLife(const TurnSolver::Plan& p, const GameState& s)
+{
+    if (!OwnLifeWalkOn() || !s.deck_has_cycle_draw_replacement) { return 0; }
+    const int me = s.active_player_index;
+    auto replacer = [](const CardDefinition* d) { return d != nullptr && d->params.cycle_draw_exile_shared_type_freecast; };
+    bool live = false;
+    for (const Permanent& pm : s.battlefield)
+    {
+        if (pm.controller_index == me && replacer(CardDatabase::Instance().LookupCached(pm.card))) { live = true; break; }
+    }
+    int life = 0;
+    for (const Action& a : p.actions)
+    {
+        const CardDefinition* d = a.def != nullptr ? a.def : CardDatabase::Instance().Lookup(a.card_name);
+        if (a.kind == Action::Kind::CastFromHand && replacer(d)) { live = true; continue; }   // cast before its seed
+        if (a.kind != Action::Kind::DigDraw || a.dig_sacrifice || d == nullptr) { continue; }
+        if (live && d->params.cycling_cost.has_value()) { life += std::max(0, d->params.cycling_life_cost); }
+    }
+    return life;
+}
 inline bool WastedLife(int life_lost, int casts_made, int other_actions)
 {
     return life_lost > 0 && casts_made == 0 && other_actions == 0;
