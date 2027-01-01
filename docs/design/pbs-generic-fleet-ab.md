@@ -54,6 +54,13 @@ Smoke cost, for the suite-speed work: the pre-rebase smoke (base `70f62f589`) us
 349 rows; bottoming 25% of CPU; Flicker, Panglacial and Donate with their 2HG rows 21%.
 The run data is in `build/scratch/claude/pbs-mult/` on the 24-thread machine only.
 
+**2027-01-01 08:50 UTC: LANDING ON HOLD on z0232** (seed 120232, game index 232). It does NOT recover at d8 b0 (T6; the stop-off
+arm at play settings wins T5). 17 of 25 replays in: 16 recovered, 1 not. Of the 8 running, z0071 z0123 z0219 z0256 z0474 z0494
+recover at 4x or 16x; z0318 and z0480 do not. z0232 at play settings: both arms are identical to T3, where the stop-off arm casts
+Magus of the Bazaar (T5 Replenish) and the stop-on arm holds it to T4 (T6). The stop is inert at an unlimited budget by
+construction, so the stop-off arm should also miss T5 at d8 b0: a suspected separate search gap, NOT yet confirmed. Running `nE`:
+d3 / d4 b0 with both arms, d5 / d6 b0 stop off, and stop off at 4x / 16x. Landing with an unrecovered game is the USER's call.
+
 **PBS on Prevent Damage: NOT neutral, not adopted.** All 2,700 pairs +0.0141 turns/game (SE 0.0029; 95% interval
 [+0.0084, +0.0198]; 50 slower, 12 faster), 0.645x units, 0.586x CPU. The final 1,600 alone (seeds 110000+g): +0.0187
 (SE 0.0040; 36 / 6). The first 500 pairs (+0.0020) were a favourable sample. The USER's condition was "very close to
