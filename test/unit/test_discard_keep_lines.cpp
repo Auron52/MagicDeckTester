@@ -184,16 +184,16 @@ TEST_CASE("Keep lines: both flags are ON by default, and off is the generic rule
         CHECK(prov.ShipsBucketBottoming(s));
         KlBottom(kd, s, 1, trials);
         CHECK(trials == 0);
-        { const KlArms none{ {}, { kd.discard, kd.bottom } };
+        { const KlArms none({}, { kd.discard, kd.bottom });
           CHECK_FALSE(prov.HasCleanupDiscardPolicy(s));
           CHECK_FALSE(prov.ShipsBucketBottoming(s));
           CHECK(prov.CleanupDiscardCandidates(s, nullptr) == generic);
           KlBottom(kd, s, 1, trials);
           CHECK(trials > 0); }
-        { const KlArms bottom_only{ { kd.bottom }, { kd.discard } };       // no policy, no bottoming by it
+        { const KlArms bottom_only({ kd.bottom }, { kd.discard });       // no policy, no bottoming by it
           CHECK_FALSE(prov.ShipsBucketBottoming(s));
           CHECK(prov.CleanupDiscardCandidates(s, nullptr) == generic); }
-        { const KlArms discard_only{ { kd.discard }, { kd.bottom } };     // the cleanup follows the policy, bottoms stay trial games
+        { const KlArms discard_only({ kd.discard }, { kd.bottom });     // the cleanup follows the policy, bottoms stay trial games
           CHECK(prov.HasCleanupDiscardPolicy(s));
           CHECK_FALSE(prov.ShipsBucketBottoming(s));
           const std::vector<int> cand = prov.CleanupDiscardCandidates(s, nullptr);
