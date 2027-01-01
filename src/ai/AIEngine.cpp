@@ -7244,6 +7244,20 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                         for (std::size_t ci = 0; ci < cells.size(); ++ci)
                                         {
                                             const nck::Cell& rc = cells[ci];
+                                            const std::size_t kk = static_cast<std::size_t>(rc.k);
+                                            const int want = s_rescore_deep ? nck::RescoreDepth(depths, rc.k, m_lookahead_depth)
+                                                                            : depths[kk];
+                                            if (s_rescore_deep && want <= depths[kk] && csame[rc.c][kk] != 0) { continue; }
+                                            const int pick_fd = rc.pick < fdepth.size() ? fdepth[rc.pick][kk] : 0;
+                                            const int floor = (s_rescore_fid && pick_fd > fdepth[rc.c][kk]) ? pick_fd : 0;
+                                            (void)post_cell(rc.c, rc.k, s_mult, want > depths[kk] ? want : 0, true, &rres[ci],
+                                                            floor, floor > 0);
+                                        }
+                                        pw->WaitAll();
+                                    }
+                                    for (std::size_t ci = 0; ci < cells.size(); ++ci)
+                                    {
+                                        const nck::Cell& rc = cells[ci];
                                         if (rc_admit >= 0 ? rc_admit-- <= 0 : !vpool.CanPay(1))
                                         {
                                             ++duelcost::t_vote_declined;
