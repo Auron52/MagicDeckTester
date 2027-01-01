@@ -92,6 +92,20 @@ void CensusAdd(const CensusSnap& before, const LookaheadCfg& after);
 bool HoldWindowEotOn();
 int EndStepPlayout(const duelresp::Responder& r, GameState& active, GameState& own);
 
+// S11FIX-FCAST item 2: THE FORECAST SIDE'S END-STEP WINDOW AT THE TOP LEVEL OF A FORECAST GAME (DuelRunner.cpp
+// ForecastEndStepWindow decides it; this is the menu half). `s` is the forecast side's state (player 0) with the other
+// side projected in (player 1), at the other side's end step, exactly the state the lookahead's reaction walk reads at a
+// notional end step. The menu is the one the walk's EndStep point offers (the provider's DuelResponseMenu at the EndStep
+// window on a mirror of the active side; counters and multi-card pitches filtered out, as there).
+//   ForecastEndStepWidth: 1 + the number of options (1 = nothing to decide: no responder, no EndStep window named, or an
+//   empty menu). Read on a copy; `s` is unchanged.
+//   ForecastEndStepTake: takes option `rank` (1-based) ONCE on `s`, exactly as the walk applies a pinned rank (costs, cast,
+//   resolution in the mirror mapped back: both lives, removed projections, our permanents it destroyed); the option's
+//   own resolution sub-choices (an OwnerChoose, a ResChoice of ours, a follow-up) take rank 0, the provider's default, as
+//   the window scorer's leaf does (RespCtx::owner_search false). rank 0 does nothing.
+int ForecastEndStepWidth(const GameState& s);
+void ForecastEndStepTake(GameState& s, int rank);
+
 // What the reactions of one notional opponent turn did to its forecast.
 struct TurnReactions
 {
@@ -139,6 +153,10 @@ class Walk
 {
 public:
     Walk(GameState& s, LookaheadCfg& cfg);
+    // S11FIX-FCAST: a walk at the TOP LEVEL of a forecast game (ForecastEndStepWidth / ForecastEndStepTake): responder
+    // `r`, the rank vector `pin` (tag first, as a fan pin) read in order with 0 past its end, `probe` (may be null)
+    // receives each point's width. The state's own pin and the thread's fan probe are not touched; no forecast needed.
+    Walk(GameState& s, LookaheadCfg& cfg, const duelresp::Responder* r, std::vector<int> pin, duelhook::ReactProbe* probe);
     // Something to decide or learn here: a pin or a fan probe, a responder and a forecast.
     bool Active() const { return active_; }
     // The forecast events of this turn, in cast order: a priority point each (re-priority until pass or a counter).
