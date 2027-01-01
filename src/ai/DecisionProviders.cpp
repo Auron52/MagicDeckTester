@@ -39446,9 +39446,9 @@ static bool GodsDiscardRuleOn()
 bool GodsProvider::DredgeSearchAlwaysSingleton() const
 { return GodsDredgeRule() >= 4 && !HumanPlayActive(); }
 
-// Dredge trials 11-14: is a Loam in hand worth casting for lands? Two lands to cast it, fewer than
-// four lands in play plus hand, and a land in the graveyard to return.
-static bool GodsLoamWanted(const GameState& s, int controller)
+// Dredge trials 11-15: is a Loam in hand worth keeping for lands? Two lands to cast it and fewer than
+// four lands in play plus hand; 11 and 14 also ask for a land in the graveyard to return.
+static bool GodsLoamWanted(const GameState& s, int controller, bool need_grave_land)
 {
     const auto is_land = [](const Card& c)
     {
@@ -39461,7 +39461,7 @@ static bool GodsLoamWanted(const GameState& s, int controller)
     { in_play += p.controller_index == controller && is_land(p.card); }
     for (const Card& c : pl.hand) { in_hand += is_land(c); }
     return in_play >= 2 && in_play + in_hand < 4
-        && std::any_of(pl.graveyard.begin(), pl.graveyard.end(), is_land);
+        && (!need_grave_land || std::any_of(pl.graveyard.begin(), pl.graveyard.end(), is_land));
 }
 
 static std::vector<int> GodsDredgeCandidatesForRule(
@@ -39518,19 +39518,20 @@ static std::vector<int> GodsDredgeCandidatesForRule(
             const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
             grave_gods += d != nullptr && CardHasSubtype(d->card, "God");
         }
-        // Trials 11-14, the USER's rule of 2027-01-01: "you only dredge 1 Loam, do so when you can keep
-        // it in hand to cast and when you need lands"; otherwise Loam is dredged "only when there is no
-        // other option because it is the worst at it". With no land in the graveyard, Loam's own mill
-        // "will usually add one there", but with a land drop this turn there is time for Troll / Imp to
-        // put several there first. Needing lands: two or more in play, fewer than four in play plus hand.
-        // 11 is that rule, with the wanted Loam kept from our own discards (GodsDiscardOrder).
-        // 12: 11 without that protection. 13: 11, but trial 7's natural draw in place of Troll / Imp.
-        // 14: 11, but a land drop this turn prefers Troll / Imp even with a land in the graveyard.
+        // Trials 11-15, the USER's rule of 2027-01-01. 15 is its final form: "you only dredge 1 Loam, do so
+        // when you can keep it in hand to cast and when you need lands", and "we are best getting loam when
+        // we can and then hold it if we don't want to cast this turn" (it gives the search the option);
+        // otherwise the biggest dredger, Loam "only when there is no other option because it is the worst
+        // at it". Needing lands: two or more in play, fewer than four in play plus hand. The wanted Loam
+        // is kept from our own discards (GodsDiscardOrder).
+        // 12: 15 without that protection. 13: 15, but trial 7's natural draw in place of Troll / Imp.
+        // 11: 15, but a land drop this turn and no land in the graveyard prefers Troll / Imp first.
+        // 14: 11, but any land drop this turn prefers Troll / Imp.
         if (rule >= 11)
         {
             if (lands_in_play < 2 && hand_lands == 0) { return { 0 }; }
             const bool land_drop = hand_lands > 0 || pl.lands_played_this_turn > 0;
-            const bool loam_now = !land_drop || (rule != 14 && grave_lands > 0);
+            const bool loam_now = !land_drop || (rule != 11 && rule != 14) || (rule == 11 && grave_lands > 0);
             if (loam != 0 && loam_now && lands_in_play >= 2 && lands_in_play + hand_lands < 4
                 && std::none_of(pl.hand.begin(), pl.hand.end(),
                                 [](const Card& c) { return c.m_name == "Life from the Loam"; }))
@@ -39682,10 +39683,11 @@ static std::vector<int> GodsDiscardOrder(const GameState& s, int controller)
     std::vector<int> tiers(pl.hand.size());
     for (int i = 0; i < static_cast<int>(pl.hand.size()); ++i)
     { tiers[static_cast<std::size_t>(i)] = GodsDiscardTier(pl, i, protected_replenish, gods_first); }
-    // Dredge trials 11, 13 and 14: keep the one Loam we want to cast. It ranks above the draw spells and
+    // Dredge trials 11 and 13-15: keep the one Loam we want to cast. It ranks above the draw spells and
     // below lands and the protected Replenish; every other card keeps its place.
     const int dredge_rule = GodsDredgeRule(true);
-    if ((dredge_rule == 11 || dredge_rule == 13 || dredge_rule == 14) && GodsLoamWanted(s, controller))
+    if ((dredge_rule == 11 || (dredge_rule >= 13 && dredge_rule <= 15))
+        && GodsLoamWanted(s, controller, dredge_rule == 11 || dredge_rule == 14))
     {
         bool kept = false;
         for (std::size_t i = 0; i < tiers.size(); ++i)
