@@ -352,3 +352,11 @@ play settings, "without the twins" minus "with" (positive = slower without them)
 
 The search sees the real library, so part of the Donate and Niv gain may be clairvoyance; not separated. Off means the
 provider's single pick at resolution, as before `25402952e`.
+
+### Correction (2027-01-01, landing tiers): Hinata does lose a little
+
+The Hinata row above (+0.012, se 0.014) was too small a sample to call "no loss". Pooled with the tier's 400 standard d5
+games (32 slower / 13 faster, +0.048, se 0.017), 900 games read about +0.028 turns/game slower (se ~0.011) for about half
+the search work. These slower games mostly do NOT recover with more budget: the other scry disposition is not in the
+search at all, so no budget can find it. Part of what the twins found is knowledge of the real library order, which a
+player does not have; how much is not separated. Off follows the USER's ruling (2027-01-01) to prune scry choices.

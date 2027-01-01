@@ -303,3 +303,40 @@ opted in. Build `mtg-land1` (rc 0, `mtg-cast-scry-test` 4/4). Hinata gi102: T5, 
 * Running: timed smoke (`claude-suitespeed/smoke-land1.log`). Next: timed regression, PGO rebuild + timing, queue, land.
 * Card-type A/B stopped twice for higher priorities; rerun after regression (`claude-handtype/m2.json`, mtg-3 vs mtg-new).
 * Flicker/Panglacial rules: agent acdc20143ace8106f building in `colddiag-20270101-claude`, measures on the box lock after.
+
+
+## 2027-01-01 07:45: LANDING IN PROGRESS (this session holds the push lease)
+
+Landing worktree HEAD `e01cef2f00`, rebased on `f3844bdbf5`, built (`claude-suitespeed/mtg-land2`), focused tests pass. Batch: scry opt-in
+(`MTG_CAST_SCRY_OPT_IN`), Donate K17 table, Buyback bucket bottoming ON, Coin Flip land read, bp-cache default OFF, discard-set
+memo, `ColdDiagnostics.h`. **DO NOT edit or commit src here while the tiers run.**
+* Running: `push_queue.py hold -- landval.sh` = `regression.sh --both`, log `claude-suitespeed/land-both.log`.
+* Then: review changed rows (expected only Hinata, Donate, Buyback, Coin Flip, Worldfire), accept BOTH tiers, `check_gt_logs.py`,
+  commit GT, `push_queue.py land`, watch Windows CI. `gods-pbs-20261231` waits for this landing.
+* First smoke on the pre-rebase batch: 657 -> 539 CPU-min, 1154 s batch (19m14s); +6 min per-game audit only when rows change.
+* Buyback (`bb3.py`): real draws visible +26/300 std, +10/200 2HG; hidden -3/300, -1/200; half the time. Ships.
+* PGO of the same source: worktree `bucket-optin` (detached), `build-pgo.log` -> `mtg-2pgo`. Then time smoke with it, incl. build cost.
+* **Flicker + Panglacial drafts built, default OFF** (`wip/colddiag-20270101-claude` @ `3bbdbbd2dd`; results in the draft doc and
+  `logs/flicker-buckets/result.txt`). Net turns / 100 mulligan games, visible | hidden draws: Flicker +24 | -5, 2HG +20 | -3;
+  Panglacial +39 | -14, 2HG +29 | -19; about 46-149 s -> 3-11 s per game. ASKED THE USER: turn both on for bottoming (recommend yes)?
+  Raise Debt / Thragtusk (recommend no)?
+* After landing: PGO timing, card-type A/B rerun, backstop row proposal to the USER (157 CPU-min vs 5 designed), cost re-gate of
+  decks added since 12-26 against the faster Hinata (report only), then PW / Triple.
+
+# Landing checkpoint 2027-01-01 09:10 UTC (append to decks-landing-claude-20261231.md at landing)
+S=build/scratch/claude-suitespeed, F=build/scratch/claude-flicker (PRIMARY). Landing worktree HEAD e01cef2f00; push lease HELD since 08:42.
+- Combined tiers died at the 13 GB cap after 74 min (30 Extra Turns games at once); 308 rows kept ($S/part1), other 621 run with --resume, 22 threads ($S/part2). All 929 rows in: 885 identical, 44 changed, only hinata/donate/buyback/coinflip/worldfire. CPU 530 min smoke, 1,440 regression (bottoming 115 + 341). $S/cmpall.py.
+- RUNNING bt2932ysa: $S/landval2.sh = regression.sh --both with MTG_BIN=$S/mtg-replay (replays recorded rows iff the manifest is identical; the rest runs on mtg-land2) -> $S/land-final.log. Side stages rc 0.
+  AFTER --accept: logs/snapshots/{smoke,regression}-baseline will be the replay script: replace with the real $S/mtg-land2 (harness_install_bin), keep .meta.
+- Donate d5 s30301 (b0) now 3/3 abandoned: gi2 is the keep table's different hand (without the table: GT digest in 16 s). Accept with a one-line note; tell USER in the backstop proposal.
+- RUNNING bw27weomc: $S/rec_now.sh, 58 slower Hinata/Worldfire games at d5 b300 and d8 b300 -> $S/rec.log; list $S/slower.json.
+- Hinata without scry twins: about +0.03 turns/game over 900 games (told USER).
+- USER rulings today: use the USER's own Panglacial buckets (origin/shrines-land), not the agent draft; prune scry (Niv: rule alone = drop SearchesNonBurnCastScry, next batch; Donate: needs a better rule first, bring a draft with numbers); Flicker order (verbatim in discard-bucket-drafts-*.md).
+- NEXT BATCH branch wip/colddiag-20270101-claude (worktree colddiag-20270101-claude): Panglacial port, Flicker order, both default ON. mtg built = $S/mtg-next1. Panglacial tests 28/28; Flicker 8/9, the ninth was a test bug (KlArms braces -> parens, UNCOMMITTED), rebuilding in b0az76akt.
+- QUEUED byd3wxflv: $F/run2.sh user1.json -> $F/user1/ (1,816 games, arms B/Bc/Ac + As/Acs checks). Merge with recorded A/Ac of $F/full (drop its old B/Bc) then $F/an.py. Bar (USER): no significant loss with draws hidden.
+- PGO training failed at 6 GB (gen_coinflip gi7, gen_grozoth gi4 in bottoming >1 h); rerun on next batch without those games.
+
+## 09:15 UTC
+- Recovery: 38/58 slower Hinata/Worldfire rows do not recover at d5/d8 b300; all 58 match old GT digests with MTG_CAST_SCRY_OPT_IN=0 (attr.log). Cause = scry prune only. Accept note: build/scratch/claude-suitespeed/accept_note.txt.
+- Flicker: USER's second-Birds ruling built in (colddiag worktree, UNCOMMITTED until tests pass), engine mtg-next2, comparison requeued (run3.sh -> claude-flicker/user1).
+- On landing report end: accept both tiers with the note, swap snapshot baselines to mtg-land2, check_gt_logs, refs check, commit, land.
