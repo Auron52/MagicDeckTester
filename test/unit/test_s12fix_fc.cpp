@@ -137,3 +137,77 @@ TEST_CASE("s12fix-fc item 9: a Vodalian Hexcatcher the forecast casts is one our
     CHECK(DuelOtherSideShowsHexcatcher(s) == DuelFcHexCountsOn());   // default on: our next turn meets the counter
     if (DuelFcHexCountsOn()) { CHECK(DuelHexcatcherFodderIndex(s) >= 0); }
 }
+
+TEST_CASE("s12fix-fc item 11: the forecast side's live Wave + Opalescence loop sweeps a creature our line added")
+{
+    // S10r__Merfolk__EE__00 r4 (seq 46): Merfolk's Silvergill Adept, cast this turn, is on no forecast board, so EE's loop
+    // (live on its public board from its next turn) never met it in Merfolk's lookahead, and 8/8 worlds read wins.
+    (void)SDef("Parallax Wave");
+    (void)SDef("Opalescence");
+    (void)SDef("Silvergill Adept");
+    // The forecast side's (Enchanted Evening's) own board: Wave #30 with its five fade counters, Opalescence #26.
+    GameState ys;
+    ys.active_player_index = 0;
+    Permanent& wave = SPut(ys, "Parallax Wave", 30, 0);
+    wave.fade_counters = 5;
+    SPut(ys, "Opalescence", 26, 0);
+    const duel::PublicView start = duel::Snapshot(ys);
+    duel::ForecastTurn t;
+    t.end = duel::Snapshot(ys);   // its turn changes nothing it shows
+    duel::Forecast fc;
+    fc.base_turn = 5;
+    for (const duel::PubPerm& pp : start.perms) { fc.start.push_back(pp.perm.card.m_number); }
+    fc.turns.push_back(t);
+
+    GameState s;
+    s.active_player_index = 0;
+    s.turn_number = 5;
+    s.players[0].life = 20;
+    s.players[1].life = 20;
+    duel::PrepareDuelState(s);
+    SPut(s, "Silvergill Adept", 39, 0);   // the line's addition
+    duel::Project(s, start);
+    duel::LookaheadCfg saved = duel::t_lookahead;
+    duel::t_lookahead = duel::LookaheadCfg{};
+    duel::t_lookahead.blocks = duel::Blocks::None;
+    duel::t_lookahead.forecast = &fc;
+    (void)duel::LookaheadOpponentCombat(s);
+    duel::t_lookahead = saved;
+    // MTG_DUEL_LA_OPP_LOOP_SWEEP, default on: exiled for good (=0 leaves it on the battlefield, as int13k-b did).
+    CHECK(SFind(s, 39) == nullptr);
+    bool in_exile = false;
+    for (const Card& c : s.exile) { if (c.m_number == 39) { in_exile = true; } }
+    CHECK(in_exile);
+}
+
+TEST_CASE("s12fix-fc item 11: no loop (no Opalescence on its board) sweeps nothing")
+{
+    (void)SDef("Parallax Wave");
+    (void)SDef("Silvergill Adept");
+    GameState ys;
+    ys.active_player_index = 0;
+    Permanent& wave = SPut(ys, "Parallax Wave", 30, 0);
+    wave.fade_counters = 5;
+    const duel::PublicView start = duel::Snapshot(ys);
+    duel::ForecastTurn t;
+    t.end = duel::Snapshot(ys);
+    duel::Forecast fc;
+    fc.base_turn = 5;
+    for (const duel::PubPerm& pp : start.perms) { fc.start.push_back(pp.perm.card.m_number); }
+    fc.turns.push_back(t);
+    GameState s;
+    s.active_player_index = 0;
+    s.turn_number = 5;
+    s.players[0].life = 20;
+    s.players[1].life = 20;
+    duel::PrepareDuelState(s);
+    SPut(s, "Silvergill Adept", 39, 0);
+    duel::Project(s, start);
+    duel::LookaheadCfg saved = duel::t_lookahead;
+    duel::t_lookahead = duel::LookaheadCfg{};
+    duel::t_lookahead.blocks = duel::Blocks::None;
+    duel::t_lookahead.forecast = &fc;
+    (void)duel::LookaheadOpponentCombat(s);
+    duel::t_lookahead = saved;
+    CHECK(SFind(s, 39) != nullptr);   // a Wave alone is the defender model's business (our attacks), not a sweep
+}
