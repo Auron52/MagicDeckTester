@@ -31,8 +31,9 @@ games, for the before/after: ENUM-GAP 153 -> 145 -> 96, APPLY-DROP 59 -> 29 -> 1
 (before the 2026-12-27 landing, after it, with the cast orders; the 2027-01-01 fixes are not in the last figure).
 Missing mulligan tables and value leaves are EXPECTED then (USER 2027-01-01): "There will be some where mulligan tables
 and value-leaf entries are missing to start. Other agents will be working on that after everything else is landed." So
-list them as missing, do not generate them from this work stream, and land play changes from here before those
-generations freeze a commit.
+list them as missing and do not generate them from this work stream. No need to land play changes from here first (USER):
+"It isn't crucial that your changes land before they generate. We can always regenerate in the future if there is notable
+drift."
 
 **Next:** b51 (tests, recheck) -> b52 (six-deck A/B, then d8 replays) -> apply `patch53.py`, rebuild -> Cantrips
 no-foresight run, Keep Mana / Last Stand A/B -> flip Cantrips, one smoke + regression tier, accept, land through the queue.
