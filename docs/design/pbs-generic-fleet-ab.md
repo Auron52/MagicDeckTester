@@ -91,6 +91,10 @@ the graveyard. The Gods rule 4 with `MTG_GODS_RETRIEVAL_DREDGE` (the USER's stri
   with it z0232 from turn 3 at d6 b20 wins on turn 8.
 - The d8 b0 replays (`nR`, `nR2`) were STOPPED at 17 of 25 (16 recovered): they measure the leaking engine.
 - Running: `nS`, 150 unselected games of `nG` plus z0232, both arms, prototype on; compare with `cmpS.py`.
+- RESULT `nS` (first 150 games of `nG`, unwon = 9): closing the leak is SLOWER. Stop off +0.1267 (SE 0.0503; 9 slower / 2 faster;
+  unwon 5 -> 14; 1.10x units). Stop on +0.1867 (SE 0.0729; 13 / 4; unwon 6 -> 18). Budget stop with the leak closed: +0.1133
+  (SE 0.0564; 8 / 3; 0.77x units), against +0.0533 (SE 0.0311) for the same 150 games with the leak. z0232: 8 stop off, 6 stop on.
+  This test knows the draw order; the strict rule was adopted on a test that does not. Other 400 games running (`nS2`, `runs2.sh`).
 - OPEN, USER: keep the strict rule (and close the leak), or let the search choose dredge or draw.
 
 **PBS on Prevent Damage: NOT neutral, not adopted.** All 2,700 pairs +0.0141 turns/game (SE 0.0029; 95% interval
