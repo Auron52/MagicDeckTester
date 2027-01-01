@@ -27,9 +27,19 @@ Continues `handoff-mana-redesign-to-claude-2026-12-31.md`. Read this first after
   pay; 8 = 6 and drawing walls may also fund a cast Arcades. Runs: `ws6-8` (15 shared losses, d8 b1000), then `w6-8` (fresh games).
 - **Shared Walls losses at d8 b0:** 87, 325, 610, 987, 1205, 1329, 1478, 1792 stay slower under green last; the other 7 tie.
   Variant 5 (drawing walls may fund) recovers all but 987 and 1329. Variants 1 and 3 are dropped (2HG runs stopped).
+- **Elves, Visionary: ANSWERED by the USER 2027-01-01 (verbatim; do not re-ask):** "For Visionary first I would say that this is
+  suboptimal if it makes us tap a scaling elf to pay whereas a 1-mana elf would not. It is not particularly necessary in
+  clairvoyant play. In non-clairvoyant play you would probably prefer visionary first, but only if it doesn't do the suboptimal
+  line I mentioned here because it gives you more known options. Really what a human does it consider when the scaling elves need
+  to be tapped and plans the order around that in the way I mentioned here. So if I had 2 1-mana elves, 1 Elvish Visonary, 2 land,
+  a scaling elf and maybe another elf I would prefer to play the 1-mana elves first, followed by the visionary with the scaling elf
+  to optimize the mana so we have the most left over for whatever we draw. We could just do it this way everywhere if we want it
+  to be optimal." Test (CONFIRMED by the USER: "Yes, that is the correct test for my rule."): Visionary takes the earliest spot that
+  still leaves the most mana after the line. decks/Elves plays LEAF-CROWNED Visionary (told to the USER); Elvish Visionary is only
+  in the Wellwisher sideboard, unreachable. Count the leftover with the optional {G} draws declined. The unconditional hoist (the V arms of x0/x1/x2) is superseded.
 - **Waiting on the USER:** (1) Burn: after a land drop, Blaze first when Blood alone kills the target (rescues regression standard
   244 and 295; 6,000 fresh games 0 / 0; recommended); (2) Maze's End: Archdruid's Charm before Sylvan Scrying when only that pays
-  (recommended); (3) Elves: Visionary ahead of the 1-mana Elves (measured both ways in x0/x1/x2).
+  (recommended); (Elves Visionary is answered, above.)
 
 ## State (2027-01-01, 01:45 UTC)
 
