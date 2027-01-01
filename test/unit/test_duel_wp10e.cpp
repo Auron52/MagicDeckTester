@@ -216,7 +216,14 @@ TEST_CASE("Duel WP10e: no loop, no sweep (USER ruling 17) -- and the windows EE 
         site.window = Window::BeginCombat;
         CHECK(Menu(b, site).empty());
         CHECK((prov.DuelResponseWindows(b.own) & WindowBit(Window::BeginCombat)) != 0u);   // M1 Wave menu, no loop
-        CHECK((prov.DuelResponseWindows(b.own) & WindowBit(Window::EtbTrigger)) == 0u);
+        // s12fix-ee item 1: a live Wave now names the enters-trigger window too (its menu is empty unless the entering
+        // creature's trigger benefits the other creatures: test_s12fix_ee.cpp); still no loop option there.
+        CHECK((prov.DuelResponseWindows(b.own) & WindowBit(Window::EtbTrigger)) != 0u);
+        duelhook::PrioritySite etb;
+        etb.window = Window::EtbTrigger;
+        const StackEntry finks = Spell("Kitchen Finks", 61, {});
+        etb.spell = &finks;
+        CHECK(Menu(b, etb).empty());
     }
     {
         Board b = MakeBoard();

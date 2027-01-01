@@ -51327,6 +51327,11 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             if (def.params.is_land_aura && def.params.land_aura_sets_island && aura_hosts.size() > 1
                 && !HumanPlayActive())
             { ResolveProvider(state).IslandizeHostOrder(state, state.active_player_index, aura_hosts); }
+            // S12FIX-EE item 3: the provider's ORDER of a land Aura's hosts (spread over lands; EnchantedEveningDuel). Every
+            // host stays a variant. Never under human play.
+            if (def.params.is_land_aura && !def.params.land_aura_sets_island && aura_hosts.size() > 1
+                && !HumanPlayActive())
+            { ResolveProvider(state).LandAuraHostOrder(state, state.active_player_index, def, aura_hosts); }
             // SAME-TURN KAROO HOST (Bruna sweep D, seed 77001 T2). On the deferred-karoo branch the
             // karoo is not on the battlefield at enumeration (the apply plays it after the casts), so
             // "Wild Growth -> the Azorius Chancery played this turn" was inexpressible at any budget:
@@ -121466,6 +121471,65 @@ static void DuelLandTimingFold(const GameState& state, bool is_pre_combat, std::
         if (GyLandPlayStaticSource(state) != nullptr) { return true; }
         return false;
     };
+    // S12FIX-EE item 10 (set11 S11__EE__Merfolk__00 seq 100-103): Sterling Grove put Enchanted Evening on top; the
+    // main-1 re-solve then played Windswept Heath and cracked it -- into a TAPPED Temple Garden, so the {1} its line
+    // meant to spend (a second Grove's re-tutor) never came -- and the shuffle lost the known top; round 7 drew a
+    // Plains and EE spent another Grove to tutor it again. The twins above compare EVERY action, so a crack whose mana
+    // pays an activation (the re-tutor) counts as needed, and the end-of-opponent's-turn known-top hold (s10fix-cyc2,
+    // DuelProviders.cpp EotFetchHoldOf: the USER's "A top that we know and care about should also have an exception, but
+    // we should use heuristics as much as possible to mitigate any costs from that.") never sees a main-phase crack.
+    // So: while the active player's library holds a KNOWN top that the deck's provider cares about
+    // (DecisionProvider::KnownTopWorthHolding -- the EOT rule's test, on the same known cards), a crack (on play, or of a
+    // fetch on the battlefield) is dropped when a plan WITHOUT it makes the same CASTS (the same land drop; the pass is
+    // the empty twin): the crack is kept only where its land pays for a spell. A RESTRICTION (the held twin, the pass and
+    // every cast stay searched). Off a duel side / human play as the fold is. MTG_DUEL_KNOWN_TOP_MAIN (DEFAULT ON, the
+    // USER's known-top ruling; =0 -> the every-action twin only).
+    static const bool s_known_top_main = EnvOn("MTG_DUEL_KNOWN_TOP_MAIN", true);
+    signed char kt_memo = -1;
+    auto known_top_hold = [&]() -> bool
+    {
+        if (kt_memo >= 0) { return kt_memo != 0; }
+        kt_memo = 0;
+        if (!s_known_top_main) { return false; }
+        const int me = state.active_player_index;
+        const Library& lib = state.players[static_cast<std::size_t>(me)].library;
+        std::vector<Card> top;
+        const std::size_t n = std::min<std::size_t>(32, lib.size());
+        for (std::size_t k = 0; k < n; ++k) { if (lib.KnownAt(k)) { top.push_back(lib.RawAt(k)); } }
+        if (!top.empty() && ResolveProvider(state).KnownTopWorthHolding(state, me, top)) { kt_memo = 1; }
+        return kt_memo != 0;
+    };
+    // key_of with only the CASTS kept (the land part as key_of's).
+    auto key_casts = [&](const TurnSolver::Plan& p, bool with_land)
+    {
+        TurnSolver::Plan casts;
+        casts.land_to_play = p.land_to_play;
+        casts.land_face = p.land_face;
+        casts.land_exchange_pin = p.land_exchange_pin;
+        casts.exchange_entry_pins = p.exchange_entry_pins;
+        casts.land_from_top = p.land_from_top;
+        casts.land_from_gy = p.land_from_gy;
+        casts.land_slot = p.land_slot;
+        for (const Action& a : p.actions) { if (a.kind == Action::Kind::CastFromHand) { casts.actions.push_back(a); } }
+        return key_of(casts, with_land);
+    };
+    bool kt_built = false;
+    TwinMap kt_land, kt_noland;
+    auto build_kt = [&]()
+    {
+        if (kt_built) { return; }
+        kt_built = true;
+        kt_noland[key_casts(TurnSolver::Plan{}, false)].push_back(-1);   // the pass
+        for (std::size_t i = 0; i < plans.size(); ++i)
+        {
+            if (acts[i] || cls[i] == kCrack) { continue; }
+            const int ii = static_cast<int>(i);
+            if (plans[i].land_to_play.empty()) { kt_noland[key_casts(plans[i], false)].push_back(ii); }
+            else { kt_land[key_casts(plans[i], true)].push_back(ii); }
+        }
+    };
+    auto cast_land = [&]() -> const TwinMap& { build_kt(); return kt_land; };
+    auto cast_noland = [&]() -> const TwinMap& { build_kt(); return kt_noland; };
     std::vector<char> drop(plans.size(), 0);
     std::size_t n_drop = 0;
     for (std::size_t i = 0; i < plans.size(); ++i)
@@ -121493,6 +121557,11 @@ static void DuelLandTimingFold(const GameState& state, bool is_pre_combat, std::
         }
         if (!d && acts[i] && cls[i] != kCrack)
         { d = p.land_to_play.empty() ? has(plain_noland, key_of(p, false)) : has(plain_land, key_of(p, true)); }
+        // S12FIX-EE item 10: A KNOWN TOP WE CARE ABOUT holds a main-phase crack whose land pays for no CAST.
+        if (!d && (cls[i] == kCrack || acts[i]) && known_top_hold())
+        {
+            d = p.land_to_play.empty() ? has(cast_noland(), key_casts(p, false)) : has(cast_land(), key_casts(p, true));
+        }
         if (d) { drop[i] = 1; ++n_drop; }
     }
     if (n_drop == 0) { return; }

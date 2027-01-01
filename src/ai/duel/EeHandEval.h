@@ -91,6 +91,9 @@ inline constexpr double kTypeHateDup = 0.25;                         // a 2nd Ca
 std::vector<double> StaticValues(const std::vector<Card>& hand, const std::vector<Card>& board, const OppTerms& t);
 // The full shed order (hand indices, most expendable first). Staged cards are skipped (never shed by this rule).
 std::vector<int> ShedOrder(const std::vector<Card>& hand, const std::vector<Card>& board, const OppTerms& t);
+// The value each hand card's REMOVAL costs (the shed's own measure, ShedF): StaticSum(hand) - StaticSum(hand without it),
+// quotas net of `board`. Smallest = the card the hand can best afford to lose (s12fix-ee item 8: the pitch).
+std::vector<double> RemovalLoss(const std::vector<Card>& hand, const std::vector<Card>& board, const OppTerms& t);
 // The London bottom: the hand indices KEPT after shedding `count` cards from `hand` (ascending).
 std::vector<int> BottomKeep(const std::vector<Card>& hand, int count, const OppTerms& t);
 // The keep decision for the 7 cards dealt after `mulligans` mulligans (`deck` = the whole 60). `value` / `threshold`,
