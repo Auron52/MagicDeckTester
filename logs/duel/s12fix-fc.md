@@ -72,9 +72,13 @@ Three parts. 9a and 9b are fixed here. 9c is covered by int13k-b fixes from othe
   end-step Vial put of Phantasmal Image (copying Master) and `atk >= 2`; the `[la-trace]` combat for that turn shows the
   islandwalkers unblocked against EE's Seas'd Forest (with 9a, the Forest reads as an Island in EE's own state too, and
   Utopia Sprawl is gone from `ours:`); and the vote reads EE's death that turn (no 8/8 `T7-T8` row).
-* **seq 40 vote.** The attack was 4/8 wins and the hold (cand 0 `#refl`) 3/8, and the sound bound dropped the hold. Both
-  rows were optimistic; with 9a, 9b and the int13k-b window in, the expected play at seq 40-45 is fewer attack wins or a
-  hold.
+* **seq 40 vote, reproduced by r1 (S11__EE__Merfolk__01, stop 4, the set11 binary).** Identical to set11: cand 1 (played,
+  the attack line) `nw nw T6 T7 nw nw T9 T7` (4/8); cand 0 (`#refl`, the attack hold) `nw T10 T8 T8 nw nw nw nw` (3/8),
+  dropped by the sound bound; then Presence attacks at seq 45 (EE 18 -> 15, Merfolk's return swing takes EE to 7 later).
+  In EE's r4 lookahead the forecast-developed Hexcatchers are on Merfolk's board (`theirs: ... Vodalian Hexcatcher
+  (opp)(3)`), which the set11 binary's counter model ignores: that is 9b's input. No Merfolk forecast casts Spreading
+  Seas in EE's r4 horizon (the Seas came in r6), so r1 cannot show 9a; the stop-6 repro on int13k-c does. With 9a, 9b
+  and the int13k-b window in, the expected play at seq 40-45 is fewer attack wins or a hold.
 * **Not coded: the single-counter Hexcatcher model.** TurnSolver `apply_one` (~88370) models one counter per spell, but
   each untapped Merfolk can pay for another activation (seq 61-64: three counters on one Wave). Proposal: a lever
   (default OFF) that lets the model counter again while Merfolk fodder remains and the caster cannot pay; USER question
@@ -163,6 +167,21 @@ Three parts. 9a and 9b are fixed here. 9c is covered by int13k-b fixes from othe
 * Next step (not run: a set11 r6 turn costs 4+ CPU-hours on one lane slot): replay S10r__Merfolk__EE__00 r6 with
   `MTG_DUEL_CF_TRACE=1` (`[duel-cf] made set=... units=` lines) to attribute the units per counterfactual family, then
   look for sound cuts. Never fewer or shorter forecasts (USER 12-31).
+
+## Next round (not started here; no new replays were run, per the parent)
+
+1. **Item 11 mechanism (d), in this order** (details under item 11): (d1) fading at the forecast side's upkeep in
+   `one_turn` (a 0-counter Wave projection is sacrificed and its linked exiles return; otherwise it loses a counter),
+   default ON, rules fact; (d2) `DevelopTo` takes the view's `fade_counters` when the view's Wave has more than ours
+   (a refill by the forecast's loop or blink), default ON, sound sync; (d3) the defender model keeps a Wave's last counter
+   when the defender's sample or forecast shows Opalescence next turn, lever default OFF, USER Q3. Repro:
+   S10r__Merfolk__EE__00 stop 4 with `MTG_DUEL_LA_TRACE=1 "MTG_DUEL_LA_TRACE_CAND=Tide Shaper"`; expected: the T5-T6
+   exits with Opalescence developed show a Wave with counters, `opp loop sweep` lines fire, and fewer than 8/8 wins.
+2. **Item 9: the multi-counter Hexcatcher model** (Q2), together with FIX-QUEUE item 13.
+3. **Item 11 residual (b):** an Oblivion Ring on an Image that did not exist when the forecast was made (noncreature
+   addition read by its printed card). Stated gap; look at it only if the int13k-c repro shows it deciding a vote.
+4. **Speed items 6 / 14:** the `MTG_DUEL_CF_TRACE=1` attribution replay of S10r__Merfolk__EE__00 r6 (4+ CPU-hours on one
+   slot), then sound cuts per counterfactual family. Never fewer or shorter forecasts.
 
 ## Repros (for int13k-c)
 

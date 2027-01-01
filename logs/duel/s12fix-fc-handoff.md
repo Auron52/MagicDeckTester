@@ -1,3 +1,5 @@
+**CLOSED 2027-01-01 by the second s12fix-fc agent: everything below is done or moved to the "Next round" section of logs/duel/s12fix-fc.md. Syntax bad=0 (re-run with absolute paths); r1 and r2 read; item 11 sweep committed (8e30a117f0).**
+
 # s12fix-fc handoff (context limit reached at ~367K)
 
 Branch `wip/s12fix-fc` (worktree `.claude/worktrees/s12fix-fc`), based on `wip/ctl-int13kb` 888bbf2175.
