@@ -3211,6 +3211,15 @@ public:
     // MTG_FIT_CAL_REUSE (the FIT pass reuses the calibration's d1 rollout pass; DEFAULT OFF) is on.
     static long long FitCalibrationCountForTest();
     static bool FitCalReuseOnForTest();
+    // s12fix-fitr (FIX-QUEUE #29; MTG_DUEL_FC_R_CARRY, DuelRunner.cpp "THE FIT R CARRY"): the FIT walk's learned R alone --
+    // this thread's game key, R and sample count (n = 0: not learned in this game) -- read at a forecast game's end, and
+    // given to a freshly cleared forecast game: `apply` = the game starts with it as if it had calibrated it (its first FIT
+    // decision skips the calibration, when its own key equals `key`); !apply = MTG_DUEL_FC_R_CARRY_VERIFY, only remembered
+    // for the verify line. FitRCarrySkipsForTest: the calibrations skipped so far in this process (unit test).
+    static void FitRGet(std::string& key, double& R, int& n);
+    static void FitRSeed(const std::string& key, double R, int n, bool apply);
+    static void FitRPut(const std::string& key, double R, int n);   // the same values, no seed counted (an internal clear)
+    static long long FitRCarrySkipsForTest();
     // duel-parworlds: the plan-cache pool admits per thread against BudgetBytes / share (first call wins; TurnSolver.cpp
     // plancache "THE PER-THREAD VIEW"). PlanPoolPerThread: admission is thread-independent (the view is on, or the pool is unbounded).
     static void SetPlanPoolPerThreadShare(int share);

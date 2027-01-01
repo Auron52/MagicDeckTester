@@ -1049,14 +1049,15 @@ void ScratchForecast(std::optional<Forecast>& fc, const json& exp, const SideCon
             { tmp.ai->SetSearchSettings(model.depth, model.turn_budget_ms); }
         }
     });
+    const std::shared_ptr<const FcFitR> fitr = FcFitRFor(X);   // s12fix-fitr: X's carried FIT R of this model (THE FIT R CARRY)
     fc.emplace(MakeForecast(tmp, pv, xv, base_turn, turns, fseed, cfg.abandon_units, cfg.game_index,
-                            X.cfg->develop_alt, fcpu, dev_cpu));
+                            X.cfg->develop_alt, fcpu, dev_cpu, 0, fitr));
     // K JOINT SAMPLES (NcK.h; RunDuel's fck): forecasts 1..nk-1 on the same scratch import, determinisation k.
     for (int k = 1; fck != nullptr && k < nk; ++k)
     {
         long long kcpu = 0;
         fck->push_back(MakeForecast(tmp, pv, xv, base_turn, turns, fseed, cfg.abandon_units, cfg.game_index,
-                                    X.cfg->develop_alt, kcpu, dev_cpu, k));
+                                    X.cfg->develop_alt, kcpu, dev_cpu, k, fitr));
         fcpu += kcpu;
     }
     tmp.thread.Run([&] { tmp.ai.reset(); tmp.st = GameState{}; });
@@ -1556,13 +1557,14 @@ public:
             ScratchForecast(fc, exp, *Y.cfg, X, pv, xv, base_turn, turns, fseed, cfg, fcpu, dev_cpu, &Y, fc_diag_, &fck, nk);
             return;
         }
+        const std::shared_ptr<const FcFitR> fitr = FcFitRFor(X);   // s12fix-fitr (THE FIT R CARRY)
         fc.emplace(MakeForecast(Y, pv, xv, base_turn, turns, fseed, cfg.abandon_units, cfg.game_index,
-                                X.cfg->develop_alt, fcpu, dev_cpu));
+                                X.cfg->develop_alt, fcpu, dev_cpu, 0, fitr));
         for (int k = 1; k < nk; ++k)   // K JOINT SAMPLES (RunDuel's fck)
         {
             long long kcpu = 0;
             fck.push_back(MakeForecast(Y, pv, xv, base_turn, turns, fseed, cfg.abandon_units, cfg.game_index,
-                                       X.cfg->develop_alt, kcpu, dev_cpu, k));
+                                       X.cfg->develop_alt, kcpu, dev_cpu, k, fitr));
             fcpu += kcpu;
         }
     }
@@ -3120,6 +3122,8 @@ HalfOut Half(Side& X, Peer& Y, int round, int oi, bool extra_turn, const DuelCon
         else if (m.kind == MsgKind::Mill || m.kind == MsgKind::ExileTop) { X.milled += m.amount; }
     }
     const std::vector<std::string> rlines = Y.EndHalf();
+    // s12fix-fitr (THE FIT R CARRY, DuelRunner.cpp): every read of this half-turn's forecasts is done; keep world 0's R.
+    if (FcRCarryOn() || FcRCarryVerifyOn()) { X.fitr_carry = FcFitRHarvest(fc, X.fitr_carry); }
     if (cfg.log)
     {
         if (dev_log) { dev_log(); }   // S8FIX LAZYFC: the deferred [duel-dev] line
