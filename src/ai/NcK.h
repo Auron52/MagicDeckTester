@@ -1928,22 +1928,31 @@ inline bool IdleConsistent(const std::vector<int>& idle, const std::vector<int>&
 }
 // The play the idle pass at `lead` yields to, or -1. `is_pass[c]`: candidate c is the idle pass; `hold[c]`: a hold hint
 // holds for c; `useless[c]`: c's cost key is non-zero. `surv` (per candidate, may be empty) / `now` feed IdleConsistent.
+// s12fix-vote (set11 item 2): `extends` (may be null) makes the lead any "do nothing more" candidate -- the caller has
+// established that it is one (the idle pass, or a LAND-ONLY plan: IdleShape == 1) -- and admits only the candidates c with
+// (*extends)[c] != 0 as its rivals (for a land-only lead: the same land decision and something more, ExtendsLandOnly).
+// Null: the lead must be the idle pass and every other candidate may be its rival, as before. `prefer` (may be null): a
+// rival with (*prefer)[c] != 0 is chosen over one without, before the aggregate (MTG_NCK_IDLE_LAND_FIRST: a rival that
+// makes the land drop over one that does not).
 inline int IdleRival(const std::vector<std::vector<int>>& values, int lead, const std::vector<char>& keep,
                      const std::vector<char>& is_pass, const std::vector<unsigned>& hold, const std::vector<char>& useless,
-                     int max_turns, const std::vector<std::vector<int>>& surv = {}, int now = -1)
+                     int max_turns, const std::vector<std::vector<int>>& surv = {}, int now = -1,
+                     const std::vector<char>* extends = nullptr, const std::vector<char>* prefer = nullptr)
 {
     constexpr double eps = 1e-9;
     if (lead < 0 || static_cast<std::size_t>(lead) >= values.size()) { return -1; }
     const std::size_t L = static_cast<std::size_t>(lead);
-    if (L >= is_pass.size() || is_pass[L] == 0) { return -1; }
+    if (extends == nullptr && (L >= is_pass.size() || is_pass[L] == 0)) { return -1; }
     static const std::vector<int> kNone;
     const Agg la = Aggregate(values[L], max_turns);
     int best = -1;
+    bool bpref = false;
     Agg ba;
     for (std::size_t c = 0; c < values.size(); ++c)
     {
         if (c == L || (c < keep.size() && keep[c] == 0) || (c < is_pass.size() && is_pass[c] != 0)) { continue; }
         if ((c < hold.size() && hold[c] != 0) || (c < useless.size() && useless[c] != 0)) { continue; }
+        if (extends != nullptr && (c >= extends->size() || (*extends)[c] == 0)) { continue; }
         bool absent = false;
         for (int v : values[c]) { absent = absent || v < 0; }
         if (absent) { continue; }
@@ -1952,10 +1961,64 @@ inline int IdleRival(const std::vector<std::vector<int>>& values, int lead, cons
         if (IdleConsistent(values[L], values[c], max_turns, L < surv.size() ? surv[L] : kNone, c < surv.size() ? surv[c] : kNone,
                            now))
         { continue; }
-        if (best < 0 || Better(a, ba)) { best = static_cast<int>(c); ba = a; }
+        const bool pf = prefer != nullptr && c < prefer->size() && (*prefer)[c] != 0;
+        if (best < 0 || (pf && !bpref) || (pf == bpref && Better(a, ba))) { best = static_cast<int>(c); ba = a; bpref = pf; }
     }
     return best;
 }
+
+// s12fix-vote (set11 item 2: S10r__Stompy__EE__01 seq 32 / seq 15). THREE EXTENSIONS OF THE IDLE YIELD, all under the
+// same USER ruling (2026-12-31 night, verbatim: "Actually yeah, do nothing should usually lose out. The only cases where
+// that is not the case is if we are holding things up to block the opponent, (i.e. counters) the cards played are
+// genuinely useless or worse or we have consistent direction from futures that this is the right play."), each an ORDER
+// among candidates that win exactly as many worlds; nothing is removed, the idle pass stays scored on every world.
+// (1) MTG_NCK_IDLE_NOM2 (DEFAULT ON): a side that plays NO searched second main (AIEngine::SetSearchPostCombat false:
+//     GoldFishRunner::DeckUsesSecondMain, e.g. Stompy) has ONE main phase a turn; main 1's pass defers a cast to NEXT turn,
+//     not to main 2, and the search models exactly that (its lines carry no post-combat main). So the 1v1 timing rule
+//     (USER X-1: main 1 only when it affects combat), which kept main-1 CAST rivals out of the yield, does not apply: a
+//     cast rival qualifies like a land-only one. Seq 32: `<pass>` T7 T11 T9 T8 T9 T7 T9 T9 over `land=Forest + Elvish
+//     Archdruid` T7 T11 T12 T11 T11 T6 T10 T14 (8/8 each; the land-only twin was bound-dropped at 7/8); the Archdruid is
+//     better in world 5, so the pass is not consistent, and Stompy played nothing all turn (it has no main 2).
+// (2) MTG_NCK_IDLE_LANDONLY (DEFAULT ON): a LAND-ONLY pick is "do nothing more" after its land, so it yields the same way to
+//     an equal-wins rival that makes the SAME land decision and plays more (ExtendsLandOnly). Seq 15: `land=Forest` T6 T7
+//     T10 T6 T4 T8 T5 T5 over `land=Forest + Elvish Mystic + Worldly Tutor` T6 T7 T10 T6 T4 T9 T5 T5 (one world-turn).
+// (3) MTG_NCK_IDLE_LAND_FIRST (DEFAULT ON): among the pass's rivals, one that makes the land drop is preferred over one
+//     that defers it (seq 32: `land=Forest + Archdruid` over `land=(defer) + Archdruid`, 8/8 each): the land drop spends no
+//     mana and keeps every card, the same "do nothing should usually lose out" applied to the drop.
+inline bool IdleNoMain2On() { static const bool v = EnvOn("MTG_NCK_IDLE_NOM2", true); return v; }
+inline bool IdleLandOnlyOn() { static const bool v = EnvOn("MTG_NCK_IDLE_LANDONLY", true); return v; }
+inline bool IdleLandFirstOn() { static const bool v = EnvOn("MTG_NCK_IDLE_LAND_FIRST", true); return v; }
+// A plan's shape for the idle yield: 2 = nothing at all (the idle pass / an empty plan), 1 = LAND-ONLY (a decided land drop,
+// its fetch cracks, nothing else), 0 = plays something more (a cast, a non-land activation).
+inline int IdleShape(const TurnSolver::Plan& p)
+{
+    bool other = false;
+    for (const Action& a : p.actions)
+    {
+        if (a.kind == Action::Kind::PlayLand || TurnSolver::IsLandSearchActivation(a)) { continue; }
+        other = true;
+    }
+    if (other) { return 0; }
+    return (p.land_decided && !p.land_to_play.empty()) ? 1 : 2;
+}
+// The plan makes a land drop (a decided, named land).
+inline bool MakesLandDrop(const TurnSolver::Plan& p) { return p.land_decided && !p.land_to_play.empty(); }
+// `rival` extends the LAND-ONLY `lead`: the same land decision, and something more played.
+inline bool ExtendsLandOnly(const TurnSolver::Plan& lead, const TurnSolver::Plan& rival)
+{
+    return MakesLandDrop(lead) && MakesLandDrop(rival) && rival.land_to_play == lead.land_to_play && IdleShape(rival) == 0;
+}
+
+// s12fix-vote (set11 item 4: S11__Stompy__EE__01 seq 33). THE COMPLETENESS ROUND'S NO-WIN TOPS (MTG_NCK_COMP_NOWIN_TOPS,
+// DEFAULT ON; a completeness addition: candidates are added, none removed). A completeness round's world search (every
+// scored plan excluded) that finds NO win returned no line, so its RootKey was "<none>" and it proposed nothing; a round in
+// which every world found no win admitted nothing and ENDED the rounds. So a plan found first in all 8 worlds was never
+// scored when no world won with it (seq 33: round 2 ranked `land=Forest: Enchantress's Presence` first in every world; the
+// vote kept 4 candidates). Now such a world proposes its TOP root option -- the first option its last pass scored
+// (RootTopCapture, the stage-1 no-win tops' mechanism, NowinTopsOn) -- which joins the candidates like any proposal (its
+// line the plan alone, LandTwinLine's shape) and is scored on every world. Rounds still stop when the pool is spent or a
+// round adds nothing; at an unlimited budget they now run until every root plan is scored, as the rounds' contract says.
+inline bool CompNowinTopsOn() { static const bool v = EnvOn("MTG_NCK_COMP_NOWIN_TOPS", true); return v; }
 // The vote's current leader by Aggregate / Better among the kept candidates (HasContender's leader).
 inline int Leader(const std::vector<std::vector<int>>& values, const std::vector<char>& keep, int max_turns)
 {
