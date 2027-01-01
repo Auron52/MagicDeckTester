@@ -140,6 +140,7 @@ bool FcAddAffordAdmits(const SearchBudget* budget, bool paid, long long price)
 // thread (a forecast maker reads the process environment, as MTG_DUEL_FC_ADD_TRUNC: the lever is an identity, never a
 // play setting).
 bool FcAddResumeOn() { static const bool v = EnvOn("MTG_DUEL_FC_ADD_RESUME", true); return v; }
+bool FcCarryLearnedOn() { static const bool v = EnvOn("MTG_DUEL_FC_CARRY_LEARNED", true); return v; }   // s12fix-budget #28
 std::vector<std::array<int, 3>> FcSetKey(const std::vector<ForecastRemoval>& removed)
 {
     std::vector<std::array<int, 3>> key;

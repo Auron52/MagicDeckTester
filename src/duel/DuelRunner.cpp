@@ -4407,6 +4407,9 @@ struct FcSnap
     AIEngine ai;
     GameLogger lg;
     long long used = 0;   // gamework::Used() at the snapshot
+    // s12fix-budget #28 (MTG_DUEL_FC_CARRY_LEARNED, DuelChannel.h FcCarryLearnedOn): the hybrid's learned cost model at the
+    // snapshot (the per-turn scope carries it across the turn boundary, so a resumed game must start with it too).
+    TurnSolver::HybridLearnedState learned;
 };
 struct FcSnapStore
 {
@@ -4695,6 +4698,9 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
     }   // rs == nullptr
     const SearchedPlayScope sp_scope(ai);   // the forecast engine's own flag, never the pooled thread's (above)
     TurnSolver::ClearPerGameCaches();
+    // s12fix-budget #28: a resumed game starts with the learned cost model the recorded game carried into that turn.
+    const bool carry_learned = turn_scope && FcCarryLearnedOn();
+    if (rs != nullptr && carry_learned) { TurnSolver::RestoreHybridLearnedState(rs->learned); }
     GameEngine eng(ai);
     GameLogger lg{ /*digest_only=*/true };
     if (rs != nullptr) { lg = rs->lg; }
@@ -4888,11 +4894,16 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
         if (k >= 1 && turn_scope)
         {
             // MTG_DUEL_CTR_RESUME (FcSnap above): the per-turn cache scope, then this turn's snapshot.
+            // s12fix-budget #28 (MTG_DUEL_FC_CARRY_LEARNED): the scope keeps the hybrid's learned cost model (the FIT R), as
+            // the default forecast does; the snapshot records it, so the resumed game is still the game from the start.
+            const TurnSolver::HybridLearnedState learned = TurnSolver::SaveHybridLearnedState();
             TurnSolver::ClearPerGameCaches();
+            if (carry_learned) { TurnSolver::RestoreHybridLearnedState(learned); }
             if (record != nullptr && k >= record->from)
             {
                 if (record->at.size() <= static_cast<std::size_t>(k)) { record->at.resize(static_cast<std::size_t>(k) + 1); }
                 record->at[static_cast<std::size_t>(k)].reset(new FcSnap{ st, ai, lg, gamework::Used() });
+                if (carry_learned) { record->at[static_cast<std::size_t>(k)]->learned = learned; }
             }
         }
         // S9FIX CYCGAP (Gap B, DuelChannel.h "THE ADDITION COUNTERFACTUAL"): our permanents a lookahead line added enter
@@ -4917,9 +4928,12 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
     if (record != nullptr && record->final_at && turn_scope && turns >= 1 && static_cast<int>(out.size()) == turns
         && !ended() && turns >= record->from)
     {
+        const TurnSolver::HybridLearnedState learned = TurnSolver::SaveHybridLearnedState();   // s12fix-budget #28
         TurnSolver::ClearPerGameCaches();
+        if (carry_learned) { TurnSolver::RestoreHybridLearnedState(learned); }
         if (record->at.size() <= static_cast<std::size_t>(turns)) { record->at.resize(static_cast<std::size_t>(turns) + 1); }
         record->at[static_cast<std::size_t>(turns)].reset(new FcSnap{ st, ai, lg, gamework::Used() });
+        if (carry_learned) { record->at[static_cast<std::size_t>(turns)]->learned = learned; }
     }
     ctrlblock::SetDuelBlockHook(nullptr, nullptr, nullptr);
     t_cast_rec = saved_rec;

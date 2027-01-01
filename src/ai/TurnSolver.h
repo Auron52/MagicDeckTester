@@ -3192,6 +3192,25 @@ public:
     // their content as well. After it, a game's play AND units are a pure function of the game, the
     // same as it gets alone in a fresh process. See docs/design/batch-run-to-run-nondeterminism.md.
     static void ClearPerGameCaches();
+    // s12fix-budget (FIX-QUEUE #28): the hybrid's per-game LEARNED COST MODEL as a value -- the FIT pass's units-per-leaf R
+    // (and its game key), the emulated ladder's per-depth R / growth G, the research R: exactly what HybridLearnedStateClear
+    // (called by ClearPerGameCaches) forgets. A development forecast's per-turn cache scope (MTG_DUEL_CTR_RESUME,
+    // DuelRunner.cpp) saves it before its ClearPerGameCaches and restores it after, and its turn snapshot (FcSnap) carries it,
+    // so a FIT deck's forecast keeps the R its first turn calibrated, as the default forecast does (MTG_DUEL_FC_CARRY_LEARNED).
+    struct HybridLearnedState
+    {
+        double esc_R = 0.0, emul_R = 0.0, emul_deck_R = 0.0, single_R = 0.0;
+        double emul_Rd[16] = {}, emul_G[16] = {};
+        int    emul_Rn[16] = {}, emul_Gn[16] = {};
+        int    single_R_n = 0;
+        std::string emul_key, single_R_key;
+    };
+    static HybridLearnedState SaveHybridLearnedState();
+    static void RestoreHybridLearnedState(const HybridLearnedState& s);
+    // Test seams (s12fix-budget): the FIT R calibrations run so far in this process (MTG_HYBRID_STATS' counter), and whether
+    // MTG_FIT_CAL_REUSE (the FIT pass reuses the calibration's d1 rollout pass; DEFAULT OFF) is on.
+    static long long FitCalibrationCountForTest();
+    static bool FitCalReuseOnForTest();
     // duel-parworlds: the plan-cache pool admits per thread against BudgetBytes / share (first call wins; TurnSolver.cpp
     // plancache "THE PER-THREAD VIEW"). PlanPoolPerThread: admission is thread-independent (the view is on, or the pool is unbounded).
     static void SetPlanPoolPerThreadShare(int share);
