@@ -1043,6 +1043,9 @@ int main(int argc, char* argv[])
         std::random_device rd;
         seed = (static_cast<uint64_t>(rd()) << 32) | rd();
     }
+    // Always printed (stderr): game gi of a run is SetupGame(deck, base + gi, gi), so a slow or stuck game can only be
+    // replayed when the base is known. A random base was otherwise written nowhere until the run finished.
+    std::cerr << "[analyze] base seed " << seed << (seed_provided ? "" : " (random; pass --seed to repeat this run)") << "\n";
 
     try
     {

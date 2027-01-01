@@ -154753,6 +154753,56 @@ inline bool On()
     static const bool on = EnvOn("MTG_BOUNDARY_PRIORITY_FOLD", true); // DEFAULT ON; =0 replays every prefix
     return t_override >= 0 ? t_override != 0 : on;
 }
+// THE WINDOW FOLD (MTG_UPKEEP_WINDOW_FOLD, DEFAULT ON, an identity; =0 keeps only the plain-tap fold below).
+// The walk over an upkeep / cleanup response window explores SEQUENCES: two orders of the same taps, activations and
+// casts reach one board and were each continued in full, so the walk grew with the number of orderings, not of boards.
+//
+// CLAIM. Two prefixes of one fan that (1) agree on every choice before the currently open window and (2) stand at the
+// same board with the same ordered offer have the same set of continuations. So the second is dropped.
+// WHY. Every crossing of a fan restarts from the same state in the same thread context. By (1) the crossing ran
+// identically up to this window's opening, so the simulator's own locals (the cleanup loop, the upkeep snapshots) are
+// equal; the window itself (ApplyUpkeepResponsePrefix) is a loop over the choices that keeps no local between them.
+// From here the crossing reads the board, those locals and the thread context. The context is set by enclosing scopes
+// (an apply's receipts, a line's hold) and is the same object for both prefixes: it does not have to be IN the key,
+// only to be unchanged by a response step, whose own scopes are closed when it returns. That is why a nested apply
+// (g_apd_depth > 0) does not stand this fold down, as it does the older one.
+// Condition (1) is needed: two windows of one crossing can show the same board and offer (an empty-stack pass closes
+// the first and opens the second), and there the continuations differ.
+// KEY: 128-bit board key (BuildBreakpointKey, what the declaration and main-preparation walks' `visited` sets use) +
+// BoardHash + phase/step + offer width + the closed-window prefix. No entry cap: 16 bytes a board, and dropping
+// entries would bring the orderings back exactly where they matter.
+// MTG_UPKEEP_WINDOW_FOLD_VERIFY=1 explores the dropped branches too and checks that every completed crossing under one
+// is a board some kept branch also completed (fan walked to its end only); violations are printed and counted.
+inline bool WindowOn() { static const bool on = EnvOn("MTG_UPKEEP_WINDOW_FOLD", true); return on; }
+inline bool WindowVerify() { static const bool on = EnvOn("MTG_UPKEEP_WINDOW_FOLD_VERIFY"); return on; }
+inline std::atomic<long long> g_w_offers{0}, g_w_folds{0}, g_w_checked{0}, g_w_violations{0};
+struct WindowDump
+{
+    ~WindowDump()
+    {
+        if (!WindowVerify() && !EnvOn("MTG_UPKEEP_OFFER_STATS")) { return; }
+        std::fprintf(stderr, "[upkeep-window-fold] offers=%lld folds=%lld verify_checked=%lld violations=%lld\n",
+                     g_w_offers.load(), g_w_folds.load(), g_w_checked.load(), g_w_violations.load());
+    }
+};
+inline WindowDump g_w_dump;
+using WindowKeySet = std::unordered_set<TranspositionTable::Key, TranspositionTable::KeyHash>;
+inline TranspositionTable::Key WindowKey(const GameState& state, std::size_t offer_width, std::uint64_t closed_prefix)
+{
+    GameState key = state;
+    key.scripted_upkeep_responses = {}; key.upkeep_response_cursor = 0;
+    // Built in the LIVE context on purpose: the key then also holds any scripted pin or cursor an enclosing apply has
+    // open, so a response step that consumed one would separate the two boards rather than fold them.
+    TranspositionTable::Key k = BuildBreakpointKey(key, true);
+    std::uint64_t h = boardid::BoardHash(key);
+    h = boardid::Mix(h, static_cast<std::uint64_t>(key.phase));
+    h = boardid::Mix(h, static_cast<std::uint64_t>(key.step));
+    h = boardid::Mix(h, offer_width);
+    h = boardid::Mix(h, closed_prefix);
+    k.h1 = boardid::Mix(k.h1, h);
+    k.h2 = boardid::Mix(k.h2, h * 0x9E3779B97F4A7C15ULL);
+    return k;
+}
 // Identity at an already-reached, first uncovered priority offer. A hash only
 // chooses a bucket; full state and the exact ordered offer decide equivalence.
 // Only a trailing run of audited plain land taps may differ. Earlier choices
@@ -155066,6 +155116,7 @@ public:
             if (!upkeep_pending_.empty())
             {
                 upkeep_current_ = std::move(upkeep_pending_.back()); upkeep_pending_.pop_back();
+                if (!upkeep_pending_dup_.empty()) { upkeep_current_dup_ = upkeep_pending_dup_.back() != 0; upkeep_pending_dup_.pop_back(); }
                 return true;
             }
             ResetUpkeep();
@@ -155461,20 +155512,61 @@ private:
         for (int k = c0_; k < kDothPinMaxOrd; ++k) { ranks_[k] = 0; sizes_[k] = 1; }
         nobs_ = 0;
     }
-    void ResetUpkeep() { upkeep_current_.choices.clear(); upkeep_pending_.clear(); upkeep_seen_.Clear(); upkeep_incomplete_ = false; }
+    void ResetUpkeep()
+    {
+        if (window_verify_used_) { WindowVerifyClose(); }
+        upkeep_current_.choices.clear(); upkeep_pending_.clear(); upkeep_seen_.Clear(); upkeep_incomplete_ = false;
+        window_seen_.clear(); window_prefixes_.clear(); upkeep_pending_dup_.clear(); upkeep_current_dup_ = false;
+    }
+    // THE WINDOW FOLD's state (nativepriorityfold). The closed-window prefix is numbered by exact comparison.
+    nativepriorityfold::WindowKeySet window_seen_;
+    std::vector<std::vector<UpkeepResponseChoice>> window_prefixes_;
+    std::size_t window_start_ = 0;
+    std::vector<char> upkeep_pending_dup_;   // verify only: parallel to upkeep_pending_
+    bool upkeep_current_dup_ = false, window_verify_used_ = false;
+    nativepriorityfold::WindowKeySet window_done_kept_;
+    std::vector<TranspositionTable::Key> window_done_dup_;
+    std::uint64_t WindowPrefixId()
+    {
+        const auto& c = upkeep_current_.choices;
+        const std::size_t n = std::min(window_start_, c.size());
+        for (std::size_t i = 0; i != window_prefixes_.size(); ++i)
+        {
+            if (window_prefixes_[i].size() == n && std::equal(window_prefixes_[i].begin(), window_prefixes_[i].end(), c.begin()))
+            { return i; }
+        }
+        window_prefixes_.emplace_back(c.begin(), c.begin() + static_cast<std::ptrdiff_t>(n));
+        return window_prefixes_.size() - 1;
+    }
+    void WindowVerifyClose()
+    {
+        for (const auto& k : window_done_dup_)
+        {
+            nativepriorityfold::g_w_checked.fetch_add(1, std::memory_order_relaxed);
+            if (!window_done_kept_.contains(k)
+                && nativepriorityfold::g_w_violations.fetch_add(1, std::memory_order_relaxed) < 10)
+            { std::fprintf(stderr, "[upkeep-window-fold] VIOLATION: a dropped branch completes a board no kept branch does\n"); }
+        }
+        window_done_dup_.clear(); window_done_kept_.clear(); window_verify_used_ = false;
+    }
     bool cleanup_resume_ = false;
     bool upkeep_ = false, upkeep_incomplete_ = false, upkeep_invalid_ = false;
     UpkeepResponseScript upkeep_current_;
     std::vector<UpkeepResponseScript> upkeep_pending_;
     nativepriorityfold::SeenOffers upkeep_seen_;
     std::size_t upkeep_folded_ = 0;
-    bool CanFoldUpkeepOffer(const GameState& sx) const
+public:
+    long long diag_offers_ = 0;   // MTG_UPKEEP_FAN_TRAP
+private:
+    bool CanFoldUpkeepOffer(const GameState& sx, bool window = false) const
     {
         // Legacy fan probes have receipts outside GameState; stand down rather
         // than assume that board equality captures their continuation context.
         // A nested apply/derivation can publish breakpoint receipts to its
         // caller outside GameState. The audited native folds are root crossings.
-        if (!nativepriorityfold::On() || g_apd_depth > 0 || g_bp_enum_depth > 0
+        // `window` (THE WINDOW FOLD): a nested crossing is foldable too -- the enclosing apply's context is the same
+        // object for every prefix of this fan (the argument is at nativepriorityfold). Every other guard stands.
+        if (!nativepriorityfold::On() || (!window && (g_apd_depth > 0 || g_bp_enum_depth > 0))
             || !(g_line_unpaid_cost == ManaCost{}) || g_line_hold_has_acts || g_line_reducer_credit != 0
             || g_line_noncreature_mv != 0 || g_line_noncreature_left != -1 || g_line_keep_bound != 0
             || g_line_seq || g_line_haste_takers != 0 || g_own_etb_depth != 0
@@ -155691,6 +155783,44 @@ inline void Note(const std::vector<UpkeepResponseChoice>& offer, std::size_t pre
 }
 }
 
+// MTG_UPKEEP_FAN_TRAP=<n> (DIAGNOSTIC, default 0 = off; prints only): when one fan has met n uncovered offers, print
+// where it is and which ceilings are armed there; again at every doubling. Found the 4.5 h Triple Triad games.
+namespace upkeepoffer
+{
+static void NoteFanCrossing(BoundaryFan& fan, const GameState& sx, const std::vector<UpkeepResponseChoice>& offer)
+{
+    static const long long trap = EnvInt("MTG_UPKEEP_FAN_TRAP", 0);
+    if (trap <= 0) { return; }
+    const long long n = ++fan.diag_offers_;
+    if (n < trap || (n & (n - 1)) != 0) { return; }
+    const SearchBudget* b = TurnSolver::DecisionBudget();
+    std::string line = "[upkeep-fan-trap] offers=" + std::to_string(n) + " folded=" + std::to_string(fan.UpkeepFoldedForTest())
+        + " seed=" + std::to_string(sx.game_seed) + " T" + std::to_string(sx.turn_number) + " apd=" + std::to_string(g_apd_depth)
+        + " root=" + std::to_string(TurnSolver::DecisionRootOpen() ? 1 : 0) + "@T" + std::to_string(TurnSolver::DecisionRootNominalTurn())
+        + " budget=" + (b == nullptr ? std::string("none") : std::to_string(b->Used()) + "/" + std::to_string(b->Limit())
+            + (b->SoftLimitSuspended() ? " SUSPENDED" : "") + " overrun=" + std::to_string(b->OverrunLimit()))
+        + " priced_armed=" + std::to_string(decisionwork::t_pr_limit > 0 ? 1 : 0)
+        + " work_armed=" + std::to_string(decisionwork::Armed() ? 1 : 0)
+        + " prefix=" + std::to_string(sx.scripted_upkeep_responses ? sx.scripted_upkeep_responses->choices.size() : 0) + "\n  script:";
+    if (sx.scripted_upkeep_responses)
+    {
+        for (const auto& c : sx.scripted_upkeep_responses->choices)
+        { line += " " + std::to_string(static_cast<int>(c.kind)) + ":" + c.action.card_name.str() + "#"
+              + std::to_string(c.card_number + c.mana.num + c.action.sac_source_id) + (c.action.tutor_target.str().empty() ? "" : ">" + c.action.tutor_target.str()); }
+    }
+    line += "\n  offer(" + std::to_string(offer.size()) + "):";
+    for (const auto& c : offer)
+    { line += " " + std::to_string(static_cast<int>(c.kind)) + ":" + c.action.card_name.str() + "#"
+          + std::to_string(c.card_number + c.mana.num + c.action.sac_source_id) + (c.action.tutor_target.str().empty() ? "" : ">" + c.action.tutor_target.str()); }
+    line += "\n  board:";
+    for (const Permanent& p : sx.battlefield)
+    { line += " " + p.card.m_name.str() + "#" + std::to_string(p.card.m_number) + (p.tapped ? "(T)" : "") + (p.controller_index != sx.active_player_index ? "(opp)" : "") + ","; }
+    line += "\n  hand:";
+    for (const Card& c : sx.ActivePlayer().hand) { line += " " + c.m_name.str() + ","; }
+    std::fprintf(stderr, "%s\n", line.c_str());
+}
+}
+
 // ---- THE LIVE-CROSSING PRICE AND THE FAN'S ANYTIME STOP (MTG_FAN_BUDGET, heurarm FAN_BUDGET, DEFAULT ON; =0 the
 // unpriced, unstopped fan) -- Flicker nested-rollout blow-up, 2026-12-25.
 // THE DEFECT. A boundary fan's crossings were free: only a rollout turn-step charged a unit, so the end-step blink
@@ -155766,7 +155896,7 @@ bool BoundaryFan::Cross(GameState& sx)
         UpkeepResponseProbe previous;
         ~ResponseProbeRestore() { g_upkeep_response_probe = previous; }
     } response_probe_restore{prior_upkeep_probe};
-    if (upkeep_) { g_upkeep_response_probe = {&sx, &upkeep_offer, &upkeep_invalid_}; }
+    if (upkeep_) { window_start_ = 0; g_upkeep_response_probe = {&sx, &upkeep_offer, &upkeep_invalid_, &window_start_}; }
     std::vector<int> dredge_offer;
     std::vector<int>* saved_dredge_probe = g_dredge_boundary_first_offer;
     if (dredge_)
@@ -155817,18 +155947,35 @@ bool BoundaryFan::Cross(GameState& sx)
     {
         upkeepoffer::Note(upkeep_offer, upkeep_current_.choices.size());
         upkeep_incomplete_ = true;
-        const bool duplicate = CanFoldUpkeepOffer(sx) && !upkeep_seen_.First(sx,upkeep_offer);
+        upkeepoffer::NoteFanCrossing(*this, sx, upkeep_offer);
+        bool duplicate = false, explore_dup = false;
+        if (nativepriorityfold::WindowOn() && !eb_ && CanFoldUpkeepOffer(sx, /*window=*/true))
+        {
+            nativepriorityfold::g_w_offers.fetch_add(1, std::memory_order_relaxed);
+            duplicate = upkeep_current_dup_
+                || !window_seen_.insert(nativepriorityfold::WindowKey(sx, upkeep_offer.size(), WindowPrefixId())).second;
+            if (duplicate) { nativepriorityfold::g_w_folds.fetch_add(1, std::memory_order_relaxed); }
+            if (duplicate && nativepriorityfold::WindowVerify()) { window_verify_used_ = true; explore_dup = true; }
+        }
+        else { duplicate = CanFoldUpkeepOffer(sx) && !upkeep_seen_.First(sx,upkeep_offer); }
         if (duplicate) { ++upkeep_folded_; }
+        if (duplicate && !explore_dup) {}
         else
         {
             for (auto it = upkeep_offer.rbegin(); it != upkeep_offer.rend(); ++it)
             {
                 auto branch = upkeep_current_; branch.choices.push_back(*it);
                 upkeep_pending_.push_back(std::move(branch));
+                if (nativepriorityfold::WindowVerify()) { upkeep_pending_dup_.push_back(duplicate ? 1 : 0); }
             }
         }
         // A duplicate is still an INCOMPLETE crossing, never a scored leaf.
         ok = false;
+    }
+    else if (upkeep_ && nativepriorityfold::WindowVerify() && !upkeep_invalid_)
+    {
+        const auto done = nativepriorityfold::WindowKey(sx, ok ? 1 : 0, static_cast<std::uint64_t>(sx.turn_number));
+        if (upkeep_current_dup_) { window_done_dup_.push_back(done); } else { window_done_kept_.insert(done); }
     }
     t_upkeep_tutor_width_probe = prior_tutor_probe;
     g_klothys_boundary_width_probe = prior_klothys_probe;
@@ -155937,8 +156084,10 @@ bool BoundaryFan::Cross(GameState& sx)
     return ok;
 }
 std::vector<GameState> NativePriorityBoundaryOutcomesForTest(const GameState& state, bool fold,
-    int* crossings, int* folded, std::vector<UpkeepResponseScriptRef>* scripts, int* legacy_axes)
+    int* crossings, int* folded, std::vector<UpkeepResponseScriptRef>* scripts, int* legacy_axes, bool nested)
 {
+    // nested: walk the fan as if inside an enclosing apply (where combat forecasts open theirs).
+    struct Nest { int n; explicit Nest(int k) : n(k) { g_apd_depth += n; } ~Nest() { g_apd_depth -= n; } } nest(nested ? 1 : 0);
     struct Override
     {
         int saved = nativepriorityfold::t_override;
@@ -156145,6 +156294,44 @@ struct CrossingPassCeiling
     ~CrossingPassCeiling() { if (b != nullptr) { b->SetOverrunLimit(saved); } }
     CrossingPassCeiling(const CrossingPassCeiling&) = delete;
     CrossingPassCeiling& operator=(const CrossingPassCeiling&) = delete;
+};
+// THE SHALLOW PASS'S ALLOWANCE (MTG_SHALLOW_PASS_CEILING, DEFAULT ON; =0 the unbounded pass). Pass 0 of a response node
+// must answer, so ShallowPassCompletionScope takes the soft limit away, and CrossingPassCeiling never arms a pass 0.
+// At a node that is its own decision root nothing else is armed either (the priced ceiling belongs to the
+// SolveWithLookahead / FullSearchLine roots, MTG_DECISION_WORK_X is off): every budget test answered "go on" for
+// ever. So pass 0 gets an OVERRUN ceiling of its own: kMult (25, the multiple every other pass is stopped at) x the
+// budget, or one more budget when the decision has already spent that.
+// WHEN IT TRIPS, the node keeps the best of what it has scored, once at least two candidates are scored; before that
+// it is given the same allowance again (Extend), so a spent budget never collapses the choice to the first candidate.
+// A candidate whose rollout the ceiling cut counts with the line it did find (a real line, so an upper bound).
+// A RE-PRICE: inert without a finite budget, and the ceiling grows with the budget.
+struct ShallowPassAllowance
+{
+    static constexpr long long kMult = 25;
+    SearchBudget* b = nullptr;
+    long long saved = 0, own = 0;
+    ShallowPassAllowance(SearchBudget* budget, int sub)
+    {
+        static const bool s_on = EnvOn("MTG_SHALLOW_PASS_CEILING", true);
+        if (!s_on || sub != 0 || budget == nullptr || budget->Unlimited()) { return; }
+        b = budget; saved = budget->OverrunLimit();
+        Extend();
+    }
+    void Extend()
+    {
+        const long long most = SearchBudget::SatMulD(static_cast<double>(kMult), b->Limit());
+        own = SearchBudget::SatAdd(b->Used(), std::max(b->Limit(), most - b->Used()));
+        b->SetOverrunLimit(saved > 0 ? std::min(saved, own) : own);
+    }
+    // This allowance, and nothing inherited, is what stopped the pass.
+    bool Tripped() const
+    {
+        return b != nullptr && b->Used() >= own && !(saved > 0 && b->Used() >= saved)
+            && !gamework::Abandoned() && !decisionwork::Exceeded() && !decisionwork::PricedExceededQuiet();
+    }
+    ~ShallowPassAllowance() { if (b != nullptr) { b->SetOverrunLimit(saved); } }
+    ShallowPassAllowance(const ShallowPassAllowance&) = delete;
+    ShallowPassAllowance& operator=(const ShallowPassAllowance&) = delete;
 };
 }   // namespace
 // THE EXECUTOR'S CROSSING NODE for Profane Tutor's fetch. USER 2026-11-04, on the executor's upkeep falling back to the
@@ -156658,8 +156845,10 @@ UpkeepResponseScriptRef TurnSolver::ChooseDeclaredAttackResponses(const GameStat
         { if (truncated) { *truncated = true; } break; }
         SearchBudget::ShallowPassCompletionScope shallow_completion(budget,sub == 0);
         CrossingPassCeiling ceiling(budget,sub);
-        const auto trunc_before = g_fs_trunc_events;
-        const auto binds_before = budgetbind::t_binds;
+        ShallowPassAllowance allowance(budget,sub);
+        int scored = 0;
+        auto trunc_before = g_fs_trunc_events;
+        auto binds_before = budgetbind::t_binds;
         auto incomplete = [&]
         {
             return (budget && (budget->Exhausted() || budget->Overrun()))
@@ -156677,13 +156866,22 @@ UpkeepResponseScriptRef TurnSolver::ChooseDeclaredAttackResponses(const GameStat
         visited.insert(root_key);
         UpkeepResponseScriptRef best;
         int best_turn = max_turns + 2;
-        bool cut = incomplete();
-        while (!cut && !pending.empty())
+        bool cut = incomplete(), stopped = false;
+        // Our own pass-0 allowance ran out (ShallowPassAllowance): keep going until two candidates are scored, then stop
+        // with the best so far. True = the cut was ours and is settled (`cut` cleared, `stopped` set when done).
+        const auto settle_allowance = [&]
+        {
+            if (!cut || !allowance.Tripped()) { return; }
+            if (scored >= 2) { stopped = true; }
+            else { allowance.Extend(); trunc_before = g_fs_trunc_events; binds_before = budgetbind::t_binds; }
+            cut = false;
+        };
+        while (!cut && !stopped && !pending.empty())
         {
             auto node = std::move(pending.back()); pending.pop_back();
             const auto menu = [&]
             { MainPreparationContextScope neutral; return CollectUpkeepResponses(node.state, node.script.control); }();
-            for (auto it = menu.rbegin(); it != menu.rend() && !cut; ++it)
+            for (auto it = menu.rbegin(); it != menu.rend() && !cut && !stopped; ++it)
             {
                 GameState child = node.state;
                 AIEngine response_ai(MulliganProfile::DefaultProfile(),1);
@@ -156697,7 +156895,8 @@ UpkeepResponseScriptRef TurnSolver::ChooseDeclaredAttackResponses(const GameStat
                 }();
                 ConsumeAt(budget,unitsite::kDeadCross);
                 cut = incomplete();
-                if (cut || result == UpkeepResponseResult::Invalid) { continue; }
+                settle_allowance();
+                if (cut || stopped || result == UpkeepResponseResult::Invalid) { continue; }
                 auto script = node.script; script.choices.push_back(*it);
                 const auto key = priority_key(child);
                 if (result == UpkeepResponseResult::NeedChoice)
@@ -156724,6 +156923,8 @@ UpkeepResponseScriptRef TurnSolver::ChooseDeclaredAttackResponses(const GameStat
                     }
                 }
                 cut = incomplete();
+                ++scored;
+                settle_allowance();
                 if (!cut && turn < best_turn)
                 { best_turn = turn; best = std::make_shared<const UpkeepResponseScript>(std::move(script)); }
             }
@@ -156737,6 +156938,9 @@ UpkeepResponseScriptRef TurnSolver::ChooseDeclaredAttackResponses(const GameStat
         if (!best) { break; }
         chosen = best;
         if (selected_subdepth) { *selected_subdepth = sub; }
+        // A stopped pass 0 answers the node but is no completed comparison: nothing above may cache it, and no deeper
+        // pass is started on a budget this far gone.
+        if (stopped) { ++g_fs_trunc_events; if (truncated) { *truncated = true; } break; }
     }
     return chosen;
 }
@@ -156848,8 +157052,10 @@ UpkeepResponseScriptRef TurnSolver::ChooseRealCleanupResponses(const GameState& 
         { if (truncated) { *truncated = true; } break; }
         SearchBudget::ShallowPassCompletionScope shallow_completion(budget, sub == 0);
         CrossingPassCeiling ceiling(budget, sub);
-        const auto trunc_before = g_fs_trunc_events;
-        const auto binds_before = budgetbind::t_binds;
+        ShallowPassAllowance allowance(budget, sub);
+        int scored = 0;
+        auto trunc_before = g_fs_trunc_events;
+        auto binds_before = budgetbind::t_binds;
         auto incomplete = [&]
         {
             return (budget && (budget->Exhausted() || budget->Overrun()))
@@ -156861,14 +157067,21 @@ UpkeepResponseScriptRef TurnSolver::ChooseRealCleanupResponses(const GameState& 
         BoundaryFan fan(root, false, false, false, false, false, false, false, false, true);
         int best_turn = max_turns + 2;
         UpkeepResponseScriptRef best;
-        bool cut = incomplete();
-        while (!cut && fan.Next())
+        bool cut = incomplete(), stopped = false;
+        const auto settle_allowance = [&]   // see ChooseDeclaredAttackResponses
+        {
+            if (!cut || !allowance.Tripped()) { return; }
+            if (scored >= 2) { stopped = true; }
+            else { allowance.Extend(); trunc_before = g_fs_trunc_events; binds_before = budgetbind::t_binds; }
+            cut = false;
+        };
+        while (!cut && !stopped && fan.Next())
         {
             GameState copy = root; fan.Stamp(copy);
             const bool crossed = fan.Cross(copy);
             ConsumeAt(budget, unitsite::kDeadCross);
             if (fan.UpkeepIncomplete() || fan.UpkeepRejected())
-            { cut = incomplete(); continue; }
+            { cut = incomplete(); settle_allowance(); continue; }
             int turn = max_turns + 1;
             if (OpponentHasLost(copy)) { turn = copy.turn_number; }
             else if (crossed && !SelfHasLost(copy))
@@ -156877,6 +157090,8 @@ UpkeepResponseScriptRef TurnSolver::ChooseRealCleanupResponses(const GameState& 
                 turn = SimulateToEnd(std::move(copy), sub, max_turns, budget, cutoff, second_main, &tt);
             }
             cut = incomplete();
+            ++scored;
+            settle_allowance();
             if (!cut && turn < best_turn) { best_turn = turn; best = fan.UpkeepScript(); }
         }
         if (cut)
@@ -156888,6 +157103,7 @@ UpkeepResponseScriptRef TurnSolver::ChooseRealCleanupResponses(const GameState& 
         if (!best) { break; }
         chosen = best;
         if (selected_subdepth) { *selected_subdepth = sub; }
+        if (stopped) { ++g_fs_trunc_events; if (truncated) { *truncated = true; } break; }
     }
     return chosen;
 }

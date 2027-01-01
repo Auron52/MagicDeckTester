@@ -249,8 +249,9 @@ std::vector<AnalyzerEngine::GameRecord> AnalyzerEngine::RunForRecords(
                 const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
                     std::chrono::steady_clock::now() - started).count();
                 if (elapsed >= 30'000)
-                { std::fprintf(stderr, "  Card-score slow game: gi=%d elapsed=%lldms\n",
-                               gi, static_cast<long long>(elapsed)); }
+                { std::fprintf(stderr, "  Card-score slow game: gi=%d seed=%llu elapsed=%lldms\n",
+                               gi, static_cast<unsigned long long>(seed + static_cast<uint64_t>(gi)),
+                               static_cast<long long>(elapsed)); }
                 running[static_cast<std::size_t>(t)].store(-1, std::memory_order_release);
                 in_flight.fetch_sub(1, std::memory_order_acq_rel);
                 const int done = completed.fetch_add(1, std::memory_order_relaxed) + 1;

@@ -3451,7 +3451,7 @@ TEST_CASE("native cleanup priority: a draw response repeats hand-size cleanup be
 }
 
 extern std::vector<GameState> NativePriorityBoundaryOutcomesForTest(const GameState&,bool,
-    int*,int*,std::vector<UpkeepResponseScriptRef>*,int* = nullptr);
+    int*,int*,std::vector<UpkeepResponseScriptRef>*,int* = nullptr,bool = false);
 extern bool LazyRunOrderingMatchesIndicesForTest(int,bool);
 extern std::pair<int,bool> NativeCombatContinuationScoreForTest(const GameState&,SearchBudget*);
 
@@ -3550,6 +3550,30 @@ TEST_CASE("native boundary priority: exact offers fold commuting prefixes withou
     // A response tutor must retain both creature destinations, beside the
     // no-tutor route. No set comparison is allowed to collapse physical targets.
     CHECK(exiled.contains(11)); CHECK(exiled.contains(12)); CHECK(exiled.contains(13));
+}
+
+TEST_CASE("native boundary priority: the window fold walks boards, not orderings, inside a nested apply too")
+{
+    HumanPlaySuppress autonomous; PrioritySearchScope searched;
+    auto initial = CommutingNativeBoundary();
+    // Two more independent sources: every added source multiplies the orderings but only doubles the boards.
+    initial.battlefield.push_back(UpkeepPermanent("Snow-Covered Forest",24));
+    for (const bool nested : {false,true})
+    {
+        CAPTURE(nested);
+        TurnSolver::ClearPerGameCaches();
+        int old_crossings = 0, old_folds = 0, new_crossings = 0, new_folds = 0;
+        const auto old = NativePriorityBoundaryOutcomesForTest(initial,false,&old_crossings,&old_folds,nullptr,nullptr,nested);
+        const auto folded = NativePriorityBoundaryOutcomesForTest(initial,true,&new_crossings,&new_folds,nullptr,nullptr,nested);
+        CheckSameBoundarySet(old,folded);
+        CHECK(old_folds == 0); CHECK(new_folds > 0);
+        // Each board is completed once: no outcome is produced twice.
+        std::size_t distinct = 0;
+        for (const auto& [hash,bucket] : UniqueBoundaries(folded)) { distinct += bucket.size(); }
+        CHECK(distinct == folded.size()); CHECK(old.size() > folded.size());
+        CHECK(new_crossings * 2 < old_crossings);
+        MESSAGE("crossings ",old_crossings," -> ",new_crossings,", outcomes ",old.size()," -> ",folded.size());
+    }
 }
 
 TEST_CASE("native combat continuation: incomplete boundary prefixes bill finite budgets and preserve unlimited search")

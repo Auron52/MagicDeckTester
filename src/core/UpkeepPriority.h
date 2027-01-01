@@ -584,6 +584,9 @@ struct UpkeepResponseProbe
     const GameState* target = nullptr;
     std::vector<UpkeepResponseChoice>* first_offer = nullptr;
     bool* invalid = nullptr;
+    // The script cursor at which the response window now open on `target` started (RunUpkeepResponses writes it on
+    // entry). Choices before it closed earlier windows of the same crossing; see nativepriorityfold.
+    std::size_t* window_start = nullptr;
 };
 inline thread_local UpkeepResponseProbe g_upkeep_response_probe;
 
@@ -646,6 +649,8 @@ inline bool HasTriadPriorityWindow(const GameState& state)
 inline bool RunUpkeepResponses(GameState& state, GameEngine& game, bool allow_provider_default,
                                bool preserve_crossing_suffix = false)
 {
+    if (g_upkeep_response_probe.target == &state && g_upkeep_response_probe.window_start)
+    { *g_upkeep_response_probe.window_start = state.upkeep_response_cursor; }
     UpkeepResponseScript empty;
     if (allow_provider_default) { empty.control = UpkeepResponseScript::Control::PaymentOwned; }
     const auto control = state.scripted_upkeep_responses
