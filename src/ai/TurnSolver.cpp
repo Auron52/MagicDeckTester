@@ -107422,17 +107422,16 @@ struct EnumChargeScope
     {
         if (visits <= 0) { return; }
         workctr::Inc(workctr::kOdoVisit, visits);
-        const int w = EnumChargeWeight();
-        if (w <= 0)
+        // The canon wave's own subtree is billed at its own rate whether or not MTG_ENUM_CHARGE is on (see
+        // CanonWaveBillScope): a gentle W must add a price elsewhere, never lower this one.
+        if (g_cw_bill_budget != nullptr)
         {
-            // MTG_ENUM_CHARGE off: only the canon wave's own subtree is billed (see CanonWaveBillScope).
-            if (g_cw_bill_budget != nullptr)
-            {
-                const long long cw = CanonWaveBillWeight();
-                ConsumeAtN(g_cw_bill_budget, unitsite::kEnumCharge, (visits + cw - 1) / cw);
-            }
+            const long long cw = CanonWaveBillWeight();
+            ConsumeAtN(g_cw_bill_budget, unitsite::kEnumCharge, (visits + cw - 1) / cw);
             return;
         }
+        const int w = EnumChargeWeight();
+        if (w <= 0) { return; }
         SearchBudget* const b = TurnSolver::DecisionBudget();
         if (b == nullptr) { if (cachecharge::t_rec != nullptr) { CacheChargeNoteNull(); } return; }   // unlimited root / no decision: never charged
         ConsumeAtN(b, unitsite::kEnumCharge, (visits + w - 1) / w);

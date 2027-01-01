@@ -77482,36 +77482,49 @@ inline std::vector<std::vector<int>> DiscardSetCandidates(const GameState& state
         }
     }
     std::stable_sort(classes.begin(), classes.end(), [](const Cls& a, const Cls& b) { return a.rank < b.rank; });
-    struct Sel { std::vector<int> cls; int score; };
-    std::vector<Sel> sels;
-    std::vector<int> cur;
-    std::function<void(std::size_t, int)> rec = [&](std::size_t from, int used_here)
+    // The ordered class multisets depend on the class SIZES and `take` alone (the classes are already in rank order), so
+    // the walk and its sort run once per shape and thread. WALL-ONLY: the same list in the same order.
+    std::string shape(1, static_cast<char>(take));
+    for (const Cls& cl : classes) { shape.push_back(static_cast<char>(std::min<std::size_t>(cl.members.size(), static_cast<std::size_t>(take)))); }
+    static thread_local std::unordered_map<std::string, std::vector<std::vector<int>>> s_shapes;
+    const auto memo = s_shapes.try_emplace(shape);
+    std::vector<std::vector<int>>& sets = memo.first->second;
+    if (memo.second)
     {
-        if (static_cast<int>(cur.size()) == take)
+        struct Sel { std::vector<int> cls; int score; };
+        std::vector<Sel> sels;
+        std::vector<int> cur;
+        std::function<void(std::size_t, int)> rec = [&](std::size_t from, int used_here)
         {
-            int score = 0;
-            for (int ci : cur) { score += ci; }
-            sels.push_back(Sel{ cur, score });
-            return;
-        }
-        for (std::size_t ci = from; ci < classes.size(); ++ci)
+            if (static_cast<int>(cur.size()) == take)
+            {
+                int score = 0;
+                for (int ci : cur) { score += ci; }
+                sels.push_back(Sel{ cur, score });
+                return;
+            }
+            for (std::size_t ci = from; ci < classes.size(); ++ci)
+            {
+                const int used = ci == from ? used_here : 0;
+                if (used >= static_cast<int>(classes[ci].members.size())) { continue; }
+                cur.push_back(static_cast<int>(ci));
+                rec(ci, used + 1);
+                cur.pop_back();
+            }
+        };
+        rec(0, 0);
+        std::stable_sort(sels.begin(), sels.end(), [](const Sel& a, const Sel& b)
         {
-            const int used = ci == from ? used_here : 0;
-            if (used >= static_cast<int>(classes[ci].members.size())) { continue; }
-            cur.push_back(static_cast<int>(ci));
-            rec(ci, used + 1);
-            cur.pop_back();
-        }
-    };
-    rec(0, 0);
-    std::stable_sort(sels.begin(), sels.end(), [](const Sel& a, const Sel& b)
-    {
-        if (a.score != b.score) { return a.score < b.score; }
-        return a.cls < b.cls;
-    });
+            if (a.score != b.score) { return a.score < b.score; }
+            return a.cls < b.cls;
+        });
+        sets.reserve(sels.size());
+        for (Sel& x : sels) { sets.push_back(std::move(x.cls)); }
+    }
     // `front_pick` (the fold route, ResolvePutBackFromHand): the ordered route's default as hand indices. Its class
     // MULTISET moves to the front, every other set keeps its order -- the same list, so the fan width is unchanged.
-    if (front_pick != nullptr && static_cast<int>(front_pick->size()) == take && sels.size() > 1)
+    std::size_t front = 0;   // the set listed first; the rest keep their order
+    if (front_pick != nullptr && static_cast<int>(front_pick->size()) == take && sets.size() > 1)
     {
         std::vector<int> want;
         for (int hi : *front_pick)
@@ -77527,20 +77540,21 @@ inline std::vector<std::vector<int>> DiscardSetCandidates(const GameState& state
         std::sort(want.begin(), want.end());
         if (want.front() >= 0)
         {
-            auto it = std::find_if(sels.begin(), sels.end(), [&](const Sel& x) { return x.cls == want; });
-            if (it != sels.end() && it != sels.begin()) { std::rotate(sels.begin(), it, it + 1); }
+            const auto it = std::find(sets.begin(), sets.end(), want);
+            if (it != sets.end()) { front = static_cast<std::size_t>(it - sets.begin()); }
         }
     }
-    out.reserve(sels.size());
-    for (const Sel& s : sels)
+    out.reserve(sets.size());
+    for (std::size_t q = 0; q < sets.size(); ++q)
     {
+        const std::vector<int>& set = sets[q == 0 ? front : (q <= front ? q - 1 : q)];
         std::vector<int> idx;
         std::size_t j = 0;
-        while (j < s.cls.size())
+        while (j < set.size())
         {
             std::size_t e = j;
-            while (e < s.cls.size() && s.cls[e] == s.cls[j]) { ++e; }
-            const std::vector<int>& m = classes[static_cast<std::size_t>(s.cls[j])].members;
+            while (e < set.size() && set[e] == set[j]) { ++e; }
+            const std::vector<int>& m = classes[static_cast<std::size_t>(set[j])].members;
             for (std::size_t u = 0; u < e - j; ++u) { idx.push_back(m[m.size() - 1 - u]); }
             j = e;
         }
