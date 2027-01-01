@@ -39,6 +39,8 @@
 // [k] = the atk_idx index of the first attacker interchangeable with attacker k). Declared here rather than in Blocking.h
 // only to keep that header's ~36 includers from rebuilding on this wip branch; move it there when integrating.
 namespace ctrlblock { std::vector<int> AttackerClasses(const GameState& s, const std::vector<int>& atk_idx); }
+// S12FIX-FC2 (d3): defined in ai/DuelDefenderModel.cpp (DuelDefenderModel.h deliberately untouched); registered below.
+namespace dueldef { extern int (*g_loop_upkeeps)(const GameState& s); }
 
 namespace duel
 {
@@ -4723,13 +4725,160 @@ int LaOppLoopSweep(GameState& s)
     if (nums.empty()) { return 0; }
     return ctrlinject::ApplyOwnerOp(s, ctrlinject::OwnerOp::Exile, nums);
 }
+// S12FIX-FC2 (d1; logs/duel/s12fix-fc2.md; MTG_DUEL_LA_FADE_UPKEEP, DEFAULT ON: a rules fact of the other side's board,
+// no lever on a choice of ours; =0 = the s12fix-fc lookahead). FADING AT THE FORECAST SIDE'S UPKEEP (CR 702.32a: "At the
+// beginning of your upkeep, remove a fade counter from it. If you can't, sacrifice it."; Parallax Wave's leave trigger
+// returns every card exiled with it, CR 607.2a / 610.3c). Nothing applied it in our lookahead: the forecast side's Wave
+// kept its counters from one notional turn to the next, and a Wave with none stayed on its board for ever -- a 4/4
+// attacker under Opalescence that held our linked exiles in exile. S10r__Merfolk__EE__00 r4 (seq 46): in Merfolk's
+// lookahead EE's Wave entered its notional turn at [fc=0] in all 11853 T5-T6 turns that began with a Wave and ended with
+// an Opalescence (the r2 trace). Now, right after its untap step, each fading permanent the forecast side controls in our state loses a
+// counter, or, with none, is sacrificed (FireLeavesBattlefieldTriggers: a projection's leave returns the cards of ours
+// linked to it, under our control, as new objects).
+// THE LIVE LOOP TOPS ITS WAVE UP FIRST. The real Enchanted Evening keeps a Wave beside an Opalescence from fading away:
+// with nothing to exile, the loop's top-up (PerformWaveOpalSweep's NO TARGET cycle: the Wave and its Grove exile
+// themselves and return, the Wave with five) runs at its opponent's end step, i.e. in OUR end step, which comes before
+// this upkeep; a Wave whose linked cards are all the opponent's creature cards is RELEASED by the same cycle (they return
+// and the fresh Wave exiles them for good). So when the forecast side's PUBLIC board in our state shows the live loop
+// at its upkeep (an Opalescence, at most one Sterling Grove, and this Wave holding the counters for the Grove and
+// itself), a fade-exile Wave below its fading count with nothing attached and only our creature cards linked (or none)
+// is set to its fading count, those links become exile for good, and then fading removes one. Without this a live loop would decay to nothing a few notional turns beyond the forecast horizon,
+// where no forecast view refills it. Stated approximations: a linked card that would not be targetable when it returns
+// (hexproof) is treated as re-exiled; a fading token-maker's tokens (Saproling Burst) are not shrunk (no deck of the
+// small set plays one against us).
+bool LaFadeUpkeepOn()
+{
+    static const bool env = EnvOn("MTG_DUEL_LA_FADE_UPKEEP", true);
+    return env;
+}
+// May the live loop top up the forecast side's Wave `w`? PerformWaveOpalSweep's no-target rule
+// on our state: nothing attached to it, and each card linked to it is one of OUR creature cards (the release).
+bool LaLoopTopUpOk(const GameState& s, const Permanent& w)
+{
+    for (const Permanent& o : s.battlefield)
+    {
+        if (o.aura_attached_to == w.card.m_number || o.equipped_to == w.card.m_number) { return false; }
+    }
+    for (const Card& c : s.exile)
+    {
+        if (!CardIsExileUntilLeaves(c) || ExileUntilLeavesSource(c) != w.card.m_number) { continue; }
+        if (ExileUntilLeavesOwner(c) != 0 || !c.IsCreature()) { return false; }
+    }
+    return true;
+}
+// Returns the fading permanents sacrificed. `tr` prints one [la-trace] line per permanent touched.
+int LaOppUpkeepFading(GameState& s, bool tr)
+{
+    if (!LaFadeUpkeepOn() || s.active_player_index != 0) { return 0; }
+    std::vector<int> nums;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != 1) { continue; }
+        const CardDefinition* d = dueldef::ProjectionBaseDef(p);
+        if (d != nullptr && d->params.fading_counters > 0) { nums.push_back(p.card.m_number); }
+    }
+    if (nums.empty()) { return 0; }
+    // The loop's legality on its public board (dueldef::DefenderAttackerExile's pass 2, per Wave as PerformWaveOpalSweep
+    // checks it): an Opalescence, at most one Sterling Grove, and THIS Wave's counters for the Grove and itself.
+    bool opal = false;
+    int groves = 0;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != 1) { continue; }
+        const CardDefinition* d = dueldef::ProjectionBaseDef(q);
+        if (d == nullptr) { continue; }
+        if (d->params.static_animate_other_nonaura_enchantments_mv) { opal = true; }
+        if (d->params.grants_other_enchantments_shroud) { ++groves; }
+    }
+    const bool loop = opal && groves <= 1;
+    const bool spec = g_tap_speculating;
+    g_tap_speculating = true;   // a model of the other side's turn: no play events, ever
+    int sacrificed = 0;
+    for (const int num : nums)
+    {
+        const int bi = FindBf(s, num);
+        if (bi < 0) { continue; }   // gone already this upkeep
+        Permanent& p = s.battlefield[static_cast<std::size_t>(bi)];
+        const CardDefinition* d = dueldef::ProjectionBaseDef(p);
+        const int was = p.fade_counters;
+        bool topped = false;
+        if (loop && d != nullptr && d->params.fade_exile_target_creature && p.fade_counters >= 1 + groves
+            && p.fade_counters < d->params.fading_counters && LaLoopTopUpOk(s, p))
+        {
+            bool released = false;
+            for (Card& c : s.exile)
+            {
+                if (CardIsExileUntilLeaves(c) && ExileUntilLeavesSource(c) == num) { c.m_staged_expiry = 0; released = true; }
+            }
+            if (released) { RestampFadeExileLinks(s, num); }   // no battlefield erase: `p` stays valid
+            p.fade_counters = d->params.fading_counters;
+            topped = true;
+        }
+        if (p.fade_counters > 0)
+        {
+            --p.fade_counters;
+            if (tr)
+            {
+                std::fprintf(stderr, "[la-trace]   opp upkeep fading: %s fc %d->%d%s\n", p.card.m_name.str().c_str(), was,
+                             p.fade_counters, topped ? " (loop top-up)" : "");
+            }
+            continue;
+        }
+        int linked = 0;
+        for (const Card& c : s.exile) { if (CardIsExileUntilLeaves(c) && ExileUntilLeavesSource(c) == num) { ++linked; } }
+        const Card dead = p.card;
+        s.battlefield.erase(s.battlefield.begin() + bi);
+        FireLeavesBattlefieldTriggers(s, 1, dead);   // a projection's leave: our linked cards return (ReturnExiledUntilLeaves)
+        ++sacrificed;
+        if (tr) { std::fprintf(stderr, "[la-trace]   opp upkeep fading: %s sacrificed (linked returned=%d)\n", dead.m_name.str().c_str(), linked); }
+    }
+    g_tap_speculating = spec;
+    if (sacrificed > 0)
+    {
+        if (s.deck_has_type_statics) { RefreshTypeStatics(s); }
+        (void)SweepOrphanedAuras(s);
+    }
+    return sacrificed;
+}
+// S12FIX-FC2 (d2; logs/duel/s12fix-fc2.md; MTG_DUEL_LA_FADE_SYNC, DEFAULT ON: a sound sync of the other side's public
+// board, no lever on a choice of ours; =0 = the s12fix-fc lookahead). A WAVE THE FORECAST REFILLED TAKES THE FORECAST'S
+// COUNT. DevelopTo copied a present projection's card and pumps but never its fade counters, so a Wave the forecast
+// side's loop (or a blink) brought back with five counters stayed, in our state, at whatever our own combats had left it
+// -- 0 in every S10r__Merfolk__EE__00 r4 line -- and the loop the forecast played could never be live in our state. A
+// Wave gains counters only by re-entering (CR 400.7: a new object, with its fading counters). So when the forecast's
+// count in view `v` is HIGHER than its own count for the same permanent in the view BEFORE it (the previous turn's end
+// board, this turn's combat board, or the board the forecast was made from: `fade_before`), the forecast refilled it in
+// between, and our projection takes the view's count. A HIGHER count than OURS is not the test: our own attacks spend
+// counters the forecast (whose other side is passive) never spends, so the view is usually above ours without any
+// refill, and syncing then would hand back counters the defender already spent. A second test needs no baseline: a view
+// count EQUAL TO THE CARD'S FADING COUNT (Parallax Wave: 5) means it re-entered in that very turn -- every view is taken
+// after the forecast side's upkeep, which removed one from a Wave that was already there (CR 702.32a) -- so it also
+// covers the forecast's FIRST turn, whose baseline (the board the forecast was made from) the lookahead does not keep.
+// The sync also needs OUR Wave to afford the loop that refilled the forecast's (see DevelopTo), and it returns the
+// cards linked to the old object. Returns through `synced` the projections synced (instrumentation).
+bool LaFadeSyncOn()
+{
+    static const bool env = EnvOn("MTG_DUEL_LA_FADE_SYNC", true);
+    return env;
+}
+using FadeCounts = std::vector<std::pair<int, int>>;   // (projection number, fade counters)
+FadeCounts FadeCountsOf(const PublicView& v)
+{
+    FadeCounts out;
+    for (const PubPerm& pp : v.perms) { out.emplace_back(pp.perm.card.m_number, pp.perm.fade_counters); }
+    return out;
+}
 // Bring the opponent's projections in `s` to view `v`: a projection present in both takes the view's characteristics
-// and until-end-of-turn pumps (keeping its tapped flag and damage); a permanent of `v` that is in neither `prev` nor
-// `s` is NEW (developed) and is added when `add` says so. Returns the number added.
-int DevelopTo(GameState& s, const PublicView& v, const std::vector<int>& prev, const std::function<bool(int)>& add)
+// and until-end-of-turn pumps (keeping its tapped flag and damage), and -- S12FIX-FC2 (d2, above) -- the view's fade
+// counters when the forecast refilled it (`fade_before`: its counts in the view before, null = the fading-count test
+// alone); a permanent of `v` that is in neither
+// `prev` nor `s` is NEW (developed) and is added when `add` says so. Returns the number added.
+int DevelopTo(GameState& s, const PublicView& v, const std::vector<int>& prev, const std::function<bool(int)>& add,
+              const FadeCounts* fade_before = nullptr, int* synced = nullptr)
 {
     int added = 0;
     bool islandized = false;   // S12FIX-FC item 9: a developed projection changes one of our lands' types
+    FadeCounts refills;        // S12FIX-FC2 (d2): (projection number, the view's count) of each Wave the forecast refilled
     for (Permanent& p : s.battlefield)
     {
         if (p.controller_index != 1) { continue; }
@@ -4749,6 +4898,23 @@ int DevelopTo(GameState& s, const PublicView& v, const std::vector<int>& prev, c
             // temp fields are zero. The end view carries no pumps (its turn's cleanup ran): the same copy ends them.
             p.temp_power_bonus = f->temp_power_bonus;
             p.temp_tough_bonus = f->temp_tough_bonus;
+            // S12FIX-FC2 (d2, above): the forecast refilled this Wave (it re-entered) since the view before this one.
+            // Applied below, once the view's additions (the Opalescence it cast) are on the board.
+            if (LaFadeSyncOn() && f->fade_counters > 0 && f->fade_counters != p.fade_counters)
+            {
+                bool refilled = false;
+                if (const CardDefinition* fd = dueldef::ProjectionBaseDef(p);
+                    fd != nullptr && fd->params.fading_counters > 0 && f->fade_counters >= fd->params.fading_counters)
+                { refilled = true; }
+                if (!refilled && fade_before != nullptr)
+                {
+                    for (const auto& [n, c] : *fade_before)
+                    {
+                        if (n == p.card.m_number) { refilled = f->fade_counters > c; break; }
+                    }
+                }
+                if (refilled) { refills.emplace_back(p.card.m_number, f->fade_counters); }
+            }
         }
     }
     for (const PubPerm& pp : v.perms)
@@ -4771,6 +4937,44 @@ int DevelopTo(GameState& s, const PublicView& v, const std::vector<int>& prev, c
         // S12FIX-FC item 9 (above): the stamp, then CR 704.5m for an Aura whose land stopped being its host type.
         s.deck_has_islandize = true;
         (void)SweepOrphanedAuras(s);
+    }
+    // S12FIX-FC2 (d2, above): the refills, each only where OUR state's Wave could have paid for the refill the forecast
+    // made -- the loop (an Opalescence on its side now, at most one Sterling Grove, and the counters for the Grove and the
+    // self-exile: PerformWaveOpalSweep's cost). A Wave our own combats drained below that cost cannot loop in our state
+    // (the forecast's copy was never attacked), so it keeps its count. A synced Wave re-entered: a new object (CR 400.7),
+    // so the cards of ours linked to the old one return now (CR 607.2a / 610.3c); a live loop re-exiles them for good at
+    // the next sweep point (LaOppLoopSweep runs right after each development), the forecast's own release.
+    if (!refills.empty())
+    {
+        bool opal = false;
+        int groves = 0;
+        for (const Permanent& q : s.battlefield)
+        {
+            if (q.controller_index != 1) { continue; }
+            const CardDefinition* d = dueldef::ProjectionBaseDef(q);
+            if (d == nullptr) { continue; }
+            if (d->params.static_animate_other_nonaura_enchantments_mv) { opal = true; }
+            if (d->params.grants_other_enchantments_shroud) { ++groves; }
+        }
+        std::vector<Card> released;
+        for (const auto& [num, count] : refills)
+        {
+            const int bi = FindBf(s, num);
+            if (bi < 0) { continue; }
+            Permanent& w = s.battlefield[static_cast<std::size_t>(bi)];
+            if (!opal || groves > 1 || w.fade_counters < 1 + groves) { continue; }
+            w.fade_counters = count;
+            released.push_back(w.card);   // the linked cards are found in exile by the Wave's number
+            w.linked_exile_number = 0;
+            if (synced != nullptr) { ++*synced; }
+        }
+        if (!released.empty())
+        {
+            const bool spec = g_tap_speculating;
+            g_tap_speculating = true;   // a model of the other side's turn: no play events, ever
+            for (const Card& c : released) { ReturnExiledUntilLeaves(s, c); }
+            g_tap_speculating = spec;
+        }
     }
     // WP5d. Re-apply the live type statics to what was just copied in. Snapshot sends the PRINTED types and base of a
     // type-statics side's permanents (the receiving board re-applies Enchanted Evening / Opalescence itself), so a
@@ -5010,6 +5214,7 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
     const ForecastTurn* ft = nullptr;
     const std::vector<int>* prev = nullptr;
     std::vector<int> prev_end;
+    std::optional<FadeCounts> fade_prev;   // S12FIX-FC2 (d2): the forecast's fade counts on its previous turn's end board
     hold::CtrSource csrc;   // W3-HOLD H5: where this turn's forecast came from (for a returned counter's replay)
     if (cfg.forecast != nullptr)
     {
@@ -5159,6 +5364,7 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
                 for (const PubPerm& pp : (pt.extra.empty() ? pt : pt.extra.back()).end.perms)
                 { prev_end.push_back(pp.perm.card.m_number); }
                 prev = &prev_end;
+                fade_prev = FadeCountsOf((pt.extra.empty() ? pt : pt.extra.back()).end);
             }
             // S10FIX FORECAST item 4: what this line read this round (the next round's `prev` source). Not on a counter
             // replay's chain (GameState::duel_fc_ctr records its own source).
@@ -5168,6 +5374,9 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
     // Its untap step.
     for (Permanent& p : s.battlefield) { if (p.controller_index == 1) { p.tapped = false; } }
     const bool la_tr = LaTraceOn();   // MTG_DUEL_LA_TRACE (diagnostic, print-only)
+    // S12FIX-FC2 (d1; LaOppUpkeepFading, above DevelopTo): its upkeep -- fading, on every notional turn (beyond the
+    // forecast too: a rule of its board, not a forecast event).
+    (void)LaOppUpkeepFading(s, la_tr);
     if (la_tr)
     {
         std::string an;
@@ -5222,7 +5431,8 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
     // had, `main` the round's own turn (our reactions apply: the walk, the struck spells, the saved burn) -- false for an
     // extra turn it took in the same round (ForecastTurn::extra). -1 = we died; 1 = nothing happens beyond the forecast
     // (no forecast turn, no attacker: the early return below); 0 = played.
-    auto one_turn = [&](const ForecastTurn* tf, const std::vector<int>* tprev, bool main) -> int
+    // S12FIX-FC2 (d2): `tfade` = the forecast's fade counts on the board before this turn (null: no sync).
+    auto one_turn = [&](const ForecastTurn* tf, const std::vector<int>* tprev, bool main, const FadeCounts* tfade) -> int
     {
         // S10FIX FORECAST item 1 (LaPrecombatBoardOn): what the combat view added before the combat, and of those the ones
         // that did not attack in the forecast (they stay out of our notional declaration).
@@ -5247,6 +5457,7 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
             if (tf->had_combat)
             {
                 const std::vector<int>& atk_n = tf->attackers;
+                int synced = 0;
                 cfg.dev_added += DevelopTo(s, tf->combat, *tprev, [&](int num)
                     {
                         const bool attacked = std::find(atk_n.begin(), atk_n.end(), num) != atk_n.end();
@@ -5257,7 +5468,8 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
                             if (!attacked) { la_sick.push_back(num); }
                         }
                         return true;
-                    });
+                    }, tfade, &synced);
+                if (la_tr && synced > 0) { std::fprintf(stderr, "[la-trace]   fade sync (combat) %d theirs:%s\n", synced, LaBoard(s, 1).c_str()); }
             }
         }
         // ALWAYS-SWEEP IN THE LOOKAHEAD (USER 2026-12-11 Q2: "Always sweep makes sense for any opponent creatures."; the
@@ -5479,8 +5691,14 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
             // attack with) added as it stood.
             // S10FIX FORECAST item 1: what the combat view already put in and the combat or our reaction removed (died,
             // parked by our Wave) stays gone; FindBf already skips what is still here.
+            // S12FIX-FC2 (d2): the end board's baseline is this turn's combat board when it had one.
+            std::optional<FadeCounts> fcomb;
+            if (tf->had_combat) { fcomb = FadeCountsOf(tf->combat); }
+            int synced = 0;
             cfg.dev_added += DevelopTo(s, tf->end, *tprev, [&struck, &pre_added](int num)
-                { return !struck(num) && std::find(pre_added.begin(), pre_added.end(), num) == pre_added.end(); });
+                { return !struck(num) && std::find(pre_added.begin(), pre_added.end(), num) == pre_added.end(); },
+                fcomb ? &*fcomb : tfade, &synced);
+            if (la_tr && synced > 0) { std::fprintf(stderr, "[la-trace]   fade sync (end) %d theirs:%s\n", synced, LaBoard(s, 1).c_str()); }
             // S12FIX-FC item 11: a loop its main 2 completed sweeps at its end step.
             if (const int swept = LaOppLoopSweep(s); swept > 0)
             {
@@ -5491,7 +5709,7 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
     };
     if (ft != nullptr) { ++cfg.dev_reads; }
     else if (cfg.forecast != nullptr) { ++cfg.dev_beyond; }
-    const int r0 = one_turn(ft, prev, /*main=*/true);
+    const int r0 = one_turn(ft, prev, /*main=*/true, fade_prev ? &*fade_prev : nullptr);
     if (r0 < 0) { return false; }
     if (r0 > 0)
     {
@@ -5510,7 +5728,9 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
             xprev.clear();
             for (const PubPerm& pp : last->end.perms) { xprev.push_back(pp.perm.card.m_number); }
             for (Permanent& p : s.battlefield) { if (p.controller_index == 1) { p.tapped = false; } }
-            if (one_turn(&e, &xprev, /*main=*/false) < 0) { return false; }
+            (void)LaOppUpkeepFading(s, la_tr);   // S12FIX-FC2 (d1): each extra turn has its own upkeep
+            const FadeCounts xfade = FadeCountsOf(last->end);   // d2: the board the previous turn ended with
+            if (one_turn(&e, &xprev, /*main=*/false, &xfade) < 0) { return false; }
             last = &e;
         }
         // NON-DAMAGE LOSS (ForecastTurn::opp_alt_loss; MTG_DUEL_FC_ALT_LOSS, DEFAULT ON, =0 ignores it as before
@@ -5543,6 +5763,56 @@ const std::vector<Card>* DefenderHandForModel(const GameState& s)
     return &f->det_hand;
 }
 [[maybe_unused]] const bool s_defender_hand_registered = (duelhook::g_defender_hand = &DefenderHandForModel, true);
+// S12FIX-FC2 (d3): dueldef::g_loop_upkeeps (defined in ai/DuelDefenderModel.cpp, declared at the top of this file:
+// DuelDefenderModel.h / DuelHooks.h are deliberately untouched, to keep the combined build incremental) -- how
+// many of the defender's upkeeps come before its first
+// turn with an Opalescence on its board, read off THIS sample only: its dealt hand (an Opalescence there = cast in its next
+// turn, 1) and its development forecast (the first turn k' >= k whose combat or end board shows one: k' - k + 1, where
+// k = s.turn_number - base_turn + 1 is its next notional turn, the hook's own convention). The forecast is read only
+// inside its horizon (where the lookahead hook reads it on the same line anyway); 0 = neither shows one.
+bool ViewShowsOpalescence(const PublicView& v)
+{
+    for (const PubPerm& pp : v.perms)
+    {
+        const CardDefinition* d = dueldef::ProjectionBaseDef(pp.perm);
+        if (d != nullptr && d->params.static_animate_other_nonaura_enchantments_mv) { return true; }
+    }
+    return false;
+}
+int DefenderLoopUpkeepsForModel(const GameState& s)
+{
+    int best = 0;
+    if (const std::vector<Card>* hand = DefenderHandForModel(s))
+    {
+        for (const Card& c : *hand)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            if (d != nullptr && d->params.static_animate_other_nonaura_enchantments_mv) { best = 1; break; }
+        }
+    }
+    const Forecast* f = t_lookahead.forecast;
+    if (best != 1 && f != nullptr)
+    {
+        const int k = s.turn_number - f->base_turn + 1;
+        const int hz = f->horizon;
+        if (k >= 1 && (hz < 0 || k <= hz))
+        {
+            const Forecast& F = f->Body();
+            for (int j = k; j <= static_cast<int>(F.turns.size()); ++j)
+            {
+                const ForecastTurn& t = F.turns[static_cast<std::size_t>(j - 1)];
+                if ((t.had_combat && ViewShowsOpalescence(t.combat)) || ViewShowsOpalescence(t.end))
+                {
+                    const int u = j - k + 1;
+                    if (best == 0 || u < best) { best = u; }
+                    break;
+                }
+            }
+        }
+    }
+    return best;
+}
+[[maybe_unused]] const bool s_defender_loop_registered = (dueldef::g_loop_upkeeps = &DefenderLoopUpkeepsForModel, true);
 // W3-ZN: the core resolvers' real-hand scope (core/DuelHooks.h CoreRealHandScope; DuelZoneWire.cpp).
 [[maybe_unused]] const bool s_real_hand_registered
     = (duelhook::g_real_hand_open = &OpenRealHandForCore, duelhook::g_real_hand_close = &CloseRealHandForCore, true);
