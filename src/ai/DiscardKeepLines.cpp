@@ -763,3 +763,86 @@ std::vector<int> CipherProvider::CleanupDiscardCandidates(
     if (!HasCleanupDiscardPolicy(s)) { return DeckProvider::CleanupDiscardCandidates(s, required_pieces); }
     return OneShed(s, required_pieces, BucketShedOrder(s));
 }
+
+// ---- Recursion: the London bottom only -------------------------------------------------------------------------------
+// An AGENT'S DRAFT (2027-01-01) awaiting the USER: MTG_RECURSION_BUCKET_BOTTOM, DEFAULT OFF. Spec, measurements and what the
+// USER rulings in docs/design/analysis-Recursion.md decide here: docs/design/bottom-order-draft-recursion.md.
+// The deck's DISCARD buckets are not read: they throw Squee, Krovikan Horror and Master of Death first because the graveyard
+// gives them back, and a bottomed card is gone. In game every discard still follows those buckets.
+
+const std::vector<std::string>& RecursionProvider::BottomShedNames()
+{
+    static const std::vector<std::string> names = {
+        "Ivory Tower", "Firestorm", "Reliquary Tower", "Conflagrate", "Cavalier of Flame", "Collective Defiance",
+        "Krovikan Horror", "Rakdos Carnarium", "Dragonskull Summit", "Fateful Showdown", "Mountain", "Steam Vents",
+        "Blood Crypt", "Arid Mesa", "Bloodstained Mire", "Cathartic Reunion", "Buried Alive", "Master of Death",
+        "Squee, Goblin Nabob", "Faithless Looting", "Sol Ring" };
+    return names;
+}
+
+std::vector<int> RecursionProvider::BottomShedOrder(const GameState& s)
+{
+    static const std::vector<InternedName> order = Intern(BottomShedNames());
+    static const InternedName kCarnarium("Rakdos Carnarium"), kReliquary("Reliquary Tower"), kSolRing("Sol Ring");
+    static const InternedName kBuried("Buried Alive"), kHorror("Krovikan Horror");
+    static const std::vector<InternedName> cyclers = Intern({ "Faithless Looting", "Cathartic Reunion" });
+    static const std::vector<InternedName> returners = Intern({ "Squee, Goblin Nabob", "Master of Death" });
+    static const std::vector<InternedName> wheels = Intern({ "Fateful Showdown", "Collective Defiance" });
+    // Every land but Reliquary Tower makes red, a fetchland by finding it. These do not find or make black.
+    static const std::vector<InternedName> no_black = Intern({ "Mountain", "Steam Vents", "Reliquary Tower" });
+    const auto in = [](const std::vector<InternedName>& v, const InternedName& n)
+    { return std::find(v.begin(), v.end(), n) != v.end(); };
+
+    KeepLines k(s, order, {});
+    int  lands = 0, mana = 0;
+    bool red = false, black = false;
+    // One land: never Reliquary Tower before a red source, never Rakdos Carnarium first (it returns a land). From the second
+    // on, a black source while we have none (Buried Alive is the only black card we cast); then the shed order.
+    const auto take_land = [&]()
+    {
+        const int i = k.Take([&](std::size_t c)
+            { return k.Cards()[c].land && (red || k.NameOf(c) != kReliquary) && (lands > 0 || k.NameOf(c) != kCarnarium); },
+            [&](std::size_t c) { return lands > 0 && !black && !in(no_black, k.NameOf(c)) ? 1 : 0; });
+        if (i < 0) { return false; }
+        const InternedName& n = k.NameOf(static_cast<std::size_t>(i));
+        ++lands;
+        mana += n == kCarnarium ? 2 : 1;
+        red |= n != kReliquary;
+        black |= !in(no_black, n);
+        return true;
+    };
+    const auto mana_to  = [&](int want) { while (mana < want && take_land()) {} };
+    const auto take_of  = [&](const std::vector<InternedName>& names)
+    { return k.Take([&](std::size_t c) { return in(names, k.NameOf(c)); }) >= 0; };
+
+    mana_to(2);
+    if (k.TakeNamed(kSolRing) >= 0) { mana += 2; }
+    // A card that finds a missing piece takes that piece's PLACE (USER 2027-01-01: "This is more of a replacement than an
+    // insertion in the list."): Buried Alive for the cycler or the returning creature, a second cycler for the third mana.
+    bool buried = false;                                // one is kept; a second copy is spare
+    const auto take_buried = [&]() { buried = buried || k.TakeNamed(kBuried) >= 0; };
+    if (!take_of(cyclers)) { take_buried(); }
+    if (!take_of(returners)) { take_buried(); }
+    mana_to(3);
+    if (mana < 3) { take_of(cyclers); }
+    take_buried();
+    take_of(cyclers);
+    if (!take_of(returners)) { k.TakeNamed(kHorror); }
+    mana_to(4);
+    take_of(wheels);
+    return k.Shed();
+}
+
+bool RecursionProvider::BucketBottomOn()
+{
+    static const bool on = EnvOn("MTG_RECURSION_BUCKET_BOTTOM");   // DEFAULT OFF: an agent's draft awaiting the USER
+    return heurarm::Flag(heurarm::RECURSION_BUCKET_BOTTOM, on);
+}
+bool RecursionProvider::ShipsBucketBottoming(const GameState&) const
+{ return BucketBottomOn() && !HumanPlayActive() && !DecisionUnpruned(); }
+std::vector<int> RecursionProvider::LondonBottomCandidates(
+    const GameState& pre, const std::vector<std::string>* required_pieces) const
+{
+    if (!ShipsBucketBottoming(pre)) { return {}; }
+    return OneShed(pre, required_pieces, BottomShedOrder(pre));
+}

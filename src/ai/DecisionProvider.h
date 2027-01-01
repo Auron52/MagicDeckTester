@@ -1123,6 +1123,13 @@ public:
     // off falls back to the rollouts rather than to the stopgap. Default false.
     virtual bool ShipsBucketBottoming(const GameState&) const { return false; }
 
+    // LondonBottomCandidates -- the hand index (front) a bucket London bottom puts back from the pre-game state `pre`;
+    // empty = no authored rule, the generic stopgap decides. Default: the deck's cleanup-discard policy. A deck whose
+    // discards are not its bottoms (Recursion discards the cards it wants in its graveyard; a bottomed card goes to the
+    // library) answers with its own order here, and its cleanup discard is untouched.
+    virtual std::vector<int> LondonBottomCandidates(const GameState& pre, const std::vector<std::string>* required_pieces) const
+    { return HasCleanupDiscardPolicy(pre) ? CleanupDiscardCandidates(pre, required_pieces) : std::vector<int>{}; }
+
     // CleanupDiscardShedOrder -- the same rule, as the FULL shed ORDER: every card in the hand,
     // most expendable first. It differs from CleanupDiscardCandidates for exactly one reason, and
     // only on the two providers that have it: NARROWING the candidate set is a statement about the

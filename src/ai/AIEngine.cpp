@@ -3651,8 +3651,7 @@ int AIEngine::DiscardPolicyBottomPick(const GameState& state) const
 {
     const GameState pre = BottomPreGameState(state);
     const DecisionProvider& provider = ResolveProvider(pre);
-    if (!provider.HasCleanupDiscardPolicy(pre)) { return -1; }
-    const std::vector<int> cand = provider.CleanupDiscardCandidates(pre, &m_profile.required_pieces);
+    const std::vector<int> cand = provider.LondonBottomCandidates(pre, &m_profile.required_pieces);
     const int h = static_cast<int>(pre.players[pre.active_player_index].hand.size());
     return (!cand.empty() && cand.front() >= 0 && cand.front() < h) ? cand.front() : -1;
 }

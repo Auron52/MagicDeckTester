@@ -112,6 +112,12 @@ const KlDeck kCiph{ "decks/Cipher/Cipher.cod", "decks/Cipher/Cipher.profile.json
                     heurarm::CIPHER_BUCKET_DISCARD, heurarm::CIPHER_BUCKET_BOTTOM };
 const auto Ciph = [](Names h, const Names& b = {}, const Names& o = {}) { return Shed<CipherProvider>(std::move(h), b, o); };
 
+// Recursion has a BOTTOM order only; its cleanup discard is another rule (one flag, so both slots name it).
+struct RecBottom { static std::vector<int> BucketShedOrder(const GameState& s) { return RecursionProvider::BottomShedOrder(s); } };
+const KlDeck kRec{ "decks/Recursion/Recursion.cod", "decks/Recursion/Recursion.profile.json",
+                   heurarm::RECURSION_BUCKET_BOTTOM, heurarm::RECURSION_BUCKET_BOTTOM };
+const auto Rec = [](Names h) { return Shed<RecBottom>(std::move(h)); };
+
 // A game set up from the real decklist with exactly this opening hand.
 GameState KlOpening(const KlDeck& kd, const Names& hand)
 {
@@ -179,7 +185,8 @@ TEST_CASE("Keep lines: the shed order lists every mainboard card exactly once")
 {
     for (const auto& [kd, names] : { std::pair<KlDeck, Names>{ kFlick, FlickerProvider::BucketShedNames() },
                                     std::pair<KlDeck, Names>{ kFire, FirebreathingProvider::BucketShedNames() },
-                                    std::pair<KlDeck, Names>{ kCiph, CipherProvider::BucketShedNames() } })
+                                    std::pair<KlDeck, Names>{ kCiph, CipherProvider::BucketShedNames() },
+                                    std::pair<KlDeck, Names>{ kRec, RecursionProvider::BottomShedNames() } })
     {
         std::set<std::string> deck;
         for (const Card& c : DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath(kd.deck)).mainboard) { deck.insert(c.m_name.str()); }
@@ -390,4 +397,49 @@ TEST_CASE("Cipher: a Ponder takes the place of a missing piece; with two, one is
     CHECK(Ciph({ BP, BP, Pond, Inv, LT, Tower }) == Names{ Tower, LT, Inv, Pond, BP, BP });     // the third mana's
     CHECK(Ciph({ BP, BP, BP, Pond, Pond, LT, Tower }) == Names{ Tower, BP, LT, Pond, Pond, BP, BP });   // the third land becomes the fourth mana
     CHECK(Ciph({ BP, BP, BP, Pond, Pond, Tower }) == Names{ Tower, BP, Pond, Pond, BP, BP });
+}
+
+// ---- Recursion: the London bottom (an agent's draft, DEFAULT OFF) ----
+namespace
+{
+const std::string Crypt = "Blood Crypt", RMtn = "Mountain", Vents = "Steam Vents", Mire = "Bloodstained Mire";
+const std::string Carn = "Rakdos Carnarium", RTow = "Reliquary Tower", Ivory = "Ivory Tower", Ring = "Sol Ring";
+const std::string Loot = "Faithless Looting", Reun = "Cathartic Reunion", Buried = "Buried Alive", Squee = "Squee, Goblin Nabob";
+const std::string Master = "Master of Death", Krov = "Krovikan Horror", Show = "Fateful Showdown", Defi = "Collective Defiance";
+const std::string Fstorm = "Firestorm";
+}   // namespace
+
+TEST_CASE("Recursion bottom: mana, cycler, returning creature, Buried Alive, then the rest")
+{
+    CHECK(Rec({ Crypt, RMtn, Carn, Loot, Squee, Krov, Defi }) == Names{ Defi, Krov, Carn, Squee, Loot, RMtn, Crypt });
+    CHECK(Rec({ Ivory, Fstorm, Carn, RTow, RMtn, Reun, Master }) == Names{ Ivory, Fstorm, RTow, Master, Reun, Carn, RMtn });   // black before a colourless land
+    CHECK(Rec({ Ring, RMtn, RTow, Carn, Loot, Squee, Ivory }) == Names{ Ivory, RTow, Squee, Loot, Ring, Carn, RMtn });         // Sol Ring is two mana
+    CHECK(Rec({ Carn, RTow }) == Names{ RTow, Carn });                                                                         // neither is a first land
+}
+
+TEST_CASE("Recursion bottom: a card that finds a missing piece takes its place")
+{
+    CHECK(Rec({ Crypt, Vents, RMtn, Buried, Squee, Ivory }) == Names{ Ivory, RMtn, Squee, Buried, Vents, Crypt });             // no cycler
+    CHECK(Rec({ Mire, RMtn, Buried, Buried, Loot, Show, Krov }) == Names{ Buried, Show, Krov, Buried, Loot, RMtn, Mire });     // no Squee or Master; one Buried Alive
+    CHECK(Rec({ Mire, Vents, Loot, Reun, Squee, Show, Buried }) == Names{ Show, Buried, Reun, Squee, Loot, Vents, Mire });     // no third mana: the second cycler
+    CHECK(Rec({ Mire, Vents, RMtn, Loot, Reun, Squee, Buried }) == Names{ Reun, Buried, RMtn, Squee, Loot, Vents, Mire });     // nothing missing
+}
+
+TEST_CASE("Recursion bottom: OFF by default, bottoms only, and the cleanup discard never reads it")
+{
+    const Names hand{ Crypt, RMtn, Loot, Squee, Krov, Ivory, Defi };
+    const GameState s = KlOpening(kRec, hand);
+    const DecisionProvider& prov = ResolveProvider(s);
+    int trials = 0;
+    CHECK_FALSE(prov.ShipsBucketBottoming(s));
+    KlBottom(kRec, s, 1, trials);
+    CHECK(trials > 0);
+    const GameState full = KlState({ Crypt, RMtn, Loot, Squee, Krov, Ivory, Defi, Master, Show }, { Crypt, RMtn }, {}, 20, false);
+    const std::vector<int> cand = RecursionProvider().CleanupDiscardCandidates(full, nullptr);
+    const std::vector<int> shed = RecursionProvider().CleanupDiscardShedOrder(full, nullptr);
+    const KlArms on{ heurarm::RECURSION_BUCKET_BOTTOM };
+    CHECK_FALSE(prov.HasCleanupDiscardPolicy(s));
+    CHECK(RecursionProvider().CleanupDiscardCandidates(full, nullptr) == cand);
+    CHECK(RecursionProvider().CleanupDiscardShedOrder(full, nullptr) == shed);
+    CheckWorked(kRec, hand, { Ivory, Defi });
 }

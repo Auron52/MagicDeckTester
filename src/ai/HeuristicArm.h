@@ -1434,6 +1434,7 @@ enum Slot : int
     FIREBREATHING_BUCKET_BOTTOM,  // MTG_FIREBREATHING_BUCKET_BOTTOM: pre-keep-table bottoms by that policy (needs the discard flag). DEFAULT ON; =0 trial games
     CIPHER_BUCKET_DISCARD,     // MTG_CIPHER_BUCKET_DISCARD: Cipher cleanup discard by the USER-reviewed order (2027-01-01, DiscardKeepLines.cpp). DEFAULT ON; =0 the generic rule
     CIPHER_BUCKET_BOTTOM,      // MTG_CIPHER_BUCKET_BOTTOM: pre-keep-table bottoms by that policy (needs the discard flag). DEFAULT ON; =0 trial games
+    RECURSION_BUCKET_BOTTOM,   // MTG_RECURSION_BUCKET_BOTTOM: Recursion's pre-keep-table bottoms by its own BOTTOM order (DiscardKeepLines.cpp; never its discard buckets). DEFAULT OFF = trial games (an agent's draft awaiting the USER)
     COUNT
 };
 
@@ -2812,6 +2813,7 @@ inline const char* Name(int slot)
         "MTG_FIREBREATHING_BUCKET_BOTTOM",
         "MTG_CIPHER_BUCKET_DISCARD",
         "MTG_CIPHER_BUCKET_BOTTOM",
+        "MTG_RECURSION_BUCKET_BOTTOM",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
