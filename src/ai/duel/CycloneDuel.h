@@ -80,6 +80,17 @@ public:
     bool CycleSeedAdmissionSets(const GameState& s, std::vector<std::string>& if_replacer_out,
                                 std::vector<std::string>& if_not) const override;
 
+    // s12fix-cyc item 3 (FIX-QUEUE #21; set11 S11__Cyclone__EE__00 seq 89-94): MTG_DUEL_CYC_SURPLUS_REMAND_PRUNE (DEFAULT
+    // OFF: a lossy prune, the USER's call -- USER Q10 2026-12-22 kept Remand's target, "our own spell to rebuy / the
+    // opponent's spell", searched in the duel, and the 2026-12-28 self-target prunes name the new control decks' cards).
+    // On: no take-and-Remand of a free-cast walk hit that is a SURPLUS Unpredictable Cyclone (a replacer is already on our
+    // battlefield): 2 mana and a Remand, in a duel our only counter, for a card and a Cyclone back in hand. Every other
+    // hit keeps the goldfish rule (CycloneProvider::AdmitRemandOnFreeCast). Restricts the take-and-Remand axis only; the
+    // take and the decline stay searched.
+    static bool SurplusRemandPruneOn();
+    static bool SurplusCycloneHit(const GameState& s, int controller, const CardDefinition& hit);
+    bool AdmitRemandOnFreeCast(const GameState& s, int controller, const CardDefinition& hit) const override;
+
     const char* DuelName() const override;
     // s11fix-vote item 3b: the early land-drop prune's thresholds (DuelBase.h duelland; a USER question until adopted):
     // always make the drop below 3 lands, below 5 unless a land-drop punisher, hold freely from 5 (Unpredictable Cyclone is 5 mana (or 3 lands + Seething Song) and the walk wants a spare {U}/{2} to cycle).

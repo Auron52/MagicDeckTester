@@ -1,0 +1,35 @@
+{
+ "jobs": [
+  {
+   "deck": "decks/Enchanted Evening/Enchanted Evening.cod",
+   "profile": "decks/Enchanted Evening/Enchanted Evening.profile.json",
+   "games": 1,
+   "max_turns": 15,
+   "weight": 100027604,
+   "same_seed_inflight": 0,
+   "name": "S11__EE__Cyclone__01",
+   "seed": 11500022,
+   "game_index": 11021,
+   "duel": {
+    "deck": "decks/Unpredictable Cyclone/Unpredictable Cyclone.cod",
+    "profile": "decks/Unpredictable Cyclone/Unpredictable Cyclone.profile.json",
+    "seed": 11510022,
+    "game_index": 11021,
+    "race": "on",
+    "respond": "on",
+    "develop": "on",
+    "develop_alt": "on",
+    "a_turn_budget_ms": 100,
+    "b_turn_budget_ms": 100,
+    "log": true,
+    "nc": "on",
+    "nc_known": "on",
+    "a_nc_k": 8,
+    "b_nc_k": 8,
+    "budget_ms": 20,
+    "stop_after_round": 4
+   },
+   "budget_ms": 20
+  }
+ ]
+}

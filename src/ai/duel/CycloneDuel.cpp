@@ -217,6 +217,29 @@ bool CycloneDuel::DuelRemandKeep(const GameState& s, int me) const
     if (!heurarm::Flag(heurarm::DUEL_CYC_REMAND_RANK, on)) { return false; }
     return RemandTargetsInList(Opp()) >= kRemandTargetCopies;
 }
+// s12fix-cyc item 3: see CycloneDuel.h.
+bool CycloneDuel::SurplusRemandPruneOn()
+{
+    static const bool on = EnvOn("MTG_DUEL_CYC_SURPLUS_REMAND_PRUNE");   // DEFAULT OFF (a lossy prune, USER-owned)
+    return on;
+}
+bool CycloneDuel::SurplusCycloneHit(const GameState& s, int controller, const CardDefinition& hit)
+{
+    if (!hit.params.cycle_draw_exile_shared_type_freecast) { return false; }
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != controller || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.cycle_draw_exile_shared_type_freecast) { return true; }
+    }
+    return false;
+}
+bool CycloneDuel::AdmitRemandOnFreeCast(const GameState& s, int controller, const CardDefinition& hit) const
+{
+    if (SurplusRemandPruneOn() && !DecisionUnpruned() && SurplusCycloneHit(s, controller, hit))
+    { return false; }
+    return CycloneProvider::AdmitRemandOnFreeCast(s, controller, hit);
+}
 bool CycloneDuel::DelugePressureOn()
 {
     static const bool on = EnvOn("MTG_DUEL_DELUGE_PRESSURE");   // DEFAULT OFF (prunes-cyc item 2; USER-owned order)

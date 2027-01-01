@@ -564,6 +564,96 @@ int ApplyDefenderHandForce(GameState& s, std::vector<int>& atk_idx, int& declare
     return destroyed;
 }
 
+// s12fix-cyc item 5 (FIX-QUEUE #23; set11 S11__Cyclone__EE__01 seq 89-96, S10r__Cyclone__EE__01 seq 50-53): THE DEFENDER'S
+// FREE FORCE OF VIGOR AT A REPLACED CYCLE, from its SAMPLED hand. ApplyDefenderHandForce above models that hand's Force only
+// in the declare-attackers window, so an own-turn search of Unpredictable Cyclone never met the window the real game opens
+// at each cycle whose draw a replacer would replace (AIEngine's executor, duelhook::t_cycle_response; DuelRunner
+// CycleResponse): there Enchanted Evening pitches Force of Vigor on the Cyclone, the replacement no longer applies and the
+// cycle simply draws. Set11 G4 r6: all 8 worlds read "win T6" for Song, Song, Long-Term Plans, Cyclone, Curator cycle
+// while about 1 EE hand in 3 holds a Force and a green card to pitch; the real Force fizzled the combo, as in G6.
+// The model: right before the replacement (TurnSolver's cyclone_replaced_draw, search and rollout only), on the turn the
+// current development forecast was made for, the defender's hand AS THAT SAMPLE DEALT IT casts each Force it can pay (mana
+// first: four of its untapped lands each, else the pitch of another green nonland card of that hand), each destroying up
+// to two of our REPLACERS it may target, through the real resolver. The defender's best response: every replacer gone
+// turns a free-cast walk into a plain draw. Never clairvoyant (the sample's hand, not the real one); nothing is removed
+// from the search (every line stays offered; only the predicted outcome of a cycle into a live answer is the real one).
+// Stated approximations, as ApplyDefenderHandForce's: the hand is the sample's at our turn start (a Force already spent
+// this turn, in this window or the combat one, is not subtracted), and a projection land makes any colour.
+// MTG_DUEL_DEF_HAND_CYCLE_FOV (DEFAULT ON: the window of the USER's 2026-12-13 ruling that the active side models Enchanted
+// Evening's defence, which MTG_DUEL_DEF_HAND_FOV ships; =0 = the A/B control arm). Returns the permanents destroyed.
+// Declared in TurnSolver.cpp and the unit test, not in DuelDefenderModel.h (kept untouched for the incremental build).
+bool DefHandCycleFovOn()
+{
+    static const bool on = EnvOn("MTG_DUEL_DEF_HAND_CYCLE_FOV", true);   // DEFAULT ON; =0 = the A/B control arm
+    return on;
+}
+int DefenderHandForceCasts(const std::vector<Card>& hand, int untapped_lands, const CardDefinition** fov_out)
+{
+    const CardDefinition* fov = nullptr;
+    int forces = 0, green_other = 0;
+    for (const Card& c : hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);   // hand cards are name-only handles
+        if (d == nullptr || d->card.IsLand()) { continue; }
+        if (d->card.m_name.str() == "Force of Vigor" && d->params.destroy_up_to_artifacts_enchantments > 0)
+        {
+            ++forces;
+            if (fov == nullptr) { fov = d; }
+        }
+        else if (d->card.HasColor(Color::Green)) { ++green_other; }
+    }
+    if (fov_out != nullptr) { *fov_out = fov; }
+    if (forces == 0 || fov == nullptr) { return 0; }
+    // Mana first (it dominates the pitch, DuelRunner FovPayable), then pitches: k pitched Forces need k other green
+    // cards, and an uncast Force is green too (ApplyDefenderHandForce's count).
+    const int paid = std::min(forces, untapped_lands / std::max(1, fov->card.m_mana_cost.ManaValue()));
+    const int left = forces - paid;
+    const int pitched = std::min(left, (green_other + left) / 2);
+    return paid + pitched;
+}
+int ApplyDefenderHandForceAtCycle(GameState& s, const CardDefinition& cycled)
+{
+    if (!s.duel_hex_search || duelhook::g_defender_hand == nullptr || !DefHandCycleFovOn()) { return 0; }
+    const int me = s.active_player_index;
+    if (me < 0 || me > 1 || CycleDrawReplacer(s, me, cycled) == nullptr) { return 0; }
+    const std::vector<Card>* hand = duelhook::g_defender_hand(s);
+    if (hand == nullptr || hand->empty()) { return 0; }
+    const int def = 1 - me;
+    if (AllSpellsCastLocked(s, def)) { return 0; }   // P11: a responder locked this turn casts nothing
+    int lands = 0;
+    for (const Permanent& p : s.battlefield)
+    { if (p.controller_index == def && p.card.IsLand() && !p.tapped) { ++lands; } }
+    const CardDefinition* fov = nullptr;
+    const int casts = DefenderHandForceCasts(*hand, lands, &fov);
+    if (casts <= 0 || fov == nullptr) { return 0; }
+    const int per = std::max(1, fov->params.destroy_up_to_artifacts_enchantments);
+    const std::uint32_t colors = fov->card.m_color_mask;
+    std::vector<int> picks;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (static_cast<int>(picks.size()) >= casts * per) { break; }
+        if (q.controller_index != me) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+        if (d == nullptr || !d->params.cycle_draw_exile_shared_type_freecast) { continue; }
+        if (!DestroyUpToArtEnchTargetLegal(s, def, q, colors)) { continue; }
+        picks.push_back(q.card.m_number);
+    }
+    if (picks.empty()) { return 0; }
+    int destroyed = 0;
+    const bool spec = g_tap_speculating;
+    g_tap_speculating = true;
+    for (std::size_t i = 0; i < picks.size(); i += static_cast<std::size_t>(per))
+    {
+        std::vector<int> set(picks.begin() + static_cast<std::ptrdiff_t>(i),
+                             picks.begin() + static_cast<std::ptrdiff_t>(std::min(picks.size(), i + static_cast<std::size_t>(per))));
+        std::vector<int> departed;
+        ResolveDestroyUpToArtEnch(s, def, *fov, DestroyUpToArtEnchPin(set), &departed);
+        destroyed += static_cast<int>(departed.size());
+    }
+    g_tap_speculating = spec;
+    return destroyed;
+}
+
 bool TapsOutIntoHexTax(const GameState& s, const std::vector<Action>& cands, const std::vector<int>& sel)
 {
     if (!s.duel_hex_search || sel.empty() || !HexTaxOrderOn()) { return false; }

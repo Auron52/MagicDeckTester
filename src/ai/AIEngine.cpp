@@ -6597,9 +6597,17 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                 }
                                 bool have_lead = false;
                                 nck::Agg lead;
+                                // s12fix-cyc item 1 (NcK.h LeadEligible, MTG_NCK_BOUND_CLEAN_LEAD): a candidate the dropping
+                                // filter below will not play never leads the bound.
+                                const bool lead_armed = nck::BoundCleanLeadOn() && exec_unpaid_is_drop
+                                                     && EnvOn("MTG_NCK_DROPPING_NOT_PLAYED", true);
+                                auto lead_ok = [&](std::size_t c)
+                                {
+                                    return nck::LeadEligible(lead_armed, line_k[c] != kNoLineK, cline[c].root_drops);
+                                };
                                 auto offer_lead = [&](std::size_t c)
                                 {
-                                    if (!complete(c)) { return; }
+                                    if (!complete(c) || !lead_ok(c)) { return; }
                                     const nck::Agg a = nck::Aggregate(values[c], m_max_turns);
                                     if (!have_lead || nck::Better(a, lead)) { lead = a; have_lead = true; }
                                 };
@@ -6608,13 +6616,14 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                 std::size_t L = n;   // the candidate scored on every sample before the others (none)
                                 if (s_nck_bound && !have_lead && n - from > 1)
                                 {
-                                    int most = -1;
+                                    std::vector<int> known_n(n, 0);
+                                    std::vector<char> elig(n, 1);
                                     for (std::size_t c = from; c < n; ++c)
                                     {
-                                        int m = 0;
-                                        for (char x : known[c]) { m += x != 0 ? 1 : 0; }
-                                        if (m > most) { most = m; L = c; }
+                                        for (char x : known[c]) { known_n[c] += x != 0 ? 1 : 0; }
+                                        elig[c] = lead_ok(c) ? 1 : 0;
                                     }
+                                    L = nck::BoundLeader(known_n, elig, from, n);   // all eligible: the old most-known choice
                                     if (pw && !duel::FcastAffordOn() && !absent_known(L))
                                     {
                                         // duel-parworlds: the leader on every unscored world at once, committed in world order
@@ -7340,6 +7349,15 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                             ok = known[c][kk] != 0 && values[c][kk] >= 0;
                                         }
                                         keep[c] = ok ? 1 : 0;
+                                    }
+                                    // s12fix-cyc item 1 (MTG_NCK_BOUND_CLEAN_LEAD): the re-score's pick is a candidate the
+                                    // dropping filter will play, so a deciding cell is one that can beat THAT pick.
+                                    if (nck::BoundCleanLeadOn() && exec_unpaid_is_drop && EnvOn("MTG_NCK_DROPPING_NOT_PLAYED", true))
+                                    {
+                                        std::vector<char> rdrops(cand.size(), 0);
+                                        for (std::size_t c = 0; c < cand.size(); ++c)
+                                        { rdrops[c] = (!cline[c].phases.empty() && cline[c].root_drops > 0) ? 1 : 0; }
+                                        nck::KeepClean(keep, rdrops);
                                     }
                                     const std::vector<nck::Cell> cells =
                                         nck::RescoreTargets(values, keep, redone, state.turn_number, m_max_turns, s_cells, 2);

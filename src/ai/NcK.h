@@ -1291,6 +1291,50 @@ inline bool HonestTwinOn()
     static const bool on = EnvOn("MTG_NCK_HONEST_TWIN", true);
     return on;
 }
+// THE SOUND BOUND'S LEADER IS A PLAYABLE CANDIDATE (s12fix-cyc item 1, FIX-QUEUE #19; MTG_NCK_BOUND_CLEAN_LEAD, DEFAULT
+// ON, =0 = the most-proposed candidate leads whatever its line). The bound (CannotBeat) drops a candidate whose best case
+// cannot beat the LEADER; DroppingFilter then removes every candidate whose root plan dropped a declared cast. When the
+// leader itself dropped one, the bound cut candidates against a plan that is never played: S10r__Cyclone__EE__00 seq 19,
+// the two leaders (Myriad / Blood Crypt + Seething Song + Ponder, Song declared on two lands) cut the land-only
+// candidates, the filter then removed both leaders, and only the idle pass was left. So while the filter is armed
+// (`armed`: MTG_NCK_DROPPING_NOT_PLAYED on a real duel turn), a candidate whose line is known (`has_line`) to drop
+// (`root_drops` > 0) neither leads the bound nor is its first-scored candidate. Every cut is then made against a clean
+// candidate the filter keeps, so the bound is sound again with respect to what is played. Nothing is added or removed;
+// with no clean leader the bound simply cuts nothing. Pure; unit-tested.
+inline bool BoundCleanLeadOn()
+{
+    static const bool on = EnvOn("MTG_NCK_BOUND_CLEAN_LEAD", true);
+    return on;
+}
+inline bool LeadEligible(bool armed, bool has_line, int root_drops)
+{
+    return !(armed && has_line && root_drops > 0);
+}
+// The first-scored candidate (the bound's leader) among [from, n): the most-known one (`known_n[c]`: cells already final,
+// i.e. worlds that proposed it) that is LeadEligible (`eligible[c]` != 0), the lowest index on a tie; when none is
+// eligible, the most-known one overall (the old choice). Returns n when from >= n. Pure; unit-tested.
+inline std::size_t BoundLeader(const std::vector<int>& known_n, const std::vector<char>& eligible, std::size_t from,
+                               std::size_t n)
+{
+    std::size_t L = n, any = n;
+    int most = -1, most_any = -1;
+    for (std::size_t c = from; c < n && c < known_n.size(); ++c)
+    {
+        if (known_n[c] > most_any) { most_any = known_n[c]; any = c; }
+        if (c < eligible.size() && eligible[c] != 0 && known_n[c] > most) { most = known_n[c]; L = c; }
+    }
+    return L != n ? L : any;
+}
+// The re-score's kept set under the same rule (MTG_NCK_BOUND_CLEAN_LEAD): every dropping candidate (`drops[i]` != 0) is
+// taken out of `keep` when at least one kept candidate is clean (DroppingFilter's condition), else `keep` is unchanged.
+inline void KeepClean(std::vector<char>& keep, const std::vector<char>& drops)
+{
+    bool clean = false;
+    for (std::size_t i = 0; i < keep.size(); ++i)
+    { clean = clean || (keep[i] != 0 && (i >= drops.size() || drops[i] == 0)); }
+    if (!clean) { return; }
+    for (std::size_t i = 0; i < keep.size() && i < drops.size(); ++i) { if (drops[i] != 0) { keep[i] = 0; } }
+}
 // Life spent for nothing by a root plan: its apply cost our life (`life_lost` > 0: a fetch, a paid shock, Street Wraith)
 // and did nothing with it -- no spell cast (`casts_made` == 0) and no declared action besides casts, the land and fetch
 // cracks (`other_actions` == 0). `casts_made` < 0 = not measured: never wasted (the old order).
