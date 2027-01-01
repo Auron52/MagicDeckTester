@@ -222,3 +222,16 @@ care about.
 **Q3. Turn `MTG_FIT_CAL_REUSE` on?** Default taken: OFF. Decide after repro A: if `same=` equals `verified=`, it is an
 identity on that sample and I would recommend ON (the rule for sound folds); otherwise it needs an A/B on the FIT decks
 (Cyclone, Merfolk, Midrange Burn) in both seats.
+
+## 1.3b Cross-deck result (b2, filled in by the parent 2027-01-01 ~21:45Z)
+`p16split.py build/scratch/s12fix-budget/b2/batch.err <deck>`, round 1, mtg-int13k-a:
+
+| deck | decisions | over limit | used / limit | max | overrun by pass |
+|---|---|---|---|---|---|
+| Cyclone | 75 | 43 | 1.02x | 9.0x | F 52%, C 32%, H 16% (29 calibrations; 23 of 69 FIT passes started with the budget already spent) |
+| Stompy | 78 | 4 | 0.25x | 1.5x | none measurable (no FIT passes) |
+| Merfolk | 57 | 4 | 0.21x | 1.1x | C 57%, F 36% (tiny: 14K units in total) |
+| EE | 328 | 31 | 0.16x | 5.6x | all H (345K units over) |
+
+The overrun is Cyclone-specific. Stompy, Merfolk and EE run well under budget on average; EE has a few heavy H decisions (max 5.6x).
+So #29 (carry the learned R across forecast games) and Fix A matter mainly for the Cyclone model.
