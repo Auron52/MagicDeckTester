@@ -81,6 +81,18 @@ Method: `t3/one.sh` replays picks `0,1,1,0,4,1,-1,-1,1,1,-1,-1,1` (the turn-3 ma
 dredge inside breakpoint enumeration or narrow rollouts. Seen once: handed over after Magus is cast on turn 3, the engine draws three
 cards on turn 4 instead of dredging and misses turn 5 at d3 b0, d5 b0 and d6 b20. That hand-over point may itself cause it.
 
+**2027-01-01 15:45 UTC: z0232 CAUSE FOUND (supersedes the suspect above).** The turn-5 win needs ordinary draws on turn 5 with dredgers in
+the graveyard. The Gods rule 4 with `MTG_GODS_RETRIEVAL_DREDGE` (the USER's strict dredge rule, 2026-11-15,
+`gods-retrieval-dredge-codex-2026-11-15.md`) allows only dredging there. So under the rule turn 5 is pruned at every budget, by design.
+- From the turn-3 main: `MTG_GODS_DREDGE_RULE=1` (dredge or draw, searched) wins turn 5 at d3 b20 in 51 s. Rule 4 with
+  `MTG_GODS_RETRIEVAL_DREDGE=0` also wins turn 5 (d3 b0, d5 b20; that run had the prototype below on). Shipped rule: 6 at d6 b20, 8 at d6 b40.
+- THE DEFECT is the other direction: a draw with no recorded answer draws normally, against the rule, in search and in play. That leak is
+  how stop-off play finds turn 5. Prototype `MTG_DREDGE_UNPINNED_POLICY` (default OFF, `src/core/HandEntry.h`) applies the rule there;
+  with it z0232 from turn 3 at d6 b20 wins on turn 8.
+- The d8 b0 replays (`nR`, `nR2`) were STOPPED at 17 of 25 (16 recovered): they measure the leaking engine.
+- Running: `nS`, 150 unselected games of `nG` plus z0232, both arms, prototype on; compare with `cmpS.py`.
+- OPEN, USER: keep the strict rule (and close the leak), or let the search choose dredge or draw.
+
 **PBS on Prevent Damage: NOT neutral, not adopted.** All 2,700 pairs +0.0141 turns/game (SE 0.0029; 95% interval
 [+0.0084, +0.0198]; 50 slower, 12 faster), 0.645x units, 0.586x CPU. The final 1,600 alone (seeds 110000+g): +0.0187
 (SE 0.0040; 36 / 6). The first 500 pairs (+0.0020) were a favourable sample. The USER's condition was "very close to
