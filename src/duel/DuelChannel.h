@@ -1485,6 +1485,40 @@ bool FcAddAffordOn();
 // The admission test (the unit test's seam): `budget` the reading decision's (null = unlimited), `paid` whether this
 // decision already paid for this game, `price` the estimate in units (<= 0: none, admit).
 bool FcAddAffordAdmits(const SearchBudget* budget, bool paid, long long price);
+// s12fix-cf (logs/duel/s12fix-cf.md item 1): THE ADDITION PREFIX RESUME (MTG_DUEL_FC_ADD_RESUME, DEFAULT ON; a SOUND identity,
+// live only under MTG_DUEL_CTR_RESUME's per-turn cache scope, which is its one prerequisite and itself a play change that
+// is the USER's call). An addition entering at round a >= 2 is inserted at the start of round a (InsertForecastAdditions),
+// and the set game is causal (round r is played from the state rounds 1 .. r - 1 left), so rounds 1 .. a - 1 of the game
+// of a set S are, byte for byte, those of the game of S without its round-a additions (its PARENT; the main game when
+// nothing else is in S). Under the per-turn cache scope every round starts from cold per-game caches, so the state at the
+// start of round a -- the game state, the engine copy, the digest logger, the unit meter (FcSnap) -- is all the rest of
+// the game depends on, and S's game resumes from its parent's snapshot there instead of replaying a - 1 rounds. Measured
+// (S10r__Cyclone__EE__00 round 1, Enchanted Evening's forecasts of Unpredictable Cyclone): 71% of the addition games'
+// units are such prefix rounds. It plays no fewer games and no shorter ones: every set still gets exactly its own game.
+bool FcAddResumeOn();
+// The pure parts (the unit test's seam): a set's cache key (RemovalCounterfactual's: (num, dest, pos) in the set's order),
+// the latest entry round of its additions (0: none), and its parent's key (the key without the additions entering at `at`).
+std::vector<std::array<int, 3>> FcSetKey(const std::vector<ForecastRemoval>& removed);
+int FcAddMaxAt(const std::vector<ForecastRemoval>& removed);
+std::vector<std::array<int, 3>> FcAddParentKey(const std::vector<ForecastRemoval>& removed, int at);
+// True when `parent` is exactly `child` without its additions entering at `at`: every other entry equal in num / dest / pos /
+// at and each addition's projection equal as a whole Permanent (the key holds only a 24-bit hash of it, so the resume checks
+// the projections themselves, as the prefetch's claim does).
+bool FcAddIsParent(const std::vector<ForecastRemoval>& child, const std::vector<ForecastRemoval>& parent, int at);
+// s12fix-cf item 2 (logs/duel/s12fix-cf.md): THE PERMISSIVE ADDITION ALLOWANCE (MTG_DUEL_CF_ALLOW, DEFAULT OFF: a lossy
+// re-price, the USER's call after an A/B). Each search (one decision epoch: a world's stage-1 search, a vote cell, a
+// completeness round) may read addition-set games worth MTG_DUEL_CF_ALLOW_MULT (default 64) x its decision budget, in game
+// units; once a search has read that much, a further addition set it has not read yet is read WITHOUT its additions (the
+// read MTG_DUEL_FC_ADD_CF=0 gives: the removal / hand set's game, else ForecastAlt / the forecast) and the cut is FLAGGED:
+// one `[cf-allow]` stderr line per search at its first cut (job, turn, units read, allowance, the set) and a count of every
+// cut. Deterministic (units, one thread per search, charged on the search's first read of each set whether or not that
+// read played the game). Inert at an unlimited budget (TurnSolver::DecisionBudget() null): nothing is cut there, so every
+// line stays findable at a large budget, and a larger budget admits proportionally more games. The search's own budget is
+// NOT charged: it is never cut short by this lever.
+bool CfAllowOn();
+// The admission (the unit test's seam): `budget` the reading decision's (null = unlimited: admit), `spent` the addition-set
+// units this search has read so far, `mult` the multiplier. Admits while spent < mult x budget->Limit().
+bool CfAllowAdmits(const SearchBudget* budget, long long spent, long long mult);
 bool FcAddBlindCard(const std::string& name);
 // `st0`: the forecast side's frozen state (player 0 = that side); `main` / `side`: its list (null = not known: false).
 bool FcAddBlindPremise(const GameState& st0, const std::vector<Card>* main, const std::vector<Card>* side);

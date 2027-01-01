@@ -133,6 +133,98 @@ bool FcAddAffordAdmits(const SearchBudget* budget, bool paid, long long price)
     return budget->Limit() - budget->Used() >= price;
 }
 
+// s12fix-cf item 1: THE ADDITION PREFIX RESUME (DuelChannel.h FcAddResumeOn). A SOUND identity given MTG_DUEL_CTR_RESUME's
+// per-turn cache scope, so DEFAULT ON; =0 plays every addition set game from its start (the identity check's control arm).
+// It is live only while MTG_DUEL_CTR_RESUME is on (DuelRunner.cpp's maker tests both): without the scope a resumed round
+// would start from cold caches where the from-start game had warm ones, which is not an identity. Read on the maker's
+// thread (a forecast maker reads the process environment, as MTG_DUEL_FC_ADD_TRUNC: the lever is an identity, never a
+// play setting).
+bool FcAddResumeOn() { static const bool v = EnvOn("MTG_DUEL_FC_ADD_RESUME", true); return v; }
+std::vector<std::array<int, 3>> FcSetKey(const std::vector<ForecastRemoval>& removed)
+{
+    std::vector<std::array<int, 3>> key;
+    key.reserve(removed.size());
+    for (const ForecastRemoval& r : removed) { key.push_back({ r.num, static_cast<int>(r.dest), r.pos }); }
+    return key;
+}
+int FcAddMaxAt(const std::vector<ForecastRemoval>& removed)
+{
+    int m = 0;
+    for (const ForecastRemoval& r : removed) { if (r.dest == 8) { m = std::max(m, r.at); } }
+    return m;
+}
+bool FcAddIsParent(const std::vector<ForecastRemoval>& child, const std::vector<ForecastRemoval>& parent, int at)
+{
+    std::size_t j = 0;
+    for (const ForecastRemoval& x : child)
+    {
+        if (x.dest == 8 && x.at == at) { continue; }
+        if (j >= parent.size()) { return false; }
+        const ForecastRemoval& y = parent[j++];
+        if (x.num != y.num || x.dest != y.dest || x.pos != y.pos || x.at != y.at) { return false; }
+        if (static_cast<bool>(x.add) != static_cast<bool>(y.add)) { return false; }
+        if (x.add)
+        {
+            Permanent p = *x.add;
+            Permanent q = *y.add;
+            p.card.m_def = nullptr;   // the card's definition-lookup memo is not part of the projection (cfpf::SameRemoved)
+            q.card.m_def = nullptr;
+            if (!(p == q)) { return false; }
+        }
+    }
+    return j == parent.size();
+}
+std::vector<std::array<int, 3>> FcAddParentKey(const std::vector<ForecastRemoval>& removed, int at)
+{
+    std::vector<std::array<int, 3>> key;
+    key.reserve(removed.size());
+    for (const ForecastRemoval& r : removed)
+    {
+        if (r.dest == 8 && r.at == at) { continue; }
+        key.push_back({ r.num, static_cast<int>(r.dest), r.pos });
+    }
+    return key;
+}
+
+// s12fix-cf item 2: THE PERMISSIVE ADDITION ALLOWANCE (DuelChannel.h CfAllowOn). A LOSSY re-price, DEFAULT OFF until its
+// A/B and the USER's call (USER 2026-12-31: "If we do set a budget it should be relatively permissive to ensure we only
+// sacrifice on quality in cases that are really difficult. (and maybe flag those as potential cases to prune)"). Env only:
+// read on the searching side's thread.
+bool CfAllowOn() { static const bool v = EnvOn("MTG_DUEL_CF_ALLOW"); return v; }   // DEFAULT OFF (lossy: A/B + the USER's call)
+namespace
+{
+long long CfAllowMult()
+{
+    static const long long v = std::max(1, EnvInt("MTG_DUEL_CF_ALLOW_MULT", 64));   // value-carrying; >= 1
+    return v;
+}
+// One search's reads (the decision epoch, as FCOST R1's once-per-decision charge keys it): the addition sets it has read,
+// the units they cost, and its cuts.
+struct CfAllowState
+{
+    std::uint64_t epoch = ~0ULL;
+    std::set<std::pair<const void*, std::vector<std::array<int, 3>>>> seen;
+    long long spent = 0;
+    long long cuts = 0;
+};
+thread_local CfAllowState t_cf_allow;
+std::atomic<long long> g_cf_allow_cuts{ 0 }, g_cf_allow_searches{ 0 };   // LOG ONLY: every cut, every search that cut
+struct CfAllowTotals
+{
+    ~CfAllowTotals()
+    {
+        const long long c = g_cf_allow_cuts.load();
+        if (c > 0) { std::fprintf(stderr, "[cf-allow] total cuts=%lld searches=%lld\n", c, g_cf_allow_searches.load()); }
+    }
+};
+CfAllowTotals g_cf_allow_totals;
+}  // namespace
+bool CfAllowAdmits(const SearchBudget* budget, long long spent, long long mult)
+{
+    if (budget == nullptr || budget->Unlimited()) { return true; }   // unlimited (or no decision frame): inert
+    return spent < SearchBudget::SatMulD(static_cast<double>(std::max(1LL, mult)), budget->Limit());
+}
+
 // MANA-CREATURE COUNTERFACTUALS (DuelChannel.h Forecast::start_mana). A model completeness fix of the same shape as the
 // land counterfactual (W3-LDF): the forecast side's development is replayed without the mana sources the line took from
 // it. DEFAULT ON; =0 restores the read before it (a line that killed a mana creature read ForecastAlt / the forecast):
@@ -819,6 +911,56 @@ const std::vector<ForecastTurn>* RemovalCounterfactual(const GameState& s, const
             if (!FcastAffordAdmits(afford_budget, played_of(key), ra.base_units)) { return nullptr; }
         }
     }
+    // s12fix-cf item 2 (MTG_DUEL_CF_ALLOW, DEFAULT OFF; DuelChannel.h CfAllowOn): this search's addition-set allowance. A set
+    // the search already read is free; a new one is admitted while the units it has read are under the allowance, and
+    // otherwise read without its additions, as the two admissions above refuse -- flagged. Not in a prefetch twin's read
+    // (its reads are discarded; the real search's own reads decide).
+    bool cf_allow_charge = false;
+    if (!added.empty() && CfAllowOn() && !cfpf::DryOn())
+    {
+        const SearchBudget* budget = TurnSolver::DecisionBudget();
+        if (budget != nullptr && !budget->Unlimited())
+        {
+            CfAllowState& a = t_cf_allow;
+            const std::uint64_t epoch = TurnSolver::DecisionEpoch();
+            if (a.epoch != epoch) { a.seen.clear(); a.spent = 0; a.cuts = 0; a.epoch = epoch; }
+            TurnSolver::NoteChargingSubsearch();   // the answer depends on this search's reads (MTG_CACHE_HIT_CHARGE)
+            ++budgetbind::t_reads;
+            const std::pair<const void*, std::vector<std::array<int, 3>>> id(static_cast<const void*>(&ra), key);
+            if (a.seen.count(id) != 0) {}
+            else if (CfAllowAdmits(budget, a.spent, CfAllowMult()))
+            {
+                a.seen.insert(id);
+                cf_allow_charge = true;
+            }
+            else
+            {
+                ++a.cuts;
+                g_cf_allow_cuts.fetch_add(1, std::memory_order_relaxed);
+                if (a.cuts == 1) { g_cf_allow_searches.fetch_add(1, std::memory_order_relaxed); }
+                if ((a.cuts & (a.cuts - 1)) == 0)   // the 1st, 2nd, 4th, 8th ... cut of this search: a bounded log
+                {
+                    std::string k;
+                    for (const ForecastRemoval& r : removed)
+                    {
+                        k += std::to_string(OwnerNumber(r.num)) + ":" + std::to_string(static_cast<int>(r.dest)) + ":"
+                           + std::to_string(r.pos) + ",";
+                    }
+                    std::fprintf(stderr, "[cf-allow] cut job=%s line_turn=%d cuts=%lld spent=%lld allow=%lld budget=%lld "
+                                 "base_units=%lld set=%s\n", heurarm::t_job_name ? heurarm::t_job_name : "-", s.turn_number,
+                                 a.cuts, a.spent, SearchBudget::SatMulD(static_cast<double>(CfAllowMult()), budget->Limit()),
+                                 budget->Limit(), ra.base_units, k.c_str());
+                }
+                if (!land_gone && hand.empty()) { return nullptr; }   // the read with MTG_DUEL_FC_ADD_CF=0: no set at all
+                removed.erase(std::remove_if(removed.begin(), removed.end(),
+                                             [](const ForecastRemoval& r) { return r.dest == 8; }),
+                              removed.end());
+                added.clear();
+                added_proj.clear();
+                key = FcSetKey(removed);
+            }
+        }
+    }
     // S9FIX CYCGAP: the maker's copy carries each addition's projection (the key holds only its hash).
     auto fill_adds = [&]()
     {
@@ -905,6 +1047,7 @@ const std::vector<ForecastTurn>* RemovalCounterfactual(const GameState& s, const
         }
     });
     if (played_here && afford_budget != nullptr) { FcastAffordCharge(afford_budget, entry->units); }   // pay on play
+    if (cf_allow_charge) { t_cf_allow.spent += entry->units; }   // s12fix-cf item 2: the set's own units, on its first read
     if (read != nullptr)
     {
         read->id = entry.get();   // the set's one game (entries are never erased while the forecast lives)

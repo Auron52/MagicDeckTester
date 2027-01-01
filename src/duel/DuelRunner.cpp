@@ -59,6 +59,8 @@
 #include <thread>
 #include <algorithm>
 #include <iterator>
+#include <array>
+#include <map>
 #include <memory>
 #include <set>
 #include <unordered_map>
@@ -4412,7 +4414,32 @@ struct FcSnapStore
     bool filled = false;                        // set (under mu) once the recorded game is over: `at` and `turns` final
     std::vector<ForecastTurn> turns;            // the recorded game's turns (a resumed replay's prefix)
     std::vector<std::unique_ptr<FcSnap>> at;    // at[k]: the start of forecast loop index k (null for k = 0)
+    // s12fix-cf (MTG_DUEL_FC_ADD_RESUME, below): an addition set game records only the indices a child set can resume at
+    // (`from` and up; 1 = every index, the counter replays' store), and a game truncated to fewer rounds than the horizon
+    // (MTG_DUEL_FC_ADD_TRUNC) also records the state after its last round (`final_at`: index = the rounds it played).
+    int from = 1;
+    bool final_at = false;
 };
+// s12fix-cf item 1 (MTG_DUEL_FC_ADD_RESUME; DuelChannel.h FcAddResumeOn): one forecast's addition set games' snapshot stores,
+// keyed by the set's key (FcSetKey; the main game's store under the empty key). Entries are never erased while the forecast
+// lives; a store is registered (unfilled) when its game starts and is usable once `filled`. At most FcAddResumeMax() stores
+// per forecast (the memory bound: each holds one or two FcSnap); past it a game records nothing and its children play from
+// the start -- the same turns and units either way, so the bound never changes a result.
+struct FcAddResumeReg
+{
+    struct Entry
+    {
+        std::shared_ptr<FcSnapStore> store;
+        std::vector<ForecastRemoval> removed;   // the set the store's game was played for (projections included)
+    };
+    std::mutex mu;
+    std::map<std::vector<std::array<int, 3>>, Entry> stores;
+};
+static int FcAddResumeMax()
+{
+    static const int v = std::max(1, EnvInt("MTG_DUEL_FC_ADD_RESUME_MAX", 64));   // value-carrying (stores per forecast)
+    return v;
+}
 // The flag, with a thread-local override for the unit test's entry (-1 = read the environment).
 thread_local int t_ctr_resume_force = -1;
 static bool CtrResumeOn()
@@ -4862,7 +4889,7 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
         {
             // MTG_DUEL_CTR_RESUME (FcSnap above): the per-turn cache scope, then this turn's snapshot.
             TurnSolver::ClearPerGameCaches();
-            if (record != nullptr)
+            if (record != nullptr && k >= record->from)
             {
                 if (record->at.size() <= static_cast<std::size_t>(k)) { record->at.resize(static_cast<std::size_t>(k) + 1); }
                 record->at[static_cast<std::size_t>(k)].reset(new FcSnap{ st, ai, lg, gamework::Used() });
@@ -4882,6 +4909,17 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
         }
         out.push_back(std::move(ft));
         if (ended()) { break; }
+    }
+    // s12fix-cf (MTG_DUEL_FC_ADD_RESUME): a set game truncated to `turns` rounds also records the state the next loop
+    // index would start from -- exactly what the loop's top does there (the per-turn cache scope, then the snapshot),
+    // before any addition of the next round is inserted -- so a child set whose additions enter one round later can
+    // resume from it. Only when the game did not end (an ended game has no next round; a child then plays from the start).
+    if (record != nullptr && record->final_at && turn_scope && turns >= 1 && static_cast<int>(out.size()) == turns
+        && !ended() && turns >= record->from)
+    {
+        TurnSolver::ClearPerGameCaches();
+        if (record->at.size() <= static_cast<std::size_t>(turns)) { record->at.resize(static_cast<std::size_t>(turns) + 1); }
+        record->at[static_cast<std::size_t>(turns)].reset(new FcSnap{ st, ai, lg, gamework::Used() });
     }
     ctrlblock::SetDuelBlockHook(nullptr, nullptr, nullptr);
     t_cast_rec = saved_rec;
@@ -5162,6 +5200,67 @@ bool DuelCtrResumeCheckForTest(const SideConfig& ycfg, const AIEngine& yai, cons
     });
     t.join();
     return found;
+}
+
+// TEST ENTRY (test_s12fix_cf.cpp): MTG_DUEL_FC_ADD_RESUME's identity, under MTG_DUEL_CTR_RESUME's per-turn cache scope (forced
+// on for this thread). On one thread prepared as the maker prepares its scratch thread, for the forecast game of Y from `st`:
+//   case 0: the parent is the game with no addition (recorded, every index); the child adds `a` at round `turns`.
+//   case 1: the parent adds `a` at round 2 and is truncated to 2 rounds (MTG_DUEL_FC_ADD_TRUNC's shape: recorded from index
+//           2, with the state after its last round); the child adds `a` at round 2 and `b` at round `turns` (= 3).
+// fp[c] = {the child from the start, the child resumed from the parent's snapshot} (FcFingerprint), units[c] likewise.
+// False when a parent snapshot is missing (the parent's game ended early).
+bool DuelAddResumeCheckForTest(const SideConfig& ycfg, const AIEngine& yai, const GameState& st, int turns, std::uint64_t seed,
+                               int gi, const Permanent& a, const Permanent& b, std::string fp[2][2], long long units[2][2])
+{
+    bool ok = true;
+    std::thread t([&]
+    {
+        t_ctr_resume_force = 1;
+        auto add = [](const Permanent& p, int at)
+        {
+            ForecastRemoval r;
+            r.num = p.card.m_number;
+            r.dest = 8;
+            r.at = at;
+            r.pos = (at << 24) | FcAddKey(p);
+            r.add = std::make_shared<const Permanent>(p);
+            return r;
+        };
+        for (int c = 0; c < 2 && ok; ++c)
+        {
+            std::vector<ForecastRemoval> parent_adds, child_adds;
+            if (c == 1) { parent_adds.push_back(add(a, 2)); }
+            child_adds = parent_adds;
+            child_adds.push_back(add(c == 0 ? a : b, turns));
+            const int parent_turns = c == 0 ? turns : 2;
+            const int resume_at = turns - 1;
+            FcSnapStore store;
+            store.from = c == 0 ? 1 : 2;
+            store.final_at = c == 1;
+            PrepareForecastThread(ycfg, gi);
+            (void)PlayForecast(ycfg, yai, st, parent_turns, seed, 0, 0, nullptr, nullptr, nullptr, nullptr, &store, nullptr, -1,
+                               parent_adds.empty() ? nullptr : &parent_adds);
+            TurnSolver::ClearPerGameCaches();
+            if (static_cast<std::size_t>(resume_at) >= store.at.size() || store.at[static_cast<std::size_t>(resume_at)] == nullptr)
+            { ok = false; break; }
+            long long u0[3] = { 0, 0, 0 }, u1[3] = { 0, 0, 0 };
+            PrepareForecastThread(ycfg, gi);
+            const std::vector<ForecastTurn> r0 = PlayForecast(ycfg, yai, st, turns, seed, 0, 0, u0, nullptr, nullptr, nullptr,
+                                                              nullptr, nullptr, -1, &child_adds);
+            TurnSolver::ClearPerGameCaches();
+            PrepareForecastThread(ycfg, gi);
+            const std::vector<ForecastTurn> r1 = PlayForecast(ycfg, yai, st, turns, seed, 0, 0, u1, nullptr, nullptr, nullptr,
+                                                              nullptr, &store, resume_at, &child_adds);
+            TurnSolver::ClearPerGameCaches();
+            fp[c][0] = FcFingerprint(r0);
+            fp[c][1] = FcFingerprint(r1);
+            units[c][0] = u0[2];
+            units[c][1] = u1[2];
+        }
+        t_ctr_resume_force = -1;
+    });
+    t.join();
+    return ok;
 }
 
 // TEST ENTRY (test_duel_wave_attack.cpp): the active side's after-blockers priority (ActiveAfterBlockersPut) on `s`,
@@ -5554,7 +5653,18 @@ static void FillForecast(Forecast& fc, const SideConfig* ycp, const AIEngine& ya
             // S10FIX MERFOLK item 2 (DuelChannel.h FcAddCounted): the creature subtypes its open list counts on both sides.
             if (ycp->deck != nullptr) { ra->add_counted = FcAddCountedSubtypes(&ycp->deck->mainboard, &ycp->deck->sideboard); }
             // FCOST R1: the metered maker (ForecastRemovalAlt::make_u): the game's units travel with its entry.
-            ra->make_u = [ycfg, yai, base_st, turns, seed, abandon_units, gi, lazy_cpu_us, sample]
+            // s12fix-cf item 1 (MTG_DUEL_FC_ADD_RESUME, DuelChannel.h FcAddResumeOn): the forecast's registry of set games'
+            // turn-start snapshots, keyed by the set's key (the main game's under the empty key), so a set whose latest
+            // additions enter at round a >= 2 resumes from its parent's snapshot at the start of round a. Made only under
+            // MTG_DUEL_CTR_RESUME (the per-turn cache scope the identity rests on); null = every set game from its start.
+            std::shared_ptr<FcAddResumeReg> resume_reg;
+            if (CtrResumeOn() && FcAddResumeOn())
+            {
+                resume_reg = std::make_shared<FcAddResumeReg>();
+                if (main_snaps)
+                { resume_reg->stores.emplace(std::vector<std::array<int, 3>>{}, FcAddResumeReg::Entry{ main_snaps, {} }); }
+            }
+            ra->make_u = [ycfg, yai, base_st, turns, seed, abandon_units, gi, lazy_cpu_us, sample, resume_reg]
                          (const std::vector<ForecastRemoval>& removed, long long* units)
             {
                 GameState alt = *base_st;
@@ -5591,6 +5701,41 @@ static void FillForecast(Forecast& fc, const SideConfig* ycp, const AIEngine& ya
                         duelprune::Stats().add_trunc.fetch_add(turns - max_at, std::memory_order_relaxed);
                     }
                 }
+                // s12fix-cf item 1 (MTG_DUEL_FC_ADD_RESUME): the parent's snapshot at the start of round max_at, when its game
+                // was made (and recorded) already; and this game's own store, when a child set can resume from it (it records
+                // only the indices a child can use: from its own latest entry round on, plus the state after its last round
+                // when MTG_DUEL_FC_ADD_TRUNC cut it short).
+                std::shared_ptr<FcSnapStore> parent, mine;
+                int resume_at = -1;
+                std::vector<std::array<int, 3>> set_key;
+                if (resume_reg)
+                {
+                    const int max_at = FcAddMaxAt(removed);
+                    set_key = FcSetKey(removed);
+                    const std::lock_guard<std::mutex> lk(resume_reg->mu);
+                    if (max_at >= 2 && max_at <= play_turns)
+                    {
+                        const auto it = resume_reg->stores.find(FcAddParentKey(removed, max_at));
+                        if (it != resume_reg->stores.end() && FcAddIsParent(removed, it->second.removed, max_at))
+                        {
+                            FcSnapStore& ps = *it->second.store;
+                            const std::lock_guard<std::mutex> pk(ps.mu);
+                            const std::size_t j = static_cast<std::size_t>(max_at - 1);
+                            if (ps.filled && j < ps.at.size() && ps.at[j] != nullptr && ps.turns.size() >= j)
+                            { parent = it->second.store; resume_at = max_at - 1; }
+                        }
+                    }
+                    const int from = std::max(max_at, 1);
+                    if (from <= turns - 1 && resume_reg->stores.count(set_key) == 0
+                        && static_cast<int>(resume_reg->stores.size()) < FcAddResumeMax())
+                    {
+                        mine = std::make_shared<FcSnapStore>();
+                        mine->from = from;
+                        mine->final_at = play_turns < turns;
+                        resume_reg->stores.emplace(set_key, FcAddResumeReg::Entry{ mine, removed });
+                    }
+                }
+                static const bool s_resume_verify = EnvOn("MTG_DUEL_FC_ADD_RESUME_VERIFY");   // DIAGNOSTIC, default off
                 std::vector<ForecastTurn> out;
                 duelcost::Acc* const dc_sink = &duelcost::t_acc;   // duel-speed (LOG ONLY): the READER's accumulator
                 PooledThread t;
@@ -5599,8 +5744,49 @@ static void FillForecast(Forecast& fc, const SideConfig* ycp, const AIEngine& ya
                     const long long l0 = ThisThreadCpuUs();
                     PrepareForecastThread(*ycfg, gi);
                     long long stats[3] = { 0, 0, 0 };
-                    out = PlayForecast(*ycfg, *yai, std::move(alt), play_turns, seed, abandon_units, sample, stats,
-                                       nullptr, &hand, nullptr, nullptr, nullptr, -1, adds.empty() ? nullptr : &adds);
+                    const std::vector<ForecastRemoval>* const adds_p = adds.empty() ? nullptr : &adds;
+                    if (resume_at < 1)
+                    {
+                        out = PlayForecast(*ycfg, *yai, std::move(alt), play_turns, seed, abandon_units, sample, stats,
+                                           nullptr, &hand, nullptr, mine.get(), nullptr, -1, adds_p);
+                    }
+                    else if (s_resume_verify)
+                    {
+                        // MTG_DUEL_FC_ADD_RESUME_VERIFY: the game from the start is the one used (and the one recorded); the
+                        // resumed one below is only compared with it.
+                        out = PlayForecast(*ycfg, *yai, alt, play_turns, seed, abandon_units, sample, stats, nullptr, &hand,
+                                           nullptr, mine.get(), nullptr, -1, adds_p);
+                    }
+                    if (resume_at >= 1)
+                    {
+                        long long r3[3] = { 0, 0, 0 };
+                        if (s_resume_verify) { TurnSolver::ClearPerGameCaches(); PrepareForecastThread(*ycfg, gi); }
+                        // The state argument is unused on the resumed path (the snapshot's state is played).
+                        std::vector<ForecastTurn> r = PlayForecast(*ycfg, *yai, std::move(alt), play_turns, seed, abandon_units, sample, r3,
+                                                                   nullptr, &hand, nullptr, s_resume_verify ? nullptr : mine.get(),
+                                                                   parent.get(), resume_at, adds_p);
+                        duelprune::Stats().add_resume.fetch_add(1, std::memory_order_relaxed);
+                        duelprune::Stats().add_resume_rounds.fetch_add(resume_at, std::memory_order_relaxed);
+                        if (s_resume_verify)
+                        {
+                            const bool same = FcFingerprint(r) == FcFingerprint(out) && r3[2] == stats[2];
+                            std::fprintf(stderr, "[cf-resume] verify seed=%llu sample=%d resume_at=%d same=%d units=%lld/%lld "
+                                         "turns=%zu/%zu\n", static_cast<unsigned long long>(seed), sample, resume_at,
+                                         same ? 1 : 0, stats[2], r3[2], out.size(), r.size());
+                        }
+                        else
+                        {
+                            out = std::move(r);
+                            stats[0] = r3[0]; stats[1] = r3[1]; stats[2] = r3[2];
+                        }
+                    }
+                    static const bool s_cf_trace_mk = EnvOn("MTG_DUEL_CF_TRACE");   // LOG ONLY
+                    if (s_cf_trace_mk && resume_reg)
+                    {
+                        std::fprintf(stderr, "[cf-resume] seed=%llu sample=%d max_at=%d resume_at=%d recorded=%d units=%lld\n",
+                                     static_cast<unsigned long long>(seed), sample, FcAddMaxAt(removed), resume_at,
+                                     mine ? 1 : 0, stats[2]);
+                    }
                     if (units != nullptr) { *units = stats[2]; }
                     TurnSolver::ClearPerGameCaches();
                     BookLazyCpu(lazy_cpu_us, ThisThreadCpuUs() - l0);
