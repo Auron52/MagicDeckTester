@@ -13701,6 +13701,54 @@ static bool UntapBurstNeededByLine(const GameState& s, int active, const CardDef
     return spare < bill;
 }
 
+static int LineDemandAfterPayment();   // defined below
+
+// MTG_SCALER_LAST_FOOD: does the payment in progress leave NO creature the board's scaling dork counts still to be cast by
+// this plan? The USER's elf rule (2026-11-27) saves the scaling mana while setting up "to get more on board before you tap
+// it", and on the later turns works "the other way around to leave multiple attackers". On an attack turn the last such
+// creature's own bill is the turning point: waiting longer grows nothing this plan can spend, and the alternative taps
+// several small attackers. Elves 2HG seed 20180810 T4: Archdruid off the Forests, then Ezuri off the grown Marwyn, and
+// Llanowar Elves and Elvish Mystic attack for the kill; holding Marwyn for the whole plan tapped both and missed it.
+// The card being paid for is still in hand during its bill. False with no record (a projection's own traits).
+static bool ScalerFoodAllPaid(const GameState& s, const PlanTraits& pt)
+{
+    if (pt.scaler_food_count <= 0 || !ScalerLastFoodOn()) { return false; }
+    const Card* paying = PayingSpellCard();
+    if (paying == nullptr) { return false; }   // a whole-plan prepay, an ability: not a cast's own bill
+    // ...and the scaling dorks, tapped now, cover this bill and everything the line still owes: otherwise the one this
+    // creature grows is what pays the rest, so it waits. Walls std 20170543 T3 waits (Wall of Omens off the lands and
+    // Birds, then Assault Formation and its ability off the Battlement the wall grew); the Elves line above does not (the
+    // hasty Archdruid pays Ezuri's pump by itself).
+    if (pt.act_c_pips > 0) { return false; }
+    const int later = LineDemandAfterPayment();
+    if (later > 0)
+    {
+        int scaled = 0;
+        const HasteSources haste = GatherHasteSources(s.battlefield, s.active_player_index);
+        for (const Permanent& p : s.battlefield)
+        {
+            if (p.controller_index != s.active_player_index || p.tapped) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+            if (d == nullptr || !IsScaledManaDork(*d) || !CanTapNow(p, s.battlefield, &haste)) { continue; }
+            scaled += PermanentManaYield(s, p, *d);
+        }
+        if (scaled < later + (g_pay_need_live ? g_pay_remaining_mv : 0)) { return false; }
+    }
+    const CardDefinition* pd = CardDatabase::Instance().LookupCached(*paying);
+    const std::string* pn = pd == nullptr ? nullptr
+        : pd->params.kicked_base_name.empty() ? &pd->card.m_name.str() : &pd->params.kicked_base_name;
+    const Player& ap = s.players[static_cast<std::size_t>(s.active_player_index)];
+    for (int i = 0; i < pt.scaler_food_count; ++i)
+    {
+        int copies = 0;
+        for (const Card& c : ap.hand) { if (c.m_name.str() == *pt.scaler_food_name[i]) { ++copies; } }
+        int owed = pt.scaler_food_plan_n[i] - std::max(0, pt.scaler_food_hand0[i] - copies);
+        if (pn != nullptr && *pn == *pt.scaler_food_name[i]) { --owed; }
+        if (owed > 0) { return false; }
+    }
+    return true;
+}
+
 int GenericProvider::ManaSourceRank(const GameState& s, const CardDefinition& def) const
 {
     const int r = ManaSourceRankBase(s, def);
@@ -13725,7 +13773,7 @@ int GenericProvider::ManaSourceRank(const GameState& s, const CardDefinition& de
         {
             if (IsScaledManaDork(def))
             {
-                if (pt->casts_scaler_food) { return F + 2; }
+                if (pt->casts_scaler_food && !(pt->attack_matters && ScalerFoodAllPaid(s, *pt))) { return F + 2; }
                 // NOTE (2026-08-25): a per-CAST waste-aware refinement here (demote the scaler
                 // when the current payment's remaining pips < its yield) was BUILT AND REFUTED by
                 // measurement -- held-out stompy overnight went +0.021/cell (net 111 slower / 23

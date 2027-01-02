@@ -86,6 +86,16 @@ std::uint64_t PlanTraitsContentHash(const PlanTraits& t)
             mix(static_cast<std::uint64_t>(t.scaled_sink_hand0[i]));
         }
     }
+    // The scaler's food by name (MTG_SCALER_LAST_FOOD): mixed only when present.
+    if (t.scaler_food_count != 0)
+    {
+        mix(static_cast<std::uint64_t>(static_cast<std::uint32_t>(t.scaler_food_count)) | 0xF00Dull << 32);
+        for (int i = 0; i < t.scaler_food_count; ++i)
+        {
+            mix(std::hash<std::string>{}(*t.scaler_food_name[i]));
+            mix(static_cast<std::uint64_t>(t.scaler_food_plan_n[i]) | (static_cast<std::uint64_t>(t.scaler_food_hand0[i]) << 16));
+        }
+    }
     // Prevent Damage deferral inputs: mixed only when present, so every other deck's hash is unchanged.
     if (t.pd_amp_count > 0 || t.pd_victim_count > 0 || t.pd_hazard_other)
     {

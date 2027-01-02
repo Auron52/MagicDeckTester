@@ -1,0 +1,52 @@
+{
+  "_comment": [
+    "Walls seed 20170543 gi 542 T3: the last defender (Wall of Omens) is NOT paid off Overgrown Battlement when Assault",
+    "Formation and its ability are still owed -- the grown Battlement pays those and both walls attack for 6."
+  ],
+  "deck": "decks/Walls/Walls.cod",
+  "profile": "decks/Walls/Walls.profile.json",
+  "turn": 3,
+  "on_the_play": false,
+  "resume_at": "main1",
+  "lands_played_this_turn": 1,
+  "active_life": 20,
+  "opponent_life": 20,
+  "battlefield": [
+    {
+      "name": "Razorverge Thicket",
+      "controller": 0
+    },
+    {
+      "name": "Shield Sphere",
+      "controller": 0
+    },
+    {
+      "name": "Birds of Paradise",
+      "controller": 0
+    },
+    {
+      "name": "Overgrown Battlement",
+      "controller": 0
+    }
+  ],
+  "hand": [
+    "Assault Formation",
+    "Assault Formation",
+    "Green Sun's Zenith",
+    "Wall of Omens"
+  ],
+  "library_top": [
+    "Jaddi Offshoot",
+    "Windswept Heath"
+  ],
+  "library_filler": "Forest",
+  "library_size": 30,
+  "depth": 2,
+  "budget_ms": 0,
+  "max_turns": 5,
+  "expect_win_turn": 4,
+  "library": [
+    "Breeding Pool",
+    "Forest"
+  ]
+}

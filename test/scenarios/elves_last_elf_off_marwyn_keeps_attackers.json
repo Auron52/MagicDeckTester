@@ -1,0 +1,64 @@
+{
+  "_comment": [
+    "Elves 2HG seed 20180810 gi 809 T4: pay Archdruid with the Forests and the last Elf (Ezuri) off the grown Marwyn,",
+    "so Llanowar Elves and Elvish Mystic stay untapped and attack for the kill."
+  ],
+  "deck": "decks/Elves/Elves.cod",
+  "profile": "decks/Elves/Elves.profile.json",
+  "turn": 4,
+  "on_the_play": true,
+  "resume_at": "main1",
+  "lands_played_this_turn": 1,
+  "active_life": 30,
+  "opponent_life": 26,
+  "opponent_heads": 2,
+  "battlefield": [
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Llanowar Elves",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Leaf-Crowned Visionary",
+      "controller": 0
+    },
+    {
+      "name": "Concordant Crossroads",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Marwyn, the Nurturer",
+      "controller": 0,
+      "plus_counters": 1
+    },
+    {
+      "name": "Elvish Mystic",
+      "controller": 0
+    }
+  ],
+  "hand": [
+    "Ezuri, Renegade Leader",
+    "Elvish Archdruid"
+  ],
+  "library_top": [
+    "Elvish Archdruid",
+    "Leaf-Crowned Visionary"
+  ],
+  "library_filler": "Forest",
+  "library_size": 30,
+  "depth": 2,
+  "budget_ms": 0,
+  "max_turns": 5,
+  "expect_win_turn": 4
+}

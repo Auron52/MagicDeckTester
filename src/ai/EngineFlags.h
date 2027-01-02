@@ -243,6 +243,13 @@ inline bool ElvesTapOrderOn()
     return heurarm::Flag(heurarm::ELVES_TAP_ORDER, env);
 }
 
+// The last Elf's bill taps the scaling dork first (GenericProvider::ManaSourceRank; MTG_SCALER_LAST_FOOD).
+inline bool ScalerLastFoodOn()
+{
+    static const bool on = EnvOn("MTG_SCALER_LAST_FOOD", true);   // DEFAULT ON; =0 the scaler waits for the whole plan
+    return heurarm::Flag(heurarm::SCALER_LAST_FOOD, on);
+}
+
 // MTG_DOUBLER_COMBAT_PAY (Morph INT-16, 2026-11-13; a correctness fix, DEFAULT ON, =0 restores the approximate
 // plan-start probe) -- under MTG_DOUBLER_AFTER_EXALTED a run doubler is credited only when it was PAID in combat
 // style (GameState::dbl_cp). Read by the shared cast-payment hook, the resolution marker and
