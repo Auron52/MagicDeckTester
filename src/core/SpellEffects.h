@@ -3667,10 +3667,12 @@ inline bool StableShuffleEnabled()
 
 inline void RippleTraceNoteShuffle();   // RIPPLE bottom tripwire (diagnostic; defined at the end)
 // TRIPWIRE: a shuffle in a game whose decks were stamped as never shuffling (GameState::deck_library_ids) means a card's
-// text misses the word and the simulation key is missing card numbers. Prints once per process; never changes play.
-inline void NoteLibraryShuffled(const GameState& state)
+// text misses the word and the simulation key is missing card numbers. Prints once per process; never changes play. OUR
+// library only: the simulated opponent cracks fetch lands in every deck's games, and its card numbers follow from its
+// own fixed play, not from our choices.
+inline void NoteLibraryShuffled(const GameState& state, int owner)
 {
-    if ((state.deck_library_ids & 1) != 0) { return; }
+    if (owner != 0 || (state.deck_library_ids & 1) != 0) { return; }
     static std::atomic<bool> s_said{false};
     if (!s_said.exchange(true))
     { std::fprintf(stderr, "[library-ids] a library was shuffled in a deck stamped as never shuffling: its simulation keys miss card numbers\n"); }
@@ -3679,7 +3681,7 @@ inline void ShuffleAfterSearch(GameState& state, int controller_index)
 {
     if (!SearchShuffleEnabled()) { return; }
     RippleTraceNoteShuffle();
-    NoteLibraryShuffled(state);
+    NoteLibraryShuffled(state, controller_index);
     // Decoupling instrument: the SEARCH evaluation shuffles with shuffle_salt_search, the real
     // executor with shuffle_salt. Equal by default -> byte-identical / lockstep. See g_shuffle_eval.
     const uint64_t salt = g_shuffle_eval ? state.shuffle_salt_search : state.shuffle_salt;
@@ -3721,7 +3723,6 @@ inline void ShuffleOwnerHeadLibrary(GameState& state, int head)
     if (head != 2) { ShuffleAfterSearch(state, head); return; }
     if (!SearchShuffleEnabled()) { return; }
     RippleTraceNoteShuffle();
-    NoteLibraryShuffled(state);
     const uint64_t salt = g_shuffle_eval ? state.shuffle_salt_search : state.shuffle_salt;
     const uint64_t seed = SaltSeed(SaltSeed(
         SearchShuffleSeed(state.game_seed, state.opponent2_search_count), 0x2EAD3ull), salt);
