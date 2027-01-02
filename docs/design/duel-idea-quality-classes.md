@@ -1,7 +1,12 @@
 # Duel quality: recurring misplay classes not yet covered, and the FoV 0-counter Vial gate (idea-quality, 2027-01-02)
 
 Idea agent `quality` (brief: `logs/duel/ideas/IDEAS-BRIEF.md`). Branch `wip/idea-quality`, based on `wip/ctl-int13ke`
-(9e201dfc89). Inference only: no builds, no games. Code was checked with `g++ -fsyntax-only` through the small-job lane.
+(9e201dfc89). Inference only: no builds, no games. The `g++ -fsyntax-only` check (test file, `DuelChannel.cpp`, `DuelRunner.cpp`) is
+QUEUED in the small-job lane (detached; the lane was full behind a 3 h build and replays when this was written). Result:
+`build/scratch/idea-quality/syn.out`, done when `build/scratch/idea-quality/syn.DONE` exists; per-file logs in
+`build/scratch/idea-quality/syn/`. The code was reviewed by hand for the anonymous-namespace link trap: the new `duel::`
+functions sit at `namespace duel` scope in `DuelChannel.cpp` (only the thread-local is anonymous), and the two
+DuelRunner helpers are file-local and used only there.
 
 Two parts:
 1. **Recurring misplay classes** mined from every set-10 and set-11 review (`logs/duel/set10-review/*.md`,
