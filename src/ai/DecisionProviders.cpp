@@ -4791,7 +4791,7 @@ static Ctx Context(const GameState& s, const std::vector<Card>& looked)
     bool cheap = false;
     for (const Card& c : s.ActivePlayer().hand)
     {
-        if (c.IsLand()) { ++x.lands; if (IsMountain(c)) { ++x.mountains; } }
+        const Card& z = ZoneCard(c); if (z.IsLand()) { ++x.lands; if (IsMountain(z)) { ++x.mountains; } }
     }
     auto note_spell = [&](const Card& c, bool in_hand)
     {
@@ -4817,7 +4817,7 @@ static std::vector<char> KeepSet(const GameState& s, const std::vector<Card>& lo
     int kept_lands = 0;
     for (int i = 0; i < m; ++i)
     {
-        if (!looked[static_cast<std::size_t>(i)].IsLand()) { continue; }
+        if (!CleanupDiscardIsLand(looked[static_cast<std::size_t>(i)])) { continue; }
         if (x.lands + kept_lands < x.goal) { keep[static_cast<std::size_t>(i)] = 1; ++kept_lands; }
     }
     const int supply = x.lands + kept_lands;
@@ -4825,7 +4825,7 @@ static std::vector<char> KeepSet(const GameState& s, const std::vector<Card>& lo
     for (int i = 0; i < m; ++i)
     {
         const Card& c = looked[static_cast<std::size_t>(i)];
-        if (c.IsLand()) { continue; }
+        if (CleanupDiscardIsLand(c)) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
         if (d == nullptr) { keep[static_cast<std::size_t>(i)] = 1; continue; }
         if (d->params.damage_per_nonbasic_land > 0 && x.opp_nonbasic == 0) { continue; }   // dead Price of Progress
@@ -4844,12 +4844,12 @@ static std::vector<char> KeepSet(const GameState& s, const std::vector<Card>& lo
 static void Order(const std::vector<Card>& looked, const Ctx& x, std::vector<int>& kept)
 {
     int land_in_set = 0;
-    for (int i : kept) { if (looked[static_cast<std::size_t>(i)].IsLand()) { ++land_in_set; } }
+    for (int i : kept) { if (CleanupDiscardIsLand(looked[static_cast<std::size_t>(i)])) { ++land_in_set; } }
     const int supply = x.lands + land_in_set;
     auto key = [&](int i) -> std::tuple<int, int, int>
     {
         const Card& c = looked[static_cast<std::size_t>(i)];
-        if (c.IsLand()) { return { x.lands < x.goal ? 0 : 3, 0, 0 }; }
+        if (CleanupDiscardIsLand(c)) { return { x.lands < x.goal ? 0 : 3, 0, 0 }; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
         if (d == nullptr) { return { 2, 1, 99 }; }
         const int e = EffCost(*d, x.mountains);
@@ -5572,11 +5572,11 @@ void StuffyDollProvider::IndestructibleGrantTargetCandidates(const GameState& s,
                 const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
                 if (d == nullptr || !d->card.IsCreature() || StuffyIsDoll(d)) { return false; }
                 Permanent probe;
-                probe.card = c;
+                probe.card = d->card; probe.card.PreservePhysicalIdentityFrom(c);
                 probe.controller_index = me;
                 bool refl = dmgrx::ReflectInstances(s, probe) > 0;
                 if (!refl && d->params.grants_reflect_to_subtype != CardParams::ReflectTo::None)
-                { for (const std::string& sub : d->params.subtypes_affected) { if (CardHasSubtype(c, sub)) { refl = true; } } }
+                { for (const std::string& sub : d->params.subtypes_affected) { if (CardHasSubtype(d->card, sub)) { refl = true; } } }
                 if (!refl) { return false; }
                 r = { num, CombatPowerOf(probe, s), false };
                 return true;
@@ -7638,7 +7638,7 @@ void DecisionProvider::CastTriggerTargetFixedOrder(const GameState& s, int contr
     }
     bool land_in_hand = false;
     for (const Card& h : s.players[static_cast<std::size_t>(controller)].hand)
-    { if (h.IsLand()) { land_in_hand = true; break; } }
+    { if (CleanupDiscardIsLand(h)) { land_in_hand = true; break; } }
     struct Keyed { int tier; int sub; int a; int b; int c; int idx; };
     std::vector<Keyed> keyed;
     keyed.reserve(class_reps.size());
@@ -11687,7 +11687,7 @@ std::vector<int> ExtraTurnsProvider::CleanupDiscardCandidates(
         if (!d) { continue; }
         if (d->params.mine_extra_draw || d->params.horn_draw_on_land_play)
         { engine_hand.push_back(i); }
-        if (ap.hand[static_cast<std::size_t>(i)].IsLand()) { land_hand.push_back(i); }
+        if (d->card.IsLand()) { land_hand.push_back(i); }
         if (d->params.lens_imprint_land && first_lens < 0) { first_lens = i; }
         if (ap.hand[static_cast<std::size_t>(i)].m_name == "Emrakul, the Aeons Torn"
             || ap.hand[static_cast<std::size_t>(i)].m_name == "Ulamog, the Ceaseless Hunger")
@@ -11782,7 +11782,7 @@ std::vector<int> ExtraTurnsProvider::CleanupDiscardCandidates(
         { return lenses == 0 && i == first_lens
             ? (finisher_in_hand && snow_islands >= 3 ? 950
                : next_mana >= 5 ? 400 : 70) : 1; }
-        if (c.IsLand())
+        if (d && d->card.IsLand())
         { return keep_land[static_cast<std::size_t>(i)] ? 300
             : name == "Myriad Landscape" ? 5 : 10; }
         if (name == "Mind Stone") { return next_mana < 7 ? 250 : 40; }
@@ -13338,7 +13338,7 @@ void DecisionProvider::VenserPlus2ChannelerDrop(const GameState& s, int controll
                     }
                 }
                 for (const Card& h : s.players[static_cast<std::size_t>(controller)].hand)
-                { if (h.IsCreature()) { slack += std::max(0, h.m_power.value_or(0)); } }
+                { const Card& z = ZoneCard(h); if (z.IsCreature()) { slack += std::max(0, z.m_power.value_or(0)); } }
             }
             // later + 1 for the gains: the +2's own exile feeds the exile watchers too (Soulherder's counter).
             drop = !EtbChooseTokenAdmits(s, controller, *d, inst * (1 + later), later + 1, P, slack);
@@ -22719,7 +22719,7 @@ void FlickerProvider::EndStepBlinkOptions(const GameState& s, int c, int source_
         for (int n = 0; n < std::max(1, d->params.produces_amount); ++n) { sources.push_back(mask); }
     }
     const auto& hand = s.players[static_cast<std::size_t>(c)].hand;
-    for (const Card& card : hand) { land_in_hand |= card.IsLand(); }
+    for (const Card& card : hand) { land_in_hand |= CleanupDiscardIsLand(card); }
     auto can_pay_colours = [](const std::vector<unsigned>& src, const ManaCost& cost)
     {
         const int need[5] = { cost.white, cost.blue, cost.black, cost.red, cost.green };
@@ -22749,14 +22749,15 @@ void FlickerProvider::EndStepBlinkOptions(const GameState& s, int c, int source_
     // treating that hand as needing a card keeps the draw option available.
     for (const Card& land : hand)
     {
-        if (!land.IsLand()) { continue; }
+        if (!CleanupDiscardIsLand(land)) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(land);
         if (d == nullptr || d->params.produces.empty()) { continue; }
         std::vector<unsigned> with_drop = sources;
         for (int n = 0; n < std::max(1, d->params.produces_amount); ++n)
         { with_drop.push_back(colour_mask(d->params.produces)); }
-        for (const Card& spell : hand)
+        for (const Card& held : hand)
         {
+            const Card& spell = ZoneCard(held);
             if (spell.IsLand() || spell.m_mana_cost.ManaValue() > static_cast<int>(with_drop.size())) { continue; }
             if (can_pay_colours(with_drop, spell.m_mana_cost)) { affordable_spell = true; break; }
         }
@@ -23682,7 +23683,7 @@ static bool LastStandArborTargetNeeded(const GameState& s, int controller)
     if (std::any_of(s.battlefield.begin(), s.battlefield.end(), [](const Permanent& q)
         { return q.card.IsCreature(); })) { return false; }
     return !std::any_of(p.hand.begin(), p.hand.end(), [](const Card& c)
-    { return c.IsCreature(); });
+    { return ZoneCard(c).IsCreature(); });
 }
 
 bool LastStandProvider::LandSearchPickOrderKey(const GameState& s, int controller, std::uint64_t& key) const
@@ -36817,7 +36818,7 @@ bool ShadesProvider::ExtortExcessOnly(const GameState& s, int* per_fetch, int* f
 static bool ShadesIsSwampLand(const Card& c)
 {
     static const std::uint16_t s_swamp = SubtypeRegistry::Instance().Id("Swamp");
-    if (c.IsLand() && c.m_subtypes.HasId(s_swamp)) { return true; }
+    if (c.IsLand() && c.m_subtypes.HasId(s_swamp)) { return true; }   // zone-read-ok: falls through to the definition
     // A hand / library copy may carry only its identity (2026-12-17: the win-turn trace counted 0 Swamps in a library
     // that held several), so read the printed card too.
     const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
@@ -38877,7 +38878,7 @@ bool SpiritsSoulsBlackAccess(const GameState& s, int me)
     for (const Card& c : s.players[static_cast<std::size_t>(me)].library)
     {
         if (SpiritsUnrestrictedBlackLand(CardDatabase::Instance().LookupCached(c))
-            && (CardHasSubtype(c, "Plains") || CardHasSubtype(c, "Island")))
+            && (CardHasSubtype(ZoneCard(c), "Plains") || CardHasSubtype(ZoneCard(c), "Island")))
         { return true; }
     }
     return false;
@@ -40682,7 +40683,7 @@ bool BuybackProvider::OffersCastNow(const GameState& s, int controller, const Ca
             if (c.m_name == BB_NAME("Birds of Paradise")) { birds_in_hand = true; }
             // A land drop that can put an untapped Forest-type {G} land down this turn: a Forest-type land, or a
             // fetch that finds one (this list's Windswept Heath and Polluted Delta both reach Breeding Pool).
-            else if (c.IsLand() && (CardHasSubtype(c, "Forest") || c.m_name == BB_NAME("Windswept Heath")
+            else if (CleanupDiscardIsLand(c) && (CardHasSubtype(ZoneCard(c), "Forest") || c.m_name == BB_NAME("Windswept Heath")
                                     || c.m_name == BB_NAME("Polluted Delta")))
             { ++hand_hosts; }
         }
@@ -41150,7 +41151,7 @@ static std::vector<int> KeepKeys(const GameState& s, int controller)
             lands.push_back(i);
             const bool fetch = d != nullptr && d->params.land_search_activation_sacrifice_self;
             if (nm != BB_NAME("Simic Growth Chamber")) { regular_land = true; }
-            if (fetch || CardHasSubtype(c, "Forest")) { forest_soon = true; }
+            if (fetch || CardHasSubtype(ZoneCard(c), "Forest")) { forest_soon = true; }
             if (fetch || nm == BB_NAME("Forest") || nm == BB_NAME("Breeding Pool")
                 || nm == BB_NAME("Simic Growth Chamber")) { green_soon = true; }
         }
@@ -42505,7 +42506,7 @@ inline Inv Inventory(const GameState& s, int me)
     for (const Card& c : s.players[me].hand)
     {
         if (c.m_is_staged) { continue; }
-        if (c.IsLand()) { ++v.land_hand; continue; }
+        if (CleanupDiscardIsLand(c)) { ++v.land_hand; continue; }
         switch (RoleOf(CardDatabase::Instance().LookupCached(c)))
         {
             case Role::Tavern:    ++v.tav_hand;       break;
@@ -42641,7 +42642,7 @@ inline std::vector<std::string> LandChoices(const GameState& s, int me)
     if (pl.lands_played_this_turn >= pl.LandDropsAvailable()) { return out; }
     for (const Card& c : pl.hand)
     {
-        if (c.m_is_staged || !c.IsLand()) { continue; }
+        if (c.m_is_staged || !CleanupDiscardIsLand(c)) { continue; }
         const std::string nm = c.m_name.str();
         if (std::find(out.begin(), out.end(), nm) == out.end()) { out.push_back(nm); }
     }
@@ -57861,7 +57862,7 @@ bool CycloneProvider::CantripOrderKey(const GameState& s, int controller, std::v
     {
         key.push_back(name(c));
         key.push_back(static_cast<std::uint64_t>(c.m_name_hash));
-        key.push_back(opt(c.m_power) * 0x10001ull + opt(c.m_toughness));
+        key.push_back(opt(c.m_power) * 0x10001ull + opt(c.m_toughness));   // zone-read-ok: identity key
     }
     std::uint64_t n_bf = 0;
     for (const Permanent& q : s.battlefield)
@@ -57934,7 +57935,7 @@ bool CycloneProvider::ScoreTopDisposition(const GameState& s, int controller, co
         for (int i = hn - 1; i >= 0; --i)
         {
             const Card& c = pl.hand[static_cast<std::size_t>(i)];
-            if (c.m_name_hash != oc.m_name_hash || c.m_power != oc.m_power || c.m_toughness != oc.m_toughness) { continue; }
+            if (c.m_name_hash != oc.m_name_hash || c.m_power != oc.m_power || c.m_toughness != oc.m_toughness) { continue; }   // zone-read-ok: identity test
             if (j == 1 && copy_of[0] == i) { continue; }
             best = i;
             break;
@@ -58623,7 +58624,7 @@ bool CycloneProvider::CantripPlanOf(const GameState& s, int controller, const Ca
             {
                 const Card& a = pl.hand[static_cast<std::size_t>(v.removed[j])];
                 const Card& b = pl.hand[static_cast<std::size_t>(junk[j])];
-                is_junk = a.m_name_hash == b.m_name_hash && a.m_power == b.m_power && a.m_toughness == b.m_toughness;
+                is_junk = a.m_name_hash == b.m_name_hash && a.m_power == b.m_power && a.m_toughness == b.m_toughness;   // zone-read-ok: identity test
             }
             const bool setup_exists = r.aux[kAuxEldHand] > 0 && !r.missing_piece && r.k >= 0 && r.k <= 1;
             // DIAGNOSTIC (MTG_DIAG_PB_T1_ORDER=2; off = 0, never in play): on the game's TURN 1 only, a JUNK pair with an
@@ -58641,7 +58642,7 @@ bool CycloneProvider::CantripPlanOf(const GameState& s, int controller, const Ca
                     {
                         const Card& a = pl.hand[static_cast<std::size_t>(v.removed[j])];
                         const Card& b = pl.hand[static_cast<std::size_t>(junk[1 - j])];
-                        rev = a.m_name_hash == b.m_name_hash && a.m_power == b.m_power && a.m_toughness == b.m_toughness;
+                        rev = a.m_name_hash == b.m_name_hash && a.m_power == b.m_power && a.m_toughness == b.m_toughness;   // zone-read-ok: identity test
                     }
                     static std::atomic<bool> s_printed{ false };
                     if (!s_printed.exchange(true))
@@ -73980,8 +73981,8 @@ bool ShrinesHandAllPayable(const GameState& s, const Permanent* heights = nullpt
         if (d == nullptr || c.m_is_staged) { return false; }
         if (d->card.IsLand()) { continue; }
         sum = AddManaCosts(sum, EffectiveSpellCost(*d, s));
-        if (d->params.sac_tutor_top_cost.has_value()) { sum = AddManaCosts(sum, EffectiveActivationCost(s, me, c, *d->params.sac_tutor_top_cost)); }
-        if (d->params.discard_damage_cost.has_value()) { sum = AddManaCosts(sum, EffectiveActivationCost(s, me, c, *d->params.discard_damage_cost)); }
+        if (d->params.sac_tutor_top_cost.has_value()) { sum = AddManaCosts(sum, EffectiveActivationCost(s, me, d->card, *d->params.sac_tutor_top_cost)); }
+        if (d->params.discard_damage_cost.has_value()) { sum = AddManaCosts(sum, EffectiveActivationCost(s, me, d->card, *d->params.discard_damage_cost)); }
     }
     ManaPool have = AvailableManaPool(s);
     if (!FloatLeftoverManaEnabled()) { have.AddPool(s.floating_mana); }   // the pool already credits the float
@@ -74162,7 +74163,7 @@ bool ShrinesProvider::ProvenNoWinThrough(const GameState& s, int through) const
     for (const Card& c : pl.hand)
     {
         if (!ShrinesReviewed(c)) { return false; }
-        if (slack > 0 && (main1 || s.uses_second_main) && !(c.HasSupertype(Supertype::Legendary) && ControlsName(s, me, c.m_name))) { note(c); }
+        if (slack > 0 && (main1 || s.uses_second_main) && !(ZoneCard(c).HasSupertype(Supertype::Legendary) && ControlsName(s, me, c.m_name))) { note(c); }
     }
     if (s.opponent_library_dealt && (opp.library.size() <= 3 || (opponentdeck::HasSecondHead(s) && s.opponent2_library.size() <= 3))) { return false; }
     int damage = now + 2 * heads, discards = 0;
@@ -75618,7 +75619,7 @@ AaWishCensus AaTakeWishCensus(const GameState& s, int controller)
         const auto is_forest = [](const Card& k)
         { for (const std::string& st : k.m_subtypes) { if (st == "Forest") { return true; } } return false; };
         for (const Permanent& q : s.battlefield) { if (q.controller_index == controller && is_forest(q.card)) { ++c.forests; } }
-        for (const Card& h : pl.hand) { if (is_forest(h)) { ++c.forests; } }
+        for (const Card& h : pl.hand) { if (is_forest(ZoneCard(h))) { ++c.forests; } }
         const ManaPool ap = AvailableManaPool(s);
         c.elf_castable_now = ap.green + ap.wild > 0;     // an untapped green source (the Wish already paid)
         if (!c.elf_castable_now && c.land_drops_left > 0)  // ... or a green land in hand still to drop
@@ -87693,7 +87694,7 @@ bool MidrangeBurnProvider::OffersPaidFireblastCast(const GameState& s) const
     if (ap.lands_played_this_turn < ap.LandDropsAvailable())
     {
         for (const Card& c : ap.hand)
-        { if (c.IsLand()) { ++possible; break; } }
+        { if (CleanupDiscardIsLand(c)) { ++possible; break; } }
     }
     for (const Permanent& p : s.battlefield)
     {
@@ -90180,7 +90181,7 @@ bool MazeTalonOffered(const GameState& s, int ctrl)
     if (!a && !b && !c) { return true; }
     const Player& pl = s.players[static_cast<std::size_t>(ctrl)];
     int lands_in_hand = 0;
-    for (const Card& h : pl.hand) { if (h.IsLand()) { ++lands_in_hand; } }
+    for (const Card& h : pl.hand) { if (CleanupDiscardIsLand(h)) { ++lands_in_hand; } }
     const int open_drops = std::max(0, pl.LandDropsAvailable() - pl.lands_played_this_turn);
     const bool spare_land = lands_in_hand > (s.active_player_index == ctrl ? open_drops : 0);
     int n = 0;
@@ -90855,7 +90856,7 @@ bool MazesEndProvider::PlanMoveOrderFront(const GameState& s, const std::vector<
     const Player& pl = s.players[static_cast<std::size_t>(s.active_player_index)];
     const bool drop_open = pl.LandDropsAvailable() - pl.lands_played_this_turn - (plays_land ? 1 : 0) >= 1;
     bool land_in_hand = false;
-    for (const Card& c : pl.hand) { if (c.IsLand()) { land_in_hand = true; break; } }
+    for (const Card& c : pl.hand) { if (CleanupDiscardIsLand(c)) { land_in_hand = true; break; } }
     return !drop_open || !land_in_hand;
 }
 
@@ -98372,7 +98373,7 @@ Plan Retain(const GameState& s, const std::vector<Card>& cards, int capacity,
         {
             const auto* d = Def(c2);
             if (!d || (d->params.etb_bounce_land && !support)) { continue; }
-            Permanent p; p.card = c2; p.controller_index = p.owner_index = me;
+            Permanent p; p.card = d->card; p.card.PreservePhysicalIdentityFrom(c2); p.controller_index = p.owner_index = me;
             b.battlefield.push_back(p);
         }
     };
@@ -98893,7 +98894,7 @@ Source HandSource(const GameState& s, const CardDefinition& d)
             const CardDefinition* qd = CardDatabase::Instance().LookupCached(q);
             if (!qd || q.m_name == d.card.m_name || q.m_is_staged) { continue; }
             feeder = feeder || !qd->params.produces.empty();
-            if (!q.IsLand()) { continue; }
+            if (!qd->card.IsLand()) { continue; }
             other_land = true;
             if (!qd->params.reflecting)
             {
@@ -99178,7 +99179,7 @@ std::vector<int> PlaneswalkersProvider::EtbDigCandidates(const GameState& s, int
     for (const Permanent& q : s.battlefield)
     { if (q.controller_index == controller && q.card.IsLand()) { ++lands; } }
     if (controller >= 0 && controller < static_cast<int>(s.players.size()))
-    { for (const Card& c : s.players[static_cast<std::size_t>(controller)].hand) { if (c.IsLand()) { ++lands; } } }
+    { for (const Card& c : s.players[static_cast<std::size_t>(controller)].hand) { if (CleanupDiscardIsLand(c)) { ++lands; } } }
     const bool short_lands = lands < 5;
     auto rank = [&](int i) -> int
     {
@@ -99381,9 +99382,9 @@ std::vector<int> PlaneswalkersProvider::OwnPermanentLoyaltyTargets(const GameSta
     unsigned hand_need = 0;
     for (const Card& c : s.players[static_cast<std::size_t>(me)].hand)
     {
-        if (!c.HasType(CardType::Planeswalker)) { continue; }
+        if (!ZoneCard(c).HasType(CardType::Planeswalker)) { continue; }
         walker_in_hand_or_library = true;
-        const ManaCost& mc = c.m_mana_cost;
+        const ManaCost& mc = ZoneCard(c).m_mana_cost;
         if (mc.white > 0) { hand_need |= 1u << static_cast<int>(Color::White); }
         if (mc.blue  > 0) { hand_need |= 1u << static_cast<int>(Color::Blue); }
         if (mc.black > 0) { hand_need |= 1u << static_cast<int>(Color::Black); }
@@ -99391,7 +99392,7 @@ std::vector<int> PlaneswalkersProvider::OwnPermanentLoyaltyTargets(const GameSta
         if (mc.green > 0) { hand_need |= 1u << static_cast<int>(Color::Green); }
     }
     for (const Card& c : s.players[static_cast<std::size_t>(me)].library)
-    { if (c.HasType(CardType::Planeswalker)) { walker_in_hand_or_library = true; break; } }
+    { if (ZoneCard(c).HasType(CardType::Planeswalker)) { walker_in_hand_or_library = true; break; } }
     struct Cand { int number; bool safe; int tier; int colours; int order; };
     std::vector<Cand> cands;
     for (int r : reps)
@@ -99598,7 +99599,7 @@ static bool PwOwnNoncreatureDestroyHeld(const GameState& s, int me)
             && plus3(CardDatabase::Instance().LookupCached(q.card))) { return true; }
     }
     for (const Card& c : s.players[static_cast<std::size_t>(me)].hand)
-    { if (c.HasType(CardType::Planeswalker) && plus3(CardDatabase::Instance().LookupCached(c))) { return true; } }
+    { if (ZoneCard(c).HasType(CardType::Planeswalker) && plus3(CardDatabase::Instance().LookupCached(c))) { return true; } }
     return false;
 }
 // F6: is an OWN (printed) Oko +1 at our permanent `target` dropped (another member of its identity class stays)?
@@ -99874,7 +99875,7 @@ unsigned Colours(const Card& c)
 bool Forest(const Card& c)
 {
     // Both fetches have Forest-typed shocks in this list; no library-order or hidden-hand read.
-    return CardHasSubtype(c, "Forest") || c.m_name == "Bloodstained Mire" || c.m_name == "Wooded Foothills";
+    return CardHasSubtype(ZoneCard(c), "Forest") || c.m_name == "Bloodstained Mire" || c.m_name == "Wooded Foothills";
 }
 }
 
@@ -99995,8 +99996,8 @@ std::vector<int> CursesProvider::CleanupDiscardShedOrder(
     {
         if (i < 0) { return; }
         used[i] = 1; keep.push_back(i);
-        if (hand[i].IsLand() || cursesbuckets::Ramp(hand[i]))
-        { hand_lands += hand[i].IsLand(); hand_ramp += cursesbuckets::Ramp(hand[i]); credit(cursesbuckets::Colours(hand[i])); }
+        if (CleanupDiscardIsLand(hand[i]) || cursesbuckets::Ramp(hand[i]))
+        { hand_lands += CleanupDiscardIsLand(hand[i]); hand_ramp += cursesbuckets::Ramp(hand[i]); credit(cursesbuckets::Colours(hand[i])); }
     };
     auto named = [&](const char* name) { return best([&](int i) { return hand[i].m_name == name; }, tie); };
     auto source_better = [&](int a, int b)
@@ -100013,9 +100014,9 @@ std::vector<int> CursesProvider::CleanupDiscardShedOrder(
         };
         return score(a) != score(b) ? score(a) > score(b) : tie(a, b);
     };
-    auto land = [&]() { return best([&](int i) { return hand[i].IsLand(); }, source_better); };
+    auto land = [&]() { return best([&](int i) { return CleanupDiscardIsLand(hand[i]); }, source_better); };
     auto mana = [&]()
-    { return best([&](int i) { return hand[i].IsLand() || (cursesbuckets::Ramp(hand[i])
+    { return best([&](int i) { return CleanupDiscardIsLand(hand[i]) || (cursesbuckets::Ramp(hand[i])
                          && (hand[i].m_name != "Utopia Sprawl" || forest)); }, source_better); };
     // Visible castability: held drops plus Birds/Sprawl which can actually be deployed now.
     // Next-turn Cruel Reality untaps those sources and permits one additional held drop. Fetch
@@ -100109,7 +100110,7 @@ std::vector<int> CursesProvider::CleanupDiscardShedOrder(
                 GameState paid = at;
                 if (!TapForCostDirect(paid, rd->card.m_mana_cost, rd->card.IsCreature())) { continue; }
                 spent[i] = 1;
-                Permanent p; p.card = hand[i]; p.controller_index = p.owner_index = me; p.entered_this_turn = true;
+                Permanent p; p.card = rd->card; p.card.PreservePhysicalIdentityFrom(hand[i]); p.controller_index = p.owner_index = me; p.entered_this_turn = true;
                 if (hand[i].m_name == "Birds of Paradise")
                 { paid.battlefield.push_back(p); if (self(self, paid, open_drop)) { spent[i] = 0; return true; } }
                 else
@@ -100213,10 +100214,10 @@ std::vector<int> CursesProvider::CleanupDiscardShedOrder(
         { const int i = named("Lightning Bolt"); if (i < 0) { break; } add(i); }
     }
     if (supply[static_cast<int>(Color::Black)] == 0)
-    { add(best([&](int i) { return hand[i].IsLand() && (cursesbuckets::Colours(hand[i]) & (1u << static_cast<int>(Color::Black))); }, source_better)); }
+    { add(best([&](int i) { return CleanupDiscardIsLand(hand[i]) && (cursesbuckets::Colours(hand[i]) & (1u << static_cast<int>(Color::Black))); }, source_better)); }
     if (board_lands + hand_lands < 1) { add(land()); }
     if (red_hand && supply[static_cast<int>(Color::Red)] == 0)
-    { add(best([&](int i) { return hand[i].IsLand() && (cursesbuckets::Colours(hand[i]) & (1u << static_cast<int>(Color::Red))); }, source_better)); }
+    { add(best([&](int i) { return CleanupDiscardIsLand(hand[i]) && (cursesbuckets::Colours(hand[i]) & (1u << static_cast<int>(Color::Red))); }, source_better)); }
     if (board_lands + hand_lands < 2) { add(land()); }
     if (!engine_board) { add(named(engine_hand ? "Curse of Misfortunes" : "Brainspoil")); }
     if (board_lands + hand_lands < 3) { add(land()); }
@@ -100257,14 +100258,14 @@ std::vector<int> CursesProvider::CleanupDiscardShedOrder(
             if (c.m_name == "Utopia Sprawl" && !forest) { return -1; }
             if (s.turn_number >= 5 && (c.m_name == "Birds of Paradise" || c.m_name == "Kodama's Reach")) { return 0; }
             const auto* d = cursesbuckets::Def(c);
-            if (c.IsLand() && d && d->card.HasSupertype(Supertype::Basic)) { return 1; }
+            if (d && d->card.IsLand() && d->card.HasSupertype(Supertype::Basic)) { return 1; }
             return 2;
         };
         return score(a) != score(b) ? score(a) > score(b) : source_better(a, b);
     };
     while (true)
     {
-        const int i = best([&](int x) { return hand[x].IsLand() || cursesbuckets::Ramp(hand[x]); }, overflow_mana_better);
+        const int i = best([&](int x) { return CleanupDiscardIsLand(hand[x]) || cursesbuckets::Ramp(hand[x]); }, overflow_mana_better);
         if (i < 0) { break; }
         add(i);
     }
@@ -100684,7 +100685,7 @@ static int CursesProjectKill(const GameState& s, int controller, int max_k, int 
     if (heads.empty()) { return 0; }
     std::map<std::string, int> lib;
     for (const Card& c : s.players[static_cast<std::size_t>(controller)].library)
-    { if (CardHasSubtype(c, "Curse")) { ++lib[c.m_name.str()]; } }
+    { if (CardHasSubtype(ZoneCard(c), "Curse")) { ++lib[c.m_name.str()]; } }
     if (extra != nullptr) { --lib[*extra]; }
     std::map<int, int> creatures;
     if (live_creatures)

@@ -6939,8 +6939,10 @@ public:
         }
         std::stable_sort(out.begin(), out.end(), [&](int a, int b)
         {
-            const Card& ca = examined[static_cast<std::size_t>(a)];
-            const Card& cb = examined[static_cast<std::size_t>(b)];
+            const CardDefinition* da = CardDatabase::Instance().LookupCached(examined[static_cast<std::size_t>(a)]);
+            const CardDefinition* db = CardDatabase::Instance().LookupCached(examined[static_cast<std::size_t>(b)]);
+            const Card& ca = da ? da->card : examined[static_cast<std::size_t>(a)];
+            const Card& cb = db ? db->card : examined[static_cast<std::size_t>(b)];
             if (ca.IsLand() != cb.IsLand()) { return !ca.IsLand(); }
             return ca.m_mana_cost.ManaValue() > cb.m_mana_cost.ManaValue();
         });

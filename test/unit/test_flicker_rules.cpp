@@ -22,6 +22,7 @@
 #include "core/HeuristicDefaults.h"
 #include "core/SpellEffects.h"
 #include "runner/GoldFishRunner.h"
+#include "name_only.h"
 
 #include <algorithm>
 #include <stdexcept>
@@ -367,9 +368,9 @@ TEST_CASE("Flicker 23a: a Karoo bounce variant carries the Channeler's mode tupl
     PutFr(s, "Island", 10);
     PutFr(s, "Island", 11);
     PutFr(s, "Plains", 12);
-    s.players[0].hand.push_back(CardFr("Aether Channeler", 20));
-    s.players[0].hand.push_back(CardFr("Azorius Chancery", 21));
-    s.players[0].hand.push_back(CardFr("Forest", 22));   // a land in hand: the tapped lands do not fold by replay
+    s.players[0].hand.push_back(NameOnly("Aether Channeler", 20));
+    s.players[0].hand.push_back(NameOnly("Azorius Chancery", 21));
+    s.players[0].hand.push_back(NameOnly("Forest", 22));   // a land in hand: the tapped lands do not fold by replay
     const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, /*is_pre_combat=*/true);
     int bounce_front_tuple = 0, bounce_variant = 0, bounce_variant_tuple = 0;
     for (const TurnSolver::Plan& p : plans)
@@ -541,13 +542,13 @@ TEST_CASE("Flicker situational blink: a colour-missing hand still needs a draw w
     PutFr(s, "Forest", 70);
     PutFr(s, "Forest", 71);
     PutFr(s, "Wall of Omens", 72);
-    s.players[0].hand.push_back(CardFr("Aether Channeler", 80));
-    s.players[0].hand.push_back(CardFr("Plains", 81));
+    s.players[0].hand.push_back(NameOnly("Aether Channeler", 80));
+    s.players[0].hand.push_back(NameOnly("Plains", 81));
     std::vector<int> opts{72, DecisionProvider::kEndStepBlinkDeclineOption};
     provider.EndStepBlinkOptions(s, 0, 10, opts, 0);
     CHECK(std::find(opts.begin(), opts.end(), 72) != opts.end());
 
-    s.players[0].hand.back() = CardFr("Island", 81);
+    s.players[0].hand.back() = NameOnly("Island", 81);
     opts = {72, DecisionProvider::kEndStepBlinkDeclineOption};
     provider.EndStepBlinkOptions(s, 0, 10, opts, 0);
     CHECK(opts == std::vector<int>{72});   // dropped as not needed, but the only target and drawback-free: blink it
@@ -584,13 +585,13 @@ TEST_CASE("Flicker situational blink: Slime advances a visible near lock before 
     PutFr(s, "Plains", 71, 1);
     PutFr(s, "Plains", 72, 1);
     PutFr(s, "Llanowar Elves", 73, 1);
-    s.players[1].hand.push_back(CardFr("Plains", 80));
+    s.players[1].hand.push_back(NameOnly("Plains", 80));
 
     std::vector<int> opts{70, DecisionProvider::kEndStepBlinkDeclineOption};
     provider.EndStepBlinkOptions(s, 0, 10, opts, 0);
     CHECK(opts == std::vector<int>{70});   // far from the lock, but the only target and its blink hits an opponent land
 
-    s.players[0].hand.push_back(CardFr("Reflector Mage", 81));
+    s.players[0].hand.push_back(NameOnly("Reflector Mage", 81));
     opts = {70, DecisionProvider::kEndStepBlinkDeclineOption};
     provider.EndStepBlinkOptions(s, 0, 10, opts, 0);
     CHECK(std::find(opts.begin(), opts.end(), 70) != opts.end());
@@ -623,8 +624,8 @@ TEST_CASE("Flicker situational blink decline prune (USER 2026-12-28): decline on
         PutFr(s, "Forest", 61);
         PutFr(s, "Soulherder", 70);
         PutFr(s, "Wall of Omens", 72);
-        s.players[0].hand.push_back(CardFr("Plains", 81));
-        s.players[0].hand.push_back(CardFr("Wall of Blossoms", 82));
+        s.players[0].hand.push_back(NameOnly("Plains", 81));
+        s.players[0].hand.push_back(NameOnly("Wall of Blossoms", 82));
         std::vector<int> opts{72, DecisionProvider::kEndStepBlinkDeclineOption};
         provider.EndStepBlinkOptions(s, 0, 70, opts, 0);
         CHECK(opts == std::vector<int>{72});
@@ -636,8 +637,8 @@ TEST_CASE("Flicker situational blink decline prune (USER 2026-12-28): decline on
         PutFr(s, "Forest", 60);
         PutFr(s, "Forest", 61);
         PutFr(s, "Wall of Omens", 72);
-        s.players[0].hand.push_back(CardFr("Plains", 81));
-        s.players[0].hand.push_back(CardFr("Wall of Blossoms", 82));
+        s.players[0].hand.push_back(NameOnly("Plains", 81));
+        s.players[0].hand.push_back(NameOnly("Wall of Blossoms", 82));
         std::vector<int> opts{72, DecisionProvider::kEndStepBlinkDeclineOption};
         provider.EndStepBlinkOptions(s, 0, 10, opts, 0);
         CHECK(opts == std::vector<int>{72});
@@ -650,8 +651,8 @@ TEST_CASE("Flicker situational blink decline prune (USER 2026-12-28): decline on
         PutFr(s, "Forest", 61);
         PutFr(s, "Thragtusk", 70);
         PutFr(s, "Wall of Omens", 72);
-        s.players[0].hand.push_back(CardFr("Plains", 81));
-        s.players[0].hand.push_back(CardFr("Wall of Blossoms", 82));
+        s.players[0].hand.push_back(NameOnly("Plains", 81));
+        s.players[0].hand.push_back(NameOnly("Wall of Blossoms", 82));
         std::vector<int> opts{72, 70, DecisionProvider::kEndStepBlinkDeclineOption};
         provider.EndStepBlinkOptions(s, 0, 10, opts, 0);
         CHECK(opts == std::vector<int>{70});
@@ -697,7 +698,7 @@ TEST_CASE("Flicker situational blink amendment (c): a battlefield Channeler is t
     PutFr(s, "Plains", 71, 1);
     PutFr(s, "Plains", 72, 1);
     PutFr(s, "Llanowar Elves", 73, 1);
-    s.players[1].hand.push_back(CardFr("Plains", 80));
+    s.players[1].hand.push_back(NameOnly("Plains", 80));
     PutFr(s, "Thragtusk", 75);   // a drawback-free target the Slime's drop is measured beside
     std::vector<int> opts{70, 75, DecisionProvider::kEndStepBlinkDeclineOption};
     provider.EndStepBlinkOptions(s, 0, 10, opts, 0);

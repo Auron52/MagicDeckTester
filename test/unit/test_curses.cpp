@@ -34,6 +34,7 @@
 #include "core/SpellEffects.h"
 #include "deck/DeckLoader.h"
 #include "mtg_test_seam.h"
+#include "name_only.h"
 
 #include <algorithm>
 #include <map>
@@ -1563,9 +1564,9 @@ TEST_CASE("Curses buckets: every main-list card has a distinct explicit keep ran
 TEST_CASE("Curses buckets: preserve engine and early mana, shed surplus engines before clock and wipe")
 {
     GameState s = Base();
-    s.players[0].hand = {CC("Curse of Misfortunes", 1), CC("Curse of Misfortunes", 2), CC("Forest", 3),
-        CC("Overgrown Tomb", 4), CC("Stomping Ground", 5), CC("Birds of Paradise", 6),
-        CC("Curse of Thirst", 7), CC("Jokulhaups", 8)};
+    s.players[0].hand = {NameOnly("Curse of Misfortunes", 1), NameOnly("Curse of Misfortunes", 2), NameOnly("Forest", 3),
+        NameOnly("Overgrown Tomb", 4), NameOnly("Stomping Ground", 5), NameOnly("Birds of Paradise", 6),
+        NameOnly("Curse of Thirst", 7), NameOnly("Jokulhaups", 8)};
     CHECK(Prov().HasCleanupDiscardPolicy(s));
     CHECK(Prov().ShipsBucketBottoming(s));
     auto picks = Prov().CleanupDiscardCandidates(s, nullptr);
@@ -1585,8 +1586,8 @@ TEST_CASE("Curses buckets: battlefield engine and mana satisfy quotas; no unseen
     GameState s = Base();
     s.battlefield.push_back(Curse("Curse of Misfortunes", 10, 1));
     for (int k = 0; k < 6; ++k) { CP(s, k < 2 ? "Swamp" : k < 4 ? "Mountain" : "Forest", 20 + k); }
-    s.players[0].hand = {CC("Curse of Misfortunes", 1), CC("Brainspoil", 2), CC("Curse of Thirst", 3),
-        CC("Jokulhaups", 4), CC("Lightning Bolt", 5), CC("Forest", 6), CC("Utopia Sprawl", 7), CC("Birds of Paradise", 8)};
+    s.players[0].hand = {NameOnly("Curse of Misfortunes", 1), NameOnly("Brainspoil", 2), NameOnly("Curse of Thirst", 3),
+        NameOnly("Jokulhaups", 4), NameOnly("Lightning Bolt", 5), NameOnly("Forest", 6), NameOnly("Utopia Sprawl", 7), NameOnly("Birds of Paradise", 8)};
     const auto a = Prov().CleanupDiscardShedOrder(s, nullptr);
     REQUIRE_FALSE(a.empty());
     CHECK(s.players[0].hand[a.front()].m_name == "Forest");
@@ -1604,8 +1605,8 @@ TEST_CASE("Curses bucket bottoms: sequential cleanup picks, final retained size,
     for (int count : {1, 2, 3})
     {
         GameState s = Base();
-        s.players[0].hand = {CC("Curse of Misfortunes", 1), CC("Brainspoil", 2), CC("Forest", 3),
-            CC("Overgrown Tomb", 4), CC("Mountain", 5), CC("Birds of Paradise", 6), CC("Curse of Thirst", 7)};
+        s.players[0].hand = {NameOnly("Curse of Misfortunes", 1), NameOnly("Brainspoil", 2), NameOnly("Forest", 3),
+            NameOnly("Overgrown Tomb", 4), NameOnly("Mountain", 5), NameOnly("Birds of Paradise", 6), NameOnly("Curse of Thirst", 7)};
         GameState sequential = s;
         std::vector<int> expected;
         {
@@ -1628,7 +1629,7 @@ TEST_CASE("Curses bucket bottoms: sequential cleanup picks, final retained size,
         CHECK(engine.LastBottomedNumbers() == expected);
         CHECK(CountIn(s.players[0].hand, "Curse of Misfortunes") == 1);
         CHECK(std::count_if(s.players[0].hand.begin(), s.players[0].hand.end(),
-                           [](const Card& c) { return c.IsLand(); }) >= 2);
+                           [](const Card& c) { return CleanupDiscardIsLand(c); }) >= 2);
     }
 }
 
@@ -1646,10 +1647,10 @@ TEST_CASE("Curses buckets: USER revision 3 counts held drops and real RR; Cruel 
     GameState s = Base();
     s.battlefield.push_back(Curse("Curse of Misfortunes", 10, 1));
     for (int k = 0; k < 5; ++k) { CP(s, k < 2 ? "Swamp" : "Forest", 20 + k); }
-    s.players[0].hand = {CC("Brainspoil", 1), CC("Curse of Bloodletting", 2), CC("Forest", 3)};
+    s.players[0].hand = {NameOnly("Brainspoil", 1), NameOnly("Curse of Bloodletting", 2), NameOnly("Forest", 3)};
     CHECK(before(s, "Curse of Bloodletting", "Brainspoil")); // five mana with zero R cannot pay RR
     s.battlefield[4].card = CC("Mountain", 24);
-    s.players[0].hand[2] = CC("Mountain", 3);
+    s.players[0].hand[2] = NameOnly("Mountain", 3);
     s.players[0].lands_played_this_turn = 0;
     CHECK(before(s, "Brainspoil", "Curse of Bloodletting")); // the held drop supplies the second R
 
@@ -1657,20 +1658,20 @@ TEST_CASE("Curses buckets: USER revision 3 counts held drops and real RR; Cruel 
     c.battlefield.push_back(Curse("Curse of Misfortunes", 10, 1));
     for (int k = 0; k < 5; ++k) { CP(c, k < 2 ? "Swamp" : "Forest", 20 + k); }
     c.players[0].lands_played_this_turn = 0;
-    c.players[0].hand = {CC("Brainspoil", 1), CC("Cruel Reality", 2), CC("Forest", 3)};
+    c.players[0].hand = {NameOnly("Brainspoil", 1), NameOnly("Cruel Reality", 2), NameOnly("Forest", 3)};
     CHECK(before(c, "Cruel Reality", "Brainspoil")); // six visible mana; no hoped-for seventh land
-    c.players[0].hand.push_back(CC("Swamp", 4));
+    c.players[0].hand.push_back(NameOnly("Swamp", 4));
     CHECK(before(c, "Brainspoil", "Cruel Reality")); // held drops now and next turn reach seven
-    c.players[0].hand[3] = CC("Savage Lands", 4);
+    c.players[0].hand[3] = NameOnly("Savage Lands", 4);
     CHECK(before(c, "Brainspoil", "Cruel Reality")); // Savage now untaps; Forest is next turn's drop
     std::swap(c.players[0].hand[2], c.players[0].hand[3]);
     CHECK(before(c, "Brainspoil", "Cruel Reality")); // land hand order must not alter castability
-    c.players[0].hand = {CC("Brainspoil", 1), CC("Cruel Reality", 2), CC("Forest", 3), CC("Birds of Paradise", 4)};
+    c.players[0].hand = {NameOnly("Brainspoil", 1), NameOnly("Cruel Reality", 2), NameOnly("Forest", 3), NameOnly("Birds of Paradise", 4)};
     CHECK(before(c, "Brainspoil", "Cruel Reality")); // a payable held dork is a next-turn source
-    c.players[0].hand[3] = CC("Utopia Sprawl", 4);
+    c.players[0].hand[3] = NameOnly("Utopia Sprawl", 4);
     CHECK(before(c, "Brainspoil", "Cruel Reality")); // likewise a payable Sprawl with a Forest host
     c.players[0].life = 3;
-    c.players[0].hand = {CC("Brainspoil", 1), CC("Cruel Reality", 2), CC("Overgrown Tomb", 3), CC("Wooded Foothills", 4)};
+    c.players[0].hand = {NameOnly("Brainspoil", 1), NameOnly("Cruel Reality", 2), NameOnly("Overgrown Tomb", 3), NameOnly("Wooded Foothills", 4)};
     CHECK(before(c, "Brainspoil", "Cruel Reality")); // tapped shock now preserves life for next turn's fetch
     c.battlefield.push_back(Spawn(99, 2, 2));
     CHECK(before(c, "Cruel Reality", "Brainspoil")); // next-turn exception requires a creatureless opponent
@@ -1690,8 +1691,8 @@ TEST_CASE("Curses buckets: an attached other Curse fills the core slot before th
     s.battlefield.push_back(Curse("Curse of Misfortunes", 10, 1));
     s.battlefield.push_back(Curse("Curse of Thirst", 11, 1));
     CP(s, "Swamp", 20); CP(s, "Forest", 21);
-    s.players[0].hand = {CC("Mountain", 1), CC("Forest", 2), CC("Forest", 3), CC("Brainspoil", 4),
-        CC("Curse of Bloodletting", 5), CC("Jokulhaups", 6)};
+    s.players[0].hand = {NameOnly("Mountain", 1), NameOnly("Forest", 2), NameOnly("Forest", 3), NameOnly("Brainspoil", 4),
+        NameOnly("Curse of Bloodletting", 5), NameOnly("Jokulhaups", 6)};
     const auto order = Prov().CleanupDiscardShedOrder(s, nullptr);
     int brain = -1, wipe = -1;
     for (int k = 0; k < static_cast<int>(order.size()); ++k)
@@ -1717,8 +1718,8 @@ TEST_CASE("Curses buckets: lethal promotion pays Bloodletting and only the usabl
     s.battlefield.push_back(Curse("Curse of Thirst", 11, 1));
     s.players[1].life = 12;
     CP(s, "Swamp", 20);
-    s.players[0].hand = {CC("Curse of Bloodletting", 1), CC("Curse of Thirst", 2),
-        CC("Lightning Bolt", 3), CC("Lightning Bolt", 4), CC("Lightning Bolt", 5), CC("Brainspoil", 6)};
+    s.players[0].hand = {NameOnly("Curse of Bloodletting", 1), NameOnly("Curse of Thirst", 2),
+        NameOnly("Lightning Bolt", 3), NameOnly("Lightning Bolt", 4), NameOnly("Lightning Bolt", 5), NameOnly("Brainspoil", 6)};
     CHECK(kept_before(s, "Curse of Thirst", "Curse of Bloodletting")); // held burn alone is no castable package
     for (int k = 1; k < 6; ++k) { CP(s, k < 4 ? "Mountain" : "Forest", 20 + k); }
     CHECK(kept_before(s, "Curse of Bloodletting", "Curse of Thirst")); // Blood + ONE Bolt pays, and deals twelve
@@ -1731,7 +1732,7 @@ TEST_CASE("Curses buckets: lethal promotion pays Bloodletting and only the usabl
         h.battlefield.push_back(Spawn(opponentdeck::kNumberBase2 + 99, 2, 2));
         for (int k = 0; k < 5; ++k) { CP(h, k < 3 ? "Mountain" : "Forest", 20 + k); }
         h.players[1].life = 8;
-        h.players[0].hand = {CC("Curse of Bloodletting", 1), CC("Curse of Thirst", 2), CC("Brainspoil", 3)};
+        h.players[0].hand = {NameOnly("Curse of Bloodletting", 1), NameOnly("Curse of Thirst", 2), NameOnly("Brainspoil", 3)};
         CHECK(kept_before(h, "Curse of Thirst", "Curse of Bloodletting")); // head2 sacrifices its own body, not five life
     }
 }
@@ -1739,8 +1740,8 @@ TEST_CASE("Curses buckets: lethal promotion pays Bloodletting and only the usabl
 TEST_CASE("Curses buckets: only one Brainspoil fills the missing-engine proxy bucket")
 {
     GameState s = Base();
-    s.players[0].hand = {CC("Brainspoil", 1), CC("Brainspoil", 2), CC("Forest", 3), CC("Swamp", 4),
-        CC("Mountain", 5), CC("Birds of Paradise", 6), CC("Curse of Thirst", 7)};
+    s.players[0].hand = {NameOnly("Brainspoil", 1), NameOnly("Brainspoil", 2), NameOnly("Forest", 3), NameOnly("Swamp", 4),
+        NameOnly("Mountain", 5), NameOnly("Birds of Paradise", 6), NameOnly("Curse of Thirst", 7)};
     const auto pick = Prov().CleanupDiscardCandidates(s, nullptr);
     REQUIRE_FALSE(pick.empty());
     CHECK(s.players[0].hand[pick.front()].m_number == 2);
@@ -1751,7 +1752,7 @@ TEST_CASE("Curses buckets: payable Fool's Wisdom madness is a real cleanup shed,
     GameState s = Base();
     s.step = Step::Cleanup;
     for (int k = 0; k < 4; ++k) { CP(s, "Swamp", 20 + k); }
-    s.players[0].hand = {CC("Curse of Fool's Wisdom", 1), CC("Toxic Deluge", 2)};
+    s.players[0].hand = {NameOnly("Curse of Fool's Wisdom", 1), NameOnly("Toxic Deluge", 2)};
     const auto real = Prov().CleanupDiscardCandidates(s, nullptr);
     REQUIRE_FALSE(real.empty());
     CHECK(s.players[0].hand[real.front()].m_name == "Curse of Fool's Wisdom");

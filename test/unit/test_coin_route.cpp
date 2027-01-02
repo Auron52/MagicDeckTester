@@ -12,6 +12,7 @@
 #include "core/HeuristicDefaults.h"
 #include "core/OpponentDeck.h"
 #include "core/SpellEffects.h"
+#include "name_only.h"
 
 #include <string>
 #include <vector>
@@ -50,7 +51,7 @@ void PutCr(GameState& s, const std::string& name)
 
 void HandCr(GameState& s, const std::string& name)
 {
-    Card c = DefCr(name).card; c.m_number = g_cr_num++; s.players[0].hand.push_back(c);
+    s.players[0].hand.push_back(NameOnly(name, g_cr_num++));
 }
 
 const CoinFlipProvider& CoinProvCr()

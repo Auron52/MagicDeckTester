@@ -7,6 +7,7 @@
 #include "ai/DecisionProviders.h"
 #include "ai/TurnSolver.h"
 #include "mtg_test_seam.h"
+#include "name_only.h"
 #include "core/UpkeepPriority.h"
 #include "core/EffectHandler.h"
 
@@ -192,7 +193,7 @@ TEST_CASE("Extra Turns cleanup buckets pitch surplus engines before chain spells
     const char* names[] = {"Emrakul, the Aeons Torn", "Ulamog, the Ceaseless Hunger",
                            "Time Warp", "Walk the Aeons", "Horn of Greed", "Howling Mine",
                            "Extraplanar Lens", "Myriad Landscape", "Snow-Covered Island"};
-    for (int i = 0; i < 9; ++i) { s.players[0].hand.push_back(Copy(names[i], 300 + i)); }
+    for (int i = 0; i < 9; ++i) { s.players[0].hand.push_back(NameOnly(names[i], 300 + i)); }
     const std::vector<int> order = policy.CleanupDiscardCandidates(s, nullptr);
     REQUIRE(order.size() == 9);
     CHECK(s.players[0].hand[static_cast<std::size_t>(order[0])].m_name == "Horn of Greed");
@@ -208,11 +209,11 @@ TEST_CASE("Extra Turns cleanup buckets pitch surplus engines before chain spells
     }
 
     GameState early;
-    early.players[0].hand.push_back(Copy("Horn of Greed", 401));
-    early.players[0].hand.push_back(Copy("Howling Mine", 402));
-    early.players[0].hand.push_back(Copy("Horn of Greed", 403));
-    early.players[0].hand.push_back(Copy("Howling Mine", 404));
-    early.players[0].hand.push_back(Copy("Temporal Manipulation", 405));
+    early.players[0].hand.push_back(NameOnly("Horn of Greed", 401));
+    early.players[0].hand.push_back(NameOnly("Howling Mine", 402));
+    early.players[0].hand.push_back(NameOnly("Horn of Greed", 403));
+    early.players[0].hand.push_back(NameOnly("Howling Mine", 404));
+    early.players[0].hand.push_back(NameOnly("Temporal Manipulation", 405));
     const std::vector<int> early_order = policy.CleanupDiscardCandidates(early, nullptr);
     REQUIRE(early_order.size() == 5);
     CHECK(early_order[0] == 2); // fourth engine is spare; both Mines are kept
@@ -220,19 +221,19 @@ TEST_CASE("Extra Turns cleanup buckets pitch surplus engines before chain spells
 
     GameState horn_only;
     for (int i = 0; i < 3; ++i) { Put(horn_only, "Horn of Greed", 450 + i); }
-    horn_only.players[0].hand.push_back(Copy("Howling Mine", 453));
-    horn_only.players[0].hand.push_back(Copy("Horn of Greed", 454));
+    horn_only.players[0].hand.push_back(NameOnly("Howling Mine", 453));
+    horn_only.players[0].hand.push_back(NameOnly("Horn of Greed", 454));
     const std::vector<int> horn_only_order = policy.CleanupDiscardCandidates(horn_only, nullptr);
     REQUIRE(horn_only_order.size() == 2);
     CHECK(horn_only_order[0] == 1); // keep Mine as the upgrade to three Horns
 
     GameState flooded_chain;
-    flooded_chain.players[0].hand.push_back(Copy("Emrakul, the Aeons Torn", 470));
-    flooded_chain.players[0].hand.push_back(Copy("Ulamog, the Ceaseless Hunger", 471));
+    flooded_chain.players[0].hand.push_back(NameOnly("Emrakul, the Aeons Torn", 470));
+    flooded_chain.players[0].hand.push_back(NameOnly("Ulamog, the Ceaseless Hunger", 471));
     for (int i = 0; i < 6; ++i)
-    { flooded_chain.players[0].hand.push_back(Copy("Time Warp", 472 + i)); }
-    flooded_chain.players[0].hand.push_back(Copy("Walk the Aeons", 478));
-    flooded_chain.players[0].hand.push_back(Copy("Expropriate", 479));
+    { flooded_chain.players[0].hand.push_back(NameOnly("Time Warp", 472 + i)); }
+    flooded_chain.players[0].hand.push_back(NameOnly("Walk the Aeons", 478));
+    flooded_chain.players[0].hand.push_back(NameOnly("Expropriate", 479));
     const std::vector<int> flooded_order = policy.CleanupDiscardCandidates(flooded_chain, nullptr);
     REQUIRE(flooded_order.size() == 10);
     for (int i = 0; i < 5; ++i)
@@ -243,11 +244,11 @@ TEST_CASE("Extra Turns cleanup buckets pitch surplus engines before chain spells
 
     GameState lens_to_finisher;
     for (int i = 0; i < 4; ++i) { Put(lens_to_finisher, "Snow-Covered Island", 480 + i); }
-    lens_to_finisher.players[0].hand.push_back(Copy("Emrakul, the Aeons Torn", 484));
-    lens_to_finisher.players[0].hand.push_back(Copy("Extraplanar Lens", 485));
-    lens_to_finisher.players[0].hand.push_back(Copy("Howling Mine", 486));
+    lens_to_finisher.players[0].hand.push_back(NameOnly("Emrakul, the Aeons Torn", 484));
+    lens_to_finisher.players[0].hand.push_back(NameOnly("Extraplanar Lens", 485));
+    lens_to_finisher.players[0].hand.push_back(NameOnly("Howling Mine", 486));
     for (int i = 0; i < 4; ++i)
-    { lens_to_finisher.players[0].hand.push_back(Copy("Time Warp", 487 + i)); }
+    { lens_to_finisher.players[0].hand.push_back(NameOnly("Time Warp", 487 + i)); }
     const std::vector<int> lens_order = policy.CleanupDiscardCandidates(lens_to_finisher, nullptr);
     REQUIRE(lens_order.size() == 7);
     CHECK(lens_order[0] == 6); // one spare Warp before the Lens needed for Emrakul
@@ -255,9 +256,9 @@ TEST_CASE("Extra Turns cleanup buckets pitch surplus engines before chain spells
     CHECK(lens_order[2] == 2); // the first draw engine stays ahead of Lens
 
     GameState two_lenses;
-    two_lenses.players[0].hand.push_back(Copy("Extraplanar Lens", 491));
-    two_lenses.players[0].hand.push_back(Copy("Extraplanar Lens", 492));
-    two_lenses.players[0].hand.push_back(Copy("Time Warp", 493));
+    two_lenses.players[0].hand.push_back(NameOnly("Extraplanar Lens", 491));
+    two_lenses.players[0].hand.push_back(NameOnly("Extraplanar Lens", 492));
+    two_lenses.players[0].hand.push_back(NameOnly("Time Warp", 493));
     const std::vector<int> lens_copies = policy.CleanupDiscardCandidates(two_lenses, nullptr);
     REQUIRE(lens_copies.size() == 3);
     CHECK(lens_copies[0] == 1); // keep only one Lens when neither is on the board
@@ -269,8 +270,8 @@ TEST_CASE("Extra Turns cleanup buckets pitch surplus engines before chain spells
     GameState mana;
     for (int i = 0; i < 3; ++i) { Put(mana, "Snow-Covered Island", 500 + i); }
     for (int i = 0; i < 5; ++i)
-    { mana.players[0].hand.push_back(Copy("Snow-Covered Island", 600 + i)); }
-    mana.players[0].hand.push_back(Copy("Time Warp", 605));
+    { mana.players[0].hand.push_back(NameOnly("Snow-Covered Island", 600 + i)); }
+    mana.players[0].hand.push_back(NameOnly("Time Warp", 605));
     const std::vector<int> mana_early = policy.CleanupDiscardCandidates(mana, nullptr);
     REQUIRE(mana_early.size() == 6);
     CHECK(mana_early[0] == 4); // four land drops remain protected toward seven mana
@@ -286,7 +287,7 @@ TEST_CASE("Extra Turns cleanup buckets pitch surplus engines before chain spells
     GameState six_mana;
     for (int i = 0; i < 6; ++i) { Put(six_mana, "Snow-Covered Island", 700 + i); }
     for (int i = 0; i < 3; ++i)
-    { six_mana.players[0].hand.push_back(Copy("Snow-Covered Island", 710 + i)); }
+    { six_mana.players[0].hand.push_back(NameOnly("Snow-Covered Island", 710 + i)); }
     six_mana.turn_number = 6;
     const std::vector<int> six_mana_order = policy.CleanupDiscardCandidates(six_mana, nullptr);
     REQUIRE(six_mana_order.size() == 3);
