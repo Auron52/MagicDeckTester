@@ -47,6 +47,7 @@
 #include "TurnCensus.h"             // whole-game trial tag for Gods' bottoming-only Loam A/B
 #include "../core/WorkCounters.h" // immediate-win response previews are real work
 #include "../core/RouteTape.h"     // active route replay/recording blocks native response previews
+#include "../core/CastDiscard.h"  // Firestorm target count (Recursion discard)
 #include "CastOrderPin.h"           // the Elves engine trial pins its forced order (castorderpin::Scope)
 #include "BoardIdentity.h"          // BoardHash: the Elves engine pay check's / the coin route's per-board memo
 
@@ -35763,7 +35764,12 @@ inline std::vector<int> BucketSet(const GameState& s, int me, int n, const std::
         bool lethal = false;
         if (p.discard_hand_draw_that_many && p.damage_equals_hand_size) { lethal = hand_after >= opp_life; }
         else if (p.collective_defiance_modal) { lethal = opp_life <= 3; }
-        else if (IsFirestorm(*d)) { lethal = hand_after >= opp_life; }
+        else if (IsFirestorm(*d))
+        {
+            // X different targets, so X is capped by what there is to hit.
+            lethal = hand_after >= opp_life
+                && castdiscard::FirestormTargetCount(castdiscard::FirestormTargetClasses(s, me, *d, false), pl.life, 0) >= opp_life;
+        }
         else if (IsConflagrate(*d)) { lethal = conflag_hand_lethal; }
         if (lethal) { promoted.push_back(k); placed[static_cast<std::size_t>(k)] = 1; }
     }
@@ -35932,7 +35938,8 @@ inline std::vector<int> BucketSet(const GameState& s, int me, int n, const std::
                 if (IsKrovikan(*D(k))) { kro.push_back(k); }
                 else if (D(k)->card.IsCreature() && !IsRecurringCreature(*D(k))) { cav.push_back(k); }
             }
-            if (LoneKrovikanOnTop(pl.graveyard))
+            // A Squee, Master or Krovikan already in this discard lands on top of it.
+            if (LoneKrovikanOnTop(pl.graveyard) && partners() == 0)
             {
                 if (!cav.empty()) { unit1(cav.back()); cav.pop_back(); }
                 else if (!kro.empty()) { unit1(kro.back()); kro.pop_back(); }
