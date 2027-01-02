@@ -1474,17 +1474,34 @@ struct GenEnum
             // The source's offer on this board, asked once for all its faces and feed colours (PreTapKnown).
             // BX(bi) is not touched below: boards only grows (the slots are separate warm boards).
             std::optional<HumanPreTapOffer> g_offer;
+            // A SCALED fed land (Three Tree City, Nykthos: {2} -> one mana per creature / devotion): its feed, 0 = not one.
+            const CardDefinition* const gd = bx.battlefield[gi].def_absent ? nullptr
+                                                 : CardDatabase::Instance().LookupCached(bx.battlefield[gi].card);
+            const int scaled_feed = gd != nullptr && IsScaledManaLand(*gd) ? gd->params.mana_per_creature_feeder_generic : 0;
             for (const GenAct& a : g.opts)
             {
                 // variants: free face (one); fed face from the float (per floating colour); fed face via a feeder class
-                std::vector<std::pair<int, int>> variants;   // (feed colour or -1, feeder class or 0)
-                if (!a.fed) { variants.emplace_back(-1, 0); }
+                struct Variant { int fc; int cls; int cls2; };   // (feed colour or -1, feeder class or 0, a second feeder or 0)
+                std::vector<Variant> variants;
+                if (!a.fed) { variants.push_back({ -1, 0, 0 }); }
                 else
                 {
-                    for (int c = 0; c < 6; ++c) { if (PoolGet(BX(bi).floating_mana, c) > 0) { variants.emplace_back(c, 0); } }
-                    for (const auto& f : feeders) { variants.emplace_back(-1, f.first); }
+                    for (int c = 0; c < 6; ++c) { if (PoolGet(BX(bi).floating_mana, c) > 0) { variants.push_back({ c, 0, 0 }); } }
+                    for (const auto& f : feeders) { variants.push_back({ -1, f.first, 0 }); }
+                    // A {2} feed (Three Tree City, Nykthos) with nothing floating is paid by TWO plain sources. With one
+                    // feeder only, the fed tap never existed on a board without float, and a line that needs it under an
+                    // early cast was given up (Merfolk Turns seed 7310040 T6: Island + Rogue's Passage feed the City
+                    // while Deeproot Pilgrimage is paid, and the rest of its blue pays Wanderwine Prophets).
+                    if (scaled_feed == 2 && FloatUnits(BX(bi)) == 0)
+                    {
+                        for (std::size_t f = 0; f < feeders.size(); ++f)
+                        {
+                            for (std::size_t h = f; h < feeders.size(); ++h)
+                            { variants.push_back({ -1, feeders[f].first, feeders[h].first }); }
+                        }
+                    }
                 }
-                for (const auto& [fc, fcls] : variants)
+                for (const auto& [fc, fcls, fcls2] : variants)
                 {
                     if (caps && boards.size() >= kMaxGenBoards) { trunc = true; return; }
                     const Board& B0 = boards[bi];
@@ -1495,12 +1512,14 @@ struct GenEnum
                     bool ok = true;
                     std::string lab;
                     if (verbose) { lab = a.label; }
-                    if (fcls != 0)
+                    bool have = true;
+                    for (const int fk : { fcls, fcls2 })
                     {
-                        const int fi = FirstOfClass(y, cls_of, fcls, used);
-                        if (fi < 0) { continue; }
+                        if (fk == 0 || !ok) { continue; }
+                        const int fi = FirstOfClass(y, cls_of, fk, used);
+                        if (fi < 0) { have = false; break; }
                         TurnSolver::PreTap ft;
-                        for (const auto& [k, t0] : feeders) { if (k == fcls) { ft = t0; break; } }
+                        for (const auto& [k, t0] : feeders) { if (k == fk) { ft = t0; break; } }
                         ft.num = y.battlefield[fi].card.m_number;
                         ++R.pretaps;
                         const HumanPreTapOffer* fo = nullptr;
@@ -1515,6 +1534,7 @@ struct GenEnum
                         used.push_back(ft.num);
                         if (verbose) { lab = ft.name + ">" + lab; }
                     }
+                    if (!have) { continue; }
                     Pool6 hidden{};
                     if (ok && fc >= 0)
                     {
@@ -1546,7 +1566,13 @@ struct GenEnum
                     Board nb;
                     nb.outs = B0.outs; nb.prun = B0.prun; nb.nact = B0.nact + 1;
                     Pool6 o{};
-                    if (a.fed) { o = FaceUnits(a.tap); }   // the feed can cancel a unit of the same colour in the delta
+                    // A scaled land's gross is its whole yield, not the one unit its face names: with {U} recorded for a
+                    // City making six, any payment that left one {U} over was cut as "staying untapped is as good".
+                    if (a.fed && scaled_feed > 0 && a.tap.color >= 0 && a.tap.color < 6)
+                    {
+                        o[a.tap.color] = std::max(1, FloatUnits(y) - FloatUnits(BX(bi)) - (fcls != 0) - (fcls2 != 0) + scaled_feed);
+                    }
+                    else if (a.fed) { o = FaceUnits(a.tap); }   // the feed can cancel a unit of the same colour in the delta
                     else { const Pool6 e = P6(y.floating_mana); for (int c = 0; c < 6; ++c) { o[c] = std::max(0, e[c] - b[c]); } }
                     nb.outs.push_back(o); nb.prun.push_back(a.prunable ? 1 : 0);
                     used.push_back(g.num);

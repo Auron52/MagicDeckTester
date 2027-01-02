@@ -2202,6 +2202,49 @@ TEST_CASE("Lotus Bloom: a real decision that cannot tell the two apart suspends 
     CHECK(suspends(TurnSolver::SolveWithLookahead(s, /*is_pre_combat=*/true, /*depth=*/2, /*max_turns=*/8)));
 }
 
+TEST_CASE("line payer: two plain lands feed Three Tree City under an early cast (Merfolk Turns)")
+{
+    EnsureOracleCards();
+    // Seed 7310040 gi39 T6: the City's {2} has to be fed while the cheap spell is paid, because afterwards only one other
+    // land is left. The payer tried one feeding land, never two, and dropped the last cast.
+    GameState s = Board({ "Island", "Island", "Rogue's Passage", "Three Tree City", "Tidal Warrior", "Tidal Warrior",
+                          "Tidal Warrior", "Stonybrook Banneret", "Silvergill Douser", "Silvergill Douser" });
+    s.battlefield[3].chosen_subtype_id = SubtypeRegistry::Instance().Id("Merfolk");
+    s.players[0].life = s.players[1].life = 20;
+    Hand(s, { "Stonybrook Banneret", "Deeproot Pilgrimage", "Wanderwine Prophets" });
+    SetLibrary(s, std::vector<std::string>(8, "Island"));
+    // Banneret {U}, Pilgrimage {1}{U}, Prophets {2}{U}{U} (two Bannerets): 7 mana; Island + (Island + Passage -> 7 blue).
+    TurnSolver::Plan plan = PlanOf({ CastAction(s, "Stonybrook Banneret"), CastAction(s, "Deeproot Pilgrimage"),
+                                     CastAction(s, "Wanderwine Prophets") });
+    plan.searched_order = true;
+    std::vector<std::string> drops;
+    {
+        PlayDropSinkScope sink(&drops, nullptr);
+        TurnSolver::ApplyPlan(s, plan, /*is_pre_combat=*/true);
+    }
+    CHECK(drops.empty());
+}
+
+TEST_CASE("line payer: two plain lands feed Three Tree City with Emperor Mihail II out (Merfolk Turns s7310040 T6)")
+{
+    EnsureOracleCards();
+    GameState s = Board({ "Island", "Three Tree City", "Island", "Svyelun of Sea and Sky", "Emperor Mihail II", "Island",
+                          "Tidal Warrior", "Rogue's Passage", "Stonybrook Banneret", "Wanderwine Prophets" });
+    s.battlefield[1].chosen_subtype_id = SubtypeRegistry::Instance().Id("Merfolk");
+    s.players[0].life = s.players[1].life = 20;
+    Hand(s, { "Deeproot Pilgrimage", "Wanderwine Prophets", "Seahunter", "Stonybrook Banneret" });
+    SetLibrary(s, std::vector<std::string>(8, "Island"));
+    TurnSolver::Plan plan = PlanOf({ CastAction(s, "Stonybrook Banneret"), CastAction(s, "Deeproot Pilgrimage"),
+                                     CastAction(s, "Wanderwine Prophets") });
+    plan.searched_order = true;
+    std::vector<std::string> drops;
+    {
+        PlayDropSinkScope sink(&drops, nullptr);
+        TurnSolver::ApplyPlan(s, plan, /*is_pre_combat=*/true);
+    }
+    CHECK(drops.empty());
+}
+
 TEST_CASE("payment: Gemstone Mine never pays for free while charge counters are being spared (Wild Pair)")
 {
     EnsureOracleCards();
