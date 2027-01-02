@@ -406,3 +406,132 @@ S=build/scratch/claude-suitespeed, F=build/scratch/claude-flicker (PRIMARY).
 - Rows for Cipher/Flicker/Firebreathing accepted on d4867d94f7 (both tiers); 41 slower searched games, all 41 reproduce the old digest with the new flags off (suitespeed/attr4.py). d0 net -281 turns. gt_logs consistent.
 - Waiting for the push queue (3rd; shrines-int, then wip/maze-amulet). At our turn: fetch, rebase, rebuild, smoke under `hold` (template suitespeed/land3.sh, this worktree), check_gt_logs, check_references_safe on PRIMARY, land, CI watch.
 - Coin Flip agent: trial games cost ~110 CPU-s per mulligan hand vs 8-16 by the ranking; finding on hidden flips pending.
+## 18:20 UTC — Cipher round 2
+- Shipped order vs trial games on 400 more unused hands: -0.072 (se .030); pooled with the first 400: about -0.063 (se ~.021). Identity late: -0.005 (.007) on fresh, -0.022 (.018) on 204 Identity/Ponder hands: not worth a rule. Second Ponder above the payoff: 0 games changed; it cannot trigger with seven cards (both Ponders already have a place whenever mana < 4). Both dropped; branch wip/cipher2-20270101-claude not landed.
+
+## 21:06 UTC — third batch LANDED (Firebreathing/Cipher/Flicker keep orders, audit + profile-cache speed); smoke 353/353, our decks' regression 20/20 after rebase.
+
+## State for compaction (after the 21:05 UTC landing)
+- Landed: 533d16c726 on phase-1-2-deck-analyzer. CI run 53199575975 (Windows) watched by bdscq50rh -> suitespeed/ci-land5.log.
+- Coin Flip agent ae1d2e453ea92d4f8 (251K context: should hand off or finish): V2 order on wip/coinbucket-20270101-claude, MTG_COIN_BUCKETS_V2 default OFF. Interim: -0.051 (se .023) vs trial games with flips hidden, 1,200 hands pooled (some may be tuning hands: get fresh-only numbers); MTG_CONFOUND_BOTTOM3 does not hide coin flips, the peek is worth 0.063 (se .022). Needs USER approval of the full order + CF-1..7 before default ON.
+- Recursion agent a6754b25d358d6f84 (236K context): wip/recbottom-20270101-claude, MTG_RECURSION_BUCKET_BOTTOM default OFF; one-card bottoms beat trials on the tuning probe; two-card probe running. USER reviews the order.
+- Next for me: clean standalone timing of smoke, then regression, on an empty box (targets ~12 / ~35 min; limits 15 / 45); then Modern Auras (21 CPU-min), Green Stompy (13), Grozoth (9) bottoming; payment cost in Extra Turns / Coin Flip; other decks' orders audited for skipped empty buckets. Filler if out of work (USER ok): overnight rebaseline first, then a mulligan profile.
+
+## 22:50 UTC 01-01
+- USER: "We should probably also do this for Blood Sun and get it into the suite if possible." Plan: bottom by B14 buckets (existing MTG_BLOODSUN_BUCKET_DISCARD, USER 2026-11-22) vs trial games w/ hidden draws; same-run cost vs Hinata (<=0.65x excl bottoming); restore rows from 2bbac47e2e (small entry set), 15/45 min suite limits. Report numbers to USER before any default ON.
+- Branch wip/auras-stompy-bottom-20270101-claude (colddiag worktree, uncommitted until built): MODERN_AURAS_*, GREEN_STOMPY_*, BLOODSUN_BUCKET_BOTTOM switches, all default OFF. Build task bt0vyx8xh -> claude-suitespeed/mtg-bottoms.
+- Scratch claude-auras/: mulls.json (hands), p1 = every one-card bottom x 4 reshuffles x 2 formats, 120 hands per deck (ma/gs/bs), engine mtg-land; score orders offline like claude-recbottom/score.py.
+
+## 00:00 UTC 01-02
+- USER: "If you recommend changes to the buckets feel free to show them side by side and I'll rule on them." Also: exception for Blood Sun planned IF still faster than Hinata; early same-run probe (80 games each, heuristic bottoms, busy box): wall 0.26x, CPU 0.32x, units 1.98x (Hinata's value leaf undercharges units). Needs default (wall) mode on an empty box with the buckets on.
+- CI for the third landing PASSED (run 53199575975).
+- p1 probe (120 one-card hands/deck, every bottom x 4 reshuffles x 2 formats; claude-auras/score.py, lose.py, bsproto.py, marg.py, marg2.py, gsproto.py). Gap to noisy best: Modern Auras approved buckets 0.044; Green Stompy draft 0.190 -> 2nd version ~0.105 (-0.084 se .020, tuning hands); Blood Sun B14 0.561 -> colour fix 0.325 (-0.236 se .080), + Emrakul for 2nd drop card a further -0.055 (.023).
+- Cause in Blood Sun: B14 code counted a Lotus in hand as a red/black source before Blood Sun. Switches MTG_BLOODSUN_KEEP_COLOUR, MTG_BLOODSUN_KEEP_EMRAKUL, MTG_GREEN_STOMPY_V2 (all OFF, uncommitted in colddiag until built).
+- Running: task bxfqy1nkd = go2.sh: build -> claude-auras/ab (150 fresh hands/deck x 2 formats, A = trial games, hidden draws; arms in ab.py). Then side-by-side orders to USER. Coin Flip s6 on the box since 23:53, Recursion working+fresh runs queued.
+
+## 2027-01-02 02:15 UTC: CORRECTION to the 00:00 entry (Blood Sun cause)
+The "Lotus in hand counts as a colour source" cause is WRONG (that fix changed 0 of 120 hands). Real cause, a CODE
+defect, not a gap in the USER's buckets: their B14 ruling already says "Lands prioritizing the mana for blood sun and/or
+grim tutor". CleanupDiscardCandidates computed that priority, then gave all kept lands rank 3 and broke the tie with the
+generic order, so the only red source could go first.
+Compiled full order vs B14 code, 120 scored hands: F -0.232 (.080), F2 (one Emrakul over 2nd drop card) -0.278 (.082);
+Green Stompy G2 vs G -0.081 (.020). Check passed; 150-fresh-hand comparison vs trial games (2,700 games) queued on the
+box lock behind Coin Flip s6 (task bfff52ucg).
+
+## 2027-01-02 ~02:50 UTC: suite shrink (USER)
+USER: "We'll have to fix Cantrips and yes, I think I would rather pull it for now." / "I think we'll need a slight shrink of
+the number of games ... across the board or at least for a number of different decks." / "But I don't want to heavily cut any
+one deck." / "(unless they are like Cantrips and need to be pulled pending more optimization work)" / "We should probably be
+retesting them on a notable set" / "I would rather have the choice be based on the speed of the deck in general."
+- Cantrips pulled: d34d3e56dc on wip/suite-shrink-20270102-claude (landing worktree), pushed, NOT landed; needs full smoke.
+- Retest on FRESH seeds (not suite seeds): build/scratch/claude-suitespeed/retest (go.sh, an.py; 300 1v1 + 150 2HG each of
+  Hinata, Coin Flip, Gods, Cantrips, Five Colour, Extra Turns; Grozoth 60 + 30), queued on the box lock. Decide pulls of
+  Coin Flip / Gods / others from that, not from suite rows. USER decides.
+- Cut options modelled: claude-suitespeed/shrink2.py. Coin Flip + Gods pulled: smoke -10%, regression uncut -> ~11.8 / ~33 min
+  (estimates). Both kept: smoke -20%, regression -10% -> ~12.0 / ~33.7.
+- Then: Cantrips over-budget decisions = next speed target; clean smoke + regression timing on an empty box before landing.
+- USER 01-02: never drop single slow games; "we can switch the set of seeds if we have an unusual number of them." Compare suite rows with the fresh retest, list rows to move (next block, fixed in advance), show USER first.
+
+## 2027-01-02 02:50 UTC status
+Coin Flip s6 DONE (7,200 games); its agent ae1d2e45 is analysing. Recursion n1 running under the box lock, then (any order) f1, my ab (bfff52ucg) and the cost retest (bf3wz81dh). Cantrips speed agent launched: worktree cantrips-perf-20270102-claude, scratch claude-cantrips-perf. Push queue head still shrines-int; we have not joined.
+
+## 2027-01-02 ~02:55 UTC: Coin Flip order FINAL, awaiting USER ruling
+wip/coinbucket-20270101-claude 8c566f5dfc, MTG_COIN_BUCKETS_V2 default OFF. 800 untouched hands vs trial games: -0.055 (.024) draws+flips
+hidden, -0.036 (.027) draws only. vs the live ranking, 2,000 hands: 410 bottoms change. Groups (draws+flips hidden): old sheds
+Stitch/Fiery/Yusri/Thumb, new sheds a land: 105 hands, 26 faster/5 slower, net -34 turns. CAUSE: CoinCleanupRanking's keep_luck never
+checks that Chance Encounter is IN HAND, so it protects a 4th land (830) for a card we do not hold (code defect vs USER 12-10 ruling).
+Yusri kept: 85 hands, 21/4, -0.306 (.092). Thumb shed: 96 hands, 16/4, -0.198 (.069). Land-for-land by colour: 119 hands, 5/2, ~0.
+On yes: default ON + ShipsBucketBottoming for Coin Flip + unit tests, smoke/regression. Bottoming per mulligan game 103->12 s std, 138->20 s 2HG.
+
+## 2027-01-02 ~03:30 UTC: bottoming orders vs trial games, 150 FRESH hands per deck (claude-auras/ab, abread.py), draws hidden
+- Blood Sun F (USER buckets, colour lands fixed) -0.237 (.087), 41 faster/22 slower; F2 (+Emrakul over 2nd drop) -0.267 (.084); F2 vs F
+  -0.030 (.028); old B14 code -0.103 (.098). CPU/mulligan game 91.7 -> 10.2 s. -> bring to USER for ruling.
+- Modern Auras USER buckets as is: -0.050 (.031), 24/14; CPU 34.1 -> 2.7 s. -> recommend ON.
+- Green Stompy G2 +0.003 (.036): a tie; std +0.060. Draft G +0.080 (.044). ITERATING: Stampede right after the 2nd threat (probe -0.026
+  (.013), 7/1). Trial arm G3 via MTG_GREEN_STOMPY_RAMP under V2; go4.sh -> gs2 (500 untouched hands, A/G2/G3). If it wins fold into V2, drop trial flags.
+- Retest (claude-suitespeed/retest) running since 03:19.
+- 03:38: Blood Sun spare 2nd Sun -> first to go (built mtg-v5; test sun2_old/sun2_new, 90 two-Sun hands, go5.sh). Cantrips agent interim: 3 tail games CPU 0.61x / units 0.70x, same wins; truncation fix alone 0.63x; twin fold unproven; 2 unit tests fail. Asked USER: adopt Coin Flip V2, Modern Auras buckets, Blood Sun F.
+
+## 2027-01-02 ~03:58 UTC: deck speed retest (fresh seeds) 2,697 of 2,790 games; rc=137 = own 17 GB cap (Grozoth pile-up at the end)
+CPU vs Hinata, no bottoming, 90% range. 1v1 / 2HG: Cantrips 2.84 (2.1-3.9) / 2.26 (1.5-3.7); Coin Flip 1.33 (.86-1.9) / 1.79 (.98-3.1);
+Gods 1.18 (.85-1.7) / 1.44 (.91-2.4); Extra Turns .50 (.36-.68) / 1.05 (.65-1.8); Five Colour .43 (.30-.60) / 1.31 (.85-2.1).
+Missing 93 (Coin Flip 8, Extra Turns 7, Cantrips 1, Grozoth 77) likely slow -> those understated; rerunning on 12 threads (go2.sh -> out2, appended to out).
+Suite rows clearly unlucky vs fresh: hinata_regression_d5_s3003 1.96x, extraturns_regression_d5_s3003 2.10x, gods2hg_smoke 4.05x (10 games),
+gods_smoke 3.81x (10 games, chance .008). Lucky: coinflip2hg rows .14x/.27x. Proposal: pull Coin Flip + Gods; switch seeds of Hinata + Extra Turns s3003. USER decides.
+Green Stompy Stampede check passed (-0.023), gs2 queued on the box lock.
+- 04:05: spare-2nd-Blood-Sun fix is a WASH: 90 two-Sun hands +0.006 (.044), 39 changed, 7 faster/8 slower. My premise (2nd copy does nothing) was WRONG: it draws a card on entering. Ask nothing; keep USER rule "1 Blood Sun".
+
+## 2027-01-02 ~04:20 UTC: USER APPROVED: "Sounds good. Let's take your recommendations. The only one I'm less sure about is switching the seeds on the Hinata slow row. Do we have any data on how unusual that row is?"
+=> ON: Coin Flip V2 (discard + bottom), Modern Auras existing buckets for bottoming, Blood Sun KEEP_LINES (discard + bottom). Pull Coin Flip + Gods
+(all tiers). Extra Turns s3003: switch seeds IF still slow with the last games (b456rr68x). Hinata s3003: NOT approved; measuring (retest/goh.sh, han.py:
+the row, s2002, 6 x 150 fresh). Integrating on wip/suite-shrink-20270102-claude (landing worktree): cherry-pick coinbucket top 3 + colddiag top 4.
+
+## 2027-01-02 ~04:35 UTC: integration state (before compaction)
+Landing worktree, wip/suite-shrink-20270102-claude: Cantrips rows out; cherry-picked Blood Sun/Stompy/Auras + Coin Flip; approved orders turned ON;
+WIP commit NOT COMPILED. NEXT, in order:
+1. Tests: test_discard_keep_lines.cpp: kCoin.bottom -> COIN_BUCKET_BOTTOM; rewrite "Coin Flip V2: default OFF ..." (now ON; =0 restores
+   CoinCleanupRanking); add Blood Sun (name list, colour land kept, spare 2nd Sun first) + Modern Auras bottoming (no trial games).
+   test_bloodsun_perf.cpp B14 cases: re-derive under the new order.
+2. Pull Coin Flip + Gods from ALL tiers (same script pattern as Cantrips: rows, backstops, DECK_FILE/PROF, GT, .wins, job_cost); notes in their ledgers
+   with restore commit 533d16c726. Keep Blood Sun out until its cost is measured.
+3. Smoke -10% searched games (shrink2.py mk(.9,0)); regression uncut. Extra Turns s3003 seeds switch only if b456rr68x confirms; Hinata row only
+   after USER sees han.py output (bskm5nyjc).
+4. Green Stompy: gs2 (bv90uttlt) -> if G3 beats trials, bring the side-by-side to USER; its switches stay OFF (MTG_GREEN_STOMPY_RAMP is a trial alias).
+5. ./build.sh, keep-line + bloodsun unit tests, smoke, regression of moved decks (modernauras), accept, join queue, land, watch CI.
+6. Blood Sun vs Hinata wall cost on an EMPTY box -> suite re-entry / USER exception.
+Background: bv90uttlt (gs2), b456rr68x (93 speed games), bskm5nyjc (Hinata row), agents a84faff31e3f124a9 (Cantrips speed), a6754b25d358d6f84 (Recursion f1).
+
+## 2027-01-02 ~04:45 UTC: Coin Flip + Gods SPEED work goes to another machine (USER: "I would like another agent (on another machine) to take Coin Flip and Gods leaving Cantrips to this machine.")
+Handoff pushed: branch wip/coinflip-gods-speed-20270102-claude, docs/design/coin-flip-gods-speed-handoff-20270102.md. We still land the Coin Flip order and the suite removal of both.
+Cantrips agent: its two changes cause a unit-test failure (seed 83002, bottoming 2); cause unknown; adopt nothing from 6af15d7021 yet.
+
+## 2027-01-02 ~05:00 UTC
+6e4b9cb481 (pushed) on wip/suite-shrink-20270102-claude: tests updated, Coin Flip + Gods out of all tiers, searched smoke rows -10% (17,725 -> 15,880 games; GT NOT yet accepted), Blood Sun board fix (Lotus = 3 mana; big lands first once colours covered, Sun out).
+Build berv80pgw (b7.sh: mtg, mtg-analyze, mtg-test) -> then t7.sh (focused units) -> smoke + regression under the box lock. Smoke rows that only got shorter must match the old .wins game by game (prefix).
+Extra Turns s3003 seeds and Hinata row: waiting on b456rr68x / bskm5nyjc, both behind the box lock.
+- Cantrips agent: MTG_PREP_TRUNC_EXACT stored wins all replay (0 mismatches, 4 games; stored no-wins unchecked). OLDER shared bug: the sim cache key holds library card NAMES, but a mid-game shuffle orders by card NUMBER, so two boards can share one entry. Fix MTG_SIMKEY_SHUFFLE_IDS (off while measured; any deck that shuffles mid-game may move). Possibly related: the open cantrips d0 seed 2036 gi34 job-position bug.
+- Cantrips 450 fresh games, CPU vs off: truncation fix 0.83x / 0.84x (1v1/2HG), 2 faster 0 slower; + twin fold 0.74x / 0.82x, 7 faster 1 slower. Leaves it ~2x Hinata (bar 0.65x). Typical (median) games barely change: next agent works on ordinary turns. wip/cantrips-perf 5bcae8c9e8 = card-number keys, NEVER compiled. Handoff: logs/cantrips-perf/handoff.md (its worktree).
+- mtg built OK from 6e4b9cb481; mtg-test building; val7.sh (smoke + modernauras regression) queued on the box lock; compare with prefix7.py <wins dir>.
+- 05:00: first Cantrips speed agent stopped at its handoff. Twin fold alone breaks the bottoming test (not the truncation fix). New agent launched from the handoff: twin fold OFF, make truncation fix + shuffle-id key landable, then whole-window memo, then median-game profile. Other machine's handoff corrected (wip/coinflip-gods-speed-20270102-claude).
+- 05:05: unit tests for 6e4b9cb481 pass (u7.sh: keepline 30, bottoming 4, deck files 301). val7.sh next on the box lock after the 93 speed games.
+- Green Stompy gs2 DONE (500 untouched hands x 2 formats, draws hidden): new order + Stampede line (G3) vs trial games -0.040 (se .018), 90 faster/65 slower; without the Stampede line -0.025 (.019); Stampede line itself -0.015 (.005), 13/1. CPU 10.2 -> 1.1 s. AWAITING USER RULING (side-by-side in the message). On yes: fold Stampede into V2, delete trial flags, default ON discard+bottom.
+- 05:10: 93 speed games: 80 done, rc=137 again (Grozoth hits its 17 GB cap: no verdict for it). Extra Turns s3003 confirmed slow (1.78x fresh, chance 0) -> row moved to seed 3153. Final CPU ratios vs Hinata 1v1/2HG: Cantrips 2.98/2.26, Coin Flip 1.36/2.14, Gods 1.18/1.44, Extra Turns .58/1.14, Five Colour .43/1.31. val8.sh = smoke + regression of modernauras + extraturns. Hinata row check running since 05:01:44.
+- 05:20: Cantrips agent 2 stopped (278K, no results). 2c25baf7a7: twin fold OFF, shuffle-id key gated by deck text (OFF), rollout verify counters, window memo (OFF); never built by it. MAIN session runs build + handoff steps 1-4 (claude-cantrips-perf/step1.sh); then `full.sh mtg-n2 sample` (22 decks x 60); then a NEW agent from logs/cantrips-perf/handoff.md with the results (not before).
+- 05:45 Cantrips 2c25baf7a7 built (mtg-n2, ut-n2): 123/123 cantrips unit tests. CACHE BUG CONFIRMED: leaf-verify 314 of 58,749 win hits wrong (all key collisions), 0 of 69,035 with MTG_SIMKEY_SHUFFLE_IDS. Truncation fix: rollout-game-cache no-wins 0 bad of 700, wins 1 (collision); leaf-table stale no-wins 20 vs 18 off, one seed (97610002), cause open. Running: step2.sh (no-wins with key on, gi34 repro rep34.py, memo verify), full2 (22 decks x 60 + 5 tail games x B/X/XK/XKM) queued on the box lock.
+- HINATA ROW: 15.8 s vs 10.0 pool in ONE run (1.58x, chance 1/290; 5 games >120 s vs ~1). Recommended to USER: leave it. Default = leave.
+- 05:50 RECURSION DONE, AWAITING USER RULING: 9b318d075f on wip/recbottom-20270101-claude (MTG_RECURSION_BUCKET_BOTTOM OFF; doc docs/design/bottom-order-draft-recursion.md on that branch). 400 untouched hands, draws hidden: -0.121 (se .025); std -0.133, 2hg -0.110; CPU 40->3.7 s std, 74.6->7.2 2HG. Cleanup discard unchanged. Q: approve + ON? Looting ahead of Reunion ok? No saved Recursion references exist.
+- Cantrips: with the key fix on, truncation fix has 0 bad stored results (4 games); gi34 no longer reproduces; window memo NOT sound (469/210,630 boards differ). Agent 3 launched: split the two shared fixes onto wip/cachekey-20270102-claude (from 533d16c726), then fix the memo.
+- val8.sh (smoke, then regression modernauras+extraturns) started 05:46:12.
+- 05:55 wip/cachekey-20270102-claude pushed: ca0daaa2d3 (truncation fix + counters), e43276c482 (shuffle-id key, default ON). Syntax-checked only. NOT to land before full2 (22 other decks). Watch: unit tests with unstamped hand-made states count as "can shuffle". Memo cause candidate: karoo_deferred missing from the key.
+- 06:25 PUSH LEASE HELD (HEAD since 06:13). Shrines landed (origin a9b63d9b00). Rebased as ONE commit b89fc0fb00 on wip/suite-shrink-20270102-claude (old history: local branch backup/suite-shrink-prerebase-20270102 = origin wip 281f8fff5b). Running land9.sh under `push_queue hold` (build, then smoke) task bmda53mm1. Then: prefix compare vs origin GT (not 533d16c726), accept, `push_queue.py land`, watch CI.
+- val8: smoke 899 s wall with a compile beside it, 348 CPU-min (was 466) => ~12 min alone. Only Modern Auras play moved in 105,570 games.
+- Extra Turns: new block 3153 cost 11.4 s/game, same as 3003 (11.5): NOT unusual, row put BACK. 300 fresh games understate the deck's tail; its true ratio vs Hinata is nearer 0.8x than 0.58x. TELL USER.
+- Window memo cause confirmed: held-back bounceland (karoo_deferred) missing from the key; fix e7f044e393 being verified.
+
+## 2027-01-02 06:25 UTC
+- Landing b89fc0fb00 on a9b63d9b00 (Shrines): lease held since 06:13, build then smoke (land9.sh).
+- full2 read: card numbers in the simulation key change 0 of 1,320 games over 22 decks, CPU +1.6%.
+- The "[library-ids]" warning in Slivers, Burn and Galadriel was a false alarm: the simulated opponent's fetch land
+  shuffles the OPPONENT's library. The warning now watches our own library only. Shared fixes are on
+  wip/cachekey-20270102-claude (b7b176ca4b), rebased on the landing; build, unit tests and tiers still to do.
+- Cantrips window memo: e7f044e393's narrower key is being built and verified (step4.sh 4).
