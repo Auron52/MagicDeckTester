@@ -141661,6 +141661,9 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
             }
         }
         dig_fold.Record(p, !node_snap.pending, static_cast<int>(pre_i));
+        // NC-K's dig census (NcK.h RootFilter::NoteDigApply; MTG_NCK_DIG_TWIN_FOLD): the root's admitted plans only. A
+        // log of what this apply was; nothing here reads it.
+        if (bp_root && g_rollout_nest == 0) { nck::t_filter.NoteDigApply(p, !node_snap.pending, g_apd_last_dug); }
         pb_fold.Record(p, !node_snap.pending, static_cast<int>(pre_i));
         pb_fold.VerifyAfter(p, [&] { return BuildDedupKey(s); }, [&] { return PbPaymentBlindKey(s); }, [&] { return PbStateDesc(s); });
         bounce_fold.Record(p, static_cast<int>(pre_i), !node_snap.pending,

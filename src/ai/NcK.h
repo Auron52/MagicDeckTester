@@ -383,6 +383,16 @@ struct RootFilter
     // Root plans this filter admitted since it was installed (FilterScope resets it). An include filter that admitted
     // a plan proves the candidate is PLAYABLE on the sample, whatever the search then returned (see SampleValue).
     mutable int admitted = 0;
+    // THE DIG CENSUS (MTG_NCK_DIG_TWIN_FOLD / _VERIFY; logs only what the root saw, changes nothing it scores). Armed by
+    // the NC-K vote on a restricted cell whose one key is a dig BASE's ("... dig"): `dig_twin` is that base's no-dig
+    // twin key (NoDigTwinKey). Admit records the dig_group of every root plan carrying the twin key (not admitted here);
+    // NoteDigApply (FSLineWin's root plan loop, beside DigFoldMemo::Record) records each admitted base plan's apply.
+    // `dig_bad` counts anything that breaks the fold's premise (an admitted plan that is not a dig base, a base that dug
+    // or whose apply did not run to the end, a twin-key plan without a dig group). DigCensusClean reads the verdict.
+    mutable bool dig_census = false;
+    std::string dig_twin;
+    mutable std::vector<int> dig_bases, dig_twins;
+    mutable int dig_bad = 0;
     bool HasKey(const std::string& k) const
     { return std::find(keys.begin(), keys.end(), k) != keys.end(); }
     bool Admit(const TurnSolver::Plan& p) const
@@ -393,9 +403,40 @@ struct RootFilter
         for (const std::string& x : keys) { if (x == k) { in = true; break; } }
         const bool r = include ? in : !in;
         if (r) { ++admitted; }
+        if (dig_census)
+        {
+            if (r) { if (p.dig_choice != 2 || p.dig_group == 0) { ++dig_bad; } }
+            else if (k == dig_twin)
+            {
+                if (p.dig_choice == 0 && p.dig_group != 0) { dig_twins.push_back(p.dig_group); }
+                else { ++dig_bad; }
+            }
+        }
         return r;
     }
+    // After an ADMITTED root plan's apply (the DigFoldMemo::Record site): `complete` = the apply ran to the end (no
+    // pending breakpoint), `dug` = it dug (g_apd_last_dug). A base that ran to the end without digging reached exactly
+    // its no-dig twin's state (the dig fold's premise).
+    void NoteDigApply(const TurnSolver::Plan& p, bool complete, bool dug) const
+    {
+        if (!active || !dig_census) { return; }
+        if (p.dig_choice == 2 && p.dig_group != 0 && complete && !dug) { dig_bases.push_back(p.dig_group); }
+        else { ++dig_bad; }
+    }
 };
+// The dig census's verdict for one restricted cell: every root plan it admitted (over every pass of the search, as
+// `admitted` counts them) was a dig base whose apply ran to the end without digging, and the root offered exactly one
+// no-dig twin per such base (the same dig groups, as a multiset). Then the twin key's restricted search on this world
+// starts from the same post-apply states, in the same enumeration slots, as this one: its value is this cell's value.
+// Pure; unit-tested (test_idea_nck.cpp).
+inline bool DigCensusClean(int admitted, std::vector<int> bases, std::vector<int> twins, int bad)
+{
+    if (bad != 0 || admitted <= 0 || static_cast<int>(bases.size()) != admitted || bases.size() != twins.size())
+    { return false; }
+    std::sort(bases.begin(), bases.end());
+    std::sort(twins.begin(), twins.end());
+    return bases == twins;
+}
 inline thread_local RootFilter t_filter;
 struct FilterScope
 {
@@ -404,6 +445,15 @@ struct FilterScope
     {
         t_filter.active = true; t_filter.include = include; t_filter.keys = std::move(keys); t_filter.root = root;
         t_filter.admitted = 0;
+        t_filter.dig_census = false; t_filter.dig_twin.clear();
+        t_filter.dig_bases.clear(); t_filter.dig_twins.clear(); t_filter.dig_bad = 0;
+    }
+    // Arm the dig census on this scope's filter (an include filter on one dig base's key). Off / not a base: no-op.
+    void ArmDigCensus(const std::string& twin_key)
+    {
+        if (twin_key.empty()) { return; }
+        t_filter.dig_census = true;
+        t_filter.dig_twin = twin_key;
     }
     ~FilterScope() { t_filter = saved; }
     FilterScope(const FilterScope&) = delete;
@@ -518,6 +568,56 @@ inline int RescoreDepth(const std::vector<int>& depths, int k, int cap)
 inline bool RescoreSameSearch(int want, int reached, int fit_depth, long long used, long long limit)
 {
     return want > 0 && reached >= want && fit_depth >= want && limit > 0 && used < limit;
+}
+
+// ============== STAGE-2 REUSE (docs/design/duel-idea-nck-stage2.md; both DEFAULT OFF until their verify / A/B) ==============
+// THE DIG-TWIN CELL FOLD (MTG_NCK_DIG_TWIN_FOLD, DEFAULT OFF; idea N1). A vote whose candidates hold both a dig base
+// "X dig" and its no-dig twin "X" (different worlds proposed each, or a land twin / round found the other) scores BOTH
+// on every world with two separate restricted searches. Where the base's cell on world k was clean (DigCensusClean: every
+// admitted base ran to the end without digging, one twin per base), the twin's cell on world k is the same search from
+// the same states -- the dig fold's premise (DigFoldMemo), one level up -- so the twin takes the base's value, FIT depth
+// and completeness bit, and the vote books the base's units for it (the fold removes CPU, not accounting: the pool,
+// the completeness price and every later test read the same numbers). Only where that world gives the twin no line
+// the vote would keep: the value is a no-win, or the twin already holds a line from a lower-or-equal world (take_line
+// keeps the lowest). Sequential route only (a lane's commit order is timing-dependent). MTG_NCK_DIG_TWIN_FOLD_VERIFY=1
+// runs the twin's cell anyway and prints "[nc-k]   digfold verify ... same=0|1" per foldable cell (the identity check
+// owed before the default moves to ON).
+inline bool DigTwinFoldOn()
+{
+    static const bool on = EnvOn("MTG_NCK_DIG_TWIN_FOLD");   // DEFAULT OFF
+    return on;
+}
+inline bool DigTwinFoldVerifyOn()
+{
+    static const bool on = EnvOn("MTG_NCK_DIG_TWIN_FOLD_VERIFY");   // DEFAULT OFF (diagnostic)
+    return on;
+}
+// May the twin's cell on world k take the base's result? `base_value` is the base's value there (>= 0: playable).
+// Pure; unit-tested.
+inline bool DigTwinFoldCell(bool base_known, bool base_clean, int base_value, int max_turns, int twin_line_k, int k)
+{
+    return base_known && base_clean && base_value >= 0 && (base_value > max_turns || twin_line_k <= k);
+}
+// The twin of candidate key `key` among `cand`: the index of "key dig" (key = the twin) or -1. Pure; unit-tested.
+inline int DigBaseOf(const std::vector<std::string>& cand, const std::string& key)
+{
+    if (key.empty() || key == "<none>") { return -1; }
+    const std::string b = key + " dig";
+    for (std::size_t i = 0; i < cand.size(); ++i) { if (cand[i] == b) { return static_cast<int>(i); } }
+    return -1;
+}
+// THE ROUND PROPOSER'S OWN VALUE (MTG_NCK_ROUND_OWN, DEFAULT OFF; idea N2). A completeness round's world-k search (every
+// scored plan excluded) returns its best plan X with X's value on world k. Stage 2 already takes a world's own proposal
+// at its own search's value (no cell; MTG_NCK_RESCORE_OWN off); the round instead re-searched X on world k with the root
+// restricted to it. On: when that round search was COMPLETE (RescoreSameSearch at the world's depth: every depth, the
+// FIT pass at full depth, budget left), X's cell on its proposing world takes the round search's value and line. A
+// complete search's best child is exact, and X's restricted search is that child's subtree at the same depth and pass.
+// Not accounting-identical (the skipped cell's units are not spent, so a later pool test sees more room): a budget
+// re-price of the USER's "not redoing playouts we have already done" kind; default OFF until its A/B.
+inline bool RoundOwnOn()
+{
+    static const bool on = EnvOn("MTG_NCK_ROUND_OWN");   // DEFAULT OFF
+    return on;
 }
 // Which (candidate, sample) values to re-score: `fdepth[c][k]` is the FIT rollout depth behind `values[c][k]` (0 =
 // unknown or no pass). On each sample, every present candidate (values >= 0) with a known depth below the deepest known

@@ -569,6 +569,7 @@ add_executable(mtg-test
     test/unit/test_vote_adaptive.cpp  # vote-adaptive: super-majority, completeness gate, adaptive futures (NcK.h)
     test/unit/test_s11fix_vote.cpp  # s11fix-vote: no-win tops, idle yields + hold hints, alive lambda, early land-drop prune
     test/unit/test_s12fix_vote.cpp  # s12fix-vote: idle yield (one main, land-only pick, land first), completeness no-win tops
+    test/unit/test_idea_nck.cpp  # idea-nck: NC-K stage-2 reuse (dig-twin cell fold census, round proposer own value)
     test/unit/test_s12fix_cyc.cpp  # s12fix-cyc: bound leader never a dropping candidate, defender Force at a replaced cycle, surplus-Cyclone Remand predicate
     test/unit/test_s11fix_cyc.cpp   # s11fix-cyc: cycle-walk cast-trigger key fold, walk life not saveable
     test/unit/test_s11fix_sb.cpp  # s11fix-sb: expiring staged spell not spare; Stompy/Burn set11 items
