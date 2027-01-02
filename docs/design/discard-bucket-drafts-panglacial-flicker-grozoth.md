@@ -380,9 +380,17 @@ yet). It replaces keep lines 4, 7, 8, 11 and 16 and the creature rows of the she
 * **Ties, in this order:** Amulet of Vigor, Fastbond, Exploration, Azusa (costs three), Trinket Mage.
 * **Trinket Mage counts as an Amulet still to be paid for:** same gain, last in every tie. It stays the stand-in when no
   Amulet is held.
-* **Big creature without Tooth and Nail:** Grozoth when our board plus next turn's drop can make 18 mana in one turn (Grozoth,
-  then Myojin). Otherwise Terastodon, then Grozoth, then Void Winnower, then Apex Altisaur. In the shed order the first
-  Grozoth therefore moves from row 5 to between Void Winnower and Terastodon. A second Grozoth still goes early.
+* **Big creature without Tooth and Nail (amended by the USER 2027-01-02, verbatim):** *"So, if we can pay 9 mana one turn and 9
+  mana the next the Grozoth plan may be the best because of board lockdowns."* Grozoth finds Myojin, Iona, Apex Altisaur, Void
+  Winnower and Blazing Archon; Myojin next turn puts the others in together. If that locks the opponent, their turn is a free
+  turn and the attack comes in the same round as Myojin. Terastodon needs two attacks.
+  So Grozoth is kept first when our board and held lands project to 9 mana with {U}{U}{U} and then 9 with {G}{G}{G} on
+  the following turn, or 18 in one turn. Otherwise Terastodon (8 mana), then Grozoth, Void Winnower, Apex Altisaur. In the
+  shed order the first Grozoth moves from row 5 to between Void Winnower and Terastodon. A second Grozoth still goes early.
+* **The one-copy nine-drops stay in the library when Grozoth is the plan:** he finds them, so a held Iona or Altisaur is not
+  needed for it. They matter in hand for Tooth and Nail without entwine, or for a Myojin already held.
+* **Check after the lock is built:** how often this line really locks. Iona covers one colour and Winnower the even costs, so some
+  opposing hands still hold a castable card, and in 2HG both opponents must be locked.
 
 **Lockdown (USER 2027-01-02, verbatim):** *"As a side note, we should have lockdown cards like Iona considered. We probably
 should have a way for her lockdown to be considered if it isn't already. Cards like Iona and Apex Altisaur are what make
