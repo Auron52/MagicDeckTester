@@ -68,7 +68,11 @@ TEST_CASE("s11fix-lethal item 1: the notional combat honours islandwalk through 
 {
     // S11__Merfolk__Stompy__01 seq 39-40 in miniature. The forecast side (Merfolk, its own numbering): two Silvergill
     // Adepts and a Lord of Atlantis (islandwalk + 1/+1 to other Merfolk), and a kicked Tide Shaper whose ETB made OUR
-    // land #50 an Island (kProjBase + 50 in its numbering). Our state: that land (a Forest), a 9/9 Terastodon, 7 life.
+    // land #50 an Island (kProjBase + 50 in its numbering). Our state: that land (a Forest), a 9/9 Terastodon, 9 life.
+    // (s12fix-utfix item E: 9, not 7. The Tide Shaper is a Merfolk too, so it also gets the Lord's islandwalk: the
+    // unblockable attack is Adept 3 + Adept 3 + Shaper 2 = 8, and only the Lord itself, which does not grant itself
+    // islandwalk, can be blocked. At 7 life the line dies with or without the fix -- before it, 10 - the one blocked
+    // Adept's 3 = 7 -- so 9 is the life that tells the two apart: 1 with islandwalk honoured, 2 (or 9, all held) without.)
     (void)LDef("Lord of Atlantis");
     (void)LDef("Silvergill Adept");
     (void)LDef("Tide Shaper");
@@ -93,7 +97,7 @@ TEST_CASE("s11fix-lethal item 1: the notional combat honours islandwalk through 
     GameState s;
     s.active_player_index = 0;
     s.turn_number = 5;
-    s.players[0].life = 7;
+    s.players[0].life = 9;
     s.players[1].life = 20;
     duel::PrepareDuelState(s);
     LPut(s, "Forest", 50);
@@ -107,14 +111,24 @@ TEST_CASE("s11fix-lethal item 1: the notional combat honours islandwalk through 
         CHECK(LandTypeChangedToIsland(s, s.battlefield[static_cast<std::size_t>(land)]));
         const Permanent* tera = nullptr;
         const Permanent* adept = nullptr;
+        const Permanent* lord = nullptr;
+        const Permanent* shaper = nullptr;
         for (const Permanent& p : s.battlefield)
         {
             if (p.card.m_number == 60) { tera = &p; }
             if (p.card.m_number == duel::kProjBase + 41) { adept = &p; }
+            if (p.card.m_number == duel::kProjBase + 43) { lord = &p; }
+            if (p.card.m_number == duel::kProjBase + 44) { shaper = &p; }
         }
         REQUIRE(tera != nullptr);
         REQUIRE(adept != nullptr);
+        REQUIRE(lord != nullptr);
+        REQUIRE(shaper != nullptr);
+        // s12fix-utfix item E (MTG_DUEL_LORD_EVASION_LIVE, default ON): the projected Lord's islandwalk grant travels
+        // live with its twin; before it no projected Merfolk had islandwalk on this side, and these two read true.
         CHECK_FALSE(ctrlblock::CanBlock(s, *tera, *adept));
+        CHECK_FALSE(ctrlblock::CanBlock(s, *tera, *shaper));
+        CHECK(ctrlblock::CanBlock(s, *tera, *lord));   // "other Merfolk": the Lord has no islandwalk itself
     }
     duel::LookaheadCfg saved = duel::t_lookahead;
     duel::t_lookahead = duel::LookaheadCfg{};
@@ -122,8 +136,9 @@ TEST_CASE("s11fix-lethal item 1: the notional combat honours islandwalk through 
     duel::t_lookahead.forecast = &fc;
     const bool alive = duel::LookaheadOpponentCombat(s);
     duel::t_lookahead = saved;
-    // Both 3/2 islandwalkers connect: 7 - 6 = 1. Before the fix the mirror's Forest was no Island, the Terastodon
-    // blocked (or the hold-back kept the Adepts home), and we stood at 4 or 7.
+    // The three islandwalkers connect (3 + 3 + 2): 9 - 8 = 1; the Lord stays home or is blocked by the Terastodon.
+    // Before the fixes the mirror's Forest was no Island (s11fix-lethal item 1) or no projected Merfolk had islandwalk
+    // (s12fix-utfix item E), the Terastodon blocked an Adept (or the hold-back kept the team home), and we stood at 2 or 9.
     CHECK(alive);
     CHECK(s.players[0].life == 1);
 }

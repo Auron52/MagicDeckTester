@@ -116,6 +116,7 @@ TEST_CASE("s11fix-sb item B: the attacker's post-combat burn reach the notional 
     s.players[0].hand.push_back(SbCard("Skewer the Critics", 22));   // {2}{R}: 3 (no spectacle yet)
     SUBCASE("outside a duel side's search: 0 (the old rule)")
     {
+        s.duel_hex_search = false;   // SbRoot() marks a duel side's search; this subcase is the state outside one
         CHECK(ctrlblock::AttackerBurnReach(s, atk) == 0);
     }
     SUBCASE("a duel side's search: Fireblast free + Chain on the one untapped Mountain; Skewer unaffordable")
@@ -156,6 +157,18 @@ std::vector<duelresp::Option> SbEotMenu(int target_damage, int target_temp_tough
     X.players[0].life = 20;
     X.players[1].life = 20;
     duel::PrepareDuelState(X);
+    // Our Mountains' projections in X's state (controller 1, tapped as in ours), as the duel channel puts them there.
+    // Without them Gone(X, own) lists both Mountains (their projection "left X's battlefield"), SacLandOrder skips them,
+    // and the two-Mountain way never exists -- the menu had no Fireblast at any lever setting (int13k-d validator).
+    {
+        const duel::PublicView v = duel::Snapshot(own);
+        for (const duel::PubPerm& pp : v.perms)
+        {
+            if (pp.perm.card.m_number != duel::kProjBase + 10 && pp.perm.card.m_number != duel::kProjBase + 11) { continue; }
+            X.battlefield.push_back(pp.perm);
+            X.battlefield.back().tapped = true;
+        }
+    }
     Permanent e;
     e.card.m_name = "S11 Test Druid";
     e.card.RehashName();

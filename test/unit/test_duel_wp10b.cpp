@@ -606,13 +606,14 @@ TEST_CASE("Duel WP10b: the windows EE names before the opponent's turn follow it
     CHECK(prov.DuelResponseWindows(b.own)
           == (WindowBit(Window::AfterCast) | WindowBit(Window::AfterBlockers) | WindowBit(Window::AfterAttackers)
               | WindowBit(Window::BeginCombat) | WindowBit(Window::EtbTrigger)));
-    {   // without the Opalescence: WP10b's windows only
+    {   // without the Opalescence: WP10b's windows, plus (S12FIX-EE item 1, MTG_DUEL_EE_WAVE_ETB default ON) the
+        // enters-trigger window, which a live plain Wave now answers (an ETB that benefits the other creatures).
         GameState o = b.own;
         o.battlefield.erase(o.battlefield.begin() + Idx(o, 1));
         RefreshTypeStatics(o);
         CHECK(prov.DuelResponseWindows(o)
               == (WindowBit(Window::AfterCast) | WindowBit(Window::AfterBlockers) | WindowBit(Window::BeginCombat)
-                  | WindowBit(Window::AfterAttackers)));
+                  | WindowBit(Window::AfterAttackers) | WindowBit(Window::EtbTrigger)));
     }
     GameState g = Fresh10();
     Put(g, "Sterling Grove", 5);

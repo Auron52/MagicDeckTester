@@ -469,6 +469,8 @@ TEST_CASE("Duel WP10d: a deck with none of these cards names no counter window a
     CHECK(MenuAt(X, own, Window::AfterCast, &opal).empty());
 }
 
+bool DuelFcHexCountsOn();   // ManaPayment.cpp (S12FIX-FC item 9; not in ManaPayment.h)
+
 TEST_CASE("Duel cand11-fix: the own-turn Hexcatcher model reads only a Hexcatcher on the other side's REAL board, never "
           "one the opponent forecast added to the lookahead (GameState::duel_fc_hex)")
 {
@@ -481,10 +483,20 @@ TEST_CASE("Duel cand11-fix: the own-turn Hexcatcher model reads only a Hexcatche
     CHECK(DuelIsHexcatcher(X.battlefield[static_cast<std::size_t>(Find(X, kProjBase + 20))].card));   // "<name> (opp)"
     CHECK(DuelOtherSideShowsHexcatcher(X));
     CHECK(DuelHexcatcherFodderIndex(X) == Find(X, kProjBase + 21));   // a non-Hexcatcher Merfolk, tapped first
-    // The forecast added this one: not real.
+    // The forecast added this one. S12FIX-FC item 9 (MTG_DUEL_FC_HEX_COUNTS, default ON) REVERSES the cand11 exclusion on
+    // purpose: under the NC-K vote each world's forecast is that world's own sample, so its Hexcatcher counts on our later
+    // turns. =0 restores the cand11 model (not real).
     X.duel_fc_hex = 1;
-    CHECK_FALSE(DuelOtherSideShowsHexcatcher(X));
-    CHECK(DuelHexcatcherFodderIndex(X) < 0);
+    if (DuelFcHexCountsOn())
+    {
+        CHECK(DuelOtherSideShowsHexcatcher(X));
+        CHECK(DuelHexcatcherFodderIndex(X) == Find(X, kProjBase + 21));
+    }
+    else
+    {
+        CHECK_FALSE(DuelOtherSideShowsHexcatcher(X));
+        CHECK(DuelHexcatcherFodderIndex(X) < 0);
+    }
     // A real one beside a forecast one: live.
     Ours(own, X, "Vodalian Hexcatcher", 23);
     CHECK(DuelOtherSideShowsHexcatcher(X));

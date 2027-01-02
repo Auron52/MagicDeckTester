@@ -364,6 +364,24 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
                 live["subtypes_affected"] = pj.value("subtypes_affected", json::array());
                 live["lord_excludes_self"] = pj.value("lord_excludes_self", false);
                 if (pj.contains("affects_all_creatures")) { live["affects_all_creatures"] = pj["affects_all_creatures"]; }
+                // S12FIX-UTFIX item E (logs/duel/s12fix-utfix.md; MTG_DUEL_LORD_EVASION_LIVE, DEFAULT ON; =0 = the int13k-e
+                // twin): the plain lord's EVASION grant travels live with it. Lord of Atlantis / Master of the Pearl
+                // Trident ("other Merfolk have islandwalk"), Goblin King (mountainwalk): duel::Snapshot bakes only
+                // flying / reach / trample / menace into a projection, and the twin carried only the P/T bonus, so in
+                // the OTHER side's state no projected Merfolk had islandwalk (ctrlblock::EvasionOf reads the lord's
+                // definition, and the twin held no lord_grants_evasion). The other side's lookahead then let Ghalta /
+                // Terastodon block every lord-pumped islandwalker through its own islandized Forest (S11__Merfolk__
+                // Stompy__01 seq 39-41: the forecast's lethal turn read "opp holds 3 of 3"; the unit test
+                // s11fix-lethal item 1 failed on the own board). Live, so the grant ends when the projected lord leaves
+                // (CR 611.3c), as its P/T bonus does. A rules correction of the other side's model, not a lever.
+                static const bool s_lord_ev_live = EnvOn("MTG_DUEL_LORD_EVASION_LIVE", true);
+                if (s_lord_ev_live && pj.contains("lord_grants_evasion"))
+                {
+                    live["lord_grants_evasion"] = pj["lord_grants_evasion"];
+                    if (pj.contains("lord_evasion_types")) { live["lord_evasion_types"] = pj["lord_evasion_types"]; }
+                    if (pj.contains("lord_evasion_excludes_self"))
+                    { live["lord_evasion_excludes_self"] = pj["lord_evasion_excludes_self"]; }
+                }
             }
             if (live.contains("life_threshold_pump_life") || live.contains("creature_requires_devotion")
                 || live.contains("toughness_equals_devotion_color") || live.contains("lord_grants_hexproof")

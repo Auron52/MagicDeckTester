@@ -203,7 +203,12 @@ TEST_CASE("s12fix-cyc item 5: the defender's sampled Force of Vigor answers a re
         const CardDefinition* fov = nullptr;
         CHECK(dueldef::DefenderHandForceCasts({ CCard("Force of Vigor", 1), CCard("Force of Vigor", 2) }, 0, &fov) == 1);
         CHECK(fov != nullptr);
-        CHECK(dueldef::DefenderHandForceCasts({ CCard("Force of Vigor", 1), CCard("Force of Vigor", 2) }, 4, &fov) == 2);
+        // Four lands pay ONE Force ({2}{G}{G}, MV 4); the other needs another green card to pitch, and there is none
+        // (the paid one is on the stack, not in hand). Eight lands pay both.
+        CHECK(dueldef::DefenderHandForceCasts({ CCard("Force of Vigor", 1), CCard("Force of Vigor", 2) }, 4, &fov) == 1);
+        CHECK(dueldef::DefenderHandForceCasts({ CCard("Force of Vigor", 1), CCard("Force of Vigor", 2) }, 8, &fov) == 2);
+        CHECK(dueldef::DefenderHandForceCasts({ CCard("Force of Vigor", 1), CCard("Force of Vigor", 2),
+                                                CCard("Calming Verse", 3) }, 4, &fov) == 2);   // paid + pitch the Verse
         CHECK(dueldef::DefenderHandForceCasts({ CCard("Calming Verse", 1) }, 8, &fov) == 0);
     }
 }
