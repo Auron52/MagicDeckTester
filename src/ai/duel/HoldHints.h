@@ -25,9 +25,13 @@
 //                   none in the plan, while a land is in hand: it is held for a landfall turn.
 //   kLandfallHold   a LAND-ONLY play while the hand holds a landfall-boosted burn spell and this is the ONLY land in hand:
 //                   the drop is kept for the Searing Blaze turn.
+//   kCyclerConserve (MTG_NCK_CYCLER_CONSERVE, DEFAULT OFF; duel/CyclerConserve.h): the play cycles walk fuel (Street
+//                   Wraith, Curator of Mysteries) with no cycle-draw replacer live: the card is held for a later walk.
 // Any other LAND-ONLY play (a land drop, a fetch played or cracked, nothing cast) takes no hint: a land drop spends no
 // mana and keeps every card that could be held.
 #include <string_view>
+
+#include "CyclerConserve.h"
 
 #include "../TurnSolver.h"
 #include "CardRoles.h"
@@ -44,6 +48,7 @@ enum : unsigned
     kVialWindow = 1u << 3,
     kLandfallBurn = 1u << 4,
     kLandfallHold = 1u << 5,
+    kCyclerConserve = 1u << 6,
 };
 inline const char* Name(unsigned bit)
 {
@@ -55,6 +60,7 @@ inline const char* Name(unsigned bit)
     case kVialWindow: return "vial-window";
     case kLandfallBurn: return "landfall-burn";
     case kLandfallHold: return "landfall-hold";
+    case kCyclerConserve: return "cycler-conserve";
     default: return "?";
     }
 }
@@ -76,7 +82,13 @@ inline bool TrickRole(std::string_view name)
 }
 
 // The hold hints (bitmask) that justify the idle pass over `play` on the side's view `s` (active player = the side).
+inline unsigned ForBase(const GameState& s, const TurnSolver::Plan& play, const duelprov::OpponentProfile* opp);
 inline unsigned For(const GameState& s, const TurnSolver::Plan& play, const duelprov::OpponentProfile* opp)
+{
+    const unsigned cyc = (cycconserve::On() && cycconserve::HasConservableCycle(play, s)) ? kCyclerConserve : 0u;
+    return ForBase(s, play, opp) | cyc;
+}
+inline unsigned ForBase(const GameState& s, const TurnSolver::Plan& play, const duelprov::OpponentProfile* opp)
 {
     const CardDatabase& db = CardDatabase::Instance();
     const int me = s.active_player_index;

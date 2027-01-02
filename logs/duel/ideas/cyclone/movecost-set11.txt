@@ -1,0 +1,148 @@
+total half-turns 2936, total cpu 463.3 h
+  pairing Cyclone -EE       cpu    223.4 h   48.2%
+  pairing EE      -Stompy   cpu     63.8 h   13.8%
+  pairing EE      -Merfolk  cpu     59.8 h   12.9%
+  pairing Cyclone -Stompy   cpu     55.2 h   11.9%
+  pairing Merfolk -Stompy   cpu     23.4 h    5.1%
+  pairing EE      -MBurn    cpu     17.0 h    3.7%
+  pairing MBurn   -Merfolk  cpu     10.8 h    2.3%
+  pairing Cyclone -MBurn    cpu      6.7 h    1.5%
+  pairing Cyclone -Merfolk  cpu      2.3 h    0.5%
+  pairing MBurn   -Stompy   cpu      0.8 h    0.2%
+
+== whole half-turn cpu (cpu_ms), per side deck vs opponent
+Cyclone vs EE: half-turn cpu                               n= 295 med=    431.4s p90=   1380.8s max=   4891.0s sum=    51.0h >60s=235
+Cyclone vs MBurn: half-turn cpu                            n=  38 med=    248.2s p90=    489.5s max=    831.2s sum=     3.1h >60s=36
+Cyclone vs Merfolk: half-turn cpu                          n=  15 med=    321.0s p90=    491.2s max=    665.4s sum=     1.2h >60s=12
+Cyclone vs Stompy: half-turn cpu                           n= 289 med=    242.9s p90=    874.3s max=   4044.2s sum=    35.9h >60s=243
+EE vs Cyclone: half-turn cpu                               n= 284 med=   1160.0s p90=   4568.7s max=  22231.2s sum=   172.4h >60s=230
+EE vs MBurn: half-turn cpu                                 n= 143 med=    192.0s p90=    567.4s max=   1354.7s sum=     9.4h >60s=101
+EE vs Merfolk: half-turn cpu                               n= 145 med=    350.2s p90=   2173.1s max=  15421.9s sum=    36.8h >60s=123
+EE vs Stompy: half-turn cpu                                n= 170 med=    296.2s p90=   1932.5s max=  24110.1s sum=    47.0h >60s=146
+MBurn vs Cyclone: half-turn cpu                            n=  40 med=    230.5s p90=    784.1s max=   1664.8s sum=     3.6h >60s=33
+MBurn vs EE: half-turn cpu                                 n= 145 med=    109.8s p90=    494.7s max=   1022.1s sum=     7.5h >60s=96
+MBurn vs Merfolk: half-turn cpu                            n= 176 med=     63.4s p90=    244.2s max=   1048.6s sum=     5.5h >60s=89
+MBurn vs Stompy: half-turn cpu                             n=  23 med=     28.7s p90=    186.4s max=    486.8s sum=     0.5h >60s=9
+Merfolk vs Cyclone: half-turn cpu                          n=  17 med=    122.5s p90=    352.3s max=   1238.0s sum=     1.1h >60s=12
+Merfolk vs EE: half-turn cpu                               n= 157 med=    308.9s p90=    917.6s max=  11356.4s sum=    23.0h >60s=125
+Merfolk vs MBurn: half-turn cpu                            n= 183 med=     66.2s p90=    232.8s max=   1374.9s sum=     5.3h >60s=97
+Merfolk vs Stompy: half-turn cpu                           n= 170 med=    264.5s p90=   1061.3s max=   1932.1s sum=    19.4h >60s=107
+Stompy vs Cyclone: half-turn cpu                           n= 288 med=    119.3s p90=    617.3s max=   1476.0s sum=    19.3h >60s=224
+Stompy vs EE: half-turn cpu                                n= 178 med=    157.3s p90=    821.8s max=   3452.1s sum=    16.8h >60s=132
+Stompy vs MBurn: half-turn cpu                             n=  23 med=     17.6s p90=    126.4s max=    290.1s sum=     0.3h >60s=7
+Stompy vs Merfolk: half-turn cpu                           n= 157 med=     22.8s p90=    290.9s max=    891.9s sum=     4.0h >60s=51
+
+== own search (cpu - dev) per half-turn
+Cyclone vs EE: own search                                  n= 295 med=    162.1s p90=    501.6s max=   1167.2s sum=    17.7h >60s=208
+Cyclone vs MBurn: own search                               n=  38 med=    218.9s p90=    473.8s max=    828.2s sum=     3.0h >60s=36
+Cyclone vs Merfolk: own search                             n=  15 med=    319.2s p90=    490.9s max=    626.7s sum=     1.2h >60s=12
+Cyclone vs Stompy: own search                              n= 289 med=    211.0s p90=    758.0s max=   3856.5s sum=    31.6h >60s=237
+EE vs Cyclone: own search                                  n= 284 med=     25.8s p90=    252.5s max=    452.0s sum=     7.2h >60s=120
+EE vs MBurn: own search                                    n= 143 med=     88.8s p90=    355.5s max=   1216.3s sum=     5.2h >60s=86
+EE vs Merfolk: own search                                  n= 145 med=     92.2s p90=    356.1s max=   1027.7s sum=     6.1h >60s=92
+EE vs Stompy: own search                                   n= 170 med=    165.1s p90=    591.1s max=  13287.9s sum=    14.9h >60s=112
+MBurn vs Cyclone: own search                               n=  40 med=     32.7s p90=     97.6s max=   1389.3s sum=     1.2h >60s=8
+MBurn vs EE: own search                                    n= 145 med=      4.8s p90=     56.3s max=    294.0s sum=     0.8h >60s=12
+MBurn vs Merfolk: own search                               n= 176 med=     44.3s p90=    236.9s max=    846.5s sum=     4.8h >60s=86
+MBurn vs Stompy: own search                                n=  23 med=     20.5s p90=    181.0s max=    484.4s sum=     0.5h >60s=8
+Merfolk vs Cyclone: own search                             n=  17 med=      0.2s p90=      4.7s max=     53.0s sum=     0.0h >60s=0
+Merfolk vs EE: own search                                  n= 157 med=     15.3s p90=    325.1s max=   1399.3s sum=     4.9h >60s=53
+Merfolk vs MBurn: own search                               n= 183 med=     23.5s p90=    116.7s max=    417.7s sum=     2.5h >60s=50
+Merfolk vs Stompy: own search                              n= 170 med=    161.1s p90=    740.4s max=   1453.4s sum=    13.1h >60s=99
+Stompy vs Cyclone: own search                              n= 288 med=      1.3s p90=     57.0s max=    356.2s sum=     1.8h >60s=29
+Stompy vs EE: own search                                   n= 178 med=     12.0s p90=    329.4s max=    733.9s sum=     4.9h >60s=56
+Stompy vs MBurn: own search                                n=  23 med=      1.9s p90=     72.3s max=    165.2s sum=     0.2h >60s=5
+Stompy vs Merfolk: own search                              n= 157 med=      9.1s p90=    211.0s max=    341.9s sum=     1.9h >60s=29
+
+== dev (forecasting the OPPONENT: main + counterfactual) per half-turn
+Cyclone forecasting EE: dev                                n= 295 med=    199.5s p90=    994.1s max=   4318.4s sum=    33.3h >60s=208
+Cyclone forecasting MBurn: dev                             n=  38 med=     13.8s p90=     27.3s max=     82.1s sum=     0.2h >60s=1
+Cyclone forecasting Merfolk: dev                           n=  15 med=      0.3s p90=     11.3s max=     38.8s sum=     0.0h >60s=0
+Cyclone forecasting Stompy: dev                            n= 289 med=     27.5s p90=    126.2s max=    858.0s sum=     4.3h >60s=74
+EE forecasting Cyclone: dev                                n= 284 med=   1055.3s p90=   4358.6s max=  22079.3s sum=   165.2h >60s=226
+EE forecasting MBurn: dev                                  n= 143 med=     28.6s p90=    385.2s max=    645.3s sum=     4.2h >60s=52
+EE forecasting Merfolk: dev                                n= 145 med=     72.1s p90=   2133.9s max=  15334.6s sum=    30.7h >60s=82
+EE forecasting Stompy: dev                                 n= 170 med=    142.3s p90=   1202.6s max=  23580.6s sum=    32.1h >60s=104
+MBurn forecasting Cyclone: dev                             n=  40 med=    199.0s p90=    327.7s max=   1132.3s sum=     2.4h >60s=31
+MBurn forecasting EE: dev                                  n= 145 med=     81.5s p90=    444.0s max=    989.1s sum=     6.7h >60s=87
+MBurn forecasting Merfolk: dev                             n= 176 med=      1.3s p90=     39.1s max=    634.7s sum=     0.7h >60s=3
+MBurn forecasting Stompy: dev                              n=  23 med=      6.0s p90=     37.6s max=     48.7s sum=     0.1h >60s=0
+Merfolk forecasting Cyclone: dev                           n=  17 med=    122.2s p90=    352.2s max=   1184.9s sum=     1.0h >60s=12
+Merfolk forecasting EE: dev                                n= 157 med=    211.6s p90=    605.6s max=  10639.6s sum=    18.1h >60s=122
+Merfolk forecasting MBurn: dev                             n= 183 med=     27.0s p90=    135.6s max=   1169.4s sum=     2.8h >60s=43
+Merfolk forecasting Stompy: dev                            n= 170 med=     25.8s p90=    603.2s max=   1223.1s sum=     6.3h >60s=51
+Stompy forecasting Cyclone: dev                            n= 288 med=    116.6s p90=    507.1s max=   1289.5s sum=    17.5h >60s=220
+Stompy forecasting EE: dev                                 n= 178 med=    101.4s p90=    581.9s max=   2950.6s sum=    11.9h >60s=121
+Stompy forecasting MBurn: dev                              n=  23 med=     11.9s p90=     59.0s max=    124.9s sum=     0.1h >60s=2
+Stompy forecasting Merfolk: dev                            n= 157 med=      3.9s p90=    168.6s max=    852.8s sum=     2.1h >60s=20
+
+== main forecasts only ([duel-dev]) per half-turn
+Cyclone forecasting EE: main fc                            n= 295 med=     11.6s p90=     87.6s max=    169.8s sum=     2.3h >60s=46
+Cyclone forecasting MBurn: main fc                         n=  38 med=      2.8s p90=     10.7s max=     34.0s sum=     0.1h >60s=0
+Cyclone forecasting Merfolk: main fc                       n=  15 med=      0.1s p90=      4.4s max=      7.1s sum=     0.0h >60s=0
+Cyclone forecasting Stompy: main fc                        n= 289 med=      1.2s p90=      8.9s max=     84.2s sum=     0.3h >60s=2
+EE forecasting Cyclone: main fc                            n= 284 med=     63.6s p90=    124.2s max=    255.0s sum=     5.0h >60s=145
+EE forecasting MBurn: main fc                              n= 143 med=      0.4s p90=     10.6s max=     17.0s sum=     0.1h >60s=0
+EE forecasting Merfolk: main fc                            n= 145 med=      0.3s p90=     11.3s max=    165.1s sum=     0.2h >60s=2
+EE forecasting Stompy: main fc                             n= 170 med=      1.5s p90=      9.4s max=     61.7s sum=     0.2h >60s=1
+MBurn forecasting Cyclone: main fc                         n=  40 med=    136.6s p90=    309.4s max=    338.6s sum=     1.7h >60s=31
+MBurn forecasting EE: main fc                              n= 145 med=     37.2s p90=    151.5s max=    275.3s sum=     2.3h >60s=52
+MBurn forecasting Merfolk: main fc                         n= 176 med=      1.3s p90=     28.9s max=     52.4s sum=     0.4h >60s=0
+MBurn forecasting Stompy: main fc                          n=  23 med=      3.1s p90=     10.8s max=     30.4s sum=     0.0h >60s=0
+Merfolk forecasting Cyclone: main fc                       n=  17 med=    122.2s p90=    222.7s max=    288.0s sum=     0.6h >60s=12
+Merfolk forecasting EE: main fc                            n= 157 med=     55.3s p90=    104.9s max=    286.3s sum=     2.7h >60s=61
+Merfolk forecasting MBurn: main fc                         n= 183 med=      6.0s p90=     23.1s max=     62.3s sum=     0.5h >60s=1
+Merfolk forecasting Stompy: main fc                        n= 170 med=      2.5s p90=     11.2s max=     31.4s sum=     0.2h >60s=0
+Stompy forecasting Cyclone: main fc                        n= 288 med=     75.3s p90=    195.8s max=    566.7s sum=     7.7h >60s=184
+Stompy forecasting EE: main fc                             n= 178 med=     51.8s p90=    284.2s max=    519.6s sum=     4.3h >60s=75
+Stompy forecasting MBurn: main fc                          n=  23 med=      0.8s p90=     14.9s max=     46.8s sum=     0.0h >60s=0
+Stompy forecasting Merfolk: main fc                        n= 157 med=      2.9s p90=     43.6s max=    278.6s sum=     0.7h >60s=14
+
+== own search per VOTE (own / #votes in that half-turn; half-turns with >=1 vote)
+Cyclone vs EE: own/vote (votes/ht med 1 max 4)             n= 285 med=    124.1s p90=    317.7s max=    730.6s sum=    11.8h >60s=188
+Cyclone vs MBurn: own/vote (votes/ht med 1.0 max 62)       n=  37 med=    212.5s p90=    409.3s max=    586.0s sum=     2.5h >60s=34
+Cyclone vs Merfolk: own/vote (votes/ht med 1 max 6)        n=  15 med=    227.6s p90=    453.4s max=    490.9s sum=     1.0h >60s=12
+Cyclone vs Stompy: own/vote (votes/ht med 1 max 8)         n= 281 med=    194.7s p90=    704.7s max=   2272.5s sum=    23.1h >60s=214
+EE vs Cyclone: own/vote (votes/ht med 1.0 max 5)           n= 284 med=     23.1s p90=    164.5s max=    427.8s sum=     5.1h >60s=112
+EE vs MBurn: own/vote (votes/ht med 1 max 61)              n= 137 med=     89.5s p90=    355.5s max=   1216.3s sum=     5.1h >60s=84
+EE vs Merfolk: own/vote (votes/ht med 1 max 6)             n= 145 med=     84.7s p90=    356.1s max=   1027.7s sum=     5.7h >60s=89
+EE vs Stompy: own/vote (votes/ht med 1.0 max 3)            n= 169 med=    150.1s p90=    454.1s max=  13287.9s sum=    12.6h >60s=111
+MBurn vs Cyclone: own/vote (votes/ht med 1.0 max 5)        n=  39 med=     25.4s p90=     66.1s max=   1389.3s sum=     1.1h >60s=6
+MBurn vs EE: own/vote (votes/ht med 1 max 56)              n= 138 med=      2.6s p90=     56.3s max=    147.0s sum=     0.7h >60s=12
+MBurn vs Merfolk: own/vote (votes/ht med 1.0 max 3)        n= 176 med=     44.3s p90=    219.6s max=    846.5s sum=     4.5h >60s=86
+MBurn vs Stompy: own/vote (votes/ht med 1 max 2)           n=  22 med=     21.6s p90=    181.0s max=    484.4s sum=     0.4h >60s=8
+Merfolk vs Cyclone: own/vote (votes/ht med 1 max 5)        n=  16 med=      0.1s p90=      8.3s max=     53.0s sum=     0.0h >60s=0
+Merfolk vs EE: own/vote (votes/ht med 1 max 5)             n= 151 med=     14.7s p90=    248.1s max=   1399.3s sum=     3.9h >60s=46
+Merfolk vs MBurn: own/vote (votes/ht med 1 max 58)         n= 180 med=     22.4s p90=    112.6s max=    417.7s sum=     2.3h >60s=43
+Merfolk vs Stompy: own/vote (votes/ht med 1.0 max 2)       n= 163 med=    204.1s p90=    740.4s max=   1453.4s sum=    12.8h >60s=99
+Stompy vs Cyclone: own/vote (votes/ht med 1.0 max 6)       n= 287 med=      0.9s p90=     55.5s max=    356.2s sum=     1.7h >60s=28
+Stompy vs EE: own/vote (votes/ht med 1.0 max 5)            n= 170 med=     15.2s p90=    250.7s max=    719.8s sum=     4.4h >60s=54
+Stompy vs MBurn: own/vote (votes/ht med 1 max 2)           n=  22 med=      3.8s p90=     72.3s max=    165.2s sum=     0.2h >60s=4
+Stompy vs Merfolk: own/vote (votes/ht med 1 max 6)         n= 156 med=      7.4s p90=    212.0s max=    341.9s sum=     1.9h >60s=28
+
+== top 25 half-turns involving Cyclone (by cpu)
+AB__cIW__Cyclone__EE__00             r4 B EE       cpu=   22231s dev=   22079s main=    203s cf=   21877s own=   152s votes=1 maxcands=20 extraMu=0.9
+S10r__EE__Cyclone__01                r3 A EE       cpu=   21989s dev=   21760s main=    111s cf=   21648s own=   229s votes=2 maxcands=3 extraMu=3.8
+AB__vADK__Cyclone__EE__00            r4 B EE       cpu=   15805s dev=   15595s main=    111s cf=   15484s own=   210s votes=3 maxcands=21 extraMu=1.4
+S10r__Cyclone__EE__00                r3 B EE       cpu=   14233s dev=   14021s main=    139s cf=   13882s own=   212s votes=1 maxcands=18 extraMu=1.1
+S10r__Cyclone__EE__00                r2 B EE       cpu=   14201s dev=   14072s main=    255s cf=   13817s own=   130s votes=1 maxcands=19 extraMu=0.7
+AB__vGATE__Cyclone__EE__00           r4 B EE       cpu=   13727s dev=   13584s main=    174s cf=   13409s own=   143s votes=1 maxcands=29 extraMu=0.8
+AB__eCAST__Cyclone__EE__00           r4 B EE       cpu=   13700s dev=   13548s main=    166s cf=   13382s own=   152s votes=1 maxcands=29 extraMu=0.8
+AB__ctl__Cyclone__EE__00             r4 B EE       cpu=   13641s dev=   13496s main=    170s cf=   13326s own=   145s votes=1 maxcands=29 extraMu=0.8
+AB__cRCT__Cyclone__EE__00            r4 B EE       cpu=   13630s dev=   13486s main=    172s cf=   13314s own=   143s votes=1 maxcands=29 extraMu=0.8
+AB__eWAVE__Cyclone__EE__00           r4 B EE       cpu=   13617s dev=   13466s main=    172s cf=   13294s own=   151s votes=1 maxcands=29 extraMu=0.8
+AB__cPH__Cyclone__EE__00             r4 B EE       cpu=   13469s dev=   13323s main=    167s cf=   13155s own=   146s votes=1 maxcands=29 extraMu=0.8
+S10r__Cyclone__EE__01                r2 B EE       cpu=   10370s dev=   10108s main=    108s cf=   10000s own=   262s votes=2 maxcands=10 extraMu=0.8
+AB__ctl__EE__Cyclone__00             r3 A EE       cpu=    9159s dev=    8905s main=     86s cf=    8818s own=   254s votes=2 maxcands=5 extraMu=23.0
+AB__cRCT__EE__Cyclone__00            r3 A EE       cpu=    9106s dev=    8849s main=     91s cf=    8758s own=   257s votes=2 maxcands=6 extraMu=10.6
+AB__eWAVE__EE__Cyclone__00           r3 A EE       cpu=    9045s dev=    8768s main=     86s cf=    8682s own=   277s votes=2 maxcands=5 extraMu=23.0
+AB__cPH__EE__Cyclone__00             r3 A EE       cpu=    9019s dev=    8747s main=     85s cf=    8661s own=   272s votes=2 maxcands=5 extraMu=23.0
+S10r__EE__Cyclone__01                r2 A EE       cpu=    8765s dev=    8385s main=     84s cf=    8301s own=   380s votes=1 maxcands=4 extraMu=2.0
+S10r__Cyclone__EE__01                r3 B EE       cpu=    8717s dev=    8650s main=     85s cf=    8566s own=    67s votes=1 maxcands=4 extraMu=0.3
+S10r__Cyclone__EE__00                r4 B EE       cpu=    8240s dev=    8238s main=    142s cf=    8096s own=     2s votes=2 maxcands=1 extraMu=0.0
+AB__cPB__Cyclone__EE__01             r2 B EE       cpu=    7617s dev=    7279s main=     46s cf=    7232s own=   338s votes=3 maxcands=16 extraMu=1.5
+AB__cPB__EE__Cyclone__00             r4 A EE       cpu=    7506s dev=    7374s main=     49s cf=    7325s own=   131s votes=2 maxcands=6 extraMu=3.7
+AB__cIW__Cyclone__EE__01             r2 B EE       cpu=    7059s dev=    6658s main=     50s cf=    6608s own=   401s votes=2 maxcands=22 extraMu=1.7
+AB__cLAST__Cyclone__EE__01           r2 B EE       cpu=    6116s dev=    5809s main=     46s cf=    5763s own=   308s votes=3 maxcands=15 extraMu=1.3
+AB__cIW__Cyclone__EE__01             r4 B EE       cpu=    6056s dev=    6022s main=     27s cf=    5994s own=    34s votes=2 maxcands=1 extraMu=0.0
+AB__cPB__Cyclone__EE__01             r3 B EE       cpu=    5183s dev=    5126s main=     42s cf=    5084s own=    57s votes=1 maxcands=5 extraMu=0.2
