@@ -1,6 +1,11 @@
 #include "MerfolkDuel.h"
 #include "../../core/SpellEffects.h"
 #include "DeckPrunes.h"
+#include "../DuelDefenderModel.h"   // s12fix-deck3 item 1: dueldef::ProjectionBaseDef (the Wave projection's card)
+
+#include <cstdio>
+#include <map>
+#include <string>
 // Merfolk duel overrides (see MerfolkDuel.h). The out-of-line DuelName() anchors the class's vtable in this file.
 
 const char* MerfolkDuel::DuelName() const { return "MerfolkDuel"; }
@@ -193,14 +198,93 @@ void MerfolkDuel::IslandizeHostOrder(const GameState& s, int controller, std::ve
 }
 
 // ==== prunes-deck item 7: AETHER VIAL WINDOWS BY PURPOSE (duel/DeckPrunes.h; MTG_DUEL_VIAL_WINDOWS, DEFAULT OFF) ========
+// ==== s12fix-deck3 item 1 (set 11 FIX-QUEUE #39): SINK INTO STUPOR ON A CHARGED PARALLAX WAVE WAITS FOR THE END STEP ====
+// MTG_DUEL_SINK_WAVE_EOT, DEFAULT OFF (a LOSSY provider restriction: the USER's call after its census + A/B; logs/duel/
+// s12fix-deck3.md). AB__CH__EE__Merfolk__00 r4 seq 42 / r5 seq 53: Merfolk bounced Enchanted Evening's Parallax Wave in
+// its own main 1; EE answered by exiling four Merfolk with the Wave's counters, they came back summoning sick, and the
+// attack was lost twice (the game with it). The same Sink cast in EE's END STEP (OpponentResponses section 6 offers
+// Sink's permanent mode there) brings the exiled team back before our turn, untapped and able to attack, and EE cannot
+// recast the Wave (a sorcery-speed enchantment) before that attack; cast in our own main, the Wave is back (five fresh
+// counters) before our next one.
+// THE RULE (search enumerations only, g_search_candidate_enum, like the Vial windows rule: the beyond-horizon playout
+// models no instant window, so its main-phase cast is its stand-in): an own-turn cast of a single-target bounce (Sink into
+// Stupor; IsSingleTargetBounceSpell) whose target is the OTHER side's fade-exile source (Parallax Wave's projection,
+// card data: fade_exile_target_creature) still holding a counter is not offered when the bounce buys nothing this turn:
+//   * in MAIN 2 always (our attack is over; the end step returns the same Wave one turn later for EE), and
+//   * in MAIN 1 when the Wave's counters cover every creature of ours that could attack this turn (CanAttackFull): the
+//     defender's answer (dueldef::ApplyDefenderWaveRemovalResponse, the search model) would exile them all in response,
+//     so no attack is gained. With fewer counters than attackers the main-1 bounce clears the way for the surplus and
+//     stays offered (the search prices it).
+// Every other target, the spell mode, and "do nothing more" stay offered; human play keeps everything.
+// WHY IT IS LOSSY (hence OFF): waiting gives the Wave's controller a turn -- a Sterling Grove cast then shrouds the Wave (no
+// end-step target at all), an Opalescence makes the Wave + Opalescence loop live (the end-step bounce is answered by the
+// for-good loop), and a Wave held in hand over its upkeep loses a fade counter only if it stays. The bounce's spell mode
+// against that Opalescence / Grove cast remains offered in their after-cast window.
+// CENSUS (MTG_DUEL_SINK_WAVE_EOT_CENSUS=1, print only, either lever state): one stderr line per (job, site, verdict) at the
+// first firing and every power of two after it -- `drop` (the lever removed the cast), `would` (lever off: it would have).
+namespace
+{
+bool SinkWaveEotOn()
+{
+    static const bool env = EnvOn("MTG_DUEL_SINK_WAVE_EOT");   // DEFAULT OFF (lossy; USER-owned); =1 on
+    return env;
+}
+bool SinkWaveEotCensusOn()
+{
+    static const bool env = EnvOn("MTG_DUEL_SINK_WAVE_EOT_CENSUS");   // print only
+    return env;
+}
+void SinkWaveEotCensus(const char* site, bool dropped)
+{
+    if (!SinkWaveEotCensusOn()) { return; }
+    thread_local std::map<std::string, long long> t_n;
+    const char* job = heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-";
+    const std::string key = std::string(job) + "|" + site + "|" + (dropped ? "drop" : "would");
+    const long long n = ++t_n[key];
+    if ((n & (n - 1)) != 0) { return; }
+    std::fprintf(stderr, "[sinkwave-census] job=%s site=%s verdict=%s n=%lld\n", job, site, dropped ? "drop" : "would", n);
+}
+}   // namespace
+
+// True when `a` is an own-turn bounce of the other side's charged fade-exile source that buys nothing this turn (above).
+bool SinkWaveWaitsForEndStep(const GameState& s, const Action& a, bool is_pre_combat)
+{
+    if (a.kind != Action::Kind::CastFromHand || a.enchant_target <= 0 || !s.duel_hex_search) { return false; }
+    const CardDefinition* d = a.def != nullptr ? a.def : CardDatabase::Instance().Lookup(a.card_name.str());
+    if (d == nullptr || !IsSingleTargetBounceSpell(d->params)) { return false; }
+    const int me = s.active_player_index;
+    const Permanent* wave = nullptr;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.card.m_number == a.enchant_target) { wave = &p; break; }
+    }
+    if (wave == nullptr || wave->controller_index == me || wave->fade_counters < 1) { return false; }
+    const CardDefinition* wd = dueldef::ProjectionBaseDef(*wave);
+    if (wd == nullptr || !wd->params.fade_exile_target_creature) { return false; }
+    if (!is_pre_combat) { return true; }
+    int attackers = 0;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index == me && CanAttackFull(q, s.battlefield, me)) { ++attackers; }
+    }
+    return wave->fade_counters >= attackers;
+}
+
 bool MerfolkDuel::RestrictsCollectedActions() const
 {
-    return deckprune::VialWindowsOn() || DuelBase<MerfolkProvider>::RestrictsCollectedActions();
+    return deckprune::VialWindowsOn() || SinkWaveEotOn() || SinkWaveEotCensusOn()
+        || DuelBase<MerfolkProvider>::RestrictsCollectedActions();
 }
 
 bool MerfolkDuel::CollectedActionAllowed(const GameState& s, const Action& a, bool is_pre_combat) const
 {
     if (!DuelBase<MerfolkProvider>::CollectedActionAllowed(s, a, is_pre_combat)) { return false; }
+    if ((SinkWaveEotOn() || SinkWaveEotCensusOn()) && g_search_candidate_enum
+        && SinkWaveWaitsForEndStep(s, a, is_pre_combat))
+    {
+        SinkWaveEotCensus(is_pre_combat ? "main1" : "main2", SinkWaveEotOn());
+        if (SinkWaveEotOn()) { return false; }
+    }
     // The searched enumerations only: the playout (g_search_candidate_enum false) models no instant window, so a put held
     // for the opponent's end step would never land there; its main-phase put is the nearest stand-in.
     if (!deckprune::VialWindowsOn() || a.kind != Action::Kind::ActivateVial || !g_search_candidate_enum) { return true; }

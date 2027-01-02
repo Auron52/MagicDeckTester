@@ -16,6 +16,9 @@
 // s12fix-cyc item 5 (MTG_DUEL_DEF_HAND_CYCLE_FOV): the defender's sampled-hand Force of Vigor at a replaced cycle. Defined in
 // DuelDefenderModel.cpp; declared here and in its unit test, not in DuelDefenderModel.h (kept untouched for the incremental build).
 namespace dueldef { int ApplyDefenderHandForceAtCycle(GameState& s, const CardDefinition& cycled); }
+// s12fix-deck3 item 1 (MTG_DUEL_DEF_WAVE_REMOVAL_RESPONSE): the defender's Wave answers a removal of itself (its counters
+// exile our creatures before it leaves). Same declaration rule as above (DuelDefenderModel.cpp).
+namespace dueldef { int ApplyDefenderWaveRemovalResponse(GameState& s, int wave_number, bool pre_combat); }
 #include "Blocking.h"            // ctrlblock::AttackerAnswerModelScope (the attacker's own answer to blocks, duel)
 #include "EscStats.h"               // per-thread escalation taken/discarded tallies (diagnostic)
 #include "ContPinScope.h"
@@ -90420,6 +90423,16 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                          && state.stack[picked[0].index].type == StackEntry::EntryType::Spell)
                 { ci = -1; spell_idx = picked[0].index; }
             }
+            // s12fix-deck3 item 1 (DuelDefenderModel.cpp ApplyDefenderWaveRemovalResponse, MTG_DUEL_DEF_WAVE_REMOVAL_RESPONSE,
+            // DEFAULT ON): the bounce targets the defender's charged Parallax Wave projection -- with the spell on the stack
+            // the Wave spends its counters exiling our creatures, which return (new objects) when the bounce resolves. Search
+            // and rollout only: the active side's REAL state meets the defender's real after-cast window instead.
+            if (ci >= 0 && state.duel_hex_search && !(duelhook::t_real != nullptr && &state == duelhook::t_real))
+            {
+                const int tnum = state.battlefield[static_cast<std::size_t>(ci)].card.m_number;
+                if (dueldef::ApplyDefenderWaveRemovalResponse(state, tnum, is_pre_combat) > 0)
+                { ci = BounceTargetIndex(state, state.active_player_index, tnum, bscope); }
+            }
             if (ci >= 0)
             {
                 BounceOpponentNonlandAt(state, ci);
@@ -91419,7 +91432,17 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         if (!remand_countered && def.params.destroy_opp_enchantments_then_own_if_untapped_land)
         { ResolveCalmingVerse(state, state.active_player_index, def, tutor_target); }
         if (!remand_countered && def.params.destroy_up_to_artifacts_enchantments > 0)
-        { ResolveDestroyUpToArtEnch(state, state.active_player_index, def, tutor_target); }
+        {
+            // s12fix-deck3 item 1 (MTG_DUEL_DEF_WAVE_REMOVAL_RESPONSE): a pinned target that is the defender's charged Wave
+            // answers first (search and rollout only; the bounce branch's comment).
+            std::vector<int> fov_nums;
+            if (state.duel_hex_search && !(duelhook::t_real != nullptr && &state == duelhook::t_real)
+                && DestroyUpToArtEnchPinTargets(tutor_target, fov_nums))
+            {
+                for (const int n : fov_nums) { (void)dueldef::ApplyDefenderWaveRemovalResponse(state, n, is_pre_combat); }
+            }
+            ResolveDestroyUpToArtEnch(state, state.active_player_index, def, tutor_target);
+        }
         // Creeping Renaissance (W1-3): the searched type pin (executor twin in EffectHandler::ResolveImpl, lockstep).
         if (!remand_countered && def.params.gy_return_all_of_chosen_type)
         { ResolveReturnAllOfChosenType(state, state.active_player_index, def, tutor_target); }

@@ -672,4 +672,100 @@ bool TapsOutIntoHexTax(const GameState& s, const std::vector<Action>& cands, con
     if (!counterable || !DuelOtherSideShowsHexcatcher(s)) { return false; }
     return mv >= AvailableManaPool(s).Total();
 }
+
+// S12FIX-DECK3 item 1 (set 11 FIX-QUEUE #39; logs/duel/s12fix-deck3.md). THE DEFENDER'S WAVE ANSWERS ITS OWN REMOVAL.
+// The Wave model above (ApplyDefenderAttackerExile) prices a Parallax Wave only in the rollout COMBAT. A spell of ours
+// that removes the Wave projection (Sink into Stupor's bounce; Force of Vigor's destroy) simply took it away, so the
+// own-turn search saw "bounce the Wave in main 1, then swing for lethal" with no Wave in the combat:
+// AB__CH__EE__Merfolk__00 r4 seq 41 -- all 8 worlds proposed {land + Sink into Stupor -> Parallax Wave} as "win T4". In the
+// real game Enchanted Evening answered in its after-cast window: with the Sink on the stack it spent the Wave's counters
+// exiling Kumena's Speaker, Lord of Atlantis, Master of the Pearl Trident and Merfolk Mistbinder; the Wave left, they came
+// back as NEW objects (CR 400.7, summoning sick, CR 302.6), and Merfolk lost that attack -- and, after the Wave was recast,
+// the next one (r5 seq 53). A Wave that is leaving loses its counters anyway, so spending them in response costs the
+// defender nothing: the response is its dominant play whenever an exile removes something (a creature that could still
+// attack this turn returns unable to; a token ceases to exist, CR 111.7).
+// Modelled here, SEARCH AND ROLLOUT ONLY (GameState::duel_hex_search; the caller skips the active side's REAL state,
+// duelhook::t_real, whose spell meets the defender's real after-cast window), called with the removal spell on the stack,
+// BEFORE it resolves: the Wave projection `wave_number` (the defender's, a fade-exile source with a counter) exiles our
+// creatures best-first -- tokens, then (before combat only: `pre_combat`) every creature that could still attack this turn
+// (CanAttackFull) and would lose that by re-entering (no haste keyword), highest combat power first -- one counter each,
+// LINKED to the Wave (FadeExilePermanent), so when the removal resolves the Wave's leave trigger returns them
+// (ReturnExiledUntilLeaves: PutCardOntoBattlefield, a new object). With the Wave + Opalescence loop live
+// (DefenderAttackerExile().loop) the counters come back, so every targetable creature is exiled for good (unlinked), as
+// the combat model's loop branch does. Nothing is removed from the search: every line is still offered (the bounce in
+// main 1, at the end step, or not at all); only the predicted outcome of removing a charged Wave is the real one.
+// Stated approximations: (1) only the removed Wave's own counters answer (a second Wave's exiles would be the combat
+// model's); (2) the loop's self-exile in response (the Wave dodging the removal and returning with five counters) is not
+// modelled, only the for-good exiles; (3) a returning creature's enter triggers fire (the real ones would too).
+// MTG_DUEL_DEF_WAVE_REMOVAL_RESPONSE (DEFAULT ON: a model correction in the line of the USER's 2026-12-13 ruling that
+// the active side models Enchanted Evening's defence; =0 is the A/B control arm). Returns the creatures exiled.
+bool WaveRemovalResponseOn()
+{
+    static const bool env = EnvOn("MTG_DUEL_DEF_WAVE_REMOVAL_RESPONSE", true);   // DEFAULT ON; =0 off
+    return env;
+}
+int ApplyDefenderWaveRemovalResponse(GameState& s, int wave_number, bool pre_combat)
+{
+    if (!s.duel_hex_search || wave_number <= 0 || !WaveRemovalResponseOn()) { return 0; }
+    const int def = 1 - s.active_player_index;
+    const int me = s.active_player_index;
+    const auto find_wave = [&s, def, wave_number]() -> int
+    {
+        for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+        {
+            const Permanent& w = s.battlefield[static_cast<std::size_t>(i)];
+            if (w.card.m_number != wave_number || w.controller_index != def) { continue; }
+            const CardDefinition* d = ProjectionBaseDef(w);
+            return (d != nullptr && d->params.fade_exile_target_creature) ? i : -1;
+        }
+        return -1;
+    };
+    const int wi0 = find_wave();
+    if (wi0 < 0 || s.battlefield[static_cast<std::size_t>(wi0)].fade_counters < 1) { return 0; }
+    const bool loop = DefenderAttackerExile(s).loop;
+    const int cap = loop ? kUnbounded : s.battlefield[static_cast<std::size_t>(wi0)].fade_counters;
+    const std::string src_name = s.battlefield[static_cast<std::size_t>(wi0)].card.m_name.str();
+
+    // The picks, best first: rank 2 = a token (it ceases to exist), rank 1 = a creature the exile costs its attack (or,
+    // under the loop, any creature: it is gone for good); ties by combat power, then battlefield order.
+    struct Pick { int num; int rank; int power; int pos; };
+    std::vector<Pick> picks;
+    for (int bi = 0; bi < static_cast<int>(s.battlefield.size()); ++bi)
+    {
+        const Permanent& q = s.battlefield[static_cast<std::size_t>(bi)];
+        if (q.controller_index != me || !FadeExileTargetLegal(s, q, def)) { continue; }
+        const bool token = q.is_token || GameState::IsSpawnNumber(q.card.m_number);
+        int rank = 0;
+        if (token) { rank = 2; }
+        else if (loop) { rank = 1; }
+        else if (pre_combat && CanAttackFull(q, s.battlefield, me) && !q.card.HasKeyword(Keyword::Haste)) { rank = 1; }
+        if (rank == 0) { continue; }
+        picks.push_back({ q.card.m_number, rank, std::max(0, CombatPowerOf(q, s)), bi });
+    }
+    if (picks.empty()) { return 0; }
+    std::stable_sort(picks.begin(), picks.end(), [](const Pick& a, const Pick& b)
+    {
+        if (a.rank != b.rank) { return a.rank > b.rank; }
+        if (a.power != b.power) { return a.power > b.power; }
+        return a.pos < b.pos;
+    });
+    int exiled = 0;
+    const bool spec = g_tap_speculating;
+    g_tap_speculating = true;   // a projection of the other side's response: no play events, ever
+    for (const Pick& pk : picks)
+    {
+        if (exiled >= cap) { break; }
+        const int wi = find_wave();
+        if (wi < 0) { break; }
+        Permanent& w = s.battlefield[static_cast<std::size_t>(wi)];
+        if (!loop)
+        {
+            if (w.fade_counters < 1) { break; }
+            --w.fade_counters;   // the cost (CR 602.2b)
+        }
+        if (FadeExilePermanent(s, def, wave_number, src_name, pk.num, /*linked=*/!loop)) { ++exiled; }
+    }
+    g_tap_speculating = spec;
+    return exiled;
+}
 }   // namespace dueldef

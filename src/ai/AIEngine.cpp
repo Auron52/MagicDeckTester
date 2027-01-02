@@ -8232,6 +8232,40 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                     }
                                 }
                             }
+                            // s12fix-deck3 item 3 (duel/CyclerConserve.h EotDeferrableCycle / EotCycleRival; MTG_NCK_EOT_CYCLE_LAST,
+                            // DEFAULT OFF, a USER-owned tie order; census MTG_NCK_EOT_CYCLE_CENSUS): a pick whose main-phase cycle
+                            // could wait for the opponent's end step (nothing this turn can use its draw) yields to an equal-wins
+                            // candidate without one, unless the pick is consistently better.
+                            if ((cycconserve::EotCycleLastOn() || cycconserve::EotCycleCensusOn()) && best >= 0 && agg_idx.size() > 1
+                                && !cline[agg_idx[static_cast<std::size_t>(best)]].phases.empty())
+                            {
+                                const GameState& cv = views[0];   // the blind view
+                                const int mana0 = holdhint::TurnMana(cv);
+                                const int mana_nodrop = AvailableManaPool(cv).Total();
+                                std::vector<char> dfr(agg_idx.size(), 0), kp(agg_idx.size(), 1);
+                                for (std::size_t i = 0; i < agg_idx.size(); ++i)
+                                {
+                                    if (cline[agg_idx[i]].phases.empty()) { kp[i] = 0; continue; }
+                                    const TurnSolver::Plan& tp = cline[agg_idx[i]].phases.front().plan;
+                                    const bool drop = tp.land_decided && !tp.land_to_play.empty();
+                                    dfr[i] = cycconserve::EotDeferrableCycle(tp, cv, drop ? mana0 : mana_nodrop) ? 1 : 0;
+                                }
+                                const int r = cycconserve::EotCycleRival(agg_vals, best, dfr, kp, m_max_turns);
+                                if (r >= 0)
+                                {
+                                    const bool apply = cycconserve::EotCycleLastOn();
+                                    if (cycconserve::EotCycleCensusOn() || s_fd_trace || s_nck_trace)
+                                    {
+                                        const char* job = heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-";
+                                        std::fprintf(stderr, "[eotcyc] job=%s T%d pick=%zu {%s} rival=%zu {%s} applied=%d\n", job,
+                                                     state.turn_number, agg_idx[static_cast<std::size_t>(best)],
+                                                     cand[agg_idx[static_cast<std::size_t>(best)]].c_str(),
+                                                     agg_idx[static_cast<std::size_t>(r)], cand[agg_idx[static_cast<std::size_t>(r)]].c_str(),
+                                                     apply ? 1 : 0);
+                                    }
+                                    if (apply) { best = r; }
+                                }
+                            }
                             const bool yl_pass = best >= 0 && cand[agg_idx[static_cast<std::size_t>(best)]] == "<pass>";
                             const bool yl_land = best >= 0 && !yl_pass && nck::IdleLandOnlyOn()
                                 && !cline[agg_idx[static_cast<std::size_t>(best)]].phases.empty()
@@ -8258,6 +8292,14 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                                || (is_pre_combat_main && !one_main && !land_only)) ? 1 : 0;
                                     ext[i] = yl_land ? (nck::ExtendsLandOnly(lead_plan, tp) ? 1 : 0) : 1;
                                     pref[i] = nck::MakesLandDrop(tp) ? 1 : 0;
+                                }
+                                // s12fix-deck3 item 2 (duel/HoldHints.h TwinExtends, MTG_NCK_IDLE_TWIN_EXTENDS, DEFAULT ON): a
+                                // strictly cheaper life twin of a rival that extends the land-only lead extends it too.
+                                if (yl_land && twin_rc.size() == n)
+                                {
+                                    const int tw = holdhint::TwinExtends(ext, twin_rc);
+                                    if (tw > 0 && (s_fd_trace || s_nck_trace))
+                                    { std::fprintf(stderr, "[nc-k]   idle yields: %d cheaper life twin(s) admitted as rivals\n", tw); }
                                 }
                                 const int r = nck::IdleRival(agg_vals, best, keep, isp, hold, excl, m_max_turns, surv,
                                                              nck::NowinSurvivalOn() ? state.turn_number : -1,

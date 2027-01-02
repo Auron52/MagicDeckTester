@@ -29,6 +29,7 @@
 //
 // Inert when off (every function below returns "nothing" and the call sites skip): byte-identical play.
 #include <algorithm>
+#include <cmath>
 #include <string>
 #include <vector>
 
@@ -150,5 +151,80 @@ inline std::vector<char> HoldTwinMask(const std::vector<std::string>& keys,
         }
     }
     return out;
+}
+
+// ==== s12fix-deck3 item 3 (set 11 FIX-QUEUE #41; logs/duel/s12fix-deck3.md): A MAIN-PHASE CYCLE THAT COULD WAIT FOR THE
+// OPPONENT'S END STEP. MTG_NCK_EOT_CYCLE_LAST, DEFAULT OFF (a USER-owned tie order, never a prune).
+// ctl__Cyclone__Merfolk__01 r1 seq 8: T1 Island, then Curator of Mysteries cycled at sorcery speed ({U}: the last mana),
+// chosen over T1 Ponder on a summed-win-turn edge (Curator 6/8 T5 nw T8 T7 T7 T7 T9 nw, Ponder 6/8 T6 nw T8 T8 T8 T7 T7
+// nw). Cycling is an instant-speed ability, and the duel already offers it at the opponent's END STEP
+// (OpponentResponses.cpp section 6): cycled there, the card drawn arrives for the same turn of ours, the mana stays up
+// through the opponent's turn, and we see that turn first. The own-turn search cannot price that timing (its lines hold no
+// off-turn window), so the main-phase cycle wins ties it should not.
+// DEFERRABLE (EotDeferrableCycle, on the root view `s`): the plan cycles walk fuel (IsFuel: a nonland cycler that is not
+// the replacer, not a typecycler) with NO cycle-draw replacer live (ReplacerOut at the root, or cast earlier in the plan:
+// a Cyclone walk's free cast is a sorcery-speed payoff this turn, the USER's exception), the land drop is already spent
+// (made this turn, or made by the plan before the cycle, so a drawn land could not be played), no ritual in the plan,
+// and nothing is left to cast what the cycle draws: the plan's mana spent (every declared action's cost but the land drop
+// and fetch cracks) reaches the side's mana this turn (holdhint::TurnMana's read: untapped production + one for a land
+// drop the plan makes). Its top of library must not be KNOWN (a known top is the Deluge cycler rule's case).
+// THE RULE (ON): after the vote's Pick (and the cycler conservation order), when the pick's root plan holds a deferrable
+// cycle and another kept candidate WITHOUT one wins exactly as many worlds, is present on every world, and the pick is not
+// consistently better than it (nck::IdleConsistent), the best such candidate by nck::Better is played instead. ORDER among
+// equal-wins candidates only: a difference in worlds won always decides, every candidate is still scored, and "do nothing
+// more" is untouched. CENSUS (MTG_NCK_EOT_CYCLE_CENSUS=1, print only, either lever state): one stderr line per firing,
+// "[eotcyc] job=.. T.. pick=.. rival=.. applied=0|1".
+inline bool EotCycleLastOn() { return EnvOn("MTG_NCK_EOT_CYCLE_LAST"); }        // DEFAULT OFF; read per call (unit tests)
+inline bool EotCycleCensusOn() { return EnvOn("MTG_NCK_EOT_CYCLE_CENSUS"); }    // print only
+// `mana` = the side's mana this turn before the plan (AvailableManaPool total + 1 when the plan makes the land drop and
+// none was made this turn); the caller computes it (HoldHints.h's TurnMana shape) so this stays pure.
+inline bool EotDeferrableCycle(const TurnSolver::Plan& p, const GameState& s, int mana)
+{
+    if (!s.deck_has_cycle_draw_replacement) { return false; }
+    const int me = s.active_player_index;
+    const Player& pl = s.players[static_cast<std::size_t>(me)];
+    if (pl.library.size() > 0 && pl.library.KnownAt(0)) { return false; }
+    const bool plan_drop = p.land_decided && !p.land_to_play.empty();
+    if (pl.lands_played_this_turn == 0 && !plan_drop) { return false; }   // a drawn land could still be the drop
+    bool live = ReplacerOut(s, me);
+    bool fuel_cycle = false;
+    int spent = 0;
+    for (const Action& a : p.actions)
+    {
+        const CardDefinition* d = a.def != nullptr ? a.def : CardDatabase::Instance().Lookup(a.card_name);
+        if (a.kind == Action::Kind::PlayLand || TurnSolver::IsLandSearchActivation(a)) { continue; }
+        if (a.kind == Action::Kind::CastFromHand && IsReplacer(d)) { live = true; }
+        if (d != nullptr && d->params.ritual_floating_mana > 0) { return false; }
+        if (!a.free_cast) { spent += a.cost.ManaValue(); }
+        if (a.kind == Action::Kind::DigDraw && !a.dig_sacrifice && !live && IsFuel(d)) { fuel_cycle = true; }
+        if (a.kind == Action::Kind::DigDraw && live) { return false; }   // a walk this turn: the USER's exception
+    }
+    return fuel_cycle && spent >= mana;
+}
+// The candidate the pick `lead` yields to, or -1. `deferrable[c]` = EotDeferrableCycle of candidate c's root plan; `keep[c]`
+// == 0 excludes c (empty = all kept). Pure; unit-tested.
+inline int EotCycleRival(const std::vector<std::vector<int>>& values, int lead, const std::vector<char>& deferrable,
+                         const std::vector<char>& keep, int max_turns)
+{
+    constexpr double eps = 1e-9;
+    if (lead < 0 || static_cast<std::size_t>(lead) >= values.size() || static_cast<std::size_t>(lead) >= deferrable.size()
+        || deferrable[static_cast<std::size_t>(lead)] == 0)
+    { return -1; }
+    const std::size_t L = static_cast<std::size_t>(lead);
+    const nck::Agg la = nck::Aggregate(values[L], max_turns);
+    int best = -1;
+    nck::Agg ba;
+    for (std::size_t c = 0; c < values.size() && c < deferrable.size(); ++c)
+    {
+        if (c == L || deferrable[c] != 0 || (c < keep.size() && keep[c] == 0)) { continue; }
+        bool absent = false;
+        for (int v : values[c]) { absent = absent || v < 0; }
+        if (absent || values[c].size() != values[L].size()) { continue; }
+        const nck::Agg a = nck::Aggregate(values[c], max_turns);
+        if (std::abs(a.wins - la.wins) > eps) { continue; }
+        if (nck::IdleConsistent(values[L], values[c], max_turns)) { continue; }
+        if (best < 0 || nck::Better(a, ba)) { best = static_cast<int>(c); ba = a; }
+    }
+    return best;
 }
 }   // namespace cycconserve
