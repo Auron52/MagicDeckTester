@@ -599,6 +599,7 @@ add_executable(mtg-test
     test/unit/test_s12fix_calzero.cpp  # s12fix-calzero: an exhausted FIT R calibration does not pay its rollout half twice (MTG_FIT_CAL_ZERO, OFF)
     test/unit/test_idea_mburn.cpp  # idea-mburn: W1 landfall window hold (OFF), R1 re-entry stop (ON), A window own-turn price (OFF), B no-win land keep (OFF)
     test/unit/test_idea_reuse.cpp  # idea-reuse: the copy fold of addition counterfactual sets (MTG_DUEL_CF_COPY_FOLD, OFF; _VERIFY)
+    test/unit/test_spd_latency.cpp  # spd-latency: the world line cache's frozen read (MTG_DUEL_WORLD_LINE_CACHE, OFF; _VERIFY)
     test/unit/test_idea_cyclone.cpp  # idea-cyclone: cycler conservation tie order (MTG_NCK_CYCLER_CONSERVE, OFF): conservable cycles, hold twins, rival, bound mask
     test/unit/test_spd_prunecyc.cpp  # spd-prunecyc: Ulamog opponent-only targets, take the free cast, EE forecast Wave windows (all DEFAULT OFF)
     test/unit/test_spd_remand.cpp  # spd-remand: Cyclone self-Remand prune (MTG_DUEL_CYC_SELF_REMAND, OFF), exceptions (a)-(c); P2 confounder C3

@@ -139270,6 +139270,79 @@ namespace gamelc
     };
     inline Reporter g_reporter;
 }
+// ---- THE WORLD LINE CACHE (MTG_DUEL_WORLD_LINE_CACHE, DEFAULT OFF; TurnSolver.h "THE WORLD LINE CACHE") ----------------
+// A frozen copy of one world's stage-1 game line cache, read (never written) by that world's later searches of the same
+// NC-K vote. The copy is taken with the FIT-floor state of the search that filled it; a reader under another floor state
+// (a deciding-cell re-score's FitFloorScope) reads nothing, so every hit comes from a search of the same answer context
+// (gamelc::Tag already folds the leaf, beam, coarse-m2 and labeller modes; the forecast and the view are world k's by
+// construction: the slot is world k's and is read only inside world k's searches).
+struct TurnSolver::GlcSnapshot
+{
+    decltype(gamelc::t_map) map;
+    int  fit_floor = 0;
+    bool fit_past = false;
+};
+namespace gamelc
+{
+    inline thread_local const TurnSolver::GlcSnapshot* t_frozen = nullptr;   // WorldLineCacheReadScope; null = none
+    inline std::atomic<long long> g_wlc_takes{0}, g_wlc_entries{0}, g_wlc_win_hits{0}, g_wlc_nowin_hits{0};
+    inline std::atomic<long long> g_wlc_ver_n{0}, g_wlc_ver_bad{0}, g_wlc_ver_material{0}, g_wlc_ver_unreached{0};
+    inline std::atomic<long long> g_wlc_redone_units{0};   // VERIFY: the units the re-searched frozen hits cost
+    // The frozen read applies only under the FIT-floor state its snapshot was made under (see the block comment).
+    inline bool FrozenUsable()
+    {
+        return t_frozen != nullptr && t_frozen->fit_floor == nck::t_fit_floor
+            && t_frozen->fit_past == nck::t_fit_floor_past_probe;
+    }
+    struct WlcReporter
+    {
+        ~WlcReporter()
+        {
+            if (g_wlc_takes.load() == 0) { return; }
+            std::cerr << "[world-line-cache] takes=" << g_wlc_takes.load() << " entries=" << g_wlc_entries.load()
+                      << " win_hits=" << g_wlc_win_hits.load() << " nowin_hits=" << g_wlc_nowin_hits.load();
+            if (TurnSolver::WorldLineCache::VerifyOn())
+            {
+                std::cerr << " verified=" << g_wlc_ver_n.load() << " DISAGREE=" << g_wlc_ver_bad.load()
+                          << " MATERIAL=" << g_wlc_ver_material.load() << " unverified(early return)="
+                          << g_wlc_ver_unreached.load() << " redone_units=" << g_wlc_redone_units.load();
+            }
+            std::cerr << "\n";
+        }
+    };
+    inline WlcReporter g_wlc_reporter;
+}
+bool TurnSolver::WorldLineCache::VerifyOn()
+{
+    static const bool v = EnvOn("MTG_DUEL_WORLD_LINE_CACHE_VERIFY");
+    return v;
+}
+bool TurnSolver::WorldLineCache::On()
+{
+    static const bool v = EnvOn("MTG_DUEL_WORLD_LINE_CACHE") || VerifyOn();
+    return v;
+}
+std::shared_ptr<const TurnSolver::GlcSnapshot> TurnSolver::WorldLineCache::Take()
+{
+    if (!On() || !gamelc::On() || gamelc::t_map.empty()) { return nullptr; }
+    auto s = std::make_shared<GlcSnapshot>();
+    s->map = gamelc::t_map;   // a COPY: the thread's own cache is left exactly as it was (nothing it reads later changes)
+    s->fit_floor = nck::t_fit_floor;
+    s->fit_past = nck::t_fit_floor_past_probe;
+    gamelc::g_wlc_takes.fetch_add(1, std::memory_order_relaxed);
+    gamelc::g_wlc_entries.fetch_add(static_cast<long long>(s->map.size()), std::memory_order_relaxed);
+    return s;
+}
+TurnSolver::WorldLineCache::WorldLineCache(std::vector<std::shared_ptr<const GlcSnapshot>> slots) : m_slots(std::move(slots)) {}
+const TurnSolver::GlcSnapshot* TurnSolver::WorldLineCache::Slot(int k) const
+{
+    return (k >= 0 && static_cast<std::size_t>(k) < m_slots.size()) ? m_slots[static_cast<std::size_t>(k)].get() : nullptr;
+}
+TurnSolver::WorldLineCacheReadScope::WorldLineCacheReadScope(const WorldLineCache* w, int k) : m_prev(gamelc::t_frozen)
+{
+    gamelc::t_frozen = w != nullptr ? w->Slot(k) : nullptr;
+}
+TurnSolver::WorldLineCacheReadScope::~WorldLineCacheReadScope() { gamelc::t_frozen = m_prev; }
 // MTG_ROLLOUT_SUFFIX_PROBE's context word: what gamelc::Tag folds (leaf kind, escalation beam, coarse-m2 key mode, labeller
 // mode) plus the raw leaf forcings, one field per byte, so a disagreement names the mode that differed.
 static std::uint64_t SfxProbeCtx(const GameState& state)
@@ -139829,6 +139902,11 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
     TranspositionTable::Key key, key_win, key_base;
     int dvs_read_mlt = INT_MAX;   // precise dirty-memo provenance when the carry has it
     bool gamelc_hit = false; int gamelc_hit_win = 0;   // MTG_GAME_LINE_CACHE_VERIFY: the cached answer to check
+    // MTG_DUEL_WORLD_LINE_CACHE_VERIFY: a frozen-slot answer to check (kept apart from gamelc_hit, which gates other
+    // caches' reads: the verify mode must play exactly as the lever off does), and the meter when it was found.
+    bool wlc_hit = false; int wlc_hit_win = 0; long long wlc_u0 = 0;
+    struct WlcUnreached { const bool& hit; bool done = false; ~WlcUnreached()
+        { if (hit && !done) { gamelc::g_wlc_ver_unreached.fetch_add(1, std::memory_order_relaxed); } } } wlc_unreached{ wlc_hit };
     bool lf_hit = false;                               // ...and it was a P18f leaf-free answer
     bool inwin_hit = false; int inwin_hit_win = 0;     // MTG_INWIN_CACHE_VERIFY: the cached answer to check
     TranspositionTable::Key inwin_hit_key{};           // ...and its no-win entry (store provenance, inwin::t_ctx)
@@ -139905,6 +139983,33 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
                     gamelc_hit = true; gamelc_hit_win = max_turns + 1; gamelc::t_hit_key = gn->first;
                 }
             }
+            }
+        }
+        // MTG_DUEL_WORLD_LINE_CACHE (TurnSolver.h "THE WORLD LINE CACHE"): after a miss in this thread's own game line
+        // cache, the node's answer from THIS world's stage-1 search of the vote (the frozen slot), read with exactly the
+        // rules above (plain tag only: no dev-seq first-pass answers, no leaf-free / leafless cross-leaf reads).
+        if (gamelc::On() && g_fsline_nest > 0 && !gamelc_hit && g_devseq_suppress == 0 && gamelc::FrozenUsable())
+        {
+            const auto& fm = gamelc::t_frozen->map;
+            const std::uint64_t gsig = CanonSimKeyOn() ? FsOrderSig(state) : 0ull;
+            auto gw = fm.find(gamelc::Tag(key_win, state));
+            if (gw != fm.end() && gw->second.nowin_bound == std::numeric_limits<int>::max()
+                && (gw->second.order_sig == 0 || gw->second.order_sig == gsig))
+            {
+                gamelc::g_wlc_win_hits.fetch_add(1, std::memory_order_relaxed);
+                if (!TurnSolver::WorldLineCache::VerifyOn()) { ++g_fs_memo_win_hits; return gw->second.line; }
+                wlc_hit = true; wlc_hit_win = gw->second.line.win_turn; wlc_u0 = gamework::Used();
+            }
+            else
+            {
+                auto gn = fm.find(gamelc::Tag(key, state));
+                if (gn != fm.end() && gn->second.nowin_bound != std::numeric_limits<int>::max()
+                    && cutoff <= gn->second.nowin_bound)
+                {
+                    gamelc::g_wlc_nowin_hits.fetch_add(1, std::memory_order_relaxed);
+                    if (!TurnSolver::WorldLineCache::VerifyOn()) { ++g_fs_memo_nowin_hits; return gn->second.line; }
+                    wlc_hit = true; wlc_hit_win = max_turns + 1; wlc_u0 = gamework::Used();
+                }
             }
         }
         // MTG_LEAFLESS_READS_LEAFED: a leafless node answered from a LEAFED entry, restricted to its window (see gamelc).
@@ -143474,6 +143579,30 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
                 }
             }
             else { gamelc::g_ver_unreached.fetch_add(1, std::memory_order_relaxed); }
+        }
+        // MTG_DUEL_WORLD_LINE_CACHE_VERIFY: the frozen slot's answer against the fresh search (the one used), and the units
+        // the re-search cost -- the work a carry would have saved. Material = either answer within the cutoff (as above).
+        if (wlc_hit)
+        {
+            wlc_unreached.done = true;
+            if (complete)
+            {
+                gamelc::g_wlc_ver_n.fetch_add(1, std::memory_order_relaxed);
+                gamelc::g_wlc_redone_units.fetch_add(gamework::Used() - wlc_u0, std::memory_order_relaxed);
+                const bool fresh_win = best.win_turn <= max_turns, cached_win = wlc_hit_win <= max_turns;
+                if (fresh_win != cached_win || (fresh_win && best.win_turn != wlc_hit_win))
+                {
+                    gamelc::g_wlc_ver_bad.fetch_add(1, std::memory_order_relaxed);
+                    const bool material = std::min(best.win_turn, wlc_hit_win) <= cutoff;
+                    if (material && gamelc::g_wlc_ver_material.fetch_add(1, std::memory_order_relaxed) < 12)
+                    {
+                        std::cerr << "[world-line-cache] DISAGREE job=" << (heurarm::t_job_name ? heurarm::t_job_name : "-")
+                                  << " turn=" << state.turn_number << " depth=" << depth << " cutoff=" << cutoff
+                                  << " cached=" << wlc_hit_win << " fresh=" << best.win_turn << "\n";
+                    }
+                }
+            }
+            else { gamelc::g_wlc_ver_unreached.fetch_add(1, std::memory_order_relaxed); }
         }
         if (complete)
         {
@@ -164408,6 +164537,7 @@ struct Stash
     decltype(gamelc::t_map)         glc;
     decltype(gamelc::t_ctx)         glc_ctx;
     std::size_t                     glc_bytes = 0;
+    const TurnSolver::GlcSnapshot*  glc_frozen = nullptr;   // MTG_DUEL_WORLD_LINE_CACHE: an observer reads no world slot
     decltype(pastcut::t_rec)        pastcut;
     decltype(xmmemo::t_map)         xm;
     std::uint64_t                   xm_epoch = 0;
@@ -164463,6 +164593,7 @@ void SwapAll(bool restore)
     std::swap(gamelc::t_map, s.glc);
     std::swap(gamelc::t_ctx, s.glc_ctx);
     std::swap(gamelc::t_bytes, s.glc_bytes);
+    std::swap(gamelc::t_frozen, s.glc_frozen);
     std::swap(pastcut::t_rec, s.pastcut);
     std::swap(xmmemo::t_map, s.xm);
     std::swap(xmmemo::t_epoch, s.xm_epoch);
@@ -164890,6 +165021,42 @@ int TurnSolver::LeaflessFrameWinForTest(const GameState& state, int depth, int m
     ClearPerGameCaches();
     return w;
 }
+// MTG_DUEL_WORLD_LINE_CACHE's test seam (TurnSolver.h): stage 1 fills the game line cache; its snapshot is then the
+// frozen read of a warm re-search from cleared caches, against a cold one. The lever need not be on (the seam installs the
+// read itself), so it pins the READ path -- the same code a world's stage-2 cell runs under WorldLineCacheReadScope.
+TurnSolver::WorldLineCacheProbe TurnSolver::WorldLineCacheProbeForTest(const GameState& state, int depth, int max_turns,
+                                                                      bool second_main)
+{
+    WorldLineCacheProbe r;
+    ClearPerGameCaches();
+    {
+        FSLineCache c;
+        r.stage1_win = FSLineWin(state, depth, max_turns, max_turns + 1, second_main, nullptr, &c, nullptr).win_turn;
+    }
+    GlcSnapshot snap;
+    snap.map = gamelc::t_map;
+    snap.fit_floor = nck::t_fit_floor;
+    snap.fit_past = nck::t_fit_floor_past_probe;
+    auto run = [&](const GlcSnapshot* frozen, long long& leaves, long long& hits) -> int
+    {
+        ClearPerGameCaches();
+        const GlcSnapshot* const prev = gamelc::t_frozen;
+        gamelc::t_frozen = frozen;
+        FSLineCache c;
+        const long long l0 = g_fs_leaf_evals;
+        const long long h0 = gamelc::g_wlc_win_hits.load() + gamelc::g_wlc_nowin_hits.load();
+        const int w = FSLineWin(state, depth, max_turns, max_turns + 1, second_main, nullptr, &c, nullptr).win_turn;
+        leaves = g_fs_leaf_evals - l0;
+        hits = gamelc::g_wlc_win_hits.load() + gamelc::g_wlc_nowin_hits.load() - h0;
+        gamelc::t_frozen = prev;
+        return w;
+    };
+    r.cold_win = run(nullptr, r.cold_leaves, r.cold_hits);
+    r.warm_win = run(&snap, r.warm_leaves, r.warm_hits);
+    ClearPerGameCaches();
+    return r;
+}
+
 TurnSolver::LeaflessReadProbe TurnSolver::LeaflessReadProbeForTest(const GameState& state, int depth, int max_turns,
                                                                   bool second_main)
 {

@@ -3252,6 +3252,62 @@ public:
     // Diagnostic: the breakpoint-continuation caches only (MTG_AA_ROUTE_APPLY_CLEARBP).
     static void ClearBreakpointCachesForDiagnostic();
 
+    // THE WORLD LINE CACHE (MTG_DUEL_WORLD_LINE_CACHE, DEFAULT OFF; docs/design/duel-spd-latency.md section 3, R1).
+    // Inside one NC-K vote every world k is searched several times on the SAME view under the SAME forecast: its stage-1
+    // search over the whole root menu, then a stage-2 cell per candidate (root restricted to it), the completeness
+    // rounds (root minus the known candidates) and the deciding-cell re-scores. Each of those starts with
+    // nck::InstallSample(k), which clears the per-game caches -- including the game line cache -- so a cell re-searches
+    // subtrees world k's stage 1 already COMPLETED. This keeps, per world, a frozen copy of the game line cache world
+    // k's stage-1 search left (Take, on the thread that ran it, right after it returned), made into the vote's store
+    // on the deciding thread once stage 1 is committed (the speculative stage 1's kept results, or the re-run), and
+    // read by world k's later searches through WorldLineCacheReadScope (FSLineWin: after a miss in the thread's own
+    // game line cache; same rules -- a win answers any query, a no-win only a query no wider than its bound; only
+    // entries the gamelc store rules admitted: completed, non-root, win within its cutoff). READ-ONLY after commit, so
+    // a lane and the deciding thread read it concurrently; what a search can read is a function of world k's committed
+    // stage-1 search alone, the same on 1 lane and on N (thread-count invariant). Class: a SOUND RE-PRICE (the game line
+    // cache's own class, adopted for goldfish 2026-10-27): the answers are a fresh search's, the freed units buy depth
+    // under a budget. MTG_DUEL_WORLD_LINE_CACHE_VERIFY=1 (diagnostic): every frozen hit is re-searched and compared, the
+    // fresh answer is used -- play is byte-identical to the lever off -- and "[world-line-cache] ... redone_units=" is
+    // the exact work a carry would have saved (the REDONE work of the vote's later phases).
+    struct GlcSnapshot;   // opaque: one frozen copy of a thread's game line cache
+    class WorldLineCache
+    {
+    public:
+        static bool On();         // MTG_DUEL_WORLD_LINE_CACHE (DEFAULT OFF), or its _VERIFY mode
+        static bool VerifyOn();   // MTG_DUEL_WORLD_LINE_CACHE_VERIFY (diagnostic; implies the lookups, never their answers)
+        // A frozen copy of THIS thread's game line cache and the FIT-floor state it was made under. nullptr when the lever
+        // is off or the cache is empty (the slot then reads nothing).
+        static std::shared_ptr<const GlcSnapshot> Take();
+        // The vote's store: slot k = world k's stage-1 snapshot (nullptr = nothing to read). Built on the deciding thread
+        // after stage 1 joined and before any later search of the vote starts; never written again.
+        explicit WorldLineCache(std::vector<std::shared_ptr<const GlcSnapshot>> slots);
+        const GlcSnapshot* Slot(int k) const;
+    private:
+        std::vector<std::shared_ptr<const GlcSnapshot>> m_slots;
+    };
+    // World k's later search reads its slot while this scope is open (null store / empty slot = nothing). Opened INSIDE
+    // the search's task, after nck::InstallSample(k); restores the previous read on close.
+    class WorldLineCacheReadScope
+    {
+    public:
+        WorldLineCacheReadScope(const WorldLineCache* w, int k);
+        ~WorldLineCacheReadScope();
+        WorldLineCacheReadScope(const WorldLineCacheReadScope&) = delete;
+        WorldLineCacheReadScope& operator=(const WorldLineCacheReadScope&) = delete;
+    private:
+        const GlcSnapshot* m_prev;
+    };
+    // Test seam (test_spd_latency.cpp): an unlimited FSLineWin at `depth` fills the game line cache ("stage 1"); it is
+    // taken as a snapshot; then the same search runs cold (cleared caches) and warm (cleared caches + the snapshot as the
+    // frozen read). The warm search must return the cold answer with fewer leaf visits. Per-game caches are cleared
+    // before and after. Works with the lever off (the seam installs the frozen read itself).
+    struct WorldLineCacheProbe
+    {
+        int stage1_win = 0, cold_win = 0, warm_win = 0;
+        long long cold_leaves = 0, warm_leaves = 0, warm_hits = 0, cold_hits = 0;
+    };
+    static WorldLineCacheProbe WorldLineCacheProbeForTest(const GameState& state, int depth, int max_turns, bool second_main);
+
     // OBSERVER ISOLATION. A checker that drives the engine's own enumeration and applies on COPIES of a real
     // decision's board (the mana oracle: manaoracle::AuditDecision, manaoracle::AuditLine) still runs on the
     // game's thread, so everything ClearPerGameCaches lists -- the plan memos, the breakpoint-continuation
