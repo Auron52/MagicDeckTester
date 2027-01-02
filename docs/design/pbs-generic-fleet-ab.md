@@ -136,13 +136,25 @@ the graveyard. The Gods rule 4 with `MTG_GODS_RETRIEVAL_DREDGE` (the USER's stri
   anything threatens it (the top threat is multiple Magus) so that we get more cards in hand."* and *"I would keep the loam you need over
   1 extra land. We can just bring it back along with friends with loam."* Given up first to last: draw spells, lands, the needed Loam, one
   Replenish. Casting Loam before Magus is NOT forced: count castable Loams lost to Magus / Looting / Study in the replays first.
-- RUNNING (`chain11.sh`, `cmpB4.py`): same 400 games as `b2`, draw order hidden, leak closed; default unchanged (4). "Needs lands" = two or
+- SCREEN (`chain11.sh`, `cmpB4.py`): same 400 games as `b2`, draw order hidden, leak closed; default unchanged (4). "Needs lands" = two or
   more lands in play, fewer than four in play plus hand; "land drop" = a land in hand or already played this turn.
   **`15` = the USER's rule:** needs lands and no Loam in hand: dredge Loam, and keep it from our discards while lands are needed;
   otherwise the biggest dredger (Loam only if alone). `12` = 15 without that protection. `13` = 15 with rule 7's ordinary draw in place
   of Troll / Imp (does drawing add anything?). `11` = 15, but with a land drop and no land in the graveyard, Troll / Imp first. `14` =
   any land drop takes Troll / Imp first. A winner needs fresh seeds (`b3`'s), and a count of how often a kept Loam is cast that turn,
   later, or never (split by land drop).
+- RESULT 2027-01-02 00:45 UTC, 399-400 games: rule `15` against today's engine **-0.3885 (SE 0.0867), unwon 78 -> 91**; against rule `7`
+  **+0.4085 (SE 0.0756; 162 slower / 85 faster)**. `11` and `14` are level with 15 (-0.0100 SE 0.0256; -0.0401 SE 0.0395, 15 faster),
+  so the order of Loam and Troll / Imp does not matter, as the USER said. `12` and `13` were stuck behind one slow game each on one
+  thread; restarted as `finish.sh` (bl|00220 left out).
+- **WHY 15 loses to 7: we deck ourselves.** 39 games that 15 loses by two or more turns were replayed (`loam/`): 36 end unwon, mostly on
+  turns 4-6 with Magus of the Bazaar in play and the library nearly empty; 17 had four or more lands, 15 held Replenish. Nothing checks
+  the library: `GodsProvider::UpkeepOnlyTapDraw` forces every ready Magus each upkeep, and the dredge rule always takes the biggest.
+  bl|00318: five cards left, Replenish and the fourth land ready for next turn, then the forced upkeep Magus loses the game.
+  Rule 7's ordinary draws use up fewer cards, which hides the fault.
+- RUNNING (`chainG.sh`): trial `MTG_GODS_DECK_GUARD` (default OFF): a dredge must leave three cards in the library (else a smaller dredger,
+  else an ordinary draw), and the automatic upkeep Magus stands down when its draws plus the draw step would empty the library. First the
+  39 losses, then rules 15 and 7 both WITH the guard on the 400 games (`blind5.sh`), then fresh seeds.
 - ON HOLD until a rule is chosen: `n7` (`chain7.sh`), budget stop off and on under the new rule.
 - OPEN, USER: keep the strict rule (and close the leak), or let the search choose dredge or draw.
 
