@@ -27,6 +27,7 @@
 #include "runner/GoldFishRunner.h"
 
 #include <algorithm>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -104,10 +105,28 @@ std::vector<TurnSolver::Plan> PlansMs(const std::vector<std::vector<Action>>& ac
     }
     return plans;
 }
+// Index for index, every member -- with the put-back fan's sibling id (Plan::putback_group) compared up to a consistent
+// one-to-one relabelling (0 <-> 0): the two enumerations draw it from one per-thread counter the test cannot rewind, so
+// the second run's ids are the first run's shifted (MTG_PB_LAZY_CANDS_VERIFY rewinds the counter instead). Labels, not
+// content; the relabelling must still be a bijection, so two different fans never read as one.
 void SameListMs(const std::vector<TurnSolver::Plan>& eager, const std::vector<TurnSolver::Plan>& lazy)
 {
     REQUIRE(eager.size() == lazy.size());
-    for (std::size_t i = 0; i < eager.size(); ++i) { CHECK_MESSAGE(eager[i] == lazy[i], "index ", i); }
+    std::map<int, int> fwd, inv;
+    for (std::size_t i = 0; i < eager.size(); ++i)
+    {
+        const int a = eager[i].putback_group, b = lazy[i].putback_group;
+        bool ok = (a == 0) == (b == 0);
+        if (ok && a != 0)
+        {
+            const int fa = fwd.emplace(a, b).first->second, fb = inv.emplace(b, a).first->second;
+            ok = fa == b && fb == a;
+        }
+        CHECK_MESSAGE(ok, "index ", i, " putback_group ", a, " vs ", b);
+        TurnSolver::Plan q = lazy[i];
+        q.putback_group = a;
+        CHECK_MESSAGE(eager[i] == q, "index ", i);
+    }
 }
 struct ArmMs
 {
