@@ -146,7 +146,7 @@ bool PickOrderOn()
 }
 bool LockPiecesOn()
 {
-    static const bool env = EnvOn("MTG_8RACK_LOCK_PIECES");   // DEFAULT OFF (ideas brief); recommended ON: a classification
+    static const bool env = EnvOn("MTG_8RACK_LOCK_PIECES", true);   // DEFAULT ON (int13k-f integration, coordinator 2027-01-02; was OFF per the ideas brief): a classification
     return env;
 }
 }  // namespace

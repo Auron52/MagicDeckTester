@@ -384,14 +384,14 @@ inline int RevealPickIndex(const GameState& state, int who, const CardDefinition
 // The unless-artifact alternative (Wrench Mind, front face, CR 712.8a): the opponent models discard the artifact whenever
 // they hold one (one card lost instead of two; an assumed opponent choice, disclosed); our own is a searched variant.
 inline constexpr char kOwnerArtAlt = '\x1e';   // OwnerPickPin's marker of the "discard an artifact" alternative
-// 8 RACK STAGE 2 B3 (docs/design/duel-stage2-8rack.md; MTG_DUEL_OWNER_ART_ALT, DEFAULT OFF per the ideas brief,
+// 8 RACK STAGE 2 B3 (docs/design/duel-stage2-8rack.md; MTG_DUEL_OWNER_ART_ALT, DEFAULT ON since int13k-f (was OFF per the ideas brief),
 // recommended ON: a correctness fix): the duel's owner-choice record (duelhook::g_record_owner_discard -> RecordOwnerDiscard
 // -> DiscardOwner) carries the card's "unless they discard an artifact card" alternative as this bit of its count, so
 // the REAL owner gets the choice the card gives it (was the named GAP wrench_mind_owner_alt: the owner always discarded
 // N). The count is then the CARD's N, not the number our sample shed: the owner's real hand, not our sample of it,
 // decides which branch applies.
 inline constexpr int kOwnerDiscardArtAlt = 0x4000;
-inline bool OwnerArtAltOn() { static const bool v = EnvOn("MTG_DUEL_OWNER_ART_ALT"); return v; }
+inline bool OwnerArtAltOn() { static const bool v = EnvOn("MTG_DUEL_OWNER_ART_ALT", true); return v; }   // DEFAULT ON (int13k-f integration)
 inline std::string OwnerPickPin(const std::vector<std::string>& names, bool artifact_alt)
 {
     std::string s = kPickPrefix;

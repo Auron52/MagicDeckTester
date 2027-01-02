@@ -33966,7 +33966,7 @@ inline int ChooseNonCleanupDiscardIndex(const GameState& state, int controller,
     // side's state that is the owner's deck, the only player whose hand that state holds -- an opposing player there is
     // a projection with no hand, which returned above. controller == active (every goldfish call) takes the original
     // path, byte-identical. (Coordinator item 7 of the sweep-2 review fixes.)
-    // 8 RACK STAGE 2 B4 (docs/design/duel-stage2-8rack.md; MTG_DUEL_OWNER_MODEL_GENERIC, DEFAULT OFF per the ideas brief,
+    // 8 RACK STAGE 2 B4 (docs/design/duel-stage2-8rack.md; MTG_DUEL_OWNER_MODEL_GENERIC, DEFAULT ON since int13k-f (was OFF per the ideas brief),
     // recommended ON). The premise above ("an opposing player there is a projection with no hand") no longer holds since
     // the duel hidden-hand route: a side whose list reads hands (Thoughtseize, Raven's Crime, Wrench Mind, Liliana's +1,
     // Syphon Mind) holds a SAMPLE of the opponent's hand (kZoneRecvHand, 0x80), and its model of the OPPONENT's own
@@ -33974,7 +33974,7 @@ inline int ChooseNonCleanupDiscardIndex(const GameState& state, int controller,
     // deck's provider). With the lever on, that model uses the generic ranking (DefaultProvider) -- the "generic
     // non-cleanup ranking" OpponentDiscard.h documents. The owner's own real choice (DiscardOwner, applied in its own
     // process as the active player) is unchanged: controller == active there.
-    static const bool s_owner_generic = EnvOn("MTG_DUEL_OWNER_MODEL_GENERIC");
+    static const bool s_owner_generic = EnvOn("MTG_DUEL_OWNER_MODEL_GENERIC", true);   // DEFAULT ON (int13k-f integration)
     const bool foreign_model = s_owner_generic && controller != state.active_player_index
                             && (state.duel_send_zones & 0x80) != 0 && controller == 1;
     const std::vector<int> rank = controller == state.active_player_index

@@ -130,7 +130,7 @@ std::uint8_t ZoneReadsOf(const CardDefinition& d)
 // a sample of the rest: FillZoneView, never its real hidden cards), so the other state holds the exact count.
 bool BridgeHandCountOn()
 {
-    static const bool v = EnvOn("MTG_DUEL_BRIDGE_HAND_COUNT");   // DEFAULT OFF (ideas brief); recommended ON: a rules fix
+    static const bool v = EnvOn("MTG_DUEL_BRIDGE_HAND_COUNT", true);   // DEFAULT ON (int13k-f integration, coordinator 2027-01-02; was OFF per the ideas brief): a rules fix
     return v;
 }
 std::uint8_t ZoneSendsOwnOf(const CardDefinition& d)
