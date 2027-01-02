@@ -52,3 +52,8 @@ keep policy or to the play settings.
 - **First current ratios (`probe.sh`, seeds 2002+i, NOT final: 12 of 24 Hinata games in, and the rule arms still running), CPU against Hinata:** today's
   Gods **1.18x** (40 games, the same as the other agent's figure); with the budget stop **0.52x** (40 games); rule 15 with the leak closed 2.03x
   (29 games) and with the stop 1.35x (27 games). Without the Loam fix, then, the USER's dredge rule roughly doubles the cost.
+- **`probe.sh` DONE (05:21 UTC; replaces the interim ratios above, which had only 12 Hinata games).** 40 Gods games per arm, 24 Hinata, CPU ratio
+  (90% bootstrap range): today **1.62x** (0.94-2.76); budget stop **0.72x** (0.46-1.14); rule 15 with the leak closed 2.75x (1.44-4.82); the same with
+  the stop 2.08x (0.97-3.87). Mean turn 5.775 / 5.725 / 5.350 / 5.450. Hinata is heavy-tailed too (1 to 64 s), so 24 games are far too few.
+- NEXT probe: `mk2.py` -> `q1.json` / `q2.json`: 120 Gods games per arm (stop on; and stop + rule 15) and 120 Hinata, fresh seeds 710000+i, on the
+  binary with the Loam fix.
