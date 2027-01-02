@@ -96,6 +96,16 @@ void Menu(const duelresp::MenuCtx& c, std::vector<duelresp::Option>& out);
 // nonland card in hand.
 bool SacDrawLandSurplus(int lands_after, int hand_max_mv);
 bool SacDrawSurplusOn();
+// idea-mburn item W1: A LANDFALL BURN SPELL CAST ON THE OTHER SIDE'S TURN WITHOUT ITS LANDFALL MODE
+// (MTG_DUEL_WINDOW_LANDFALL_HOLD, DEFAULT OFF: a LOSSY one-option provider restriction of the window menu; A/B + the USER's
+// word before it can be adopted; s11fix-sb USER question 3). Searing Blaze deals 3 + 3 on our own turn after a land drop
+// and 1 + 1 anywhere else. An ENGINE responder is offered the 1 + 1 cast in a window of the other side's turn only when
+// it does something the landfall cast on our next turn cannot: the base damage kills X now (face lethal), kills the
+// creature target now (lethal damage, a Phantasmal Image copy that dies on becoming a target, a blocked attacker after
+// blockers), or the landfall mode is live anyway. Pure; unit-tested (test_idea_mburn.cpp). Card params only, no names.
+bool LandfallWindowCastAdmitted(int landfall_damage, int base_damage, bool landfall_live, bool face_lethal,
+                                bool kills_target);
+bool WindowLandfallHoldOn();
 
 // ---- WP10d: COUNTERSPELLS AND THEIR KIN (OpponentResponses.cpp section 5) -------------------------------------------
 // Card-driven like the rest: Counterspell, Drown in the Loch (counter mode), Remand, Sink into Stupor (spell mode),
