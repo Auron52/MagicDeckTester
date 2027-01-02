@@ -2,7 +2,23 @@
 
 Continues `handoff-mana-redesign-to-claude-2026-12-31.md`. Read this first after a compaction.
 
-## STATUS 2027-01-02, 04:50 UTC (newest)
+## STATUS 2027-01-02, 08:20 UTC (newest)
+
+**Landing batch** (branch `wip/cantrips-order-20270101`, on `6776e24ec`): smoke + regression run and accepted for the 14 decks
+that moved, 966 scenarios pass. All 37 slower searched games are explained (36 recover at d8 b1000; Firebreathing 2HG s2002
+game 15 is T7 on the old engine too). Searched averages per game: Firebreathing -0.023 standard (25 faster / 11 slower) and
++0.029 2HG (4 / 6, 70 games), Creature Giving +0.001 (21 / 20) and -0.044 2HG (2 / 0), Keep Mana -0.005, Selesnya -0.002,
+Walls -0.002.
+
+**One reference looked broken and was the checker's fault.** Wellwisher Elves s9 gi8 T4 recorded Joraga Warcaller kicked x6.
+The engine now also offers x7 (16 mana, exactly payable: a mana fix of this batch), and `find_plan` compared only "kicked",
+not the count, so it replayed x7. It now matches the recorded count (`test/viewer_protocol_check_unit.py`).
+
+**Next:** full unit suite on the landed tree; the larger mana check on Buyback, Cipher, Curses, Firebreathing, Flicker,
+Panglacial Ramp, Wild Pair (40 games each); then Cipher's 2 ORACLE-GAP flags (seed 7310010 gi 9 T7), Panglacial's Mirari's Wake
+gap (seed 7310007 gi 6 T4) and the mana census.
+
+## STATUS 2027-01-02, 04:50 UTC
 
 **TABLED by the USER (2027-01-02): Cantrips, Gods and Coin Flip.** Other agents are working on those decks' search cost;
 *"it might be best to table your work on those decks until they are finished."* No changes, runs or default flips on

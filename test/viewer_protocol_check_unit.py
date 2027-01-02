@@ -304,5 +304,23 @@ with tempfile.TemporaryDirectory() as scratch:
         rc = v.main()
     chk(rc == 0 and retry_events == paths, "two truncated failures retry serially after pool completion")
 
+# A multikicked pick keeps its recorded COUNT when the menu also offers another count and the unkicked twin.
+def _mk(count):
+    act = {"card": "Joraga Warcaller"}
+    label = "Joraga Warcaller"
+    if count:
+        act.update(kicked=True, verb="kick", kick_count=count)
+        label += f" (kicked x{count})"
+    return {"summary": f"land=none; cast: Llanowar Elves, {label}", "land": None,
+            "casts": ["Llanowar Elves", "Joraga Warcaller"],
+            "actions": [{"card": "Llanowar Elves"}, act]}
+# Every cast states its kicked bit in menus that offer a kick, so the unkicked twin differs by that bit.
+_menu = [_mk(7), _mk(6), _mk(0), _mk(5)]
+_menu[2]["actions"][1]["kicked"] = False
+chk(v.find_plan(_mk(6), _menu) == 1, "a recorded kick x6 is not re-anchored to x7")
+chk(v.find_plan(_mk(5), _menu) == 3, "a recorded kick x5 is found behind larger kicks")
+_old = _mk(6); del _old["actions"][1]["kick_count"]
+chk(v.find_plan(_old, _menu) is not None, "a recording from before kick_count still matches")
+
 print("FAIL (%d)" % len(fails) if fails else "PASS")
 sys.exit(1 if fails else 0)

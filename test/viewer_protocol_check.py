@@ -1279,6 +1279,12 @@ def _kicked_casts(plan):
                         for a in (plan.get("actions") or []) if "kicked" in a))
 
 
+def _kick_counts(plan):
+    """(card, times kicked) per multikicked cast that states its count; () for a recording from before the field."""
+    return tuple(sorted((a.get("card"), a["kick_count"])
+                        for a in (plan.get("actions") or []) if "kick_count" in a))
+
+
 def find_plan(recorded, plans, recorded_index=None, prefer=None, mdfc_face=None):
     """Index of `recorded` in the current `plans`, or None. Exact summary first (keeps cast-order
     variants distinct), then land+casts (tolerates a summary-format change or a dropped order
@@ -1323,6 +1329,13 @@ def find_plan(recorded, plans, recorded_index=None, prefer=None, mdfc_face=None)
             by_kick = [i for i in same if _kicked_casts(plans[i]) == rec_kicked]
             if by_kick:
                 hits = by_kick
+                # HOW MANY TIMES is part of the recorded choice too: with x7 newly offered beside the recorded x6,
+                # the widened set held both and the first one won (Wellwisher_Elves s9_gi8 T4, 2027-01-02).
+                rec_counts = _kick_counts(recorded)
+                if rec_counts:
+                    by_count = [i for i in by_kick if _kick_counts(plans[i]) == rec_counts]
+                    if by_count:
+                        hits = by_count
     # MDFC FACE TIER (see mdfc_face_intent). Runs BEFORE everything else, and it has to: the
     # back-face annotation makes a legacy recording match the FRONT plan uniquely, so by the time
     # any tiebreaker runs there is nothing left to break. Widen to both faces by comparing summaries
