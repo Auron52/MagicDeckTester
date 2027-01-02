@@ -359,10 +359,32 @@ not have fixed it.
 | Gemstone Mine, Windswept Heath, Selesnya Sanctuary, Trinket Mage, Azusa, Void Winnower, Tooth and Nail | Void Winnower | Void Winnower, Azusa |
 | Selesnya Sanctuary, Simic Growth Chamber, Amulet of Vigor, Trinket Mage, Mana Reflection, Terastodon, Nullstone Gargoyle | Nullstone Gargoyle | Nullstone Gargoyle, Mana Reflection |
 
-**Questions for the USER**
-1. When a hand has no Tooth and Nail, which creature would you hold: Terastodon, Void Winnower, or Grozoth for its
-   transmute? *Default: Terastodon, then Void Winnower, then Apex Altisaur, then Grozoth.*
-2. Is an extra-land card worth more than Trinket Mage once we already hold an Amulet? *Default: yes.*
+**The USER's answers (2027-01-02, verbatim)**
+1. Which big creature to keep without Tooth and Nail: *"It's a bit diffucult to tell. Against actual opponents it would
+   usually be Grozoth and would also be like that for goldfishing if we have a lot of mana in one turn, since with 18
+   mana you could chain grozoth into Myojin in one turn. Otherwise I would keep something that can kill them in 2 turns
+   like Terastodon. Note that Grozoth is still solid for killing them in 2 turns, Grozoth -> next turn Myojin -> next turn
+   Attack for lethal so it isn't a bad keep even in that case."*
+2. Extra-land card or Trinket Mage once an Amulet is held: *"I'm not sure entiirely, but Amulet is insane enough in the
+   deck I wouldn't underestimate the power of multiples. Trinket mage is slightly less ideal because you need to pay the
+   extra mana to search, though. I think a second amulet is going to be better than one extra land drop because our extra
+   mana is <number of amulets> x <land drops>. We should probably keep these in a way that optimizes that equation."*
+
+**Revision from those answers (agent's reading; the rest of the order was shown to the USER, who has not commented on it
+yet). It replaces keep lines 4, 7, 8, 11 and 16 and the creature rows of the shed order.**
+* **Amulets and land drops are chosen together.** A = Amulets, L = land drops a turn (1, +1 per Exploration, +2 per Azusa;
+  Fastbond as many as our life allows), both counting our battlefield first. Each engine line keeps the card that raises
+  A x L most. So from one Amulet and one drop the order is Fastbond, Azusa (+2), then a second Amulet (+1) ahead of
+  Exploration (+1); with two Amulets and one drop, Exploration (+2) passes a third Amulet (+1).
+* **Before any Amulet** every drop card scores 0, so the first Amulet always comes first.
+* **Ties, in this order:** Amulet of Vigor, Fastbond, Exploration, Azusa (costs three), Trinket Mage.
+* **Trinket Mage counts as an Amulet still to be paid for:** same gain, last in every tie. It stays the stand-in when no
+  Amulet is held.
+* **Big creature without Tooth and Nail:** Grozoth when our board plus next turn's drop can make 18 mana in one turn (Grozoth,
+  then Myojin). Otherwise Terastodon, then Grozoth, then Void Winnower, then Apex Altisaur. In the shed order the first
+  Grozoth therefore moves from row 5 to between Void Winnower and Terastodon. A second Grozoth still goes early.
+
+**Still open:** the USER's view of the remaining rows. Not built.
 
 ---
 
