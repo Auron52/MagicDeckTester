@@ -822,6 +822,36 @@ std::vector<int> RecursionProvider::BottomShedOrder(const GameState& s)
     // TRIAL (not to land): the USER's KEEP buckets of 2026-12-25 as a bottom order, the returning creatures kept after the
     // four mana. MTG_RECURSION_BUCKET_BOTTOM=2 as listed, =3 with the first two mana ahead of them.
     const int trial = heurarm::Int(heurarm::RECURSION_BUCKET_BOTTOM, 1);
+    if (trial >= 112)
+    {
+        // USER 2027-01-02, bottoming only: "You need the three buckets Recurring, land and draw/discard cards."; "Ideally we
+        // probably would keep even two recurring creatures prioritizing keeping Squee or Master of Death to put above
+        // Krovikans."; "Technically Buried Alive takes a recurring spot in the starting hand."
+        // 112 + 1: the second recurring card ahead of the fourth mana; 2: the second draw/discard card ahead of the second
+        // recurring one; 4: the second recurring card is a Horror when it can be.
+        static const InternedName kCavalier("Cavalier of Flame");
+        const int v = trial - 112;
+        const auto creature = [&]() { return take_of(returners) || k.TakeNamed(kHorror) >= 0; };
+        const auto small_one = [&]() { return k.TakeNamed(cyclers[1]) >= 0 || k.TakeNamed(cyclers[0]) >= 0; };   // Reunion first
+        const auto whole_hand = [&]()
+        { return k.TakeNamed(wheels[0]) >= 0 || k.TakeNamed(wheels[1]) >= 0 || k.TakeNamed(kCavalier) >= 0; };
+        const auto lands_to = [&](int want, bool tower)
+        { no_tower = !tower; mana_to(want); no_tower = false; };
+        int recurring = 0;
+        for (std::size_t i = 0; i < k.Cards().size(); ++i) { recurring += in(returners, k.NameOf(i)) || k.NameOf(i) == kHorror; }
+        if (!(recurring < 4 && k.TakeNamed(kBuried) >= 0)) { creature(); }        // first recurring card
+        if (!small_one()) { whole_hand(); }                                       // first draw/discard card
+        if (k.TakeNamed(kSolRing) >= 0) { mana += 2; }
+        lands_to(2, false); lands_to(2, true);                                    // Reliquary Tower only to reach two
+        const auto second_recurring = [&]() { if (!((v & 4) && k.TakeNamed(kHorror) >= 0)) { creature(); } };
+        const auto second_draw = [&]() { if (!whole_hand()) { small_one(); } };
+        lands_to((v & 1) ? 3 : 4, false);
+        if (v & 2) { second_draw(); second_recurring(); } else { second_recurring(); }
+        lands_to(4, false);
+        if (!(v & 2)) { second_draw(); }
+        lands_to(6, true);
+        return k.Shed();
+    }
     if (trial >= 2)
     {
         static const InternedName kCavalier("Cavalier of Flame");
