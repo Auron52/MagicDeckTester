@@ -179,6 +179,18 @@ static int LeafGreedyFromDepth()
 // greedy playout (depth 0) -- the policy beyond the horizon, so no greedy pick enters the search window -- and the
 // outermost rollout plays no first-turn ply. Set only around wave 0's own pass, with its own memo tables.
 static thread_local bool t_fps_wave0 = false;
+// MTG_ET_ROLLOUT_D0_ALL (DEFAULT OFF, under measurement): MTG_ET_ROLLOUT_TRUE_D0's rule for every deck, not only the
+// one whose provider walks extra-turn chains. A depth-0 rollout is the playout beyond the horizon. Entered at an extra
+// turn it got the round's ply back (roll_entry_extra), so that playout ran a full depth-1 candidate list, each of whose
+// playouts could take another extra turn and run another list: the product of the lists, not their sum (Coin Flip
+// 276000043 T1: 293 x 1,092 x ~500 candidates under one horizon leaf; one leaf spent the whole 25x ceiling). Free turns
+// already stay at depth 0 (ftcut::RolloutTrueD0On). In-window extra turns are still searched with their ply given back
+// (DepthAcrossTurn), so a deep enough window still finds every extra-turn line; only the leaf's fidelity changes.
+static bool EtRolloutD0AllOn()
+{
+    static const bool s_env = EnvOn("MTG_ET_ROLLOUT_D0_ALL");
+    return heurarm::Flag(heurarm::ET_ROLLOUT_D0_ALL, s_env);
+}
 static inline int EffectiveFdLeafDepth()
 {
     if (t_fps_wave0) { return 0; }   // first-pass staging, wave 0: the cheap leaf (wins over every override)
@@ -150841,7 +150853,7 @@ static int SimulateToEndImplBody(GameState& state, int depth, int max_turns,
                                 || (chain_only && s_et_chain_true_d0)
                                 || (s_et_rollout_true_d0 && !chain_only && depth == 0
                                     && roll_entry_extra && state.turn_number == roll_start
-                                    && ResolveProvider(state).ExtraTurnChainWalkEnabled())) ? 0
+                                    && (ResolveProvider(state).ExtraTurnChainWalkEnabled() || EtRolloutD0AllOn()))) ? 0
                              : ((first_turn_depth >= 0 && state.turn_number == roll_start)
                                 ? first_turn_depth
                                 : depth + ((roll_entry_extra && state.turn_number == roll_start) ? 1 : 0));
