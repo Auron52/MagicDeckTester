@@ -112,6 +112,12 @@ const KlDeck kCiph{ "decks/Cipher/Cipher.cod", "decks/Cipher/Cipher.profile.json
                     heurarm::CIPHER_BUCKET_DISCARD, heurarm::CIPHER_BUCKET_BOTTOM };
 const auto Ciph = [](Names h, const Names& b = {}, const Names& o = {}) { return Shed<CipherProvider>(std::move(h), b, o); };
 
+// Recursion has a BOTTOM order only; its cleanup discard is another rule (one flag, so both slots name it).
+struct RecBottom { static std::vector<int> BucketShedOrder(const GameState& s) { return RecursionProvider::BottomShedOrder(s); } };
+const KlDeck kRec{ "decks/Recursion/Recursion.cod", "decks/Recursion/Recursion.profile.json",
+                   heurarm::RECURSION_BUCKET_BOTTOM, heurarm::RECURSION_BUCKET_BOTTOM };
+const auto RecBot = [](Names h) { return Shed<RecBottom>(std::move(h)); };
+
 // A game set up from the real decklist with exactly this opening hand.
 GameState KlOpening(const KlDeck& kd, const Names& hand)
 {
@@ -193,7 +199,8 @@ TEST_CASE("Keep lines: the shed order lists every mainboard card exactly once")
                                     std::pair<KlDeck, Names>{ kFire, FirebreathingProvider::BucketShedNames() },
                                     std::pair<KlDeck, Names>{ kCiph, CipherProvider::BucketShedNames() },
                                     std::pair<KlDeck, Names>{ kCoin, CoinFlipProvider::BucketShedNames() },
-                                    std::pair<KlDeck, Names>{ kSunD, BloodSunProvider::BucketShedNames() } })
+                                    std::pair<KlDeck, Names>{ kSunD, BloodSunProvider::BucketShedNames() },
+                                    std::pair<KlDeck, Names>{ kRec, RecursionProvider::BottomShedNames() } })
     {
         std::set<std::string> deck;
         for (const Card& c : DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath(kd.deck)).mainboard) { deck.insert(c.m_name.str()); }
@@ -552,4 +559,67 @@ TEST_CASE("Modern Auras: its buckets choose the bottoms by default, with no tria
       CHECK_FALSE(ResolveProvider(s).ShipsBucketBottoming(s));
       KlBottom(kAura, s, 1, trials);
       CHECK(trials > 0); }
+}
+
+// ---- Recursion: the London bottom by three buckets (USER 2027-01-02, docs/design/bottom-order-recursion.md) ----
+namespace
+{
+const std::string RCrypt = "Blood Crypt", RMtn = "Mountain", RCarn = "Rakdos Carnarium", RTow = "Reliquary Tower";
+const std::string RIvory = "Ivory Tower", RRing = "Sol Ring", RLoot = "Faithless Looting", RReun = "Cathartic Reunion";
+const std::string RBuried = "Buried Alive", RSquee = "Squee, Goblin Nabob", RMaster = "Master of Death", RKrov = "Krovikan Horror";
+const std::string RShow = "Fateful Showdown", RDefi = "Collective Defiance";
+}   // namespace
+
+// The lists read first to go first, so the keep order is each one backwards.
+TEST_CASE("Recursion bottom: a land, a draw card, a recurring card, three mana, then the second of each")
+{
+    CHECK(RecBot({ RCrypt, RMtn, RCarn, RLoot, RSquee, RKrov, RDefi }) == Names{ RDefi, RKrov, RCarn, RCrypt, RSquee, RLoot, RMtn });
+    // four lands never go ahead of the second cards: the fourth mana is kept last
+    CHECK(RecBot({ RMtn, RMtn, RMtn, RMtn, RShow, RReun, RSquee }) == Names{ RMtn, RShow, RMtn, RMtn, RSquee, RReun, RMtn });
+    // Reliquary Tower only to reach two mana
+    CHECK(RecBot({ RTow, RMtn, RLoot, RSquee, RKrov }) == Names{ RKrov, RTow, RSquee, RLoot, RMtn });
+    CHECK(RecBot({ RTow, RMtn, RCrypt, RLoot, RSquee, RKrov, RShow }) == Names{ RTow, RShow, RKrov, RCrypt, RSquee, RLoot, RMtn });
+}
+
+TEST_CASE("Recursion bottom: Buried Alive takes the first recurring place unless four recurring creatures are in hand")
+{
+    CHECK(RecBot({ RCrypt, RMtn, RBuried, RSquee, RMaster, RReun, RShow }) == Names{ RMaster, RShow, RSquee, RCrypt, RBuried, RReun, RMtn });
+    CHECK(RecBot({ RMtn, RBuried, RSquee, RSquee, RKrov, RMaster }) == Names{ RKrov, RBuried, RMaster, RSquee, RSquee, RMtn });
+}
+
+TEST_CASE("Recursion bottom: Krovikan Horror goes ahead of Master of Death once a Squee or Master is kept")
+{
+    CHECK(RecBot({ RMtn, RSquee, RKrov, RMaster, RLoot }) == Names{ RMaster, RKrov, RSquee, RLoot, RMtn });
+    CHECK(RecBot({ RMtn, RKrov, RKrov, RMaster, RLoot }) == Names{ RKrov, RKrov, RMaster, RLoot, RMtn });
+}
+
+TEST_CASE("Recursion bottom: Cathartic Reunion first when two lands cast it on turn two, else Faithless Looting")
+{
+    CHECK(RecBot({ RMtn, RCrypt, RLoot, RReun, RSquee, RIvory }) == Names{ RIvory, RLoot, RCrypt, RSquee, RReun, RMtn });
+    CHECK(RecBot({ RMtn, RCarn, RLoot, RReun, RSquee, RIvory }) == Names{ RIvory, RReun, RCarn, RSquee, RLoot, RMtn });   // a bounceland is not the second land
+    CHECK(RecBot({ RMtn, RRing, RLoot, RReun, RSquee }) == Names{ RLoot, RRing, RSquee, RReun, RMtn });
+    CHECK(RecBot({ RMtn, RLoot, RReun, RSquee }) == Names{ RReun, RSquee, RLoot, RMtn });
+}
+
+TEST_CASE("Recursion bottom: ON by default, bottoms only, and the cleanup discard never reads it")
+{
+    const Names hand{ RCrypt, RMtn, RLoot, RSquee, RKrov, RIvory, RDefi };
+    const GameState s = KlOpening(kRec, hand);
+    const DecisionProvider& prov = ResolveProvider(s);
+    int trials = 0;
+    CHECK(prov.ShipsBucketBottoming(s));
+    CHECK_FALSE(prov.HasCleanupDiscardPolicy(s));
+    CheckWorked(kRec, hand, { RIvory, RDefi });
+    const GameState full = KlState({ RCrypt, RMtn, RLoot, RSquee, RKrov, RIvory, RDefi, RMaster, RShow }, { RCrypt, RMtn }, {}, 20, false);
+    const std::vector<int> cand = RecursionProvider().CleanupDiscardCandidates(full, nullptr);
+    const std::vector<int> shed = RecursionProvider().CleanupDiscardShedOrder(full, nullptr);
+    REQUIRE(shed.size() >= 2);
+    const auto thrown = [&](int k) { return full.ActivePlayer().hand[static_cast<std::size_t>(shed[static_cast<std::size_t>(k)])].m_name.str(); };
+    CHECK(Names{ thrown(0), thrown(1) } == Names{ RKrov, RSquee });   // two over: still the recurring pair, Squee on top of the Horror
+    const KlArms off({}, { heurarm::RECURSION_BUCKET_BOTTOM });
+    CHECK_FALSE(prov.ShipsBucketBottoming(s));
+    CHECK(RecursionProvider().CleanupDiscardCandidates(full, nullptr) == cand);
+    CHECK(RecursionProvider().CleanupDiscardShedOrder(full, nullptr) == shed);
+    KlBottom(kRec, s, 1, trials);
+    CHECK(trials > 0);
 }
