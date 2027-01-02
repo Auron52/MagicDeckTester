@@ -61,6 +61,7 @@
 #include <ctime>    // duel-speed: clock_gettime for the [duel-dcost] line (POSIX)
 #include <optional>
 #include "duel/HoldHints.h"   // s11fix-vote item 3a: the hold hints (nck::IdleRival)
+#include "duel/CyclerConserve.h"   // idea-cyclone: the cycler-conservation order (MTG_NCK_CYCLER_CONSERVE, OFF)
 
 // ---- LIVE PER-DECISION PROGRESS (MTG_DECISION_PROGRESS; DIAGNOSTIC, DEFAULT OFF) -------------
 //
@@ -6667,6 +6668,22 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                     }
                                     offer_lead(L);
                                 }
+                                // IDEA-CYCLONE (duel/CyclerConserve.h HoldTwinMask; MTG_NCK_CYCLER_CONSERVE, DEFAULT OFF): the
+                                // cycler-conservation order ranks a hold twin ahead of its cycling plan on equal worlds won
+                                // whatever the summed win turn, which the bound (wins, then summed turn) does not know; so under
+                                // the flag a hold twin is scored on every world, like the idle pass. Empty (no exemption) off.
+                                std::vector<char> cyc_twin;
+                                if (cycconserve::On() && s_nck_bound)
+                                {
+                                    std::vector<std::vector<std::string>> chk(n);
+                                    for (std::size_t c = 0; c < n; ++c)
+                                    {
+                                        if (c < cline.size() && !cline[c].phases.empty())
+                                        { chk[c] = cycconserve::HoldKeys(cline[c].phases.front().plan, views[0]); }
+                                    }
+                                    cyc_twin = cycconserve::HoldTwinMask(std::vector<std::string>(cand.begin(), cand.begin()
+                                                                             + static_cast<std::ptrdiff_t>(n)), chk);
+                                }
                                 // Candidate c on world k: 0 = skip (the leader, bounded, already known), 1 = cut by the bound
                                 // now (marked), 2 = score it. Reads c's own values on the earlier worlds only.
                                 auto decide = [&](std::size_t c, int k) -> int
@@ -6675,7 +6692,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                     if (c == L || bounded[c] != 0 || known[c][kk] != 0) { return 0; }
                                     // "DO NOTHING MORE" (USER hard rule): the idle pass is always scored on every
                                     // sample, never cut short by the bound, even when it provably cannot win the vote.
-                                    if (s_nck_bound && cand[c] != "<pass>"
+                                    if (s_nck_bound && cand[c] != "<pass>" && !(c < cyc_twin.size() && cyc_twin[c] != 0)
                                         && (absent_known(c)
                                             || (have_lead && nck::CannotBeat(lead, values[c], known[c], state.turn_number,
                                                                              m_max_turns))))
@@ -7888,6 +7905,34 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             // USER-ruled as above): a side with no searched second main has ONE main a turn, so a main-1 cast rival
                             // qualifies there; a LAND-ONLY pick yields too, to a rival making the same land decision and more; and
                             // among the pass's rivals one making the land drop comes first.
+                            // IDEA-CYCLONE CYCLER CONSERVATION (duel/CyclerConserve.h, MTG_NCK_CYCLER_CONSERVE, DEFAULT OFF; a
+                            // USER-owned tie order): a pick that cycles walk fuel (Street Wraith / Curator) with no cycle-draw
+                            // replacer live yields to its hold twin -- the same plan without that cycle -- when the twin wins
+                            // exactly as many worlds and the pick is not consistently better. Runs before the idle yield, which
+                            // then keeps the pass / land-only twin (holdhint::kCyclerConserve marks the cycling play).
+                            if (cycconserve::On() && best >= 0 && agg_idx.size() > 1
+                                && !cline[agg_idx[static_cast<std::size_t>(best)]].phases.empty())
+                            {
+                                const GameState& cv = views[0];   // the blind view (never our real library order)
+                                const std::vector<std::string> hk = cycconserve::HoldKeys(
+                                    cline[agg_idx[static_cast<std::size_t>(best)]].phases.front().plan, cv);
+                                if (!hk.empty())
+                                {
+                                    std::vector<std::string> ckeys;
+                                    for (std::size_t i : agg_idx) { ckeys.push_back(cand[i]); }
+                                    const int r = cycconserve::ConserveRival(agg_vals, best, ckeys, hk, {}, m_max_turns);
+                                    if (r >= 0)
+                                    {
+                                        if (s_fd_trace || s_nck_trace)
+                                        {
+                                            std::fprintf(stderr, "[nc-k]   cycler conserve: cand %zu -> hold twin cand %zu {%s}\n",
+                                                         agg_idx[static_cast<std::size_t>(best)], agg_idx[static_cast<std::size_t>(r)],
+                                                         cand[agg_idx[static_cast<std::size_t>(r)]].c_str());
+                                        }
+                                        best = r;
+                                    }
+                                }
+                            }
                             const bool yl_pass = best >= 0 && cand[agg_idx[static_cast<std::size_t>(best)]] == "<pass>";
                             const bool yl_land = best >= 0 && !yl_pass && nck::IdleLandOnlyOn()
                                 && !cline[agg_idx[static_cast<std::size_t>(best)]].phases.empty()
