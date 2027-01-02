@@ -2596,12 +2596,23 @@ struct WindowSpace final : exch::Space
             if (o.opt != nullptr)
             {
                 it.obj = duelresp::ObjOf(*o.opt);
+                // STAGE2-DELVER C2: a SPELL the option casts without spell_def (an active side's answer carries cast_def
+                // only; a Chain Lightning copy is a copy of a spell, CR 707.10) is a spell, never an ability: Sublime's
+                // counter-ability mode must not target it. Only ExchangeMenu reads Item::obj, and its spell branch still
+                // needs `def` (unset here), so the hand counters' menu is unchanged.
+                if (o.opt->obj == duelresp::Option::Obj::Auto && it.obj == duelresp::Option::Obj::Activated
+                    && (o.opt->cast_def != nullptr || o.opt->chain_hit >= 0))
+                { it.obj = duelresp::Option::Obj::Spell; }
                 it.def = o.opt->spell_def;
                 it.number = o.opt->card_number != 0 ? o.opt->card_number : o.opt->spell_number;
                 it.label = o.opt->label;
             }
             else if (const StackEntry* e = site->spell != nullptr ? site->spell : site->object)
             {
+                // STAGE2-DELVER C2: an S1 point's object 0 is the TRIGGER (as the root menu's item, GenericWindowY): a
+                // triggered ability, never a spell -- before, it defaulted to Spell here, so a hand counter could have
+                // targeted a trigger at a deeper node once the S1 points open.
+                if (site->spell == nullptr) { it.obj = duelresp::Option::Obj::Triggered; }
                 it.def = CardDatabase::Instance().LookupCached(e->source);
                 it.number = e->source.m_number;
                 it.label = e->source.m_name.str();

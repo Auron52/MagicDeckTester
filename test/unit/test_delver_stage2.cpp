@@ -2,7 +2,9 @@
 //   * C1 -- Torrential Gearhulk flashed in on the other side's turn with its graveyard recast as searched options
 //     (OpponentResponses.cpp GearhulkFlashOptions; MTG_DUEL_GEARHULK_FLASH, DEFAULT OFF);
 //   * DC-3 -- Mystic Sanctuary's top-set ORDER with an unflipped Delver (DelverCounterspellDuel; MTG_DELVER_SANCTUARY_ORDER,
-//     DEFAULT OFF).
+//     DEFAULT OFF);
+//   * C2 -- modal counters (Cryptic Command, Sublime Epiphany) at the exchange's deeper nodes, spells and abilities
+//     (OpponentResponses.cpp ExchangeModalCounters; MTG_EXCH_MODAL_COUNTERS, DEFAULT ON).
 // "Pass" is never listed by a duel menu: the driver always offers it.
 #include <doctest/doctest.h>
 
@@ -284,3 +286,164 @@ TEST_CASE("Stage2 Delver DC-3: with the lever on and an unflipped Delver, Sanctu
     CHECK(names[static_cast<std::size_t>(v[2] - 1)] == "Fact or Fiction");
     unsetenv("MTG_DELVER_SANCTUARY_ORDER");
 }
+
+// ---- C2: modal counters in a counter war (OpponentResponses.cpp ExchangeModalCounters; MTG_EXCH_MODAL_COUNTERS, ON) ----
+namespace
+{
+duelresp::ExchangeCtx::Item D2Item(int ord, int ctrl, const std::string& name, int num, int target,
+                                   Option::Obj obj = Option::Obj::Spell)
+{
+    duelresp::ExchangeCtx::Item it;
+    it.ordinal = ord;
+    it.ctrl = ctrl;
+    it.obj = obj;
+    it.def = obj == Option::Obj::Spell ? &D2Def(name) : nullptr;
+    it.number = num;
+    it.target = target;
+    it.label = name;
+    return it;
+}
+
+int D2CountAt(const std::vector<Option>& m, const std::string& prefix, int target)
+{
+    int n = 0;
+    for (const Option& o : m) { if (o.label.rfind(prefix, 0) == 0 && o.counter_target == target) { ++n; } }
+    return n;
+}
+}  // namespace
+
+TEST_CASE("stage2-delver C2: the responder's Cryptic Command counters the active side's counter at level 3, every "
+          "plan holding the counter mode, the card through the casting zone")
+{
+    // X cast Opalescence (object 0); Y Counterspelled it (object 1); X Counterspelled back (object 2). Y holds Cryptic
+    // Command (#14) with four untapped Islands.
+    GameState own = D2Duel(), X = D2Duel();
+    for (int n : { 20, 21, 22, 23 }) { D2Ours(own, X, "Island", n); }
+    own.players[0].hand.push_back(D2Card("Cryptic Command", 14));
+    duelresp::ExchangeCtx c;
+    c.window = Window::AfterCast;
+    c.holder_is_active = false;
+    c.active = &X;
+    c.owner = &own;
+    c.level = 2;
+    c.stack = { D2Item(0, 0, "Opalescence", 50, -1), D2Item(1, 1, "Counterspell", 12, 0),
+                D2Item(2, 0, "Counterspell", 60, 1) };
+    std::vector<Option> out;
+    opresp::ExchangeMenu(c, out);
+    const int at2 = D2CountAt(out, "Cryptic Command", 2);
+    CHECK(at2 >= 3);   // counter + bounce (one Island target by identity), counter + tap, counter + draw
+    CHECK(D2CountAt(out, "Cryptic Command", 1) == 0);   // our own Counterspell is not a target
+    bool draw_plan = false;
+    for (const Option& o : out)
+    {
+        if (o.label.rfind("Cryptic Command", 0) != 0) { continue; }
+        CHECK(o.counter == Option::Counter::Graveyard);
+        CHECK(o.card_number == 14);
+        CHECK(o.spell_def == &D2Def("Cryptic Command"));
+        CHECK(static_cast<bool>(o.pay));
+        CHECK(static_cast<bool>(o.pay_active));
+        if (o.counter_target == 2 && o.resolve_own && !o.resolve) { draw_plan = true; }
+    }
+    CHECK(draw_plan);   // counter + draw: the draw in our own state only
+
+    // Its pay taps the four Islands in our state and never moves the card (the driver does).
+    const Option* any = D2Labelled(out, "Cryptic Command");
+    REQUIRE(any != nullptr);
+    GameState paid = own;
+    any->pay(paid);
+    CHECK(D2InZone(paid.players[0].hand, 14));
+    int tapped = 0;
+    for (const Permanent& p : paid.battlefield) { if (p.tapped) { ++tapped; } }
+    CHECK(tapped == 4);
+
+    // Three Islands: Cryptic is not castable, nothing is offered.
+    GameState poor = own;
+    poor.battlefield.pop_back();
+    c.owner = &poor;
+    out.clear();
+    opresp::ExchangeMenu(c, out);
+    CHECK(D2CountLabelled(out, "Cryptic Command") == 0);
+}
+
+TEST_CASE("stage2-delver C2: the active side's Cryptic Command counters the responder's counter at a deeper node")
+{
+    GameState X = D2Duel();
+    for (int n : { 30, 31, 32, 33 }) { D2Put(X, "Island", n, 0); }
+    X.players[0].hand.push_back(D2Card("Cryptic Command", 34));
+    duelresp::ExchangeCtx c;
+    c.window = Window::AfterCast;
+    c.holder_is_active = true;
+    c.active = &X;
+    c.level = 3;
+    c.stack = { D2Item(0, 0, "Opalescence", 50, -1), D2Item(1, 1, "Counterspell", 12, 0),
+                D2Item(2, 0, "Counterspell", 60, 1), D2Item(3, 1, "Counterspell", 13, 2) };
+    std::vector<Option> out;
+    opresp::ExchangeMenu(c, out);
+    CHECK(D2CountAt(out, "Cryptic Command", 1) >= 3);
+    CHECK(D2CountAt(out, "Cryptic Command", 3) >= 3);
+    CHECK(D2CountAt(out, "Cryptic Command", 0) == 0);
+    CHECK(D2CountAt(out, "Cryptic Command", 2) == 0);
+    for (const Option& o : out)
+    {
+        if (o.label.rfind("Cryptic Command", 0) != 0) { continue; }
+        CHECK(o.card_number == 34);
+        CHECK(static_cast<bool>(o.pay_active));
+        CHECK_FALSE(static_cast<bool>(o.pay));
+        CHECK(static_cast<bool>(o.resolve));
+    }
+}
+
+TEST_CASE("stage2-delver C2: Sublime Epiphany's counter-ability mode targets an opposing ability object, a hand "
+          "Counterspell never does, and an S1 trigger point needs a counterable site")
+{
+    GameState own = D2Duel(), X = D2Duel();
+    for (int n : { 20, 21, 22, 23, 24, 25 }) { D2Ours(own, X, "Island", n); }
+    own.players[0].hand.push_back(D2Card("Sublime Epiphany", 14));
+    own.players[0].hand.push_back(D2Card("Counterspell", 15));
+    duelresp::ExchangeCtx c;
+    c.window = Window::AfterCast;
+    c.holder_is_active = false;
+    c.active = &X;
+    c.owner = &own;
+    c.level = 2;
+    c.stack = { D2Item(0, 0, "Opalescence", 50, -1), D2Item(1, 1, "Memory Lapse", 12, 0),
+                D2Item(2, 0, "Aether Vial", 0, -1, Option::Obj::Activated) };
+    std::vector<Option> out;
+    opresp::ExchangeMenu(c, out);
+    CHECK(D2CountAt(out, "Sublime Epiphany", 2) >= 1);   // counter target activated ability
+    CHECK(D2CountAt(out, "Counterspell", 2) == 0);       // a counterspell targets spells only
+    CHECK(D2CountAt(out, "Sublime Epiphany", 0) >= 1);   // and the spell mode at X's Opalescence
+    for (const Option& o : out)
+    {
+        if (o.label.rfind("Sublime Epiphany", 0) == 0 && o.counter_target == 2)
+        { CHECK(o.label.find("counter target ability") != std::string::npos); }
+    }
+
+    // THE S1 ROOT (GenericWindowY's item: the trigger at object 0, level 0). A non-counterable site offers nothing.
+    StackEntry trig = D2SpellOf("Opalescence", 50);
+    trig.type = StackEntry::EntryType::Triggered;
+    duelhook::PrioritySite site;
+    site.kind = duelhook::PrioritySite::Kind::CastTrigger;
+    site.object = &trig;
+    site.counterable = false;
+    duelresp::ExchangeCtx s1;
+    s1.site = &site;
+    s1.holder_is_active = false;
+    s1.active = &X;
+    s1.owner = &own;
+    s1.stack = { D2Item(0, 0, "Opalescence", 50, -1, Option::Obj::Triggered) };
+    out.clear();
+    opresp::ExchangeMenu(s1, out);
+    CHECK(D2CountLabelled(out, "Sublime Epiphany") == 0);
+    site.counterable = true;
+    out.clear();
+    opresp::ExchangeMenu(s1, out);
+    CHECK(D2CountAt(out, "Sublime Epiphany", 0) >= 1);
+    CHECK(D2CountLabelled(out, "Counterspell") == 0);
+    // Our own trigger is not the active side's: nothing to counter there.
+    trig.controller_index = 1;
+    out.clear();
+    opresp::ExchangeMenu(s1, out);
+    CHECK(D2CountLabelled(out, "Sublime Epiphany") == 0);
+}
+
