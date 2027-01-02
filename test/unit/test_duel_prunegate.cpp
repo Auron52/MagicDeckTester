@@ -265,6 +265,39 @@ TEST_CASE("spd-prunefw: LAND_CANON class-boundary rules")
     }
 }
 
+TEST_CASE("int13k-g: LAND_CANON keep_fetch keeps ONE fetch (which fetch canonicalised) beside the normal-land picks; Cyclone opts in")
+{
+    // USER 2027-01-02 (verbatim): "To be fair fetch lands are also quite a bit different for decks like Cyclone that modify
+    // the topdeck. However, which fetch land doesn't matter again. It is more that it is a fetch land or a normal land."
+    GameState s = PgBase();
+    PgPut(s, "Island", 1);
+    s.players[0].hand = { PgCard("Island", 2), PgCard("Scalding Tarn", 3), PgCard("Polluted Delta", 4),
+                          PgCard("Steam Vents", 5), PgCard("Brainstorm", 6) };
+    const auto fetches = [](const std::vector<std::string>& keep)
+    { return static_cast<int>(Has(keep, "Scalding Tarn")) + static_cast<int>(Has(keep, "Polluted Delta")); };
+    const duelprune::LandCanonVerdict v = Canon(s, kStompyList, /*keep_fetch=*/true);
+    REQUIRE(v.applies);
+    CHECK((v.reopen & ~duelprune::kInfoBits) == 0);
+    CHECK(v.all.size() == 4);
+    CHECK(fetches(v.keep) == 1);              // the fetch-vs-normal class choice stays searched ...
+    CHECK(Has(v.keep, "Island"));             // ... beside the normal-land picks (untapped basic,
+    CHECK(Has(v.keep, "Steam Vents"));        //     the shock played tapped)
+    CHECK(v.keep.size() == 3);                // ... and WHICH fetch is not branched on
+    // Deterministic: the same hand in the other order canonicalises to the same fetch.
+    GameState t = s;
+    std::reverse(t.players[0].hand.begin(), t.players[0].hand.end());
+    const duelprune::LandCanonVerdict w = Canon(t, kStompyList, /*keep_fetch=*/true);
+    CHECK(fetches(w.keep) == 1);
+    CHECK(Has(w.keep, "Scalding Tarn") == Has(v.keep, "Scalding Tarn"));
+    // keep_fetch off: no fetch slot (a fetch survives only when no other slot picked anything).
+    const duelprune::LandCanonVerdict x = Canon(s, kStompyList, /*keep_fetch=*/false);
+    CHECK(fetches(x.keep) == 0);
+    // The shipped opt-in file: Cyclone (Brainstorm / Ponder / Long-Term Plans) opts in with keep_fetch = 1.
+    duelprune::SetOptInForTest("");
+    CHECK(duelprune::OptedIn("CycloneDuel", "land_canon"));
+    CHECK(duelprune::OptParam("CycloneDuel", "land_canon", "keep_fetch", 0) == 1);
+}
+
 TEST_CASE("spd-prunefw: LAND_CANON reopens when our Utopia Sprawl has no Forest host")
 {
     GameState s = PgBase();
