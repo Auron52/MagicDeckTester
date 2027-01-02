@@ -37123,7 +37123,6 @@ struct PrepClosedCtx
 static thread_local PrepClosedCtx t_prep_closed;
 static bool PrepClosedHere(const GameState& state, bool pre);
 // Resolve a stub: `merged` = the endpoint's chosen plan with the stub's script as its main_preparation.
-static inline void FoldEtRefund(TranspositionTable::Key& k) { if (t_et_refund_open) { Fold(k, 0xE71EF0ull); } }   // MTG_ET_ROLLOUT_ONCE
 static void PrepPlyMerge(const GameState& state, const TurnSolver::Plan& stub, bool pre, TurnSolver::Plan& merged,
                          int la_depth = -1);
 
@@ -141933,6 +141932,7 @@ namespace
         k.h2 ^= (v * 0xff51afd7ed558ccdULL) + 0xc4ceb9fe1a85ec53ULL
               + (k.h2 << 5) + (k.h2 >> 3);
     }
+    inline void FoldEtRefund(TranspositionTable::Key& k) { if (t_et_refund_open) { Fold(k, 0xE71EF0ull); } }   // MTG_ET_ROLLOUT_ONCE
 
     inline void FoldName(TranspositionTable::Key& k, const std::string& s)
     {
