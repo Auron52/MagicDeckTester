@@ -964,6 +964,7 @@ struct RespSearchResult
     int x = 0;           // the active side's answer to it: 0 pass, else its counter-option x-1
     int scored = 0;      // leaves scored (each K times)
     int demoted = 0;     // race_ties: the option that beat pass only below the race keys (0 = none)
+    int untap_tie = 0;   // s12fix-levers #42 (log only): the untap-restored option taken over a tied pass (0 = none)
     FovScore best_score; // the responder's answered score of its choice
     FovScore pass_score;
     // LOG ONLY (set8 review G3 seq 29): the best NON-pass candidate's score, so a window that passes shows what it

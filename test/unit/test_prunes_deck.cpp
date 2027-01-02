@@ -335,7 +335,8 @@ TEST_CASE("prunes-deck item 10: Midrange Burn's fixed burn takes an opposing cre
     { if (p.second == 102) { ++blaze_silvergill; } }
     CHECK(blaze_silvergill > 0);
 
-    // Early mana denial: Stompy's only elf on two lands is a target; a second elf, or a third land, ends it.
+    // Early mana denial: a Stompy mana creature on two lands is a target (s12fix-levers #45 (a): any of them, not only
+    // the only one); a third land ends it.
     GameState st = PdFresh();
     st.m_provider = &burn;
     PdPut(st, "Forest", 201, 1, true);

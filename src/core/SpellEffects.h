@@ -26238,6 +26238,57 @@ inline bool DamagedTargetCastLegal(const GameState& s, int caster, const CardDef
     if (FixedTargetedBurn(d) && FixedBurnSearchEnabled(s, d)) { return true; }
     return DamagedThisTurnPinLegal(s, caster, 0);
 }
+// s12fix-levers #47 (set11 bMK EE__MBurn__01 r5 seq80: Fireblast at EE's animated Parallax Wave; EE removed a fade
+// counter and the Wave exiled ITSELF in response -- "window after-cast: Parallax Wave exiles itself (blink) in response to
+// Fireblast" -- so the spell was countered on resolution for an illegal target (CR 608.2b) and the Wave came straight
+// back (its leave trigger returns every card exiled with it, itself included) with fresh counters; face would have put
+// EE at 3). WHY IT WAS CHOSEN: the own-turn search resolves the burn on its projection of the Wave and never gives the
+// opponent that free response (it needs no mana and no tap), so a Wave target read as a kill and scored with face.
+// THE RULE (a minimax dominance, DEFAULT ON, MTG_DUEL_BURN_BLINK_DODGE=0 restores the old menu): an OPPOSING Parallax
+// Wave that is a creature now (Opalescence) and holds at least one fade counter is not a SINGLE-target burn target. Its
+// controller's best answer is the self-exile, after which the spell does nothing and the Wave is back refreshed: no
+// better for the caster than not casting. Kept when a card sits in exile "until it leaves" (CR 607.2a; something the
+// Wave's leaving returns -- forcing it to leave then has a real effect), and for Searing Blaze (Targeting::Multi: its
+// player half still resolves, and the Wave may be its only creature target). Never in human play or the unpruned menu.
+// Goldfish: no opposing permanent, so inert.
+inline bool BurnBlinkDodgeOn()
+{
+    static const bool on = EnvOn("MTG_DUEL_BURN_BLINK_DODGE", true);   // DEFAULT ON (a sound dominance); =0 -> off
+    return on;
+}
+inline bool BurnTargetBlinkDodges(const GameState& s, int caster, const Permanent& p)
+{
+    if (p.controller_index == caster || p.fade_counters < 1 || !(p.card.IsCreature() || p.is_animated)) { return false; }
+    std::string n = p.card.m_name.str();   // an opposing projection reads "<name> (opp)" (no definition of its own)
+    if (n.size() > 6 && n.compare(n.size() - 6, 6, " (opp)") == 0) { n.resize(n.size() - 6); }
+    const CardDefinition* pd = CardDatabase::Instance().Lookup(n);
+    if (pd == nullptr || !pd->params.fade_exile_target_creature) { return false; }
+    // A card exiled "until it leaves the battlefield" (the CardIsExileUntilLeaves range, defined further down:
+    // m_staged_expiry in (kExileUntilLeavesBase - 0x08000000, kExileUntilLeavesBase], kExileUntilLeavesBase = -0x40000000)
+    // -- conservatively ANY such card, whatever its source: the caster's view may not carry the Wave's own link.
+    for (const Card& c : s.exile)
+    {
+        if (!c.m_is_staged && c.m_staged_expiry <= -0x40000000 && c.m_staged_expiry > -0x40000000 - 0x08000000)
+        { return false; }
+    }
+    return true;
+}
+// s12fix-levers #45: does the provider's narrow opposing-creature list (RestrictsFixedBurnCreatureTargets) refuse the pin
+// whose first target is `target_num`? The per-pin body of FixedBurnCandidates' must-kill filter, shared with the
+// suspended-burn menu (SuspendBurnCandidates). The gates (not Multi, not creature-only, provider restricting) are the
+// caller's. A pending same-plan target (in hand) or one gone: not refused.
+inline bool FixedBurnCreaturePinRefused(const GameState& s, int caster, const CardDefinition& d,
+                                        const DecisionProvider& prov, int target_num)
+{
+    if (target_num <= 0) { return false; }
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.card.m_number != target_num) { continue; }
+        if (p.controller_index == caster || !(p.card.IsCreature() || p.is_animated)) { return false; }
+        return !prov.FixedBurnCreatureTargetAdmitted(s, caster, d, p);
+    }
+    return false;
+}
 inline std::vector<FixedBurnPin> FixedBurnCandidates(const GameState& s, int caster,
                                                     const CardDefinition& d, bool pending = false,
                                                     bool all_legal = false)
@@ -26314,6 +26365,49 @@ inline std::vector<FixedBurnPin> FixedBurnCandidates(const GameState& s, int cas
                 }
             }
         }
+        // s12fix-levers #47 (set11 bMK Merfolk__MBurn__01 r3 seq44: three Searing Blaze lines tied at "win T5" and the
+        // tie kept the FIRST pin -- battlefield order -- so Blaze killed Silvergill Adept over Lord of Atlantis / Master
+        // of the Pearl Trident, each a 3/3 lord the 3 damage also kills). A paired burn's OPPOSING creature pins come in
+        // the opponent's declared threat order (DecisionProvider::ThreatOrderTargets: the duel threat tiers, then the
+        // generic removal value; a stable reorder, face / walker halves keep their order within a creature). An ORDER
+        // only: every pin stays a searched variant; it decides which of two equally scored lines is found first.
+        // DEFAULT ON (a ranking fix; MTG_DUEL_BLAZE_THREAT_ORDER=0 restores battlefield order). Goldfish providers do not
+        // reorder (the base hook is a no-op), and human play keeps its own default (HumanPairedBurnDefault).
+        static const bool s_blaze_order = EnvOn("MTG_DUEL_BLAZE_THREAT_ORDER", true);
+        if (s_blaze_order && !HumanPlayActive())
+        {
+            std::vector<int> idx;   // battlefield indices of the opposing creatures the pins pair, first-seen order
+            for (const FixedBurnPin& pin : out)
+            {
+                if (pin.paired_controller == caster || pin.second <= 0) { continue; }
+                for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+                {
+                    if (s.battlefield[static_cast<std::size_t>(i)].card.m_number != pin.second) { continue; }
+                    if (std::find(idx.begin(), idx.end(), i) == idx.end()) { idx.push_back(i); }
+                    break;
+                }
+            }
+            if (idx.size() > 1)
+            {
+                const std::vector<int> before = idx;
+                ResolveProvider(s).ThreatOrderTargets(s, caster, idx, /*temporary=*/false);
+                if (idx != before)
+                {
+                    auto rank = [&](const FixedBurnPin& pin) -> int
+                    {
+                        if (pin.paired_controller == caster || pin.second <= 0) { return static_cast<int>(idx.size()); }
+                        for (int k = 0; k < static_cast<int>(idx.size()); ++k)
+                        {
+                            if (s.battlefield[static_cast<std::size_t>(idx[static_cast<std::size_t>(k)])].card.m_number
+                                == pin.second) { return k; }
+                        }
+                        return static_cast<int>(idx.size());
+                    };
+                    std::stable_sort(out.begin(), out.end(), [&](const FixedBurnPin& a, const FixedBurnPin& b)
+                    { return rank(a) < rank(b); });
+                }
+            }
+        }
     }
     else if (FixedBurnCreatureOnly(d))
     {
@@ -26377,15 +26471,18 @@ inline std::vector<FixedBurnPin> FixedBurnCandidates(const GameState& s, int cas
     {
         const DecisionProvider& prov = ResolveProvider(s);
         out.erase(std::remove_if(out.begin(), out.end(), [&](const FixedBurnPin& pin)
+        { return FixedBurnCreaturePinRefused(s, caster, d, prov, pin.first); }), out.end());
+    }
+    // s12fix-levers #47: a blink-dodging opposing Parallax Wave is no single-target burn target (BurnTargetBlinkDodges).
+    if (d.params.targeting != Targeting::Multi && !all_legal && !HumanPlayActive()
+        && !DecisionUnpruned(UnprunedGate::FixedBurnTarget) && BurnBlinkDodgeOn())
+    {
+        out.erase(std::remove_if(out.begin(), out.end(), [&](const FixedBurnPin& pin)
         {
             if (pin.first <= 0) { return false; }
             for (const Permanent& p : s.battlefield)
-            {
-                if (p.card.m_number != pin.first) { continue; }
-                if (p.controller_index == caster || !(p.card.IsCreature() || p.is_animated)) { return false; }
-                return !prov.FixedBurnCreatureTargetAdmitted(s, caster, d, p);
-            }
-            return false;   // a pending same-plan target (ours, in hand) or gone: not this rule's
+            { if (p.card.m_number == pin.first) { return BurnTargetBlinkDodges(s, caster, p); } }
+            return false;
         }), out.end());
     }
     if (s.opponent_spawns != nullptr && !all_legal && !HumanPlayActive()
@@ -26423,6 +26520,37 @@ inline std::vector<FixedBurnPin> FixedBurnCandidates(const GameState& s, int cas
             }), out.end());
         }
     }
+    return out;
+}
+// THE SUSPENDED-BURN TARGET MENU (Rift Bolt cast off suspend: CastOffSuspend, TurnSolver's resolution node and its
+// crossing fan). The cast keeps EVERY legal target (all_legal: the goldfish own-target / passive-spawn prunes never reach
+// it, and a crossing pin is re-read against this cast-time list). s12fix-levers #45 (set11 bMK MBurn__Stompy__01 seq31,
+// Stompy__MBurn__01 seq23: suspended Rift Bolt hit a Fyndhorn Elves the must-kill list refuses, while DeckPrunes.h
+// item 10 names Rift Bolt as covered): a provider's NARROW opposing-creature list (RestrictsFixedBurnCreatureTargets --
+// Midrange Burn's MTG_DUEL_MBURN_MUSTKILL, DEFAULT OFF) now applies here too, and so does the blink-dodge rule
+// (#47, DEFAULT ON). Face is never removed, so the menu is never empty for an "any target" burn. Every consumer of the
+// suspend rank space reads THIS list, so the ranks stay one space. Human play / the unpruned menu: the full list.
+inline std::vector<FixedBurnPin> SuspendBurnCandidates(const GameState& s, int caster, const CardDefinition& d)
+{
+    std::vector<FixedBurnPin> out = FixedBurnCandidates(s, caster, d, false, /*all_legal=*/true);
+    if (d.params.targeting == Targeting::Multi || HumanPlayActive() || DecisionUnpruned(UnprunedGate::FixedBurnTarget))
+    { return out; }
+    const DecisionProvider& prov = ResolveProvider(s);
+    const bool narrow = !FixedBurnCreatureOnly(d) && prov.RestrictsFixedBurnCreatureTargets();
+    const bool dodge = BurnBlinkDodgeOn();
+    if (!narrow && !dodge) { return out; }
+    out.erase(std::remove_if(out.begin(), out.end(), [&](const FixedBurnPin& pin)
+    {
+        if (pin.first <= 0) { return false; }
+        if (narrow && FixedBurnCreaturePinRefused(s, caster, d, prov, pin.first)) { return true; }
+        if (dodge)
+        {
+            for (const Permanent& p : s.battlefield)
+            { if (p.card.m_number == pin.first) { return BurnTargetBlinkDodges(s, caster, p); } }
+        }
+        return false;
+    }), out.end());
+    if (out.empty()) { return FixedBurnCandidates(s, caster, d, false, /*all_legal=*/true); }   // never strand the cast
     return out;
 }
 // ---- HUMAN-PLAY DEFAULT for a PAIRED (Targeting::Multi -- Searing Blaze) burn pin --------------------
@@ -40929,7 +41057,7 @@ inline void CastOffSuspend(GameState& state, int controller, const Card& card)
         // crossing's ordinal is read against THIS cast-time menu, not the prior turn's
         // battlefield. All legal targets remain available even where a goldfish provider
         // prunes some hard-cast burn targets. Keep stable IDs across later triggers.
-        const auto legal = FixedBurnCandidates(state, controller, *def, false, true);
+        const auto legal = SuspendBurnCandidates(state, controller, *def);   // s12fix-levers #45 (one rank space)
         if (t_suspend_burn_width_probe != nullptr)
         { t_suspend_burn_width_probe->push_back(static_cast<int>(legal.size())); }
         const std::size_t at = state.scripted_suspend_burn_cursor++;

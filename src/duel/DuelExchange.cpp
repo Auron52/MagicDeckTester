@@ -979,6 +979,36 @@ static void Select(Result& r, const RootRules& rr, bool maxer)
         r.best = 0;
         r.best_score = r.pass_score;
     }
+    r.untap_tie = 0;
+    if (maxer && rr.untap_use)
+    {
+        const int k = UntapUseTiePick(r.cands, r.vals, r.best, rr.untap_use);
+        if (k > 0)
+        {
+            r.untap_tie = k;
+            if (r.demoted == k) { r.demoted = 0; }
+            r.best = k;
+            r.best_score = r.vals[static_cast<std::size_t>(k)];
+        }
+    }
+}
+
+int UntapUseTiePick(const std::vector<Cand>& cands, const std::vector<FovScore>& vals, int best,
+                    const std::function<bool(int act)>& untap_use)
+{
+    if (best != 0 || !untap_use || vals.empty()) { return 0; }
+    const FovScore& pass = vals[0];
+    int pick = 0;
+    for (int k = 1; k < static_cast<int>(vals.size()) && k < static_cast<int>(cands.size()); ++k)
+    {
+        const int act = cands[static_cast<std::size_t>(k)].act;
+        if (act < 0 || cands[static_cast<std::size_t>(k)].choice > 0 || !untap_use(act)) { continue; }
+        const FovScore& v = vals[static_cast<std::size_t>(k)];
+        const bool race_tie = !v.RaceLess(pass) && !pass.RaceLess(v);
+        if (!race_tie || v < pass) { continue; }
+        if (pick == 0 || vals[static_cast<std::size_t>(pick)] < v) { pick = k; }
+    }
+    return pick;
 }
 
 Result Exchange::Search(const GameState& x, const GameState* y, const Node& n, const RootRules& rr)

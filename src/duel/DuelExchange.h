@@ -251,6 +251,14 @@ struct RootRules
 {
     bool race_ties = false;
     std::function<bool(int act)> wins_ties;
+    // s12fix-levers #42 (MTG_DUEL_ENDSTEP_USE_TIE, DEFAULT OFF; set only at the opponent's END-STEP window): a candidate
+    // whose menu option spends only what our untap restores (duelresp::Option::untap_restored). When the selection would
+    // keep PASS, such a candidate EXACTLY TIED with pass on the race keys (FovScore::RaceLess both ways false: outcome,
+    // won, tier, clock, clock2) and not below it in the full order is taken instead (the best of them by the full order,
+    // ties the earlier). The race-tie rule exists because a cast spends cards the keys below the race do not price; an
+    // untap-restored use spends nothing that survives the untap, so at the end step "use it" is never worse than "lose
+    // it". Nothing else moves: a candidate that beats pass on the race keys, or is below pass, is untouched.
+    std::function<bool(int act)> untap_use;
 };
 struct Result
 {
@@ -260,6 +268,7 @@ struct Result
     std::vector<FovScore> vals;      // their values (Y's side)
     FovScore best_score, pass_score;
     int demoted = 0;                 // race ties: the candidate that beat pass only below the race keys (0 = none)
+    int untap_tie = 0;               // s12fix-levers #42: the untap-restored candidate taken over a tied pass (0 = none)
     int scored = 0;                  // leaves (memo hits included)
     int transposed = 0;              // ...of them, memo hits
     int max_level = 0;               // the deepest act level reached
@@ -268,6 +277,11 @@ struct Result
 // value(cand) = the per-key sum over samples (FovScore::Add, common random numbers); ties: pass, then menu order.
 // One sample = Search, byte for byte.
 Result Combine(const std::vector<Result>& per_sample, const RootRules& rr, bool decider_is_y);
+// s12fix-levers #42: the END-STEP untap-use tie rule on its own (RootRules::untap_use), applied after the race-tie
+// selection: returns the candidate index to take over a kept pass, or 0. `best` is the selection's pick so far. Exposed
+// for the unit test; Select calls it.
+int UntapUseTiePick(const std::vector<Cand>& cands, const std::vector<FovScore>& vals, int best,
+                    const std::function<bool(int act)>& untap_use);
 
 class Exchange
 {

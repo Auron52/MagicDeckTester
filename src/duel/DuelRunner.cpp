@@ -1253,6 +1253,13 @@ FovScorer ScorerFor(RespCtx& r, bool combat_probe = false)
 
 // The window's tie rule (SideConfig::fov_race_ties; SearchFovTargets' RACE TIES).
 bool RaceTies(const RespCtx& r) { return r.y_cfg != nullptr && r.y_cfg->fov_race_ties; }
+// s12fix-levers #42: the end-step untap-use tie rule (exch::RootRules::untap_use). Per job through heurarm (a manifest
+// "flags" / "duel.b_flags" arm), read on the responder's window thread. DEFAULT OFF until the USER rules (AB-analysis-2 Q4).
+bool EndStepUseTieOn()
+{
+    static const bool env = EnvOn("MTG_DUEL_ENDSTEP_USE_TIE");   // DEFAULT OFF (a USER-owned tie-break)
+    return heurarm::Flag(heurarm::DUEL_ENDSTEP_USE_TIE, env);
+}
 // The window's determinisations per candidate (SideConfig::fov_k; SearchFovTargets' k_dets).
 int FovK(const RespCtx& r) { return r.y_cfg != nullptr ? std::max(1, r.y_cfg->fov_k) : 1; }
 
@@ -3504,6 +3511,7 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
         {
             info->scored += er.scored;
             info->demoted = er.demoted;
+            info->untap_tie = er.untap_tie;
             info->best_score = er.best_score;
             info->pass_score = er.pass_score;
             // LOG ONLY: the decider's best candidate other than pass (Y maximises, X minimises; ties: the earlier).
@@ -3558,6 +3566,21 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
         exch::RootRules rr;
         rr.race_ties = RaceTies(r);
         rr.wins_ties = [&menu](int act) { return act >= 0 && menu[static_cast<std::size_t>(act)].wins_ties; };
+        // s12fix-levers #42 (MTG_DUEL_ENDSTEP_USE_TIE, DEFAULT OFF; a USER tie-break question; set11 F1: mVIAL
+        // Cyclone__Merfolk__01 r5 seq69 kept pass over Aether Vial -> Vodalian Hexcatcher on a race tie and lost the
+        // activation; cIW's deferred Brainstorm declined 3 times): at the active side's END STEP only, an option that
+        // spends only what our untap restores wins an exact race-key tie with pass (exch::RootRules::untap_use).
+        bool untap_tie_on = false;
+        if (site.window == duelhook::Window::EndStep)
+        {
+            const ScopedSideFlags responder_levers(r.y_cfg);   // the responder's decision reads its own levers
+            untap_tie_on = EndStepUseTieOn();
+        }
+        if (untap_tie_on)
+        {
+            rr.untap_use = [&menu](int act)
+            { return act >= 0 && act < static_cast<int>(menu.size()) && menu[static_cast<std::size_t>(act)].untap_restored; };
+        }
         res.y = decide_uncapped(exch::RootNode(), rr, &res);
     }
     res.x = 0;
@@ -3573,6 +3596,7 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
         r.lines.push_back(std::string("window ") + duelhook::WindowName(site.window) + ": " + what + " [options="
                           + std::to_string(menu.size()) + " leaves=" + std::to_string(res.scored)
                           + (res.demoted != 0 ? " race-tie kept pass" : "")
+                          + (res.untap_tie != 0 ? " end-step untap-use tie taken" : "")
                           + (forced_sweep ? (sweep_choice ? " always-sweep forced (variant searched)"
                                                           : " always-sweep forced") : "")
                           // cand11 (log only): a wins_ties option (EE's WP10e loop sweep) was on the menu, so a pass
