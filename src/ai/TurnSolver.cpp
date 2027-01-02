@@ -17883,7 +17883,7 @@ static bool SeqWalkProvablyShort(const GameState& state, const std::vector<Actio
     {
         for (const Card& c : state.players[static_cast<std::size_t>(me)].library)
         {
-            if (!c.IsLand()) { continue; }
+            if (!CleanupDiscardIsLand(c)) { continue; }
             const CardDefinition* d = db.LookupCached(c);
             if (d == nullptr || !d->walk_bound_audited)
             { if (census) { walkpre::g_ft_lib.fetch_add(1, std::memory_order_relaxed); } return false; }
@@ -27712,7 +27712,7 @@ static void FoldMixCost(std::uint64_t& h, const ManaCost& c);   // defined with 
 // equip route's PurchaseKey (DecisionProviders.cpp) are different TUs deciding the SAME question,
 // and a hand-cast fold that merged two names while the route's purchase key still split them would
 // have the two halves disagree about what one card is.
-static std::uint64_t HandCardContentHash(const Card& c)
+static std::uint64_t HandCardContentHash(const Card& c)   // zone-read-ok: identity key
 {
     std::uint64_t h = 1469598103934665603ull;
     auto mix = [&h](std::uint64_t v)
@@ -56291,7 +56291,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             {
                 bool co_cast = false;   // another non-land card in hand (a hand-cast spell can enable it)
                 for (std::size_t k = 0; k < ap.hand.size() && !co_cast; ++k)
-                { if (static_cast<int>(k) != i && !ap.hand[k].IsLand()) { co_cast = true; } }
+                { if (static_cast<int>(k) != i && !CleanupDiscardIsLand(ap.hand[k])) { co_cast = true; } }
                 if (co_cast)
                 {
                     std::vector<int> seen;
@@ -59485,7 +59485,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             }
             for (const Card& c : ap.hand)
             {
-                if (!c.IsCreature() || (a.hand_index >= 0
+                if (!ZoneCard(c).IsCreature() || (a.hand_index >= 0
                     && a.hand_index < static_cast<int>(ap.hand.size())
                     && c.m_number == ap.hand[static_cast<std::size_t>(a.hand_index)].m_number)) { continue; }
                 Action v = a;
@@ -85302,10 +85302,11 @@ bool DamageTimingDeclinesPrepay(const GameState& state, const std::vector<Action
                 const int total = cd->card.m_power.value() + cd->card.m_toughness.value();
                 for (const Card& c : lib)
                 {
-                    if (!c.IsCreature() || !c.m_power.has_value() || !c.m_toughness.has_value()
-                        || c.m_power.value() + c.m_toughness.value() != total) { continue; }
                     const CardDefinition* ld = CardDatabase::Instance().LookupCached(c);
-                    if (ld != nullptr && CardChangesOwnTapDamage(*ld)) { return true; }
+                    if (ld == nullptr || !ld->card.IsCreature() || !ld->card.m_power.has_value() || !ld->card.m_toughness.has_value()
+                        || ld->card.m_power.value() + ld->card.m_toughness.value() != total) { continue; }
+                    // an entrant of that total that is itself a tap-damage changer
+                    if (CardChangesOwnTapDamage(*ld)) { return true; }
                 }
             }
         }
@@ -105648,7 +105649,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state,
                             ap.hand.begin(), ap.hand.end(),
                             [](const Card& a, const Card& b)
                             {
-                                return a.m_mana_cost.ManaValue() < b.m_mana_cost.ManaValue();
+                                return a.m_mana_cost.ManaValue() < b.m_mana_cost.ManaValue();   // zone-read-ok: frozen MTG_LEGACY_SEARCH baseline
                             });
                         // max_element ignores the staged flag, and a staged card is in EXILE -- the real
                         // cleanup can never reach one. The count above proves a non-staged card exists.
@@ -107153,7 +107154,9 @@ static void AppendSequencedAuraCandidates(const GameState& state, std::vector<Ac
         }
         for (int ci : hand_creatures)
         {
-            Permanent host; host.card = ap.hand[static_cast<size_t>(ci)]; host.controller_index = active;
+            const Card& hc = ap.hand[static_cast<size_t>(ci)];
+            Permanent host; host.card = ZoneCard(hc); host.controller_index = active;
+            host.card.PreservePhysicalIdentityFrom(hc);
             if (CreatureTargetableByAuraSpell(host,state,active,def)) { inject(host.card.m_number); }
         }   // (1b)
     }
@@ -107261,7 +107264,8 @@ static void AppendCreatureTargetAuraCandidates(const GameState& state, std::vect
         if (def->params.is_land_aura) { continue; }
         for (int ci : hand_creatures)
         {
-            Permanent host; host.card = ap.hand[ci]; host.controller_index = state.active_player_index;
+            Permanent host; host.card = ZoneCard(ap.hand[ci]); host.controller_index = state.active_player_index;
+            host.card.PreservePhysicalIdentityFrom(ap.hand[ci]);
             if (!CreatureTargetableByAuraSpell(host,state,state.active_player_index,def)) { continue; }
             Action a;
             a.kind           = Action::Kind::CastFromHand;
@@ -137848,7 +137852,7 @@ inline void Note(const GameState& node, int depth, const TurnSolver::Plan& v, co
         for (const Card& c : pl.hand)
         {
             const std::string n = c.m_name.str();
-            if (c.IsLand())
+            if (CleanupDiscardIsLand(c))
             {
                 ++hl;
                 bool gate = false;
@@ -151238,7 +151242,7 @@ static bool ExtraTurnChainTrial(const GameState& start, int max_turns, bool seco
         if (start.ActivePlayer().lands_played_this_turn < start.ActivePlayer().LandDropsAvailable())
         {
             for (const Card& c : start.ActivePlayer().hand)
-            { if (c.IsLand()) { land_bonus = 1 + lens_count; break; } }
+            { if (CleanupDiscardIsLand(c)) { land_bonus = 1 + lens_count; break; } }
         }
         const int upper = AvailableManaPool(start).Total() + land_bonus;
         bool live_miracle = false;
@@ -173741,7 +173745,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             }
             const auto& ap = state.players[static_cast<std::size_t>(state.active_player_index)];
             bool hl = false;
-            for (const Card& h : ap.hand) { if (h.IsLand()) { hl = true; break; } }
+            for (const Card& h : ap.hand) { if (CleanupDiscardIsLand(h)) { hl = true; break; } }
             const bool open = hl && ap.lands_played_this_turn < ap.LandDropsAvailable();
             const std::string key = "rn=" + std::to_string(std::min(g_rollout_nest, 3)) + " pre=" + (is_pre_combat ? "1" : "0")
                                   + " landopen=" + (open ? "1" : "0");

@@ -6711,7 +6711,7 @@ try
             // The lands in hand before the apply (MAZESEND d0, report 6; see below). d0 only, so the vector stays
             // empty for every searched phase.
             std::vector<int> d0_hand_lands;
-            for (const Card& c : state.ActivePlayer().hand) { if (c.IsLand()) { d0_hand_lands.push_back(c.m_number); } }
+            for (const Card& c : state.ActivePlayer().hand) { if (CleanupDiscardIsLand(c)) { d0_hand_lands.push_back(c.m_number); } }
             apply_plan("d0");
             {
                 // THE d0 RUNNER'S HELD DROP (LandDropAfterHandLandTutor / LandDropAfterDrawEngine, set by the land
@@ -6737,7 +6737,7 @@ try
                 bool new_land = false;
                 for (const Card& c : state.ActivePlayer().hand)
                 {
-                    if (c.IsLand() && std::find(d0_hand_lands.begin(), d0_hand_lands.end(), c.m_number) == d0_hand_lands.end())
+                    if (CleanupDiscardIsLand(c) && std::find(d0_hand_lands.begin(), d0_hand_lands.end(), c.m_number) == d0_hand_lands.end())
                     { new_land = true; break; }
                 }
                 const Player& hp = state.ActivePlayer();
