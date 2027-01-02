@@ -7329,6 +7329,8 @@ function attackModePanelHtml(d){
   // trigger "etb": a modal ENTER trigger (Trufflesnout) rides the same decision type.
   if (d.trigger==='etb')
     h+=`<div class="sub">${esc(d.source||'This creature')} entered the battlefield. Pick a mode.</div>`;
+  else if (d.trigger==='dies')
+    h+=`<div class="sub">${esc(d.source||'This creature')} died. Pick a mode.</div>`;
   else if (d.trigger==='spell')
     h+=`<div class="sub">Choose whether to search your library too. Searching it will shuffle it; searching only your graveyard preserves the library order.</div>`;
   else

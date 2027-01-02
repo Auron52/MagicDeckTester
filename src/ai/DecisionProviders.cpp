@@ -4538,6 +4538,8 @@ static bool DuplicateEntryOrDeathHasUpside(const GameState& s, int controller,
     // owner's library third from the top"; Boars I5b item 3): the legend-rule death puts a known card back into the
     // draws, and the searched "may" (Action::dies_tuck) weighs it -- not the tie the prune assumes.
     if (def.params.dies_to_library_position > 0) { return true; }
+    // Atsushi, the Blazing Sky: the legend-rule death is two cards to play or three Treasures, whichever copy dies.
+    if (def.params.dies_choice_treasures > 0 && DiesChoiceOn()) { return true; }
     // The legendary card's OWN "put into a graveyard from anywhere" clause (Emrakul, the Aeons Torn: "its owner
     // shuffles their graveyard into their library"; Blood Sun step 7, design §8): the legend-rule death of either copy
     // shuffles the graveyard back -- the spent Revelations and Time Warps return to the draws (the Emrakul loop).
@@ -6826,6 +6828,24 @@ bool DecisionProvider::DiesTuckDefault(const GameState& s, int controller, const
     for (const Permanent& q : s.battlefield)
     { if (q.controller_index == controller && q.card.m_name == dead.m_name) { return false; } }
     return true;
+}
+
+// See DecisionProvider.h. A mana count, not a colour check (a Treasure makes any colour); the turn's remaining land
+// drop is not counted. Both are acceptable in a playout guess.
+bool DecisionProvider::DiesChoiceTreasures(const GameState& s, int controller, const Card& dead) const
+{
+    if (controller != s.active_player_index) { return false; }
+    const CardDefinition* dd = CardDatabase::Instance().LookupCached(dead);
+    const int extra = dd != nullptr ? dd->params.dies_choice_treasures : 0;
+    const int avail = AvailableManaPool(s).Total();   // floating mana included
+    for (const Card& c : s.players[static_cast<std::size_t>(controller)].hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr || d->card.IsLand()) { continue; }
+        const int mv = EffectiveSpellCost(*d, s, 1).ManaValue();
+        if (mv > avail && mv <= avail + extra) { return true; }
+    }
+    return false;
 }
 
 // See DecisionProvider.h. ORDER ONLY: the World War Hulk chapter-II key (SagaChapterTargetCandidates), so the two

@@ -3902,6 +3902,13 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.dies_to_library_position = params.value("dies_to_library_position", 0);   // Ilharg's death clause (I5b)
     if (p.dies_to_library_position < 0)
         throw std::runtime_error("dies_to_library_position must be >= 0");
+    p.dies_choice_exile_play = params.value("dies_choice_exile_play", 0);   // Atsushi's modal death clause
+    p.dies_choice_treasures  = params.value("dies_choice_treasures", 0);
+    if (p.dies_choice_exile_play < 0 || p.dies_choice_treasures < 0
+        || (p.dies_choice_exile_play > 0) != (p.dies_choice_treasures > 0))
+        throw std::runtime_error("dies_choice_exile_play and dies_choice_treasures must both be set (> 0) or both absent");
+    if (p.dies_choice_exile_play > 0 && p.dies_to_library_position > 0)
+        throw std::runtime_error("dies_choice_* and dies_to_library_position share one searched rider (Action::dies_tuck)");
     p.dies_put_counters_on_own_creature_shuffle_self
         = params.value("dies_put_counters_on_own_creature_shuffle_self", false);   // Sin's death clause
     p.etb_put_creature_cards_from_hand = params.value("etb_put_creature_cards_from_hand", false);

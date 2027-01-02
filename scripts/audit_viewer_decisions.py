@@ -719,6 +719,11 @@ MANIFEST = {
     # etb_choose_one branch; 0 token / 1 bounce / 2 draw) and the bounce TARGET through the `target` board click
     # (g_play_loyalty_chooser), both asked by FireEtbChooseOneInstance once per trigger instance (Panharmonicon).
     "etb_choose_one":                  ("attack_mode", truthy),
+    # Atsushi, the Blazing Sky: "When Atsushi dies, choose one -- exile the top two cards, you may play them until the
+    # end of your next turn; or create three Treasure tokens" -- the MODE through attack_mode ("trigger":"dies",
+    # WriteAttackModeDecisionJson's dies_choice branch; 0 exile / 1 Treasures), asked by ResolveDiesChoice.
+    "dies_choice_treasures":           ("attack_mode", positive),
+    "dies_choice_exile_play":          ("attack_mode", positive),
     "etb_choose_bounce_other_nonland": ("target", truthy),
     # Foundation Breaker: "you MAY destroy target artifact or enchantment" -- the OPTIONAL twin; the
     # board-click `target` has no decline, so it asks the `dig` modal "(may destroy)" over every legal

@@ -27,6 +27,15 @@ inline bool NonconvTraceSeedMatches(std::uint64_t game_seed)
     return static_cast<long long>(game_seed) == seed;
 }
 
+// MTG_DIES_CHOICE (DEFAULT ON): the modal death trigger of CardParams::dies_choice_* (Atsushi, the Blazing Sky). One
+// reader for the trigger itself (SpellEffects.h), the searched mode and its breakpoint (TurnSolver) and the offer of a
+// second copy (DecisionProviders). =0 is the engine before the trigger existed; it is there for the paired A/B.
+inline bool DiesChoiceOn()
+{
+    static const bool on = EnvOn("MTG_DIES_CHOICE", true);
+    return heurarm::Flag(heurarm::DIES_CHOICE, on);
+}
+
 // Worldfire's three red suspend costs plus a blue cantrip on Bloom and two
 // Steam Vents have one payable colour allocation: Bloom red, Vents blue.
 // DEFAULT ON after the 5,000-game A/B removed five misses without moving play; =0 restores the old payment.

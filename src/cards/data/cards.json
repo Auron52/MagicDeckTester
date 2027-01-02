@@ -7477,9 +7477,12 @@
    ],
    "power": 4,
    "toughness": 4,
-   "oracle_text": "Flying, trample\nWhen Atsushi dies, choose one —\n• Exile the top two cards of your library. Until the end of your next turn, you may play those cards.\n• Create three Treasure tokens. [Flying and trample both inert (the goldfish opponent never blocks -- PopulateOpponentSpawns' creatures exist only as spell targets). PARTIAL: the modal dies-trigger is NOT implemented because it is UNREACHABLE in this deck -- nothing here or on the opponent's side can kill our creatures (the passive opponent never attacks or blocks, the deck holds no sacrifice outlet, and aiming our own Lightning Bolt at a Dragon is never a line the search takes). Legend rule is LIVE (3 copies).]",
+   "oracle_text": "Flying, trample\nWhen Atsushi dies, choose one —\n• Exile the top two cards of your library. Until the end of your next turn, you may play those cards.\n• Create three Treasure tokens. [Flying and trample both inert (the goldfish opponent never blocks -- PopulateOpponentSpawns' creatures exist only as spell targets). The DIES trigger is modelled (dies_choice_exile_play 2, dies_choice_treasures 3; MTG_DIES_CHOICE): casting a second copy makes the legend rule put one of the two into the graveyard, and that is a death (CR 704.5j, 700.4). The MODE is SEARCHED on the cast that causes the death (Action::dies_tuck), beside which copy is kept (Action::legend_keep); human play is asked (attack_mode). The exiled cards may be PLAYED, lands included, until the end of our next turn.]",
    "template": "vanilla_creature",
-   "parameters": {}
+   "parameters": {
+    "dies_choice_exile_play": 2,
+    "dies_choice_treasures": 3
+   }
   },
   {
    "name": "Inferno of the Star Mounts",

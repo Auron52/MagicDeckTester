@@ -574,6 +574,8 @@ struct Action
     // for a legendary copy whose duplicate is only in HAND (no copy on the battlefield yet): the death happens only
     // if the SAME plan casts another copy first, so plan_signature tags 3 / 4 only in that case -- the twins of a
     // plan casting one copy carry an inert rider and fold onto one plan (a sound identity fold).
+    // Atsushi's modal death trigger (CardParams::dies_choice_*, 2027-01-02) rides the same field: odd = Treasures,
+    // even = exile the top two to play. A cast kills at most one creature with either clause.
     std::int8_t dies_tuck          = 0;
     // LEGEND-RULE KEEP (CR 704.5j, Boars I5b item 4): which copy THIS cast's legend rule keeps when the cast is a
     // legendary card and another same-name permanent of ours is on the battlefield at its resolution. 0 = no

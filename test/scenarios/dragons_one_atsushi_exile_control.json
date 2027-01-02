@@ -1,0 +1,50 @@
+{
+  "_comment": [
+    "The control for dragons_second_atsushi_exile: the same library without the second copy draws one Bolt by T5 (11 damage)",
+    "and wins on T6."
+  ],
+  "deck": "decks/Dragons/Dragons.cod",
+  "on_the_play": true,
+  "active_life": 20,
+  "depth": 5,
+  "budget_ms": 100,
+  "library_size": 30,
+  "max_turns": 9,
+  "turn": 4,
+  "opponent_life": 14,
+  "battlefield": [
+    {
+      "name": "Mountain",
+      "controller": 0
+    },
+    {
+      "name": "Mountain",
+      "controller": 0
+    },
+    {
+      "name": "Mountain",
+      "controller": 0
+    },
+    {
+      "name": "Mountain",
+      "controller": 0
+    },
+    {
+      "name": "Mountain",
+      "controller": 0
+    },
+    {
+      "name": "Atsushi, the Blazing Sky",
+      "controller": 0
+    }
+  ],
+  "hand": [
+    "Utvara Hellkite"
+  ],
+  "library_top": [
+    "Lightning Bolt",
+    "Lightning Bolt"
+  ],
+  "library_filler": "Utvara Hellkite",
+  "expect_win_turn": 6
+}
