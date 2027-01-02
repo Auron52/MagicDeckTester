@@ -796,12 +796,16 @@ std::vector<int> RecursionProvider::BottomShedOrder(const GameState& s)
     KeepLines k(s, order, {});
     int  lands = 0, mana = 0;
     bool red = false, black = false;
-    // One land: never Reliquary Tower before a red source, never Rakdos Carnarium first (it returns a land). From the second
-    // on, a black source while we have none (Buried Alive is the only black card we cast); then the shed order.
+    // One land: never Rakdos Carnarium first (it returns a land), and Reliquary Tower before a red source only as the first
+    // land of a hand with no other land but Carnarium. From the second on, a black source while we have none (Buried Alive is
+    // the only black card we cast); then the shed order.
+    bool regular = false;
+    for (std::size_t i = 0; i < k.Cards().size(); ++i)
+    { regular |= k.Cards()[i].land && k.NameOf(i) != kReliquary && k.NameOf(i) != kCarnarium; }
     const auto take_land = [&]()
     {
         const int i = k.Take([&](std::size_t c)
-            { return k.Cards()[c].land && (red || k.NameOf(c) != kReliquary) && (lands > 0 || k.NameOf(c) != kCarnarium); },
+            { return k.Cards()[c].land && (red || (lands == 0 && !regular) || k.NameOf(c) != kReliquary) && (lands > 0 || k.NameOf(c) != kCarnarium); },
             [&](std::size_t c) { return lands > 0 && !black && !in(no_black, k.NameOf(c)) ? 1 : 0; });
         if (i < 0) { return false; }
         const InternedName& n = k.NameOf(static_cast<std::size_t>(i));

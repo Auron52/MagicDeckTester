@@ -414,7 +414,8 @@ TEST_CASE("Recursion bottom: mana, cycler, returning creature, Buried Alive, the
     CHECK(Rec({ Crypt, RMtn, Carn, Loot, Squee, Krov, Defi }) == Names{ Defi, Krov, Carn, Squee, Loot, RMtn, Crypt });
     CHECK(Rec({ Ivory, Fstorm, Carn, RTow, RMtn, Reun, Master }) == Names{ Ivory, Fstorm, RTow, Master, Reun, Carn, RMtn });   // black before a colourless land
     CHECK(Rec({ Ring, RMtn, RTow, Carn, Loot, Squee, Ivory }) == Names{ Ivory, RTow, Squee, Loot, Ring, Carn, RMtn });         // Sol Ring is two mana
-    CHECK(Rec({ Carn, RTow }) == Names{ RTow, Carn });                                                                         // neither is a first land
+    CHECK(Rec({ Carn, RTow, Loot, Defi, Ivory }) == Names{ Ivory, Defi, Loot, Carn, RTow });                                   // the Tower, then Carnarium returns it
+    CHECK(Rec({ RTow, RTow, Loot, Squee, Defi }) == Names{ RTow, Defi, Squee, Loot, RTow });                                   // one Tower while nothing makes red
 }
 
 TEST_CASE("Recursion bottom: a card that finds a missing piece takes its place")
