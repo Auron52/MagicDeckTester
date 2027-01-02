@@ -41,14 +41,14 @@ Mind Stone, Fire Diamond, Dragonspeaker Shaman, Glorybringer, Haven of the Spiri
 | Dragon Tempest | 2 | reuse `dragon_ping_on_enter` (exactly Scourge's clause) + new `haste_on_flying_enter` |
 | Inferno of the Star Mounts | 2 | `firebreathing_*` + new `firebreathing_threshold_power/_damage` (the "power becomes 20" kill) |
 | Glorybringer | 1 | `vanilla_creature`, Flying+Haste keywords |
-| Atsushi | 1 | `vanilla_creature`, Flying |
+| Atsushi | 1, then 2 (2027-01-02) | `vanilla_creature`, Flying; the modal death trigger `dies_choice_*` (item 2 below) |
 | Haven of the Spirit Dragon | 1 | `produces:[C,R]` + `colored_creature_only` (Unclaimed Territory precedent) |
 
 ## Engine facts established this run (do not re-derive)
 
 * **Opponent creatures never block or attack** (`GoldFishRunner::PopulateOpponentSpawns` —
-  "their purpose is to provide targets"). So trample/flying are inert, *and* nothing in this
-  deck can kill our own creatures.
+  "their purpose is to provide targets"). So trample/flying are inert, *and* nothing of the
+  opponent's can kill our creatures. Our own second copy of a legend can: the legend rule is a death (item 2 below).
 * `FireEtbWatchers` (SpellEffects.h:2777) is the universal enter cascade; STEP 2 scans the
   battlefield for `dragon_ping_on_enter` on **any** permanent, so an enchantment pinger works
   with no new plumbing.
@@ -60,13 +60,12 @@ Mind Stone, Fire Diamond, Dragonspeaker Shaman, Glorybringer, Haven of the Spiri
 
 ## Approved deferrals
 
-USER, 2026-08-26 — approved options 1–2 as deferrals; ruled that Haven's graveyard return be
+USER, 2026-08-26 — approved options 1–2 as deferrals (2 was WITHDRAWN 2027-01-02: its reason was false); ruled that Haven's graveyard return be
 **built for real**, and separately that Urza's Incubator **must not be hard-coded** ("there will
 be other decks that use it, but it should always choose dragon for this deck").
 
-Machine-readable sign-off keys (read by `scripts/verify_deck.py`'s `## Approved deferrals` parser):
-
-- `coverage:Atsushi, the Blazing Sky` — the modal dies-trigger, unreachable (see item 2 below).
+No machine-readable sign-off key is open: the one that was here covered Atsushi's death trigger, which is built
+(item 2).
 
 1. **Glorybringer — exert.** "You may exert as it attacks. When you do, it deals 4 damage to
    target non-Dragon creature an opponent controls." Exert is *optional*; its cost (doesn't
@@ -74,11 +73,20 @@ Machine-readable sign-off keys (read by `scripts/verify_deck.py`'s `## Approved 
    blocks or attacks and that no card in this deck cares about. Never-exert is therefore the
    *optimal* line, so modelling Glorybringer as a vanilla 4/4 flier with haste is byte-identical
    to a faithful implementation played correctly.
-2. **Atsushi — the entire dies-trigger.** Nothing in this deck or the goldfish opponent can
-   kill our creatures (no blocks, no attacks, no removal aimed at us, no sacrifice outlet),
-   so the trigger is **unreachable**, not merely weak. (This is also why the coverage tool's
-   one remaining `partial` — "Staged exile in oracle text but stages_cards not set" — is a
-   signed-off deferral rather than a gap.)
+2. **Atsushi's dies-trigger — BUILT (2027-01-02), no longer deferred.** It was deferred as unreachable because nothing
+   of the opponent's can kill our creatures. That missed the legend rule: the deck plays three copies, and casting a
+   second one puts one of the two into the graveyard, which is a death (CR 704.5j, 700.4). Haven can return it for more.
+   * Card: `dies_choice_exile_play: 2`, `dies_choice_treasures: 3`, resolved by `ResolveDiesChoice` from
+     `OnCreatureDies` (SpellEffects.h), one body for the executor and the rollout.
+   * The mode is SEARCHED on the cast that causes the death (`Action::dies_tuck`, the Ilharg rider: odd = Treasures,
+     even = exile), beside which copy stays (`Action::legend_keep`). Beyond the horizon and at depth 0 the provider's
+     `DiesChoiceTreasures` answers: Treasures when they pay this turn for a hand card the mana left cannot, else exile.
+   * Either mode arms the put-in-hand breakpoint (site 10), so the exiled cards (lands included) and the Treasures'
+     mana are planned in the same main phase, from a continuation too (a third copy).
+   * The search is now offered the second copy (`DuplicateEntryOrDeathHasUpside`); depth 0 keeps its prune. The viewer
+     asks for the mode (`attack_mode`, trigger `dies`).
+   * `MTG_DIES_CHOICE=0` restores the old engine (A/B only). Tests: `test/unit/test_atsushi.cpp`, scenarios
+     `dragons_second_atsushi_*` and their `dragons_one_atsushi_*_control`.
 3. **Haven's `{2}`,`{T}`, sac: return a Dragon from the graveyard — BUILT** (not deferred).
    New `Action::Kind::GraveyardReturnAbility`, one plan variant per distinct legal graveyard
    name so the target is a *searched* decision, surfaced in the viewer as `gyreturn=<card>`.
@@ -129,7 +137,7 @@ Scourge 0.145; Utvara Hellkite **−0.284** (an 8-drop), Lightning Greaves −0.
 
 | check | result |
 |---|---|
-| coverage | DEFER — Atsushi's dies-trigger, signed off above |
+| coverage | DEFER at the time — Atsushi's dies-trigger; built 2027-01-02 (item 2 above), no deferral left |
 | card_costs | `audit_card_costs.py`: "All mana costs match Scryfall" over the 203 that resolved; 83 unresolved were all HTTP-429/timeout transients, so the 9 new cards were closed against the freshly-refreshed snapshot instead (cost + P/T verified card-by-card, all 9 OK) |
 | card_fields | all hard fields (cost, P/T, types, keywords) match the Scryfall snapshot, 266 cards, exit 0. One HARD flag resolved: Scryfall lists `exert` on Glorybringer, allowlisted in `scryfall_divergences.json` as the approved deferral (Progenitus/Piledriver precedent) |
 | viewer | PASS — self-guard + surface sweep clean |

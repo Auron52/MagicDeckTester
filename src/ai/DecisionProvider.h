@@ -1193,6 +1193,12 @@ public:
     // `controller`'s battlefield (a legend-rule loser beside its survivor would be redrawn into the same rule).
     virtual bool DiesTuckDefault(const GameState& s, int controller, const Card& dead) const;
 
+    // Atsushi's modal death trigger (CardParams::dies_choice_*): the mode of an UNPINNED death -- true = Treasures,
+    // false = exile two to play. ONLY the playout beyond the horizon and the d0 runner reach it (inside the search
+    // window both modes are branched, Action::dies_tuck); it also pre-selects the human's answer. Default
+    // (DecisionProviders.cpp): Treasures when they pay this turn for a hand card the mana left cannot, else exile.
+    virtual bool DiesChoiceTreasures(const GameState& s, int controller, const Card& dead) const;
+
     // Sin, Unending Cataclysm's death clause (CardParams::dies_put_counters_on_own_creature_shuffle_self): "put its
     // counters on target creature you control". ORDER ONLY: permute `cands` (battlefield indices of every creature
     // `controller` controls -- the full rules-legal set, never empty here); the FRONT is what the trigger targets

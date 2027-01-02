@@ -1462,6 +1462,7 @@ enum Slot : int
     SECOND_LEGEND_BUCKET,       // MTG_SECOND_LEGEND_BUCKET: discard orders: a legend's second copy is dead or weak by the USER's list (secondlegend, DecisionProviders.cpp; 2027-01-02). DEFAULT ON; =2 a second Jared goes behind the other live threats (A/B)
     FIVECOLOUR_LEGEND_KEEP,     // MTG_FIVECOLOUR_LEGEND_KEEP: playout / d0 legend rule keeps the fresh Jared over the spent one (USER line 2027-01-02). DEFAULT ON; =0 the oldest
     WALKER_TWIN_AFTER_ACT,      // MTG_WALKER_TWIN_AFTER_ACT: a plan's cast of a second copy of a legendary planeswalker runs after the resident copy's ability (every deck, 2027-01-02). DEFAULT ON; =0 casts first, the ability is lost
+    DIES_CHOICE,                // MTG_DIES_CHOICE: Atsushi's modal death trigger (exile two to play / three Treasures), its searched mode and the second copy it makes worth offering. DEFAULT ON; =0 no trigger (the engine before 2027-01-02; A/B)
     MODERN_AURAS_CORONET_ENABLER, // MTG_MODERN_AURAS_CORONET_ENABLER: with no Aura in play, the best other Aura is kept ahead of the first Daybreak Coronet (USER 2027-01-02). DEFAULT ON; =2 a lone Coronet stays ahead of Keen Sense / Spirit Link
     STOMPY_HULK_BUCKET,         // MTG_STOMPY_HULK_BUCKET: Stompy Surprise discards: World War Hulk is an enabler behind Natural Order, ahead of it beside Ghalta and another creature (USER 2027-01-02). DEFAULT ON
     GREEN_STOMPY_V2,            // MTG_GREEN_STOMPY_V2: Green Stompy keep lines, second version: two accelerants and Greaves early, cheaper threats higher. DEFAULT OFF; A/B
@@ -2880,6 +2881,7 @@ inline const char* Name(int slot)
         "MTG_SECOND_LEGEND_BUCKET",
         "MTG_FIVECOLOUR_LEGEND_KEEP",
         "MTG_WALKER_TWIN_AFTER_ACT",
+        "MTG_DIES_CHOICE",
         "MTG_MODERN_AURAS_CORONET_ENABLER",
         "MTG_STOMPY_HULK_BUCKET",
         "MTG_GREEN_STOMPY_V2",

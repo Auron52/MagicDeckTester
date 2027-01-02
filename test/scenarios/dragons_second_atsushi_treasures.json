@@ -1,0 +1,44 @@
+{
+  "_comment": [
+    "A second Atsushi for its death trigger's three Treasures (the legend rule puts one copy into the graveyard, CR 704.5j).",
+    "T4: attack for 4, cast Atsushi with all four Mountains, take the Treasures. T5: four Mountains + three Treasures = Inferno (haste, six mana)",
+    "and one {R} pump: 4 + 7 = 11, 15 in all against 12. The library is Utvara Hellkites (eight mana), so the other mode finds nothing."
+  ],
+  "deck": "decks/Dragons/Dragons.cod",
+  "on_the_play": true,
+  "active_life": 20,
+  "depth": 5,
+  "budget_ms": 100,
+  "library_size": 30,
+  "max_turns": 9,
+  "turn": 4,
+  "opponent_life": 12,
+  "battlefield": [
+    {
+      "name": "Mountain",
+      "controller": 0
+    },
+    {
+      "name": "Mountain",
+      "controller": 0
+    },
+    {
+      "name": "Mountain",
+      "controller": 0
+    },
+    {
+      "name": "Mountain",
+      "controller": 0
+    },
+    {
+      "name": "Atsushi, the Blazing Sky",
+      "controller": 0
+    }
+  ],
+  "hand": [
+    "Atsushi, the Blazing Sky",
+    "Inferno of the Star Mounts"
+  ],
+  "library_filler": "Utvara Hellkite",
+  "expect_win_turn": 5
+}

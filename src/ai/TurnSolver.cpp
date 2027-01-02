@@ -15970,7 +15970,12 @@ static std::string FsPlanText(const TurnSolver::Plan& p)
         if (a.bestow)    { s += "[bestow]"; }
         if (a.evoke)     { s += "[evoke]"; }
         if (a.emerge)    { s += "[emerge:" + std::to_string(a.soulfire_own_targets) + "]"; }
-        if (a.dies_tuck != 0) { s += a.dies_tuck == 1 ? "[tuck]" : "[leave]"; }
+        if (a.dies_tuck != 0)
+        {
+            const CardDefinition* dd = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+            const bool choice = dd != nullptr && dd->params.dies_choice_treasures > 0;   // Atsushi: odd = Treasures
+            s += (a.dies_tuck & 1) ? (choice ? "[dies:treasures]" : "[tuck]") : (choice ? "[dies:exile]" : "[leave]");
+        }
         if (a.legend_keep != 0) { s += a.legend_keep == 1 ? "[keep-old]" : "[keep-new]"; }
         if (!a.pitch_name.empty()) { s += "[pitch:" + a.pitch_name.str() + "]"; }   // Fury's exiled card
     }
@@ -68810,8 +68815,18 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
     // folds its inert twins onto one plan. Runs after the sac-victim pass (the emerge victim is pinned by then).
     // Decision space only for the AUTONOMOUS search: human play answers at the death (the `dig` yes/no), so its menu
     // carries no twins (the ripple precedent). A deck with no such card emits nothing (one name test per cast).
+    // ATSUSHI, THE BLAZING SKY (CardParams::dies_choice_*, 2027-01-02) rides the same rider and the same three classes:
+    // "when Atsushi dies, choose one" -- odd = three Treasures, even = exile the top two to play. Its twins exist only
+    // where the LEGEND-KEEP pass below makes its own (searched play): a rollout leaf and the d0 runner leave the rider 0
+    // and the death reads the playout policy (DecisionProvider::DiesChoiceTreasures).
     if (!HumanPlayActive())
     {
+        const bool choice_on = DiesChoiceOn() && g_searched_play && (g_search_candidate_enum || g_condemn_root_turn < 0);
+        auto rides = [choice_on](const CardDefinition* d)
+        {
+            return d != nullptr && d->card.IsCreature()
+                && (d->params.dies_to_library_position > 0 || (choice_on && d->params.dies_choice_treasures > 0));
+        };
         const int me = state.active_player_index;
         const Player& tp = state.players[static_cast<std::size_t>(me)];
         auto tuck_def = [&](int num) -> const CardDefinition*
@@ -68838,10 +68853,9 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 if (a.emerge && a.soulfire_own_targets > 0)
                 {
                     const CardDefinition* vd = tuck_def(a.soulfire_own_targets);
-                    if (vd != nullptr && vd->params.dies_to_library_position > 0 && vd->card.IsCreature()) { cls = 1; }
+                    if (rides(vd)) { cls = 1; }
                 }
-                if (cls == 0 && d != nullptr && d->params.dies_to_library_position > 0 && d->card.IsCreature()
-                    && d->card.HasSupertype(Supertype::Legendary))
+                if (cls == 0 && rides(d) && d->card.HasSupertype(Supertype::Legendary))
                 {
                     for (const Permanent& q : state.battlefield)
                     {
@@ -68869,10 +68883,10 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 for (std::size_t k = 0; k < i; ++k) { out.push_back(actions[k]); }
             }
             Action t = a;
-            t.dies_tuck = static_cast<std::int8_t>(cls);       // tuck
+            t.dies_tuck = static_cast<std::int8_t>(cls);       // tuck / Treasures
             out.push_back(std::move(t));
             Action l = a;
-            l.dies_tuck = static_cast<std::int8_t>(cls + 1);   // leave
+            l.dies_tuck = static_cast<std::int8_t>(cls + 1);   // leave / exile two
             out.push_back(std::move(l));
         }
         if (any) { actions.swap(out); }
@@ -95741,6 +95755,9 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         std::vector<int> bfput_at_cast;
         if (BpPutInHandEnabled() && !s_human_play)
         { bfput_at_cast = TurnSolver::PutWindowNumbers(state); }
+        // ...and the DEATH-TREASURE twin (Atsushi's "create three Treasure tokens"): tokens are numbered in order, so a
+        // Treasure of ours at or above this number was made by this cast. See dies_treasures at the arming site.
+        const int token_at_cast = state.next_token_number;
         // MTG_HAND_ENTRY_CENSUS only: mark the window inside which today's arming can SEE a hand
         // entry, so the census can report what happens outside it. Inert (and untouched) otherwise.
         HandEntryCastScope _hec;
@@ -100152,10 +100169,26 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         const bool self_back = cast_number > 0
             && std::any_of(ap.hand.begin(), ap.hand.end(), [&](const Card& hc) { return hc.m_number == cast_number; });
         const bool self_returned = self_back && BpNestRearmOn() && deferred_cont_top();
-        if (BpPutInHandEnabled() && !s_human_play && (semantic_sink_empty() || self_returned)
+        // ATSUSHI'S DEATH (CardParams::dies_choice_*): this cast's legend rule (or its emerge cost) killed one. The exiled
+        // pair is a hand gain like any other; three Treasures are NEW MANA the plan was priced without, so they arm the
+        // same re-solve. Either may also arm from the top of the deferred loop's continuation (the nested re-arm above):
+        // the first death's cards or mana can pay for the third copy, whose own death must be planned too.
+        bool dies_treasures = false;
+        bool dies_nested    = false;
+        if ((def.params.dies_choice_treasures > 0 || riders.emerge) && DiesChoiceOn())
+        {
+            for (const Permanent& q : state.battlefield)
+            {
+                if (q.is_token && q.controller_index == state.active_player_index && q.card.m_number >= token_at_cast
+                    && CardHasSubtype(q.card, "Treasure")) { dies_treasures = true; break; }
+            }
+            dies_nested = (dies_treasures || def.params.dies_choice_treasures > 0) && acq_arm_ok() && !semantic_sink_empty();
+        }
+        if (BpPutInHandEnabled() && !s_human_play && (semantic_sink_empty() || self_returned || dies_nested)
             && !deferred_cantrip_resolve
             && !TurnSolver::ParamKeyedDrawClass(state, def)
             && (TurnSolver::HandGainedACard(hand_at_cast, state)
+                || dies_treasures
                 || TurnSolver::TopLandNewlyPlayable(top_at_cast, state, karoo_deferred)
                 || TopSpellNewlyPlayable(spell_top_at_cast, state)
                 // ...and a NEW free hand-or-top cast permission (One with the Multiverse resolved): its free cast of an
@@ -100172,7 +100205,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         {
             note_passive_deferred(); deferred_cantrip_resolve = true;
             deferred_cantrip_site    = &def;
-            if (self_returned) { note_acq_nest_rearm(); }
+            if (self_returned || dies_nested) { note_acq_nest_rearm(); }
             deferred_self_return = self_back;
             // A PUT-ONLY arming binds the EMPTY hand snapshot (every card reads as new; the snapshot
             // consumers stand down) -- the tutor-to-top precedent above: the cards this continuation
@@ -100186,14 +100219,15 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             // snapshot, so no hand card reads as one the plan declined.
             const bool free_armed  = def.params.free_hand_or_top_cast_once_own_turn
                 && FreeHandOrTopCastNewlyLive(free_src_at_cast, state);
-            const bool other_half  = !free_armed
+            // Death Treasures pay for OLD hand cards: the empty snapshot again.
+            const bool other_half  = !free_armed && !dies_treasures
                 && (hand_gained || TurnSolver::TopLandNewlyPlayable(top_at_cast, state, karoo_deferred)
                     || TopSpellNewlyPlayable(spell_top_at_cast, state)
                     || TurnSolver::EquipmentReturnedFromGraveyard(gyeq_at_cast, state));
             deferred_hand_before     = deferred_snapshot(other_half ? hand_at_cast : kNoHand);
             deferred_put_armed       = true;   // site 10, its own bit (see deferred_site_index)
             live_d0_inline_arm();
-            if (bpputcensus::On() && !other_half && !free_armed)
+            if (bpputcensus::On() && !other_half && !free_armed && !dies_treasures)
             { bpputcensus::NoteArming(bfput_at_cast, state, name); deferred_put_only_src = name; }
         }
         // THE d0 EXECUTOR'S OTHER INLINE CLASSES (live d0 inline mode only; g_live_d0_inline): a PLAN-LEVEL cast of a
@@ -108040,7 +108074,7 @@ inline thread_local Scratch t_scratch;
 // Bucket indices, in the legacy concatenation order; kPlanSigLetters[b] is the separator letter.
 enum : std::uint8_t { kSigV = 0, kSigS, kSigA, kSigG, kSigL, kSigU, kSigM };
 static constexpr char kPlanSigLetters[] = { 'V', 'S', 'A', 'G', 'L', 'U', 'M' };
-// Ilharg's death "may" (Action::dies_tuck, Boars I5b item 3): does this cast's rider change the plan? 1 / 2 always
+// Ilharg's death "may" / Atsushi's death mode (Action::dies_tuck): does this cast's rider change the plan? 1 / 2 always
 // (the cast certainly kills such a creature). 3 / 4 (a legendary copy whose duplicate was only in hand) only when the
 // plan casts ANOTHER copy of the same name -- anywhere in the list, never "an earlier one", so an execution order that
 // differs from the list order can never merge two plans that differ in the rider that actually applies. Otherwise
@@ -119987,6 +120021,25 @@ static int PlanOpensBreakpoint(const GameState& state, const TurnSolver::Plan& p
         // One with the Multiverse's cast arms a site-10 re-solve when it brings a free hand-or-top cast online
         // (apply_one, FreeHandOrTopCastNewlyLive); claimed here so the mask never under-states it.
         if (BpPutInHandEnabled() && d->params.free_hand_or_top_cast_once_own_turn) { mask |= 1 << 10; }
+        // ATSUSHI'S DEATH (apply_one's dies_treasures / the exiled pair's hand gain): a cast that makes the legend rule
+        // kill a copy (or an emerge cost that eats one) arms site 10 in either mode. A live rider says so; an unpinned cast
+        // does it beside a copy of ours.
+        if (BpPutInHandEnabled() && (d->params.dies_choice_treasures > 0 || a.emerge) && DiesChoiceOn())
+        {
+            bool dies = d->params.dies_choice_treasures > 0 && DiesTuckTagLive(p.actions, a);
+            for (const Permanent& q : state.battlefield)
+            {
+                if (dies) { break; }
+                if (q.controller_index != state.active_player_index) { continue; }
+                if (a.emerge && q.card.m_number == a.soulfire_own_targets)
+                {
+                    const CardDefinition* vd = CardDatabase::Instance().LookupCached(q.card);
+                    dies = vd != nullptr && vd->params.dies_choice_treasures > 0;
+                }
+                else { dies = d->params.dies_choice_treasures > 0 && q.card.m_name == a.card_name; }
+            }
+            if (dies) { mask |= 1 << 10; }
+        }
         // ...AND THE ROUTES THE AUDIT NAMED (MTG_BP_CANON_AUDIT, 2026-09-22). Each of these really
         // does arm site 10 -- the arming is OUTCOME-keyed ("did the hand gain a card?"), so it fires
         // whatever the route -- and each was left unmarked, i.e. unchallengeable:
