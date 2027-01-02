@@ -457,6 +457,10 @@ yet). It replaces keep lines 4, 7, 8, 11 and 16 and the creature rows of the she
     18. Mana Reflection
     19. Second big creature, not a second Grozoth
     20. Next best ramp card
+  **No bounce land in hand or in play (USER 2027-01-02, verbatim: *"Unless perhaps we don't have a bounce land."*):** an Amulet has
+  nothing to untap yet, so buckets 3 to 7 become Sol Ring, then the first Amulet (else Trinket Mage). The other Amulets leave
+  buckets 4 to 6 and compete as ramp cards (11, 12, 15, 20), after Exploration, Azusa and Fastbond. One Amulet is still kept
+  high: the deck has 10 bounce lands to draw.
   In both shed orders Sol Ring and Amulet of Vigor swap: Sol Ring is second to last, Amulet of Vigor last. Check when building
   that Trinket Mage's search prefers an Amulet to Sol Ring, or is searched.
 * **Check after the lock is built:** how often this line really locks. Iona covers one colour and Winnower the even costs, so some
