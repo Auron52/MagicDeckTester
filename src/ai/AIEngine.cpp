@@ -16171,6 +16171,9 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
     // executor's storm count matches the searched line. Read only by Dragonstorm's EffectHandler
     // resolution + folded into no state key -> byte-identical for every non-storm deck.
     ++state.spells_cast_this_turn;
+    // S1 (duel-stage2-dragonstorm.md): a storm spell's count is fixed at its cast, every caster's spells included
+    // (StormCount), so a response to it does not raise it. Goldfish: == spells_cast_this_turn (byte-identical).
+    if (def->params.tutor_to_battlefield) { entry.storm_count = static_cast<std::int16_t>(std::min(StormCount(state), 32767)); }
     // E19: a kicked cast's mana value is the PRINTED card's (CR 202.3e: an additional cost never changes it), not the
     // synthesized "(Kicked)" face's summed cost -- the rollout's apply_one books PrintedSpellManaValue (lockstep pair).
     state.mv_cast_this_turn += PrintedSpellManaValue(*def);   // CFT damage accumulator (lockstep pair)

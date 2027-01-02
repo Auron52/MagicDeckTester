@@ -130,6 +130,7 @@ struct PublicExport
     bool on_the_play = false;
     int phase = 0, step = 0;          // GameState::phase / step as their ordinals (informational in v1)
     int spells_cast = 0;
+    int exch_casts = 0;   // S1 (duel-stage2-dragonstorm.md): GameState::duel_exch_casts_this_turn (storm counts every caster)
     std::uint64_t search_count = 0;
     ExportSeat seat[2];               // [0] the exporter, [1] the other side as projected in the exporter's state
     std::vector<Card> exile;          // GameState::exile (the exporter's exile zone; linked projections included)

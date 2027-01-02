@@ -584,6 +584,7 @@ PublicExport ExportOf(const GameState& s, const std::vector<Card>& mainboard, co
     e.phase = static_cast<int>(s.phase);
     e.step = static_cast<int>(s.step);
     e.spells_cast = s.spells_cast_this_turn;
+    e.exch_casts = s.duel_exch_casts_this_turn;   // S1 (duel-stage2-dragonstorm.md): the storm count's exchange part
     e.search_count = s.search_count;
     for (int i = 0; i < 2; ++i)
     {
@@ -689,6 +690,7 @@ json ExportToJson(const PublicExport& e)
     j["phase"] = e.phase;
     j["step"] = e.step;
     j["spells_cast"] = e.spells_cast;
+    if (e.exch_casts != 0) { j["exch_casts"] = e.exch_casts; }
     j["search_count"] = Hex64(e.search_count);
     json players = json::array();
     for (const ExportSeat& st : e.seat)
@@ -792,6 +794,7 @@ PublicExport ExportFromJson(const json& j)
     e.phase = j.value("phase", 0);
     e.step = j.value("step", 0);
     e.spells_cast = j.value("spells_cast", 0);
+    e.exch_casts = j.value("exch_casts", 0);
     e.search_count = FromHex64(j.value("search_count", std::string("0")));
     const json& players = j.at("players");
     if (players.size() != 2) { throw ProtocolGap("export must carry two seats"); }
@@ -955,7 +958,8 @@ ManaPool PoolFromJson(const json& j)
 #define MTG_SE_INTS(X) X("enchant_target", enchant_target, 0) X("attach_equip_id", attach_equip_id, 0)               \
     X("trick_redirect", trick_redirect, 0) X("dies_tuck", dies_tuck, 0) X("legend_keep", legend_keep, 0)                \
     X("scry_pin", scry_pin, -1) X("browbeat_flip", browbeat_flip, 0) X("modal_opp_draw_picks", modal_opp_draw_picks, 0) \
-    X("player_target", player_target, 0) X("untap_pin", untap_pin, 0)   /* P22 */
+    X("player_target", player_target, 0) X("untap_pin", untap_pin, 0)   /* P22 */                                    \
+    X("storm", storm_count, -1)   /* S1 (duel-stage2-dragonstorm.md): the storm count fixed at the cast */
 #define MTG_SE_BOOLS(X) X("flashback", cast_with_flashback, false) X("from_hand", cast_from_hand, true)                \
     X("awaken", awaken, false) X("bestow", bestow, false) X("evoke", evoke, false)                                   \
     X("face_up", face_up_on_resolve, false) X("haste_from_mana", haste_from_mana, false) X("copy", is_copy, false)   \
