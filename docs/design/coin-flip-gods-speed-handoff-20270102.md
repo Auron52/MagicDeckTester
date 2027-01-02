@@ -139,3 +139,17 @@ Branch `wip/coinflip-perf-20270102-claude`. Gods has not been started.
   the USER's call after a held-out comparison.
 - **Being screened:** `MTG_FIRST_PASS_STAGE` on the 12 slowest finished games. It was rejected on Last Stand (0.72x units, +6
   turns in 100 games; `first-pass-budget-staging.md`), so it needs Coin Flip's own numbers.
+
+### Cause found and fixed (2027-01-02, default OFF until the USER decides)
+
+- **Cause:** a depth-0 rollout is the playout beyond the search horizon. Entered at an extra turn, it was given the round's ply
+  back, so that turn ran a full depth-1 candidate list, whose own playouts could take another extra turn and do it again. On
+  seed 276000043 one horizon leaf nested lists of 293, 1,092 and about 500 candidates and spent the whole ceiling.
+- **Fix:** `MTG_ET_ROLLOUT_D0_ALL`, the rule Extra Turns already has (`MTG_ET_ROLLOUT_TRUE_D0`), for every deck. Extra turns inside
+  the window are still searched in full, so nothing becomes unfindable at a large budget.
+- **The 12 slow games** (development seeds): 16.88M -> 1.00M units, 13,798 -> 905 CPU s, win-turn sum 59 -> 54, four games
+  sooner, none later.
+- `MTG_REPEAT_ABORT_CROSS` changed nothing on top of it (identical results) and `MTG_FIRST_PASS_STAGE` was worse. Drop the first.
+- **Running:** paired comparison on new seeds (277,000,000 and 278,000,000) for Coin Flip, Unpredictable Cyclone, Merfolk Turns,
+  Storage Lands, Keep Mana, CMC Burn, Blood Sun and Planeswalkers.
+- **Next look:** seed 276000036 still takes 238-324 CPU s for 27,614 units, so it has work the budget doesn't count.
