@@ -1,4 +1,4 @@
-# Regression ground truth -- commit 2f99d4f57  date 2027-01-02
+# Regression ground truth -- commit e7ad98eee  date 2027-01-02
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # accepted-with-regressions (overnight, 2026-12-05): Beasts exhaustive keep adoption (fast K=23): ~6000 changed games attributed to mulligan count / bottom choice / bottom order; 19 same-hand games (smoke 1, regression 1, overnight 17) all reproduce their old play with lookahead bottoming (MTG_EXHAUSTIVE_BOTTOM=0), i.e. bottoming-method residue; searched slower/faster smoke 6/4, regression 17/13, overnight 288/276; paired keep A/B -0.077t 4/4 seeds and confounded bottoming A/B -0.025t 7/7
 # accepted-with-regressions (overnight, 2026-12-05): Beasts play setting d5/b30 (USER 2026-12-05; sparse ladder; play rows re-tuned 20->30 in all tiers): searched slower 0 / faster 19 (smoke 1, regression 3, overnight 15), 60 play changes; held-out b30 vs b20 std -0.0055 t/g (44/0) at 1.34x units, 2HG -0.0085 (17/0) at 1.47x. Overnight d3 s5005/s7007: 3 same-turn digest changes reproduce with the old sidecar on this binary = upstream engine (storage-lands/Worldfire commits), not b30
@@ -14,6 +14,8 @@
 # accepted-with-regressions (smoke, 2027-01-02): Shortened smoke rows (games both played are identical); Modern Auras bottoms by its approved buckets (USER 2027-01-02): only modernauras games moved
 # accepted-with-regressions (smoke, 2027-01-02): Mana/cast-order batch 2027-01-02 (source tree aea06cd6a): Pyroclasm never cast by the computer in Firebreathing and Giants, Crop Rotation's and Nature's Lore's land pays later casts, scaled-dork growth credit, last counted Elf off the scaling dork, Lens bonus net of its bill, Hidden Strings land tie. 37 slower searched games (Firebreathing 17, Creature Giving 20): 36 tie or win sooner at d8 b1000, and Firebreathing 2HG s2002 gi15 gives T7 on the old engine too. d0: Firebreathing -0.169, Giants -0.022, Last Stand -0.013, Creature Giving +0.006 per game. Creature Giving unlimited row s30001: gi5 passes the 2M-unit cap and gi12 drops back under it, same win turns
 # accepted-with-regressions (regression, 2027-01-02): Mana/cast-order batch 2027-01-02 (source tree aea06cd6a): Pyroclasm never cast by the computer in Firebreathing and Giants, Crop Rotation's and Nature's Lore's land pays later casts, scaled-dork growth credit, last counted Elf off the scaling dork, Lens bonus net of its bill, Hidden Strings land tie. 37 slower searched games (Firebreathing 17, Creature Giving 20): 36 tie or win sooner at d8 b1000, and Firebreathing 2HG s2002 gi15 gives T7 on the old engine too. d0: Firebreathing -0.169, Giants -0.022, Last Stand -0.013, Creature Giving +0.006 per game. Creature Giving unlimited row s30001: gi5 passes the 2M-unit cap and gi12 drops back under it, same win turns
+# accepted-with-regressions (smoke, 2027-01-02): Mana fixes 2027-01-02 (commits b7642ab89, 63bd4f4ff, 6ef8e8d63): Gemstone Mine no longer pays without losing a counter (rules bug since 3f673a2e2; Wild Pair, Grozoth, Storage Lands, Dragonstorm), Lotus Bloom can be cracked early, Cipher's Hidden Strings order and menu. Searched slower games: cipher d3/d5 s2002 gi7, cipher2hg d5 s2002 gi7, wildpair d5 s3003 gi24; all recover at d8 b1000. Held-out averages at play settings: Cipher -0.0067 std / -0.0053 2HG, Wild Pair -0.0047 / -0.0120, Storage Lands 0. The d0 losses are the free Mine mana going away.
+# accepted-with-regressions (regression, 2027-01-02): Mana fixes 2027-01-02 (commits b7642ab89, 63bd4f4ff, 6ef8e8d63): Gemstone Mine no longer pays without losing a counter (rules bug since 3f673a2e2; Wild Pair, Grozoth, Storage Lands, Dragonstorm), Lotus Bloom can be cracked early, Cipher's Hidden Strings order and menu. Searched slower games: cipher d3/d5 s2002 gi7, cipher2hg d5 s2002 gi7, wildpair d5 s3003 gi24; all recover at d8 b1000. Held-out averages at play settings: Cipher -0.0067 std / -0.0053 2HG, Wild Pair -0.0047 / -0.0120, Storage Lands 0. The d0 losses are the free Mine mana going away.
 # Key: <deck>_<mode>_d<depth>_s<seed> = <avg>[/<play_digest>]   (avg = mean turn-to-win, unwon = max_turns+1)
 # Modes: smoke (<15m), regression (<45m), overnight (full sweep; host-dependent); seeds disjoint.
 
@@ -46,10 +48,10 @@ buyback_smoke_d0_s1001=7.9170/3d06c920e63a4fd5
 buyback_smoke_d3_s1001=7.2000/9f37f52b0ad544d6
 buyback_smoke_d5_s1001=6.5714/f38e575fde2aeadf
 buyback2hg_smoke_d5_s1001=7.2000/c02b73559f2b2b6d
-wildpair_smoke_d0_s1001=7.1790/596bf7b3458178fa
-wildpair_smoke_d3_s1001=5.8000/5a82763def11879c
-wildpair_smoke_d5_s1001=5.7714/9086a902dfcef6dc
-wildpair2hg_smoke_d5_s1001=6.4000/9a07f5a3ec527512
+wildpair_smoke_d0_s1001=7.1770/77e955d18e29aad2
+wildpair_smoke_d3_s1001=5.8000/42c5a9befa426948
+wildpair_smoke_d5_s1001=5.7714/656b99abdc5ccca1
+wildpair2hg_smoke_d5_s1001=6.3500/3db9ec340b237183
 curses_smoke_d0_s1001=7.7130/587c751617a92d2e
 curses_smoke_d3_s1001=6.9000/98631a35aa156a1b
 curses_smoke_d5_s1001=6.5143/ff984ecfd4153ad2
@@ -62,7 +64,7 @@ wwelves_smoke_d0_s1001=5.0740/37edfe93f5d6de65
 wwelves_smoke_d3_s1001=4.6000/a82353bfe1a98364
 wwelves_smoke_d5_s1001=4.6286/3e8c4ce314e6869f
 wwelves2hg_smoke_d5_s1001=4.9500/db85a6faa6830391
-storagelands_smoke_d0_s1001=8.3470/3f0b526614e32ee3
+storagelands_smoke_d0_s1001=8.3510/678f28eef33a76e4
 storagelands_smoke_d3_s1001=6.0000/7fd3799fb2a75a31
 storagelands_smoke_d5_s1001=5.8571/e90870ec3b8f084d
 storagelands2hg_smoke_d5_s1001=5.5000/3937df0ed9934e0b
@@ -201,8 +203,8 @@ firebreathing_smoke_d0_s1001=7.0480/31e3c27071c23564
 firebreathing_smoke_d3_s1001=5.8714/c05ca5ac970ff3f5
 firebreathing_smoke_d5_s1001=5.8333/5f22658fa8915bfc
 cipher_smoke_d0_s1001=7.2150/10d4b137fd11001d
-cipher_smoke_d3_s1001=5.4400/444da805038d466c
-cipher_smoke_d5_s1001=5.4000/aa6c35259817e2c1
+cipher_smoke_d3_s1001=5.4000/dbdb291d732cc335
+cipher_smoke_d5_s1001=5.4000/cd04d2e61db22f1e
 panglacial_smoke_d0_s1001=7.4110/dc31c7bc32ae6443
 panglacial_smoke_d3_s1001=6.6667/d08b2525bd964705
 panglacial_smoke_d5_s1001=6.6667/d08b2525bd964705
@@ -355,7 +357,7 @@ greenstompy_smoke_d5_s1001=5.1091/596f72fc756167e7
 recursion_smoke_d0_s1001=8.6180/ca2023a8c7dba472
 recursion_smoke_d3_s1001=6.1333/48e820e2a2d0f962
 recursion_smoke_d5_s1001=5.9000/4f0316e2a2ea662f
-grozoth_smoke_d0_s1001=7.4170/b259e09cd5aa1170
+grozoth_smoke_d0_s1001=7.4260/bd51da8ce7c4f994
 grozoth_smoke_d3_s1001=5.5000/0f01c70c8741a085
 grozoth_smoke_d5_s1001=5.3333/ffb787ac520212f8
 grozoth_smoke_d5_s1004=5.5000/db490a4775790e78
@@ -405,11 +407,11 @@ buyback_regression_d0_s2002=7.9740/033afb07d17060f9
 buyback_regression_d3_s2002=6.6000/e4f7e15bb98ae246
 buyback_regression_d5_s2002=6.4833/b527f683f0810c50
 buyback_regression_d5_s3003=6.6667/f047bf22d6c654cd
-wildpair_regression_d0_s2002=7.0350/2ebe72bee66b5a2b
+wildpair_regression_d0_s2002=7.0400/8534b017c70db05b
 wildpair_regression_d3_s2002=5.4000/8a098822daf88a66
-wildpair_regression_d5_s2002=5.5000/cfa0c9bdd9c0532e
-wildpair_regression_d5_s3003=5.5667/0a48e1d91bdc82c4
-wildpair2hg_regression_d5_s2002=6.1000/a71a1682af11b83d
+wildpair_regression_d5_s2002=5.5000/74b7dba4a7bfc722
+wildpair_regression_d5_s3003=5.5833/4044092c877d194b
+wildpair2hg_regression_d5_s2002=6.0667/b5d1465471495e42
 curses_regression_d0_s2002=7.6880/b4dc67d4367b655a
 curses_regression_d3_s2002=6.0000/0d23a9b4db669ecd
 curses_regression_d5_s2002=6.3333/45b5e7023594e6bb
@@ -425,7 +427,7 @@ wwelves_regression_d3_s2002=4.3333/3580637aa4df4659
 wwelves_regression_d5_s2002=4.4667/251110b36261569e
 wwelves_regression_d5_s3003=4.4000/3a4f653a1bbb6397
 wwelves2hg_regression_d5_s2002=5.0000/804f9e5b3d8d6552
-storagelands_regression_d0_s2002=8.3450/0c29a66e7bf73b85
+storagelands_regression_d0_s2002=8.3440/6752f222affa3067
 storagelands_regression_d3_s2002=6.0000/cda0c6b0ca7c47b9
 storagelands_regression_d5_s2002=6.0500/51f6ec94e284ebc8
 storagelands_regression_d5_s3003=6.4667/7a2249c0f2337221
@@ -440,8 +442,8 @@ storagelands_regression_d3_s30061=6.0000/c0f11073ae2bf81d
 storagelands_regression_d5_s30061=6.0000/c0f11073ae2bf81d
 keepmana_regression_d3_s30221=6.0000/3f38f27e77eefc63
 keepmana_regression_d5_s30221=6.0000/236a89714039294d
-wildpair_regression_d3_s30301=4.6667/320f24e00e090e25
-wildpair_regression_d5_s30301=4.6667/320f24e00e090e25
+wildpair_regression_d3_s30301=4.6667/71b022e999489a9e
+wildpair_regression_d5_s30301=4.6667/71b022e999489a9e
 mazesend_regression_d3_s30121=5.0000/e2dafed5a9ca8ba6
 mazesend_regression_d5_s30121=5.0000/e2dafed5a9ca8ba6
 mazesend_regression_d3_s30081=6.0000/8eb00b4b67f2b4c8
@@ -660,7 +662,7 @@ shadowborn_regression_d5_s2002=4.7533/21c6671293699261
 shadowborn_regression_d5_s3003=4.7867/d8b91b8620d4f00c
 dragonstorm_regression_d0_s2002=4.9840/80626a0f31387a5b
 dragonstorm_regression_d3_s2002=4.2100/10ca4d5f264f531b
-dragonstorm_regression_d5_s2002=4.2918/68ca09e30d4c8461
+dragonstorm_regression_d5_s2002=4.2918/690c0539ad5e66e0
 dragonstorm_regression_d5_s3003=4.4094/86c3e0d93c5c602f
 auras_regression_d0_s2002=4.3230/c46aa59c0e0406b3
 auras_regression_d3_s2002=4.0057/d168162c4ea27db1
@@ -707,9 +709,9 @@ firebreathing_regression_d3_s2002=5.8900/ea4b99ba066507d0
 firebreathing_regression_d5_s2002=5.9133/a9cd50c4f33fd715
 firebreathing_regression_d5_s3003=5.8333/9fdb445f9cf10323
 cipher_regression_d0_s2002=7.2200/d6c34553af29052d
-cipher_regression_d3_s2002=5.4000/366fbc470edf99f9
-cipher_regression_d5_s2002=5.3800/e84e7dca0b6f6a48
-cipher_regression_d5_s3003=5.4800/f327841ab77eb072
+cipher_regression_d3_s2002=5.4200/573c9f048f0ab244
+cipher_regression_d5_s2002=5.4000/71f519f082099036
+cipher_regression_d5_s3003=5.4600/526efa205735ca3c
 cipher_regression_d3_s30017=5.5000/fab43bce6c0c2f21
 cipher_regression_d5_s30017=5.5000/fab43bce6c0c2f21
 panglacial_regression_d0_s2002=7.3840/00fe051df3018c26
@@ -761,8 +763,8 @@ fivecolour2hg_regression_d5_s2002=5.2667/0d0ed21218e02bde
 fluctuator2hg_regression_d5_s2002=3.5100/01cfb568d5f9f29d
 angels2hg_regression_d5_s2002=5.1400/56adbb4ab4e2bf70
 firebreathing2hg_regression_d5_s2002=6.6600/da8e04ebde8e4101
-cipher2hg_regression_d5_s2002=5.6800/526a758505bdbfaf
-cipher2hg_regression_d5_s3003=5.2400/622831caace63293
+cipher2hg_regression_d5_s2002=5.6800/d0841587d1357548
+cipher2hg_regression_d5_s3003=5.2400/cdef8c73f67ec57a
 panglacial2hg_regression_d5_s2002=5.3333/4f4ea1a54f053645
 panglacial2hg_regression_d5_s3003=5.7500/f300f5e988d8feaa
 shrines2hg_regression_d5_s2002=6.2500/d1f8ea1aa1d0007c
@@ -910,10 +912,10 @@ recursion_regression_d0_s2002=8.6070/3336594adf2ef3e1
 recursion_regression_d3_s2002=5.8600/51bb42ca8ff761e4
 recursion_regression_d5_s2002=5.7900/e4b8536147b6bd99
 recursion_regression_d5_s3003=5.9500/e8350c618c9dabb6
-grozoth_regression_d0_s2002=7.3910/2e4d16ee0884b2fd
+grozoth_regression_d0_s2002=7.3970/e120eaa3097d733a
 grozoth_regression_d3_s2002=5.0000/989531472aa4cf7f
-grozoth_regression_d5_s2002=4.6000/11f2f8e1dd0d5f44
-grozoth_regression_d5_s3003=5.6000/a5ed0a63086bb1b6
+grozoth_regression_d5_s2002=4.6000/2e1444b3776fad22
+grozoth_regression_d5_s3003=5.6000/4595c1a653dd644e
 laststand_regression_d0_s2002=7.3130/99c8e704779cf695
 laststand_regression_d3_s2002=5.3333/e527061b5cc04b12
 laststand_regression_d5_s2002=5.2000/9e1cb840404ec2a2
