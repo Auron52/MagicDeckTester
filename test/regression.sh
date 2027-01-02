@@ -585,6 +585,8 @@ emit_jobs() {
 # for a single tier, every tier's jobs concatenated for a combined run.
 if [ ${#MODES[@]} -gt 1 ]; then BDIR=test/logs/combined; else BDIR=$LOGDIR; fi
 mkdir -p "$BDIR"
+# A type / cost / colour read straight off a hand or library card is always empty: refuse the tier (about 10 s).
+if command -v python3 >/dev/null 2>&1; then python3 "$HERE/lib/zone_card_read_check.py" || exit 1; fi
 MANIFEST="$BDIR/manifest.json"
 _all_jobs=""
 for _mode in "${MODES[@]}"; do
