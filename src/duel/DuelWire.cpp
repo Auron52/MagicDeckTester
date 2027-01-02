@@ -600,7 +600,7 @@ PublicExport ExportOf(const GameState& s, const std::vector<Card>& mainboard, co
         st.life_gained = pl.life_gained_this_turn;
         st.energy = pl.energy_counters;
         st.named_recast_casts = pl.named_recast_casts;   // W1-3
-        if (i == 0) { st.nc_keep_info = pl.nc_keep_info; st.nc_priv_draws = pl.nc_priv_draws; st.nc_landmiss = pl.nc_landmiss; }
+        if (i == 0) { st.nc_keep_info = pl.nc_keep_info; st.nc_priv_draws = pl.nc_priv_draws; st.nc_landmiss = pl.nc_landmiss; st.nc_unspent = pl.nc_unspent; }
         st.staged = pl.staged_cards;
         st.suspended = pl.suspended_cards;
         if (i == 1) { for (std::size_t k = 0; k < pl.library.size(); ++k) { st.library.push_back(pl.library.RawAt(k)); } }
@@ -737,6 +737,7 @@ json ExportToJson(const PublicExport& e)
         if (st.nc_keep_info != 0) { p["nc_keep_info"] = st.nc_keep_info; }
         if (st.nc_priv_draws != 0) { p["nc_priv_draws"] = st.nc_priv_draws; }
         if (st.nc_landmiss != 0) { p["nc_landmiss"] = st.nc_landmiss; }
+        if (st.nc_unspent != 0) { p["nc_unspent"] = st.nc_unspent; }   // idea-worlds A
         if (!st.staged.empty())
         {
             json a = json::array();
@@ -824,6 +825,7 @@ PublicExport ExportFromJson(const json& j)
         st.nc_keep_info = p.value("nc_keep_info", 0);
         st.nc_priv_draws = p.value("nc_priv_draws", 0);
         st.nc_landmiss = p.value("nc_landmiss", 0);
+        st.nc_unspent = p.value("nc_unspent", 0);   // idea-worlds A
         if (p.contains("staged"))
         {
             for (const json& c : p["staged"])

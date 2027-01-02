@@ -132,6 +132,7 @@ GameState ImportScratch(const wire::PublicExport& e, const Decklist& deck, std::
         me.nc_keep_info = static_cast<std::uint8_t>(e.seat[0].nc_keep_info);
         me.nc_priv_draws = static_cast<std::uint8_t>(e.seat[0].nc_priv_draws);
         me.nc_landmiss = static_cast<std::uint8_t>(e.seat[0].nc_landmiss);
+        me.nc_unspent = static_cast<std::uint8_t>(e.seat[0].nc_unspent);   // idea-worlds A
         if ((me.nc_keep_info & 0x80u) != 0)
         { for (Card& c : me.hand) { if (!(c.m_public_known || c.m_is_staged)) { c.m_priv_hand = true; } } }
         me.graveyard = e.seat[0].graveyard;
@@ -168,6 +169,7 @@ GameState ImportScratch(const wire::PublicExport& e, const Decklist& deck, std::
             pl.nc_keep_info = static_cast<std::uint8_t>(st.nc_keep_info);
             pl.nc_priv_draws = static_cast<std::uint8_t>(st.nc_priv_draws);
             pl.nc_landmiss = static_cast<std::uint8_t>(st.nc_landmiss);
+            pl.nc_unspent = static_cast<std::uint8_t>(st.nc_unspent);   // idea-worlds A
         }
         pl.staged_cards = st.staged;
         pl.suspended_cards = st.suspended;

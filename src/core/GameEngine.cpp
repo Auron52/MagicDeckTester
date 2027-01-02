@@ -207,6 +207,13 @@ void GameEngine::RunDuelTurn(GameState& state)
     RunTurn(state);
     // nckeep (duel-nc.md 7.9.6; duelhook::t_track_keep only): a turn of this side that ended with no land played.
     NoteTurnEndLandMiss(state.players[static_cast<std::size_t>(state.active_player_index)]);
+    // idea-worlds A (docs/design/duel-idea-worlds.md; duelhook::t_track_unspent only, MTG_DUEL_NC_UNSPENT): the mana this
+    // side's untapped sources could still produce at its turn end, the evidence for the unspent-mana factor.
+    if (duelhook::t_track_unspent)
+    {
+        NoteTurnEndUnspent(state.players[static_cast<std::size_t>(state.active_player_index)],
+                           AvailableManaPool(state).Total());
+    }
 }
 
 int GameEngine::PlayOut(GameState& state, int max_turns)

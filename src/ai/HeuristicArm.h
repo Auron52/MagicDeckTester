@@ -1266,6 +1266,8 @@ enum Slot : int
     NCK_ADAPT_SUSPECT,        // MTG_NCK_ADAPT_SUSPECT  s11fix-vote item 3a(b) (USER 2026-12-31: "try additional futures to corroborate or refute"): a second trigger of the adaptive futures -- while the vote's leader is the idle pass over an equal-wins play with no hold hint and no consistent evidence, add MTG_NCK_ADAPT_STEP worlds (deterministic world indexing) up to the cap. DEFAULT OFF until its A/B
     DUEL_EARLY_LAND,          // MTG_DUEL_EARLY_LAND  s11fix-vote item 3b (USER 2026-12-31: "a heuristic prune that forces it to play a land early"): on a duel side's own main phase with its land drop open, a land in hand and its STANDING MANA (duelland::StandingMana; s12fix-manaland, USER 2027-01-02: thresholds in mana, not lands) below the deck's thresholds (EarlyLandThresholds: always, ideal; punisher hook between them), the plans that end the phase without the land drop (no-land casts and the no-land idle pass) are not offered while a land-drop plan is; "play the land, do nothing more" stays (duelland::EarlyLandForced, exceptions there). DEFAULT OFF until its A/B and the USER's call
     NCK_ALIVE_LAMBDA,         // MTG_NCK_ALIVE_LAMBDA  s11fix-vote item 2 (a USER design decision): the vote's first key becomes wins + lambda x (no-win worlds alive after the forecast turn), lambda = MTG_NCK_ALIVE_LAMBDA_PM / 1000 (default 500); alive measured only for candidates that could overtake the leader under it. DEFAULT OFF
+    NCK_ADAPT_PAIRED,         // MTG_NCK_ADAPT_PAIRED  idea-worlds B (docs/design/duel-idea-worlds.md; USER item 14 "when we can't come to a reliable consensus"): the adaptive futures' closeness test becomes the PAIRED discordant-world test (nck::HasContenderPaired: a rival whose posterior P(win rate >= the leader's), Beta from the worlds only one of them wins, is >= MTG_NCK_ADAPT_ALPHA_PCT, default 20 %) instead of the fixed MTG_NCK_ADAPT_MARGIN. Same trigger set at K = 8; a scale-aware stop at 12 / 16. DEFAULT OFF until its A/B
+    DUEL_NC_UNSPENT,          // MTG_DUEL_NC_UNSPENT  idea-worlds A (docs/design/duel-idea-worlds.md; duel-nc.md 7.6 "if they had it they would have played it"): the keep-conditioned sampler down-weights a sampled hand holding an OLD sorcery-speed nonland card the player could have cast with the mana it left unspent at the end of its latest own turn (factor nckeep::UnspentFactor, calibrated per deck from self-play traces). DEFAULT OFF until its A/B
     COUNT
 };
 
@@ -2476,6 +2478,8 @@ inline const char* Name(int slot)
         "MTG_NCK_ADAPT_SUSPECT",
         "MTG_DUEL_EARLY_LAND",
         "MTG_NCK_ALIVE_LAMBDA",
+        "MTG_NCK_ADAPT_PAIRED",
+        "MTG_DUEL_NC_UNSPENT",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

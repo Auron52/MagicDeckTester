@@ -14,6 +14,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 #include <mutex>
 #include <random>
 #include <string>
@@ -39,13 +40,40 @@ bool RevealFixFlag()
     return heurarm::Flag(heurarm::DUEL_NC_REVEALFIX, env);
 }
 
+bool UnspentFlag()
+{
+    static const bool env = EnvOn("MTG_DUEL_NC_UNSPENT", false);   // DEFAULT OFF until its A/B (idea-worlds A)
+    return heurarm::Flag(heurarm::DUEL_NC_UNSPENT, env);
+}
+
+double UnspentFactorFor(const char* duel_name)
+{
+    // MTG_DUEL_NC_UNSPENT_EPS_PCT: one strength for every deck (the A/B of the factor's strength); unset = the table.
+    static const int s_pct = EnvInt("MTG_DUEL_NC_UNSPENT_EPS_PCT", -1);
+    double f = kUnspentEpsDefault;
+    if (s_pct >= 0) { f = s_pct / 100.0; }
+    else if (duel_name != nullptr)
+    {
+        // The self-play calibration (NcKeepCond.h; logs/duel/ideas/worlds/implausible.py, set10 + set11 traces).
+        static const struct { const char* name; double f; } kTable[] = {
+            { "MidrangeBurnDuel", 0.04 }, { "StompyDuel", 0.16 }, { "EnchantedEveningDuel", 0.27 },
+            { "CycloneDuel", 0.61 }, { "MerfolkDuel", 0.70 },
+        };
+        for (const auto& e : kTable) { if (std::strcmp(e.name, duel_name) == 0) { f = e.f; break; } }
+    }
+    return std::max(kUnspentEpsFloor, std::min(1.0, f));
+}
+
 void Install(bool nc, bool nc_known)
 {
     const bool kc = nc && nc_known && KeepCondFlag();
     const bool lm = nc && nc_known && LandMissFlag();
+    const bool un = nc && nc_known && UnspentFlag();
     t_keepcond = kc;
     t_landmiss = lm;
-    duelhook::t_track_keep = kc || lm;
+    t_unspent = un;
+    duelhook::t_track_keep = kc || lm || un;
+    duelhook::t_track_unspent = un;
     duelhook::t_reveal_fix = nc && RevealFixFlag();
 }
 
@@ -92,6 +120,13 @@ bool IsLandCard(const Card& c)
     const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
     return d != nullptr ? d->card.IsLand() : c.IsLand();
 }
+// idea-worlds A: a card p could have cast with `unspent` mana at sorcery speed (NcKeepCond.h UnspentImplausible).
+bool UnspentCard(const Card& c, int unspent)
+{
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+    const Card& k = d != nullptr ? d->card : c;
+    return UnspentImplausible(k.IsLand(), k.IsInstant() || k.HasKeyword(Keyword::Flash), k.m_mana_cost.ManaValue(), unspent);
+}
 
 // One trial: a complete hidden hand (indices into the pool) and its importance weight.
 struct Trial { double w = 0.0; bool kept = true; std::vector<std::size_t> hand; };
@@ -136,7 +171,7 @@ bool ConditionedHand(const GameState& s, int player, const std::vector<Card>& po
 {
     const bool trace = TraceOn();
     if (trace) { Count([](Census& c) { ++c.calls; }); }
-    if (!t_keepcond && !t_landmiss) { if (trace) { Count([](Census& c) { ++c.fb_flags; }); } return false; }
+    if (!t_keepcond && !t_landmiss && !t_unspent) { if (trace) { Count([](Census& c) { ++c.fb_flags; }); } return false; }
     if (player != 0) { if (trace) { Count([](Census& c) { ++c.fb_player; }); } return false; }
     const Player& p = s.players[static_cast<std::size_t>(player)];
     if ((p.nc_keep_info & 0x80u) == 0) { if (trace) { Count([](Census& c) { ++c.fb_noevidence; }); } return false; }
@@ -193,6 +228,7 @@ bool ConditionedHand(const GameState& s, int player, const std::vector<Card>& po
     key = Mix(key, static_cast<std::uint64_t>(p.nc_keep_info) | (static_cast<std::uint64_t>(d) << 8)
                    | (static_cast<std::uint64_t>(p.nc_landmiss) << 16) | (static_cast<std::uint64_t>(H) << 24)
                    | (static_cast<std::uint64_t>(t_keepcond) << 40) | (static_cast<std::uint64_t>(t_landmiss) << 41));
+    if (t_unspent) { key = Mix(key, 0x554E5350ull ^ (static_cast<std::uint64_t>(p.nc_unspent) << 32)); }   // idea-worlds A
     key = Mix(key, reinterpret_cast<std::uintptr_t>(s.m_required_pieces));
     key = Mix(key, reinterpret_cast<std::uintptr_t>(s.m_provider));
     for (const Card& c : pool) { key = Mix(key, static_cast<std::uint64_t>(c.m_number)); }
@@ -227,6 +263,10 @@ bool ConditionedHand(const GameState& s, int player, const std::vector<Card>& po
         const bool table_bottom = prof != nullptr && prof->HasExhaustiveKeep() && prof->exhaustive_keep->bottoming_enabled;
         const int T = std::max(16, EnvInt("MTG_DUEL_NC_KEEPCOND_TRIALS", kDefaultTrials));
         const int land_dt = (t_landmiss && p.nc_landmiss > 0) ? p.nc_landmiss - 1 : -1;
+        // idea-worlds A: the unspent-mana evidence (Player::nc_unspent) -- the draw count then, the mana then, the factor.
+        int un_dt = -1, un_u = 0;
+        if (t_unspent) { UnpackUnspent(p.nc_unspent, un_dt, un_u); }
+        const double un_f = un_dt >= 0 ? UnspentFactorFor(ResolveProvider(s).DuelName()) : 1.0;
         std::mt19937_64 rng(Mix(seed, 0x4B454550434F4E44ull));
         std::uniform_real_distribution<double> U(0.0, 1.0);
         cache.u0 = U(rng);
@@ -336,16 +376,22 @@ bool ConditionedHand(const GameState& s, int player, const std::vector<Card>& po
             // The draw order (LANDMISS): the d draws are the m - j_o public ones and the dh hidden ones in a random order;
             // a hidden draw is OLD (in hand at the latest missed drop) when its slot is below that turn's draw count.
             std::vector<char> old(C.size(), 0);
+            std::vector<char> old_u;   // idea-worlds A: in hand at the latest unspent-mana turn end (same draw order)
             for (std::size_t a = 0; a < n_old; ++a) { old[a] = 1; }
-            if (land_dt >= 0 && d > 0)
+            if (un_dt >= 0) { old_u.assign(C.size(), 0); for (std::size_t a = 0; a < n_old; ++a) { old_u[a] = 1; } }
+            if ((land_dt >= 0 || un_dt >= 0) && d > 0)
             {
+                // ONE draw order serves both evidence kinds. With LANDMISS alone this is the same rng sequence as before
+                // (the draw order is consumed only when an evidence threshold exists), so the flag-off trial set is unchanged.
                 std::vector<int> slots(static_cast<std::size_t>(d));
                 for (int a = 0; a < d; ++a) { slots[static_cast<std::size_t>(a)] = a; }
                 for (int a = 0; a < dh; ++a)
                 {
                     const int b = a + static_cast<int>(rng() % static_cast<std::uint64_t>(d - a));
                     std::swap(slots[static_cast<std::size_t>(a)], slots[static_cast<std::size_t>(b)]);
-                    old[n_old + static_cast<std::size_t>(a)] = slots[static_cast<std::size_t>(a)] < land_dt ? 1 : 0;
+                    const int sl = slots[static_cast<std::size_t>(a)];
+                    old[n_old + static_cast<std::size_t>(a)] = (land_dt >= 0 && sl < land_dt) ? 1 : 0;
+                    if (un_dt >= 0) { old_u[n_old + static_cast<std::size_t>(a)] = sl < un_dt ? 1 : 0; }
                 }
             }
             // 5. The hidden hand: hu of C (the rest were put back or cast face down).
@@ -359,14 +405,16 @@ bool ConditionedHand(const GameState& s, int player, const std::vector<Card>& po
             if (order.size() < static_cast<std::size_t>(H)) { continue; }
             Trial tr;
             tr.kept = kept;
-            bool old_land = false;
+            bool old_land = false, old_castable = false;
             for (std::size_t a = 0; a < static_cast<std::size_t>(H); ++a)
             {
                 const std::size_t ci = order[a];
                 tr.hand.push_back(C[ci]);
                 if (land_dt >= 0 && old[ci] && IsLandCard(pool[C[ci]])) { old_land = true; }
+                if (un_dt >= 0 && old_u[ci] && UnspentCard(pool[C[ci]], un_u)) { old_castable = true; }
             }
             if (old_land) { w *= kLandMissEps; }
+            if (old_castable) { w *= un_f; }   // idea-worlds A: once per hand (the calibration is per hand)
             tr.w = w;
             cache.total += w;
             cache.trials.push_back(std::move(tr));

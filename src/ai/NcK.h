@@ -1878,6 +1878,114 @@ inline bool HasContender(const std::vector<std::vector<int>>& values, const std:
     return false;
 }
 
+// ==== idea-worlds (docs/design/duel-idea-worlds.md, idea B): THE PAIRED CLOSENESS TEST and THE ESCALATION COST BOUND ====
+// USER (2026-12-31, item 14): "Even if we want to do 16 futures some of the time we could only do that when we can't come
+// to a reliable consensus." / (12-31 night) "when we are not entirely sure but relatively confident, try additional
+// futures to corroborate or refute what the futures are saying."
+//
+// THE PAIRED TEST (MTG_NCK_ADAPT_PAIRED, heurarm NCK_ADAPT_PAIRED, DEFAULT OFF until its A/B; replaces HasContender's
+// fixed "within MTG_NCK_ADAPT_MARGIN worlds" while on). The worlds are PAIRED (every candidate is scored on the same
+// worlds: common random numbers), so the evidence that the leader L beats a rival R lives only in the DISCORDANT worlds:
+// b = worlds L wins and R does not, c = worlds R wins and L does not. With a uniform prior on theta = P(a discordant world
+// favours R), the posterior is Beta(c + 1, b + 1) and P(theta >= 1/2) = P(Binom(b + c + 1, 1/2) <= c) (the Beta-binomial
+// identity; exact, integer arithmetic, deterministic). No reliable consensus = some kept rival has that probability
+// >= alpha (MTG_NCK_ADAPT_ALPHA_PCT, default 20 %). At K = 8 it fires on as many votes as the margin-1 test (set10 +
+// set11: 364 of 852 votes either way, closeness.py; it adds a 4-2 split, P = 0.23); it differs AFTER an escalation, where a fixed margin of
+// one world stops too early at K = 12 / 16 (a 6-4 split of 10 discordant worlds is a lead of 2 and still P = 0.27).
+// Values: b = 1, c = 0 -> 0.25 (escalate); 2-0 -> 0.125 (stop); 2-1 -> 0.31; 3-1 -> 0.19 (stop at 20 %); 4-2 -> 0.23;
+// 5-2 -> 0.145; 6-4 -> 0.27; 1-1 -> 0.5. A rival that wins the very same worlds (b = c = 0) differs only in win turns:
+// never a contender (as HasContender).
+inline bool AdaptPairedOn()
+{
+    static const bool env = EnvOn("MTG_NCK_ADAPT_PAIRED");   // DEFAULT OFF until its A/B
+    return heurarm::Flag(heurarm::NCK_ADAPT_PAIRED, env);
+}
+inline int AdaptAlphaPct() { static const int v = std::max(1, std::min(EnvInt("MTG_NCK_ADAPT_ALPHA_PCT", 20), 50)); return v; }
+// P(Binom(b + c + 1, 1/2) <= c): the posterior probability that the rival's win rate is at least the leader's. b, c >= 0.
+// Exact for n = b + c + 1 <= 62 (a K <= 16 vote has n <= 17); larger n saturates through the normal approximation.
+inline double RivalPosterior(int b, int c)
+{
+    b = std::max(0, b);
+    c = std::max(0, c);
+    const int n = b + c + 1;
+    if (n > 62)
+    {
+        const double mu = n * 0.5, sd = std::sqrt(n * 0.25);
+        return 0.5 * std::erfc(-((c + 0.5) - mu) / (sd * std::sqrt(2.0)));
+    }
+    unsigned long long binom = 1, acc = 0;   // C(n, i), running sum for i = 0..c
+    for (int i = 0; i <= c; ++i)
+    {
+        acc += binom;
+        binom = binom * static_cast<unsigned long long>(n - i) / static_cast<unsigned long long>(i + 1);
+    }
+    return static_cast<double>(acc) / std::ldexp(1.0, n);
+}
+// The discordant counts of rival `r` against leader `l` over the worlds both were scored on (a cell < 0 = absent skips the
+// world; keep[] already requires every world known, so this is defensive).
+inline void Discordant(const std::vector<int>& l, const std::vector<int>& r, int max_turns, int& b, int& c)
+{
+    b = 0;
+    c = 0;
+    for (std::size_t k = 0; k < l.size() && k < r.size(); ++k)
+    {
+        if (l[k] < 0 || r[k] < 0) { continue; }
+        const bool lw = l[k] <= max_turns, rw = r[k] <= max_turns;
+        b += (lw && !rw) ? 1 : 0;
+        c += (rw && !lw) ? 1 : 0;
+    }
+}
+// The paired test (leader = the best kept candidate by Aggregate / Better, as HasContender). `alpha` in (0, 1).
+inline bool HasContenderPaired(const std::vector<std::vector<int>>& values, const std::vector<char>& keep, int max_turns,
+                               double alpha)
+{
+    int lead = -1;
+    Agg la;
+    for (std::size_t c = 0; c < values.size() && c < keep.size(); ++c)
+    {
+        if (keep[c] == 0) { continue; }
+        const Agg a = Aggregate(values[c], max_turns);
+        if (lead < 0 || Better(a, la)) { lead = static_cast<int>(c); la = a; }
+    }
+    if (lead < 0) { return false; }
+    const std::vector<int>& lv = values[static_cast<std::size_t>(lead)];
+    for (std::size_t c = 0; c < values.size() && c < keep.size(); ++c)
+    {
+        if (keep[c] == 0 || static_cast<int>(c) == lead) { continue; }
+        int b = 0, d = 0;
+        Discordant(lv, values[c], max_turns, b, d);
+        if (b == 0 && d == 0) { continue; }
+        if (RivalPosterior(b, d) + 1e-12 >= alpha) { return true; }
+    }
+    return false;
+}
+// The escalation trigger the vote reads: the paired test when MTG_NCK_ADAPT_PAIRED is on, else the built margin test.
+inline bool NoReliableConsensus(const std::vector<std::vector<int>>& values, const std::vector<char>& keep, int max_turns)
+{
+    if (AdaptPairedOn()) { return HasContenderPaired(values, keep, max_turns, AdaptAlphaPct() / 100.0); }
+    return HasContender(values, keep, max_turns, AdaptMargin());
+}
+// THE ESCALATION COST BOUND (MTG_NCK_ADAPT_COST_PCT, value-carrying, default 0 = no bound: today's behaviour). A budget
+// RE-PRICE: with a finite decision budget, a step of `step` more worlds is admitted only while the escalation's units so far
+// plus the step's projected units stay within cost_pct % of the vote's BASE cost, measured in search units when the
+// escalation began (K0 own searches at one decision budget each + the stage-2 units `base_extra`). A world's projected
+// cost is base / K0 (the same candidates scored on one more world). The escalation's spend so far is its own searches
+// ((k_now - K0) decision budgets) plus the stage-2 units it added (extra_now - base_extra). Unlimited budget (limit < 0):
+// always admitted, so every world up to the ceiling stays reachable there and a larger budget reaches proportionally more.
+// Deterministic (units, never a clock: USER 12-31). cost_pct = 100 admits 8 -> 16 on a vote whose new worlds cost what the
+// old ones did; 50 admits 8 -> 12. Forecast games are charged to no budget: their CPU scales with the worlds read (lazy
+// forecasts), so the same percentage bounds them only approximately (doc, "cost bounds").
+inline int AdaptCostPct() { static const int v = std::max(0, std::min(EnvInt("MTG_NCK_ADAPT_COST_PCT", 0), 10000)); return v; }
+inline bool AdaptStepAffordable(long long limit, int k0, long long base_extra, long long extra_now, int k_now, int step,
+                                int cost_pct)
+{
+    if (cost_pct <= 0 || limit < 0 || k0 <= 0) { return true; }
+    const long long base = static_cast<long long>(k0) * limit + std::max(0LL, base_extra);
+    const long long spent = static_cast<long long>(std::max(0, k_now - k0)) * limit + std::max(0LL, extra_now - base_extra);
+    const long long step_cost = static_cast<long long>(std::max(0, step)) * (base / k0);
+    return (spent + step_cost) * 100 <= base * static_cast<long long>(cost_pct);
+}
+
 // ==== s11fix-vote (logs/duel/s11fix-vote.md) ===========================================================================
 // ITEM 1 -- THE NO-WIN WORLDS' TOP PROPOSALS (MTG_NCK_NOWIN_TOPS, heurarm NCK_NOWIN_TOPS, DEFAULT ON: completeness, it
 // adds candidates and removes none). When at least one world's own search wins, the vote's candidates were only the
