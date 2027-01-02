@@ -40072,11 +40072,15 @@ std::vector<std::string> GodsProvider::LoamTargetSearchCandidates(
     // found that changing its future Loam menu could delay casting Magus.
     // =0 restores the full physical-copy menu for differential checks.
     static const bool merge_names = EnvOn("MTG_GODS_LOAM_SAME_NAME", true);
+    // MTG_GODS_LOAM_SAME_NAME_MAGUS: merge them under a Magus root too. Copies of a land in a graveyard are
+    // identical objects, so this is an identity fold: every distinct RETURN is still offered. Without it a
+    // 16-land graveyard offers up to 696 sets per plan (game 710043/43: a 7.5 GB list, rebuilt at each decision).
+    static const bool merge_magus = EnvOn("MTG_GODS_LOAM_SAME_NAME_MAGUS", true);
     const auto same_name_choices = [&]() -> std::vector<std::string>
     {
         if (!merge_names || mode != 9) { return {}; }
         const GameState* search_root = TurnSolver::CurrentFullSearchRootState();
-        if (search_root != nullptr)
+        if (!merge_magus && search_root != nullptr)
         {
             const Player& rp = search_root->players[static_cast<std::size_t>(controller)];
             for (const Card& c : rp.hand)

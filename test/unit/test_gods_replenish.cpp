@@ -158,3 +158,35 @@ TEST_CASE("Purphoros: the printed cost, team pump, and two-colour hybrid devotio
     CHECK(DevotionTo(hybrid, 0, "G") == 2);
     CHECK(DevotionTo(hybrid, 0, "RG") == 2); // each hybrid symbol counts once for the pair
 }
+
+// Gods seed 9300385 turn 5: with lethal already on board and one card in the library, the re-plan after
+// Replenish took "Magus of the Bazaar, then attack" because the plan was flagged as winning this turn. The second
+// draw comes from an empty library, which loses before combat (CR 104.3c).
+TEST_CASE("Lookahead: a projected win that decks us first is not taken")
+{
+    LoadGodCards();
+    for (const int cards_left : { 1, 6 })
+    {
+        CAPTURE(cards_left);
+        GameState s = Fresh();
+        s.phase = Phase::PreCombatMain;
+        Permanent magus;
+        magus.card = Named("Magus of the Bazaar", 1);
+        magus.controller_index = 0;
+        magus.entered_this_turn = false;
+        s.battlefield.push_back(magus);
+        Permanent imp;
+        imp.card = Named("Stinkweed Imp", 2);
+        imp.controller_index = 0;
+        imp.entered_this_turn = false;
+        s.battlefield.push_back(imp);
+        s.players[1].life = 1;   // either attacker is lethal
+        for (int i = 0; i < cards_left; ++i) { s.players[0].library.push_back(Named("Forest", 10 + i)); }
+
+        SearchBudget budget(2000);
+        const TurnSolver::Plan pick = TurnSolver::SolveWithLookahead(
+            s, /*is_pre_combat=*/true, /*depth=*/2, /*max_turns=*/8, &budget, /*enforce_budget=*/true);
+        TurnSolver::ApplyPlan(s, pick, /*is_pre_combat=*/true);
+        CHECK_FALSE(s.player_lost_on_draw);
+    }
+}
