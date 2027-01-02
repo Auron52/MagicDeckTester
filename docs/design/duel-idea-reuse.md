@@ -46,7 +46,7 @@ fewer distinct games for equal inputs, which is what R1 does.
 | # | idea | class | expected effect | status |
 |---|---|---|---|---|
 | **R1** | **Copy fold**: addition sets equal up to a renaming of interchangeable copies of our cards share one game | symmetry fold; default OFF + verify (not provably byte-identical, section 3.4) | **12-13% of EE's set-game units vs Cyclone** (3 traces), ~1% vs Stompy; set 11 scale ~15-20 CPU-h before the resume | **CODE** (`MTG_DUEL_CF_COPY_FOLD`, `_VERIFY`, unit tests) |
-| R2 | Block-search memo in the lookahead's notional combat, exact-equality key, with the P1 price replayed on a hit | identity (complete key by defaulted `operator==`) + verify | unknown hit rate; the block search is up to ~80% of Merfolk's own search (ledger 2d); set 11 scored 2.2 G declarations (Merfolk 1.03 G, 15.7 per call) | design + census (section 4) |
+| R2 | Block-search memo in the lookahead's notional combat, exact-equality key, with the P1 price replayed on a hit | identity (complete key by defaulted `operator==`) + verify | unknown hit rate; the block search is up to ~80% of Merfolk's own search (ledger 2d); set 11 scored 2.2 G declarations (Merfolk 1.03 G, 15.7 per call) | design; **census CODE** (`MTG_DUEL_BLOCK_MEMO_CENSUS`, log only) |
 | R3 | Lazy rounds: a set game plays only the rounds read so far and extends from its own full-resume snapshot when a deeper crossing reads it | identity (rests on the full-resume proof) | small for EE-Cyclone (only sets with max entry round <= 1 play 3 rounds: 47 of 453 in the trace; saves their unread round 3) | design (section 5) |
 | R4 | Hold-back memo (ledger P8) on the same key family as R2 | identity | >= 1.6% of EE's early samples, more on wide boards | design, fold into R2's key |
 | - | Cross-world transpositions of forecast games | - | ~0: every world deals its own hidden hand and library; two worlds give equal inputs only when hand, draws AND the whole library order agree (the forecast side's searches read deep into the library) | rejected (section 5) |
@@ -167,10 +167,14 @@ the TT of our turn already expands each end-of-turn state once and the rollout g
 equal states, so the memo only wins where DIFFERENT states meet the same combat (equal boards, different hands or libraries; the
 restricted cells of one world re-searching the same boards; the 4x re-scores). Census first.
 
-**Census (cheap, log only; recommended next build).** Under `MTG_DUEL_BLOCK_MEMO_CENSUS=1`, hash the key material above (64-bit,
-for counting only) per thread and decision epoch and count calls, repeats and the declarations the repeats scored; print
-`[block-memo-census] calls= repeat= repeat_decl= decl=` at exit. One Merfolk-vs-Stompy repro (ledger panel
-R13__Stompy__Merfolk__00 round 2) gives the rate. Build the memo only if `repeat_decl / decl` is worth it (>= 20%).
+**Census (CODE on this branch, log only).** `MTG_DUEL_BLOCK_MEMO_CENSUS=1` (DuelChannel.cpp `blkcensus`, called after the plain
+searched branch's `SearchBlocks`): per thread and decision epoch it keeps up to 512 keys -- the mirror's battlefield compared by
+`Permanent::operator==` (exact), lives, poisons, turn, attackers, budget mode, and our Waves' numbers and counters (the cards a
+Wave holds in exile are not compared, so it may over-count there) -- and counts calls, repeats and the declarations the repeats
+scored: `[block-memo-census] calls= repeat= decl= repeat_decl= same_cands= full=` at exit. It changes nothing. One
+Merfolk-vs-Stompy repro (ledger panel R13__Stompy__Merfolk__00 round 2) and one EE repro give the rate; build the memo only if
+`repeat_decl / decl` is worth it (>= 20%). `same_cands` (the repeat scored as many declarations as the stored call) is a cheap
+sanity check of the key: it should equal `repeat`.
 
 **Memory.** A stored key is one battlefield (20-40 Permanents). Cap per thread (e.g. 512 entries or 32 MB, whichever first;
 a full memo stores nothing more -- a miss computes normally, so the cap never changes a result), cleared at each decision epoch.
