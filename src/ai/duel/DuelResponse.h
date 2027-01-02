@@ -316,6 +316,11 @@ struct MenuCtx
     // decisions do not apply (human play keeps every legal option). The window runs on the ACTIVE side's thread
     // in-process, where HumanPlayActive() reads false even for a human responder, so the driver says so here.
     bool human = false;
+    // STAGE-2 MILL M-C2 (docs/design/duel-stage2-mill.md; MTG_DUEL_EOT_ARCHIVE_TRAP): did the ACTIVE side search its
+    // library this turn (Archive Trap's "If an opponent searched their library this turn, you may pay {0}")? 1 = yes,
+    // 0 = no, -1 = unknown (a menu built outside the real turn, e.g. a hold forecast): unknown offers only the printed
+    // cost. Read off the active side's search_count against its value at the start of the turn (RespCtx::x_search_base).
+    int active_searched = -1;
 };
 
 // The responder's action the active side is asked to answer.

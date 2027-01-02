@@ -6,6 +6,7 @@
 #include "DuelChannel.h"
 #include "DuelSpeed.h"   // duel-speed: MTG_FCAST_AFFORD, MTG_DUEL_BLOCK_PRICE, [duel-dcost]
 #include "DuelHold.h"   // W3-HOLD
+#include "DuelMill.h"   // STAGE-2 MILL M-C1: MillRealLibrary
 #include "../ai/BoardIdentity.h"
 #include "../ai/BlockingMemo.h"   // duel speed 2026-12-31: ctrlblock::FactMemoScope (the per-board combat-fact memo)
 #include "../ai/Combat.h"
@@ -2064,7 +2065,11 @@ bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>*
             break;
         }
         case MsgKind::Mill:
-            applied = MillPlayerLibrary(s, s.active_player_index, m.amount);
+            // STAGE-2 MILL M-C1 (DuelMill.h, MTG_DUEL_MILL_GY_TRIGGERS, DEFAULT ON): the milled cards' graveyard triggers
+            // (Emrakul / Ulamog, the Infinite Gyre shuffle the graveyard in; Worldspine Wurm shuffles itself in) fire on
+            // the owner's REAL library, before the E8 deck-out check reads it (a reshuffle refills it).
+            applied = s.active_player_index == 0 ? MillRealLibrary(s, 0, m.amount)
+                                                 : MillPlayerLibrary(s, s.active_player_index, m.amount);
             break;
         case MsgKind::ExileTop:
         {

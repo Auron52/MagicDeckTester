@@ -308,6 +308,8 @@ struct XInfo
     // a lord Vial or a fade-exile source with a counter (ActiveAfterBlockersPut runs inside the responder's window, as
     // in-process). Set by the driver on X's thread before Brief.
     unsigned x_own_windows = 0;
+    // STAGE-2 MILL M-C2: X's search_count at the pre-turn read (RespCtx::x_search_base; set on X's thread before Brief).
+    std::uint64_t search_count = RespCtx::kNoSearchBase;
 };
 XInfo InfoOf(const Side& X) { return XInfo{ X.cfg, &X.tricks, &X.given, X.reads_lib, X.cfg->name.c_str(), ViewLife(X) }; }
 
@@ -1462,12 +1464,13 @@ public:
         YBrief b;
         PublicView& pv = b.pv;
         Y.resp.Reset();
+        Y.resp.x_search_base = x.search_count;   // STAGE-2 MILL M-C2 (as RunDuel's in-process read)
         Y.thread.Run([&]
         {
             pv = Snapshot(Y.st);
             FillZoneView(Y.st, pv);   // W3-LDF (no-op unless X's list reads Y's zones)
             ZoneRealHand(Y.st, b);
-            pv.searched = Y.st.search_count != Y.search_seen;
+            pv.searched = !opresp::EotArchiveTrapOn() && Y.st.search_count != Y.search_seen;   // STAGE-2 MILL M-C2
             Y.search_seen = Y.st.search_count;
             if (X.reads_lib)
             {
@@ -2415,7 +2418,8 @@ public:
     YBrief Brief(const XInfo& x, int round, int oi, const DuelConfig&) override
     {
         const json r = s_.Call("view", json{ { "round", round }, { "oi", oi }, { "reads_lib", x.reads_lib },
-                                             { "x_view_life", x.view_life }, { "x_own_windows", x.x_own_windows } });
+                                             { "x_view_life", x.view_life }, { "x_own_windows", x.x_own_windows },
+                                             { "x_search", x.search_count } });   // STAGE-2 MILL M-C2
         Note(r);
         YBrief b;
         b.pv = wire::ViewFromJson(r.at("view"));
@@ -2726,6 +2730,7 @@ json ServeYOp(LocalPeer& p, const XInfo& x, const DuelConfig& cfg, const std::st
         xi.reads_lib = req.at("reads_lib").get<bool>();
         xi.view_life = req.at("x_view_life").get<int>();
         xi.x_own_windows = req.value("x_own_windows", 0u);
+        xi.search_count = req.value("x_search", RespCtx::kNoSearchBase);   // STAGE-2 MILL M-C2
         const YBrief b = p.Brief(xi, req.at("round").get<int>(), req.at("oi").get<int>(), cfg);
         out["view"] = wire::ViewToJson(b.pv);
         out["view_life"] = b.view_life;
@@ -2938,7 +2943,11 @@ HalfOut Half(Side& X, Peer& Y, int round, int oi, bool extra_turn, const DuelCon
     }
     XInfo xinfo = InfoOf(X);
     // X's own instant-speed windows in its coming turn, read on X's state as RunDuel reads them (x_own_windows).
-    X.thread.Run([&] { xinfo.x_own_windows = opresp::ActiveWindows(X.st) | opresp::ReaperActiveWindows(X.st); });   // + Gorgons: Reaper
+    X.thread.Run([&]
+    {
+        xinfo.x_own_windows = opresp::ActiveWindows(X.st) | opresp::ReaperActiveWindows(X.st);   // + Gorgons: Reaper
+        xinfo.search_count = X.st.search_count;   // STAGE-2 MILL M-C2
+    });
     YBrief yb = Y.Brief(xinfo, round, oi, cfg);
     PublicView& pv = yb.pv;
     if (X.cfg->land_life && round > 1 && !extra_turn) { EndOfTurnFetchCracks(X, round, cfg, gi); }

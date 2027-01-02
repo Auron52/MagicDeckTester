@@ -21,6 +21,7 @@
 #include "../../core/SpellEffects.h"
 #include "../../core/ModalSpell.h"   // P4: EnumerateModalPlans / ResolveModalSpell (section 7)
 #include "../../duel/DuelChannel.h"
+#include "../../duel/DuelMill.h"   // STAGE-2 MILL: MillRealLibrary (M-C1..M-C3)
 #include "../DecisionProviders.h"
 #include "../EngineFlags.h"     // W3-MODAL review: ModalOppDrawDeckingOnly (shared with TurnSolver)
 #include "../ManaPayment.h"
@@ -3297,6 +3298,11 @@ bool SacDrawSurplusOn()
     static const bool env = EnvOn("MTG_DUEL_WINDOW_SACDRAW_SURPLUS");   // DEFAULT OFF (a lossy prune: A/B + the USER's call)
     return env;
 }
+// STAGE-2 MILL flags (OpponentResponses.h). Read per call (cheap: only on a menu row's card test), so a unit test can
+// toggle them; a per-job manifest arm is not needed for a correctness default.
+bool EotArchiveTrapOn() { return EnvOn("MTG_DUEL_EOT_ARCHIVE_TRAP", true); }
+bool CycleMillCrossOn() { return EnvOn("MTG_DUEL_CYCLE_MILL_CROSS", true); }
+bool OffTurnPushDrownOn() { return EnvOn("MTG_DUEL_OFFTURN_PUSH_DROWN", true); }
 namespace
 {
 void OwnActionOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, const std::vector<int>& gone,
@@ -3389,7 +3395,16 @@ void OwnActionOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusab
                         taps(g);
                         FireOpponentDiscardWatchers(g, /*discarder=*/1, 1);
                     };
-                    out.push_back(std::move(o));   // resolve: none in X's turn (see the section comment)
+                    // STAGE-2 MILL M-C3 (MTG_DUEL_CYCLE_MILL_CROSS, DEFAULT ON): the cycle trigger's "each opponent mills
+                    // N" lands on the active side's REAL library (player 0 of X's state), with the milled cards' graveyard
+                    // triggers (DuelMill.h). CycleResolveOwn in `pay` still mills our stale copy of their library, which the
+                    // next Project replaces. Every other cycle: no resolve in X's turn (see the section comment).
+                    if (CycleMillCrossOn() && d->params.cycling_mill_opponent > 0)
+                    {
+                        const int cm = d->params.cycling_mill_opponent;
+                        o.resolve = [cm](GameState& g) { (void)duel::MillRealLibrary(g, 0, cm); };
+                    }
+                    out.push_back(std::move(o));
                 }
             }
         }
@@ -3432,6 +3447,49 @@ void OwnActionOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusab
                     else { out.push_back(std::move(o)); }
                 }
             }
+            }
+        }
+        // (b2) STAGE-2 MILL M-C2 (MTG_DUEL_EOT_ARCHIVE_TRAP, DEFAULT ON; docs/design/duel-stage2-mill.md): Archive Trap
+        // ("If an opponent searched their library this turn, you may pay {0} rather than pay this spell's mana cost.
+        // Target opponent mills thirteen cards.") at the active side's END STEP. FREE when the active side searched its
+        // library this turn (MenuCtx::active_searched == 1: a fetch crack, Worldly Tutor, Natural Order, a Dragonstorm's
+        // search, Long-Term Plans, Idyllic Tutor, Sterling Grove), else at the printed cost (EffectiveSpellCostFor). When
+        // free, the paid option is not offered (the same cast for more mana: a sound dominance). THE WINDOW RULE (the W3-X
+        // draw / mill precedent, XSpellWindow.inc): a non-lethal mill of the active side waits for its end step -- every
+        // search of its turn has happened by then, a tutored card it put on top is milled with the rest, and a deck-out
+        // lands at its next draw either way. A HUMAN responder is offered it in every window the menu runs in. The mill
+        // runs in X's state on its REAL library (DuelMill.h: the graveyard triggers included); X's counters may answer it
+        // (spell_def).
+        if (EotArchiveTrapOn() && d->params.archive_trap_free_if_opponent_searched && d->params.spell_mill_opponent > 0
+            && (end || c.human) && first_of("trap " + h.m_name.str()))
+        {
+            const bool free_now = c.active_searched == 1;
+            const ManaCost cost = free_now ? ManaCost{} : EffectiveSpellCostFor(*d, own, 0);
+            if (free_now || CanPayLive(own, unusable, cost))
+            {
+                const int n = d->params.spell_mill_opponent;
+                const CardDefinition* dd = d;
+                Option o;
+                o.label = h.m_name.str() + (free_now ? " (free: they searched)" : "") + " -> mill " + std::to_string(n);
+                o.spell_def = d;   // a spell: the active side's counterspells may answer it
+                o.spell_number = hn;
+                const PayBody body = [hn, cost, unusable, dd, free_now](GameState& g)
+                {
+                    std::vector<Card> gy;
+                    if (!TakeFromHand(g, hn, gy)) { return false; }
+                    if (!free_now && !PayMana(g, unusable, cost)) { return false; }
+                    for (Card& c2 : gy) { g.players[0].graveyard.push_back(std::move(c2)); }
+                    FireOnCastTriggers(g, *dd, free_now ? 0 : cost.ManaValue());
+                    return true;
+                };
+                GameState after;
+                if (Simulate(own, body, after))   // unpayable: not a legal action, not offered
+                {
+                    o.pay = Committed(body);
+                    o.pay_active = TapProjections(TapsOf(own, after));
+                    o.resolve = [n](GameState& g) { (void)duel::MillRealLibrary(g, 0, n); };
+                    out.push_back(std::move(o));
+                }
             }
         }
         // (c) Sink into Stupor's permanent mode (its spell mode is section 5).
@@ -3747,6 +3805,7 @@ unsigned OwnActionWindows(const GameState& own)
         if (d == nullptr) { continue; }
         if (d->params.cycling_cost.has_value()) { m |= es | (replacer ? ac : 0u); }
         if (IsSink(d)) { m |= aa | es; }
+        if (d->params.archive_trap_free_if_opponent_searched && EotArchiveTrapOn()) { m |= es; }   // STAGE-2 MILL M-C2
     }
     return m | EotWindows(own);   // W3-EOT: the classifier's instants (end step) and the flash family (after attackers, end)
 }

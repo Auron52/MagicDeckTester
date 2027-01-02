@@ -160,6 +160,25 @@ inline Punish DefaultPunisher(std::string_view opp_card)
     if (opp_card == "Land Tax" || opp_card == "Burgeoning" || opp_card == "Archive Trap") { return Punish::Unknown; }
     return Punish::None;
 }
+// STAGE-2 MILL M-C5 (docs/design/duel-stage2-mill.md; MTG_DUEL_TRAP_PUNISH_FETCH, DEFAULT ON, read only inside the
+// default-OFF early-land prune): the USER's own logic for Archive Trap, "are we fetching". Archive Trap is free only after
+// a library SEARCH, and a land drop searches only through a fetch (a land whose play or activation searches the library:
+// fetch_land_types / land_search_count). So with no such land in hand, the drop cannot feed it (None: the drop is forced as
+// against any other deck); with one, the verdict stays Unknown (search). Which land to play and whether to crack it stay
+// searched in every case. Not encoded: "have we fetched before" (our own searches this turn are not tracked on our state).
+inline bool TrapPunishFetchOn() { return EnvOn("MTG_DUEL_TRAP_PUNISH_FETCH", true); }
+inline Punish ArchiveTrapPunish(const GameState& s)
+{
+    const Player& ap = s.players[static_cast<std::size_t>(s.active_player_index)];
+    const CardDatabase& db = CardDatabase::Instance();
+    for (const Card& c : ap.hand)
+    {
+        const CardDefinition* d = db.LookupCached(c);
+        if (d == nullptr || !d->card.IsLand()) { continue; }
+        if (!d->params.fetch_land_types.empty() || d->params.land_search_count > 0) { return Punish::Unknown; }
+    }
+    return Punish::None;
+}
 // THE PREMISE (no flag): 0 = not applicable (drop made, no land in hand, the landfall hold, L >= ideal), 1 = forced (L <
 // always, or below ideal with no punisher), 2 = searched because of a punisher (always <= L < ideal).
 inline int Premise(const GameState& s, const Thresholds& t, bool punisher)
@@ -230,8 +249,11 @@ public:
     virtual duelland::Thresholds EarlyLandThresholds(const GameState&) const { return duelland::DefaultThresholds(); }
     // THE PUNISHER HOOK, per opposing card: does my land drop now feed or trigger it? Default duelland::DefaultPunisher
     // (unknown punisher -> search). A deck class may answer with real logic for a card it knows.
-    virtual duelland::Punish LandDropPunisher(const GameState&, std::string_view opp_card) const
-    { return duelland::DefaultPunisher(opp_card); }
+    virtual duelland::Punish LandDropPunisher(const GameState& s, std::string_view opp_card) const
+    {
+        if (opp_card == "Archive Trap" && duelland::TrapPunishFetchOn()) { return duelland::ArchiveTrapPunish(s); }   // M-C5
+        return duelland::DefaultPunisher(opp_card);
+    }
     bool OpponentPunishesLandDrop(const GameState& s) const
     {
         for (const auto& e : m_opp.decklist)

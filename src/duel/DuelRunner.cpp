@@ -247,6 +247,10 @@ struct RespCtx
                                                  // the leaf's Wave returns (WP14a, DuelChannel.h t_leaf_waves)
     std::vector<int> fov;              // Force of Vigor card numbers in Y's hand
     ManaCost fov_cost;                 // one Force of Vigor's mana cost
+    // STAGE-2 MILL M-C2 (MenuCtx::active_searched): X's search_count when this context was reset for X's turn (the
+    // pre-turn read, before X's end-of-turn fetch cracks). kNoSearchBase = unknown (no free Archive Trap offered).
+    static constexpr std::uint64_t kNoSearchBase = ~std::uint64_t{0};
+    std::uint64_t x_search_base = kNoSearchBase;
     std::vector<int> ee_proj;          // the projection numbers of Y's Enchanted Evenings (layer-4 "all permanents are
                                        // enchantments": SearchFov's targets, duel-fov-audit.md defect A)
     // FORCE OF VIGOR WINDOWS (DuelChannel.h SearchFovTargets; duel-fov-audit.md section 7): the scorer plays X forward
@@ -2847,6 +2851,8 @@ void BuildWindowMenu(RespCtx& r, const GameState& s, const duelhook::PrioritySit
     mc.owner = &own;
     mc.site = &site;
     mc.human = HumanResponder(&r) != nullptr;
+    // STAGE-2 MILL M-C2: X searched its library this turn (Archive Trap's free cost; -1 = unknown).
+    if (r.x_search_base != RespCtx::kNoSearchBase) { mc.active_searched = s.search_count != r.x_search_base ? 1 : 0; }
     // The ChainCopy window's menu is the card's own option (pay {R}{R} and copy at each legal target), built by the driver
     // for every responder (OpponentResponses.h ChainCopyMenu); every other window asks the responder's duel provider.
     if (site.window == duelhook::Window::ChainCopy)
@@ -8275,6 +8281,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
             std::vector<Card> y_real_hand;   // W3-LDF: Y's real hand for X's executor (RealHandScope), as YBrief::real_hand
             bool y_real_hand_on = false;
             Y.resp.Reset();
+            Y.resp.x_search_base = X.st.search_count;   // STAGE-2 MILL M-C2 (X's thread is idle here; the split: Brief)
             Y.thread.Run([&]
             {
                 pv = Snapshot(Y.st);
@@ -8288,7 +8295,10 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 // WP8 (R2-16): Y searched its library since X last looked (its own turn, an end-of-turn fetch crack, a
                 // White Orchid search): X's coming turn counts it as "an opponent searched this turn". search_count
                 // counts the post-search shuffles (ShuffleAfterSearch), one per library search.
-                pv.searched = Y.st.search_count != Y.search_seen;
+                // STAGE-2 MILL M-C2: with the end-step Archive Trap on (MTG_DUEL_EOT_ARCHIVE_TRAP, DEFAULT ON) a search
+                // is answered in the turn it happened, so the next-turn fold is retired (it made the trap free a turn late,
+                // against CR: "searched their library THIS turn").
+                pv.searched = !opresp::EotArchiveTrapOn() && Y.st.search_count != Y.search_seen;
                 Y.search_seen = Y.st.search_count;
                 if (X.reads_lib)
                 {
