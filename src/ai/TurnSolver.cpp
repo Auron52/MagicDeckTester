@@ -36219,6 +36219,14 @@ static thread_local bool g_apd_last_dug = false;
 static thread_local int g_apd_last_putback_w = -1;
 static thread_local int g_apd_last_putback_i = -1;
 static thread_local std::vector<std::string>* g_loam_probe_offer = nullptr;
+// MTG_LOAM_PROBE_LEAN (DEFAULT ON; =0 restores the full replays, for A/B). The Loam fan (AppendSubdecisionAxes) replays a
+// plan only to read the target menu at its first unanswered Loam cast. (1) A plan with no unanswered Loam has no
+// menu to read, so it is kept without a replay (the counter-harvest twin always did this). (2) The menu is fixed at
+// the cast, so the replay ends there instead of playing out the rest of the main and deriving its continuation lists.
+// The fan's output is the same list either way. The replays are not billed to the budget, and were 93% of the
+// list-building samples in Gods z0505 (docs/design/gods-cost-to-bar-2027-01-02.md).
+static bool LoamProbeLeanOn()
+{ static const bool on = EnvOn("MTG_LOAM_PROBE_LEAN", true); return on; }
 static thread_local int g_loam_probe_depth = -1;
 // Sin's counter-harvest live probe (AppendSubdecisionAxes' harvest fan; the Loam probe's twin): set while a
 // plan prefix is replayed to Sin's entry, filled there with the live subset list (CounterHarvestSubsets).
@@ -94838,14 +94846,19 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             // CR 601.2c: choose land targets at cast declaration, before this
             // spell's mana payment. An earlier cast in the same plan may have
             // changed the graveyard, so the search probes this live snapshot.
-            if (tutor_target == "L?" && g_loam_probe_offer != nullptr
-                && g_apd_depth == g_loam_probe_depth && g_loam_probe_offer->empty())
+            if (tutor_target == "L?" && g_loam_probe_offer != nullptr && g_apd_depth == g_loam_probe_depth)
             {
-                *g_loam_probe_offer = ResolveProvider(state).LoamTargetSearchCandidates(
-                    state, state.active_player_index, def.params.return_up_to_gy_lands);
                 if (g_loam_probe_offer->empty())
-                { *g_loam_probe_offer = GraveyardLandTargetSubsets(
-                      state, state.active_player_index, def.params.return_up_to_gy_lands); }
+                {
+                    *g_loam_probe_offer = ResolveProvider(state).LoamTargetSearchCandidates(
+                        state, state.active_player_index, def.params.return_up_to_gy_lands);
+                    if (g_loam_probe_offer->empty())
+                    { *g_loam_probe_offer = GraveyardLandTargetSubsets(
+                          state, state.active_player_index, def.params.return_up_to_gy_lands); }
+                }
+                // The menu is read: end this scratch apply (see LoamProbeLeanOn). Every scope unwinds and
+                // ApplyPlanDirectOnce catches it. A line-payer retry of the same probe stops here too.
+                if (!g_loam_probe_offer->empty() && LoamProbeLeanOn()) { throw NativeMainCompleted{}; }
             }
             if (tutor_target != "L?" && !GraveyardLandTargetsLegal(
                     state, state.active_player_index, tutor_target,
@@ -133689,6 +133702,10 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             while (!work.empty())
             {
                 TurnSolver::Plan p = std::move(work.back()); work.pop_back();
+                if (LoamProbeLeanOn()
+                    && std::none_of(p.actions.begin(), p.actions.end(), [](const Action& a)
+                       { return a.kind == Action::Kind::CastFromHand && a.tutor_target == "L?"; }))
+                { expanded.push_back(std::move(p)); continue; }   // nothing unanswered: no menu to read
                 std::vector<std::string> offer;
                 GameState copy = state;
                 {
