@@ -139,3 +139,9 @@ Same 150 Gods + 80 Hinata 2HG games, `binE`: **0.55x CPU and wall (90% 0.38-0.75
 - `GraveyardCastSpellCost` keeps a per-thread flashback twin instead of copying the definition; the Loam menu is built merged.
   Play and units identical in 150/150, 8.80 -> 8.62 s/game. Hinata: 80/80 identical.
 - Full stacks need `perf record --call-graph dwarf,65528` (`dw.sh`); `-g` loses ~70% of this engine's callers.
+
+## Final formal gate: 0.283x Hinata wall (2027-01-02, 11:09 UTC), waiting in the push queue
+
+Final code (`6d5b73f759`), the same 200 + 80 games: Gods 5.31 s/game, Hinata 18.73 s = **0.283x wall and CPU**, 0.386x units.
+Win turns identical to the previous gate build in 200/200 (play in 198), Hinata 80/80. Unit tests: 97 cases, 1,847 checks pass.
+At our turn: rebase, rebuild, smoke + regression with a small cost re-check, `--accept`, `check_gt_logs.py`, land.

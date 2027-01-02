@@ -968,3 +968,19 @@ Both slower games in the new held-out block (indices 341 and 823, T4 to T5)
 recovered to their base T4 at depth 8 with unlimited budget
 (`spirits22_heldout_recovery.DONE=rc=0`). The loss is finite-budget search
 allocation, consistent with the prior Spirits recovery.
+### Fresh-seed check of the user's rule (2027-01-02, complete)
+
+599 fresh pairs (never used while tuning), hidden order, rule 15 + guard 3: **-0.7980 turns vs today (SE 0.0576; 83 slower,
+335 faster; unwon 120 -> 55; 1.208x units)**. Against rule 7: -0.2417 (SE 0.0518, n=600, 1.047x units). Confirms the tuning set
+(-0.9724). Partial so far vs rule 15: rule 16 +0.0171 (SE 0.0271, n=117), rule 17 +0.0408 (SE 0.0287, n=98), rule 13 0.000
+(SE 0.0711, n=98). Drawing normally (17) shows no gain.
+
+## OUTCOME: what to do with the budget stop (2027-01-02)
+
+- **Generic: OFF.** It is not quality-neutral across the fleet (numbers above).
+- **Recursion and Gods: ON** (provider opt-in). Gods approved by the USER: 550 held-out pairs -0.0036 / -0.0091 turns at 0.603x
+  units. With the dredge rule, the leak fix and the Loam / dredge-pass savings, Gods is 0.283x Hinata (two-headed 0.55x).
+- **Prevent Damage and the 12x ceiling: not adopted.**
+- No new value-leaf option is needed: a deck opts in through its provider, after its own A/B.
+- Library reserve 3 and no Purphoros rule (USER 2027-01-02). Not explained yet: in five Gods games a 20 ms search found a win by
+  turn 5 or 6 that 200 ms missed (`why0/1.out`, seeds 720080, 720231, 720257, 720365, 720387; old dredge rule, leak open).
