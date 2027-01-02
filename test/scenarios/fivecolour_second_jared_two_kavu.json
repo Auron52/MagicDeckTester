@@ -1,0 +1,44 @@
+{
+  "_comment": [
+    "USER 2027-01-02: 'The first Jared can create a 3/3 and then if you play a second Jared next turn you can create a 3/3 first",
+    "and then pump both to 8/8s attacking with one of them that turn and both the next for lethal.' T5 Jared +1; T6 old Jared +1,",
+    "new Jared (the legend rule keeps the fresh one), -3 on both Kavu, attack for 8; T7 attack for 16 = 24. One Jared deals at most 19 by T7."
+  ],
+  "deck": "decks/Five Colour/Five Colour.cod",
+  "on_the_play": true,
+  "active_life": 20,
+  "depth": 5,
+  "budget_ms": 100,
+  "library_size": 30,
+  "max_turns": 9,
+  "turn": 5,
+  "opponent_life": 24,
+  "battlefield": [
+    {
+      "name": "Stomping Ground",
+      "controller": 0
+    },
+    {
+      "name": "Godless Shrine",
+      "controller": 0
+    },
+    {
+      "name": "Breeding Pool",
+      "controller": 0
+    },
+    {
+      "name": "Steam Vents",
+      "controller": 0
+    },
+    {
+      "name": "Overgrown Tomb",
+      "controller": 0
+    }
+  ],
+  "hand": [
+    "Jared Carthalion",
+    "Jared Carthalion"
+  ],
+  "library_filler": "Island",
+  "expect_win_turn": 7
+}

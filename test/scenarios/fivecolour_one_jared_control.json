@@ -1,0 +1,41 @@
+{
+  "_comment": [
+    "The control for fivecolour_second_jared_two_kavu: with one Jared the same board is a turn slower (at most 19 damage by T7)."
+  ],
+  "deck": "decks/Five Colour/Five Colour.cod",
+  "on_the_play": true,
+  "active_life": 20,
+  "depth": 5,
+  "budget_ms": 100,
+  "library_size": 30,
+  "max_turns": 9,
+  "turn": 5,
+  "opponent_life": 24,
+  "battlefield": [
+    {
+      "name": "Stomping Ground",
+      "controller": 0
+    },
+    {
+      "name": "Godless Shrine",
+      "controller": 0
+    },
+    {
+      "name": "Breeding Pool",
+      "controller": 0
+    },
+    {
+      "name": "Steam Vents",
+      "controller": 0
+    },
+    {
+      "name": "Overgrown Tomb",
+      "controller": 0
+    }
+  ],
+  "hand": [
+    "Jared Carthalion"
+  ],
+  "library_filler": "Island",
+  "expect_win_turn": 8
+}
