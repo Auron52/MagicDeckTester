@@ -1,0 +1,12 @@
+== /workspaces/MagicDeckTester/build/scratch/idea-worlds/probe.cpp
+/workspaces/MagicDeckTester/build/scratch/idea-worlds/probe.cpp:7:21: error: static assertion failed: probe
+/workspaces/MagicDeckTester/build/scratch/idea-worlds/probe.cpp:7:21: note: the comparison reduces to '(2 == 100000)'
+== /workspaces/MagicDeckTester/build/scratch/idea-worlds/dom_tu.cpp
+== /workspaces/MagicDeckTester/.claude/worktrees/idea-worlds/test/unit/test_idea_worlds.cpp
+== /workspaces/MagicDeckTester/.claude/worktrees/idea-worlds/src/duel/NcKeepCond.cpp
+== /workspaces/MagicDeckTester/.claude/worktrees/idea-worlds/src/core/GameEngine.cpp
+== /workspaces/MagicDeckTester/.claude/worktrees/idea-worlds/src/duel/DuelWire.cpp
+== /workspaces/MagicDeckTester/.claude/worktrees/idea-worlds/src/duel/DuelProc.cpp
+== /workspaces/MagicDeckTester/.claude/worktrees/idea-worlds/src/ai/AIEngine.cpp
+== /workspaces/MagicDeckTester/.claude/worktrees/idea-worlds/src/duel/DuelRunner.cpp
+SYN-DONE
