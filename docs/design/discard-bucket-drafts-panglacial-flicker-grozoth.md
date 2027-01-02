@@ -461,7 +461,8 @@ yet). It replaces keep lines 4, 7, 8, 11 and 16 and the creature rows of the she
   The multiplier is the aim (USER 2027-01-02, verbatim): *"Because, at the end of the day what you are looking for is to boost that
   multiplier I mentioned."* A = Amulets, L = land drops, hand and battlefield. Equal gains: Amulet, Fastbond, Exploration,
   Azusa. So from two Amulets and one drop, Azusa (6) and Exploration (4) pass a third Amulet (3). The second Amulet stays
-  fixed at bucket 4 (USER).
+  fixed at bucket 4. CONFIRMED (USER 2027-01-02, verbatim): *"Right, we should mix it up to maximize the multiplier. Only the
+  first 2 amulets should start early."*
   Amulets and land drops come before any land past the minimum (USER 2027-01-02, verbatim): *"Aside from the minimum these are
   typically better than extra lands."* The minimum is buckets 1 and 2.
   Land drops moved up (USER 2027-01-02, verbatim): *"But essentially we need to value Amulets and extra land drops higher in this
