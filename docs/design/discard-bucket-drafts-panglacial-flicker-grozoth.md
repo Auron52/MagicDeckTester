@@ -393,6 +393,12 @@ yet). It replaces keep lines 4, 7, 8, 11 and 16 and the creature rows of the she
   can potentially land the lock immediately)"*. Grozoth, Myojin and the whole package land in one turn, the opponent never gets
   an unlocked turn, and the attack counts in that same round. Add a scenario for each: 18 mana in one turn must lock and win
   that round; 9 then 9 must lock and win in Myojin's round.
+* **How 18 mana is reached (USER 2027-01-02, verbatim):** *"It might sound impractical, but the mana generating equation I mentioned
+  above definitely makes this possible with a couple of amulets."* and *"And obviously this is also really easy with fastbond."*
+  A bounce land makes 2 per Amulet untap and can return itself, so one turn makes about 2 x Amulets x land drops plus the
+  other lands: 2 Amulets with Azusa and Exploration = 16; 1 Amulet with Fastbond = 18 for 8 life. The projection to 18, and
+  to 9 then 9, must use this formula (Fastbond's drops limited by our life; Mana Reflection doubles), not a land count. The
+  18-mana scenario reaches it by replaying bounce lands, one with Amulets and Azusa, one with Fastbond.
 * **Check after the lock is built:** how often this line really locks. Iona covers one colour and Winnower the even costs, so some
   opposing hands still hold a castable card, and in 2HG both opponents must be locked.
 
