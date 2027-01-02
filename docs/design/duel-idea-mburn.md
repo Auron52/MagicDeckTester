@@ -1,7 +1,7 @@
 # Midrange Burn in 1v1: per-card audit, fixes and cost drivers (idea-mburn, 2027-01-02)
 
 Idea agent `mburn`, branch `wip/idea-mburn` off `wip/ctl-int13ke` (9e201dfc89). Inference only: no build, no game runs.
-The one code change passes `g++ -fsyntax-only` through the small-job lane. Sources read:
+The code changes pass `g++ -fsyntax-only` through the small-job lane. Sources read:
 - the set10 and set11 reviews (`logs/duel/set1{0,1}-review/*MBurn*.md`);
 - the fix records `s7fix-burn`, `s8fix-burn`, `s8fix-burn2`, `s11fix-burn`, `s11fix-sb`, `s11fix-vote2` and
   `midburn/{audit,findings}.md`;
@@ -26,7 +26,7 @@ fold the s11fix/s12fix branches. What is still open for MBurn, ranked by value t
 | 3 | **Landfall card in an off-turn window only when it kills now** (item W1; s11fix-sb USER question 3) | lossy restriction, OFF | **coded + unit test** |
 | 4 | **Burn target ORDER (H8) against mana elves and lords** (item C): a provider order hook, in place of or beside the must-kill prune | ORDER (OFF) | design |
 | 5 | **Fiery Islet sacrifice priced by mana** (item D): a mana-aware hand-burn term in `DefenderLeaf` (the sound route s11fix-burn named) | valuation change (USER) | design |
-| 6 | **Cost** (section 3): MBurn's CPU is its forecasts of Cyclone (88%) and EE (75%); the s12fix Cyclone-forecast levers are MBurn's biggest lever. A staged-card repeat-vote loop cost ~900 s in set11 (fixed in int13k, verify). The "+1,737 s" growth is attributed | cost | attribution |
+| 6 | **Cost** (section 3): MBurn's CPU is its forecasts of Cyclone (88%) and EE (75%); the s12fix Cyclone-forecast levers are MBurn's biggest lever. A staged-card repeat-vote loop cost ~900 s in set11: the source is fixed in int13k, and R1 (a loop backstop, ON) is coded here. The "+1,737 s" growth is attributed | cost | attribution + **R1 coded (ON)** |
 
 ## 1. Per-card audit against EE, Stompy, Merfolk and Cyclone (current state at int13ke)
 
@@ -206,29 +206,78 @@ Against Merfolk the cost is MBurn's own search: wide lord boards feed the lookah
 Merfolk-side own-search CPU in set9 (cost-ledger P1, "price the lookahead block search"). MBurn vs Merfolk is where P1
 would pay for MBurn.
 
-### 3b. A staged-card repeat-vote loop: ~900 s in set11 (FIXED in int13k; verify)
+### 3b. The staged-card repeat-vote loop: ~900 s in set11 (source FIXED in int13k; backstop R1 CODED, ON)
 
-`logs/duel/idea-mburn/dupvotes.py` scans every set11 `*_duel.json` for steps whose `why` holds several NC-K votes, and
-counts byte-identical repeats. It finds exactly four steps, **all MBurn END_TURN steps with Light Up the Stage cards
-staged**:
+Reported independently by the timectl agent (`wip/idea-timectl`, `duel-idea-move-time.md`); the coordinator asked for the
+mechanism and a fix. `logs/duel/idea-mburn/dupvotes.py` scans every set11 `*_duel.json` for steps whose `why` holds
+several NC-K votes and counts byte-identical repeats. It finds exactly four steps, **all MBurn END_TURN steps with Light
+Up the Stage cards staged**. The step's `why` collects the whole turn's decisions, and the `[nc-k]` lines in `batch.err`
+say these are MAIN-1 votes (`pre=1`):
 
-| job | round | votes | identical repeats | turn own CPU (cpu - dev) |
-|---|---|---|---|---|
-| S11__Cyclone__MBurn__01 | r4 | 61 | 60 | 267 s |
-| S11__EE__MBurn__01 | r3 | 59 | 58 | 294 s |
-| S11__Merfolk__MBurn__00 | r5 | 56 | 55 | 309 s |
-| S11__MBurn__EE__01 | r5 | 54 | 53 | 45 s |
+| job | round | votes in the step | `[nc-k]` lines for that turn | identical repeats | turn own CPU (cpu - dev) |
+|---|---|---|---|---|---|
+| S11__Cyclone__MBurn__01 | r4 | 61 | 62 | 60 | 267 s |
+| S11__EE__MBurn__01 | r3 | 59 | 61 | 58 | 294 s |
+| S11__Merfolk__MBurn__00 | r5 | 56 | 58 | 55 | 309 s |
+| S11__MBurn__EE__01 | r5 | 54 | 56 | 53 | 45 s |
 
-That is ~900 s, about 12% of MBurn's own-search CPU in set11 (7,432 s). The mechanism matches `GameEngine::MainPhase`'s
-re-entry bound `bp_reentries = library + hand + 8`, which is 61 in the first game:
-1. The section snapshot was taken before `MergeStagedIntoHand`, so a staged card read as "gained".
-2. The breakpoint armed, and the phase was re-searched (`m_bp_resolve`).
-3. The re-search played `<pass>` and re-armed, so the same position was decided again until the bound.
+The AB arms of deal S11 Cyclone__MBurn__00 show the same loop in `batch.err`: seed 11610091 at T2/T3 main 1, with 27-63
+`[nc-k]` lines per turn across the 9 arms (ctl, cIW, cPB, cRCT 63; cLAST 60; cPH 54; CH 41; bMK 33; vGATE 27).
 
-s11fix-vote2 item B fixed exactly this: `MTG_EXEC_SECTION_AFTER_MERGE` (ON) and `MTG_BP_RESOLVE_NOPROG_FOLD` (ON, a
-sound fold: an unmoved progress stamp means the same decision). Both are in int13ke. **Verify on the next review set:**
-run the same scan on set12; it should print nothing. An `[exec-bp-noprog]` line in `batch.err` shows the fold firing.
-Set11 has none, as expected, since it predates the fix.
+That is ~900 s in the fresh games alone, about 12% of MBurn's own-search CPU in set11 (7,432 s).
+
+**Mechanism** (code `src/core/GameEngine.cpp` `MainPhase`, `src/ai/AIEngine.cpp` `TakeTurn` / `resolve_draw_breakpoint`;
+binary `build/scratch/duel/set11/mtg.s11` = int13j d84df32520, which carries neither fix below: `strings` finds no
+`MTG_BP_RESOLVE_NOPROG_FOLD` in it, while `build/scratch/int13kb/mtg-int13kb` has both):
+1. `TakeTurn` took the executor's section snapshot (`exec_hand_at_section`) BEFORE `MergeStagedIntoHand`.
+2. Every unplayed staged card (LUtS's Bolt / Chandra / Islet) then read as a card the pass had GAINED.
+   `SectionHandGainedACard` armed a breakpoint with no cast. On a blind duel side's real turn that sets `m_bp_resolve`,
+   the phase re-search.
+3. `GameEngine::MainPhase` re-enters the phase while `BpReSolveRequested()`, bounded by `bp_reentries = library + hand + 8`.
+   This is the "guard near 64": library ~47 + hand 6-9 + 8 = 61-62 in S11__Cyclone__MBurn__01.
+4. Each re-search played `<pass>` (or `<pass> dig`, whose dig a pending re-search skips), re-merged the staged cards and
+   re-armed. So the same position was decided to the bound: the byte-identical votes in main 1, then the same again as
+   fallback searches in main 2.
+
+**The source fix is already on int13ke:** s11fix-vote2 item B (54ee27677d), which diagnosed this very loop on
+S11__Merfolk__MBurn__00 r5:
+- `MTG_EXEC_SECTION_AFTER_MERGE` (ON): the snapshot is taken on the merged hand;
+- `MTG_BP_RESOLVE_NOPROG_FOLD` (ON): the executor does not request a re-search when the pass left its `ProgressStamp`
+  unmoved.
+
+**What was still missing, and is coded here (R1):** the re-entry LOOP itself trusts that every request follows progress.
+Any other path that re-arms without progress (a breakpoint site the executor fold does not cover, such as the post-entry
+`pe_blind` site; or a future one) would spin to `library + hand + 8` again. R1 adds the guard at the loop:
+- `execdrop::PhaseReentryRepeats` in `src/ai/ExecDropResolve.h`, called in `GameEngine::MainPhase` after the first pass
+  and after each re-entry pass.
+- It ends the phase when all of these hold:
+  - the pass left the real position's `ProgressStamp` unchanged;
+  - it drew no unknown card;
+  - the only pending request is a breakpoint re-solve: no window, drop or seed re-solve, because a window changes the
+    other side and a drop re-solve excludes one more root plan, so the next search differs;
+  - the chooser is not a human.
+- Flag `MTG_PHASE_REENTRY_NOPROG_STOP`, **DEFAULT ON** (a sound fold, `=0` off). The next pass would root the same
+  deterministic search on the same position. The set11 traces confirm it: 53-60 consecutive byte-identical vote blocks
+  per turn. The phase therefore ends exactly as it did at the bound, with nothing realised, only without the repeats.
+- Inert off a blind duel real turn: `m_bp_resolve` is set nowhere else, so goldfish and clairvoyant play are unchanged.
+- Unit tests: `test/unit/test_idea_mburn.cpp` (the predicate's truth table, and the stamp equal across a do-nothing pass
+  but moved by a cast).
+
+**Replays for the parent (do not run here):** on the combined build, default flags, one thread.
+- `S11__Cyclone__MBurn__01` (Burn = B, seed 11510092, gi 11091), `stop_after_round` 4.
+- `AB__ctl__Cyclone__MBurn__00` (seed 11610091), `stop_after_round` 3.
+
+Recipe (FIX-BRIEF): copy the job from `build/scratch/duel/set11/manifest.full.json` into a manifest under
+`build/scratch/idea-mburn/`, then:
+`bash scripts/box_lane.sh --slots 1 --cap-gb 6 -- env -C <int13k tree> env MTG_PGO=0 MTG_NCK_TRACE=1 <binary> --batch <m.json> --threads 1 --cards-json build/scratch/duel/set11/cards.json --game-log-dir <d> --game-trace-dir <d>`
+
+Expected in `batch.err`:
+- one `[nc-k]` line per decision for B at T4 (AB: T2/T3), not 62 (63);
+- `[exec-bp-noprog]` lines only if the executor fold fires.
+
+To show R1 adds nothing to the source fix on these repros, run once more with `MTG_EXEC_SECTION_AFTER_MERGE=0
+MTG_BP_RESOLVE_NOPROG_FOLD=0`: the old bug path, which R1 alone must still stop after one repeat. Then run
+`logs/duel/idea-mburn/dupvotes.py` on the next review set's traces; it should print nothing.
 
 ### 3c. Attributing "EE's own search vs MBurn +1,737 s" (cost-ledger 3b)
 
@@ -259,12 +308,17 @@ Sum of EE's (cpu - dev) over the four paired games (S8 on int12 vs R13 on int13c
 |---|---|---|
 | W1 | S11__Cyclone__MBurn__01, r5, `MTG_DUEL_WINDOW_LANDFALL_HOLD=1` | no Searing Blaze in Cyclone's r5 after-blockers window; flag off: byte-identical |
 | W1 (keep) | S11__MBurn__Merfolk__00, r5, flag on | the Image-Mistbinder Blaze at seq 54 still cast |
-| 3b | set12 traces through `dupvotes.py` | no repeated identical votes |
+| 3b / R1 | S11__Cyclone__MBurn__01 r4 and AB__ctl__Cyclone__MBurn__00 r3 (section 3b), also with the two s11fix-vote2 flags =0 | one vote per decision; later set traces through `dupvotes.py` print nothing |
 | C pre-check | S11__Stompy__MBurn__00, r3, `MTG_DUEL_FC_EOT_TRACE=1` | does Burn's forecast show r3 Natural Order? |
 | unit | `mtg-test -tc="idea-mburn*"` | pass |
 
 Digest identity: W1 is read only with the flag set, so with it unset every digest is unchanged. It changes no shared
 function's behaviour, only adds a predicate and a guarded `continue`.
+R1 is ON. It can only fire where a breakpoint re-solve is pending with no progress. That happens only on a blind duel
+side's real turn, so smoke and regression goldfish digests are unchanged by construction. Duel games that hit the loop
+should end the phase in the same state as before, minus the repeats. Their digests can move only if the skipped repeat
+searches had left cache state that later decisions read, which a lossless cache must not do. If one moves, that is a
+cache defect to root-cause.
 
 ## 5. Questions for the USER (each with the default taken)
 

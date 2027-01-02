@@ -17,6 +17,7 @@
 #include "../ai/TurnSolver.h"   // EquipmentEtbDrawFires (the log's draw reporter, below)
 #include "../ai/UpkeepWindow.h"   // P21: the own-upkeep instant window
 #include "../ai/GameWorkMeter.h"
+#include "../ai/ExecDropResolve.h"   // idea-mburn R1: the phase re-entry backstop (PhaseReentryRepeats)
 #include "../ai/EscStats.h"     // t_job / t_gi: the batch job a bottom trial belongs to (MTG_BOTTOM_TRIAL_TRACE)
 #include "../cards/CardDatabase.h"
 #include <algorithm>
@@ -1830,6 +1831,20 @@ void GameEngine::MainPhase(GameState& state, bool is_pre_combat)
         }
     };
     nc_mark_decision();
+    // idea-mburn R1 (MTG_PHASE_REENTRY_NOPROG_STOP, DEFAULT ON; execdrop::PhaseReentryRepeats): the real position before
+    // each pass, so a pass that realised nothing and asks only for a breakpoint re-solve ends the phase instead of
+    // re-rooting the same search on the same position (set11: 54-61 identical votes per MBurn END_TURN step).
+    static const bool s_reentry_noprog = EnvOn("MTG_PHASE_REENTRY_NOPROG_STOP", true);
+    std::uint64_t reentry_stamp = s_reentry_noprog ? execdrop::ProgressStamp(state, is_pre_combat) : 0;
+    auto reentry_repeats = [&](int new_draws) -> bool
+    {
+        return s_reentry_noprog
+            && execdrop::PhaseReentryRepeats(m_ai.BpReSolveRequested(),
+                                             m_ai.WindowReSolveRequested() || m_ai.DropReSolveRequested()
+                                                 || m_ai.SeedReSolveRequested(),
+                                             new_draws, m_ai.HumanChoosesMains(), reentry_stamp,
+                                             execdrop::ProgressStamp(state, is_pre_combat));
+    };
     bool may_draw_spells = m_ai.TakeTurn(state, is_pre_combat, resolver);
     // Duel sweep 14: a HUMAN's main phase already re-prompts after every draw (AIEngine::TakeTurn's segment loop: the
     // phase ends only when the human passes), so the non-clairvoyant side's draw re-entry (a duel side, nc_redraw) asked
@@ -1855,6 +1870,7 @@ void GameEngine::MainPhase(GameState& state, bool is_pre_combat)
     // post-breakpoint board. Each request follows a cast of ours that resolved and moved a card out of the library or
     // onto the battlefield, so the bound below (library + hand + 8 at the phase's start) is exhaustive for the phase.
     if (m_ai.BpReSolveRequested() && !duelhook::TurnOver()) { may_draw_spells = true; }
+    if (may_draw_spells && reentry_repeats(nc_unknown_draws)) { may_draw_spells = false; }   // idea-mburn R1
     const int window_reentries = static_cast<int>(state.ActivePlayer().hand.size()) + 8;
     const int bp_reentries = static_cast<int>(state.ActivePlayer().library.size() + state.ActivePlayer().hand.size()) + 8;
 
@@ -1878,6 +1894,7 @@ void GameEngine::MainPhase(GameState& state, bool is_pre_combat)
         if (duelhook::TurnOver()) { break; }   // a window ended the game (CR 704.5a): nothing more is played
         nc_unknown_draws = 0;
         nc_mark_decision();
+        if (s_reentry_noprog) { reentry_stamp = execdrop::ProgressStamp(state, is_pre_combat); }   // idea-mburn R1
         may_draw_spells = m_ai.TakeTurn(state, is_pre_combat, resolver);
         const bool human_pass = nc_redraw && m_ai.HumanChoosesMains();   // duel sweep 14, as above
         const int pass_draws_seen = nc_unknown_draws;
@@ -1886,6 +1903,7 @@ void GameEngine::MainPhase(GameState& state, bool is_pre_combat)
         if (m_ai.WindowReSolveRequested() && !duelhook::TurnOver()) { may_draw_spells = true; }   // as above
         if (m_ai.DropReSolveRequested() && !duelhook::TurnOver()) { may_draw_spells = true; }     // as above
         if (m_ai.BpReSolveRequested() && !duelhook::TurnOver()) { may_draw_spells = true; }       // as above
+        if (may_draw_spells && reentry_repeats(nc_unknown_draws)) { may_draw_spells = false; }   // idea-mburn R1
     }
 
     // M2 FIXPOINT (MTG_M2_FIXPOINT; see AIEngine::HasCommittedPhasePlan and

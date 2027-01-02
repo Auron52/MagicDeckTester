@@ -72,4 +72,23 @@ inline bool AfterDrop(std::vector<std::string>& keys, std::uint64_t& memo_stamp,
     keys.push_back(root_key);
     return true;
 }
+
+// THE PHASE RE-ENTRY BACKSTOP (idea-mburn R1; MTG_PHASE_REENTRY_NOPROG_STOP, DEFAULT ON: a sound fold, =0 off).
+// GameEngine::MainPhase re-enters a main phase while a breakpoint re-solve is pending (AIEngine::BpReSolveRequested),
+// bounded by library + hand + 8 passes on the premise that each request follows real progress. Set11 (int13j): four
+// Midrange Burn END_TURN steps with Light Up the Stage cards staged held 54-61 BYTE-IDENTICAL NC-K votes, each playing
+// <pass> (S11__Cyclone__MBurn__01 r4: 61 votes, the bound library + hand + 8; S11__EE__MBurn__01 r3: 59; S11__Merfolk__MBurn__00
+// r5: 56; S11__MBurn__EE__01 r5: 54; ~900 s of own-search CPU). The arming path was the staged-card section snapshot
+// (fixed at the source by s11fix-vote2 B: MTG_EXEC_SECTION_AFTER_MERGE and the executor's MTG_BP_RESOLVE_NOPROG_FOLD);
+// this is the loop's own guard, so any OTHER path that re-arms without progress cannot spin to the bound again.
+// A re-entry pass that realised nothing on the real board (equal ProgressStamps around it), drew no unknown card, and
+// whose only reason to go on is a breakpoint re-solve would root the same search on the same position: it repeats a
+// decision already made, so the phase ends there. Window and drop re-solves are excluded (a window changes the other
+// side, a drop re-solve excludes one more root plan: the next search differs), as is a human chooser. Pure; unit-tested
+// (test_idea_mburn.cpp).
+inline bool PhaseReentryRepeats(bool bp_requested, bool other_requested, int new_unknown_draws, bool human,
+                                std::uint64_t stamp_before, std::uint64_t stamp_after)
+{
+    return bp_requested && !other_requested && new_unknown_draws == 0 && !human && stamp_before == stamp_after;
+}
 }  // namespace execdrop
