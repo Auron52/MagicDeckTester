@@ -258,8 +258,8 @@
 // WK-D1 (2027-01-02, wip/idea-wk-engine): Permanent::guard_chosen (int, Dauntless Bodyguard's chosen creature) after
 // must_block_source. The layout had no pad left (Card 136, then ints/bools/the 40-bit run packed to 204, CounterList 52,
 // 15 ints, two uint16 stamps, must_block_source at 324, the two InternedNames at 328 and 336 -- 344 with zero padding),
-// so it grows to 352: guard_chosen at 328, 4 bytes of pad, the names at 336 / 344. COMPUTED; MEASURE at the first compile
-// (-fsyntax-only checks this assert). Folded EXACT-MATCH in Build when set (the paired_with classification).
+// so it grows to 352: guard_chosen at 328, 4 bytes of pad, the names at 336 / 344. MEASURED 352 (a sizeof probe under clang
+// -fsyntax-only; this assert passed -fsyntax-only with the build's GCC flags). Folded EXACT-MATCH in Build when set (the paired_with classification).
 static_assert(sizeof(Permanent) == 352,
               "Permanent changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");

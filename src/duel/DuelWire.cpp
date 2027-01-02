@@ -213,7 +213,7 @@ Card CardFromJson(const json& j)
 // 344 measured at the control-deck pre-merge's first compile (GCC 13; P9 / P15 / P18 bits share one run).
 // PREMERGE-W3-SIZE: computed 344 (unchanged): W3-OFF's maze_shield_eot is one more bit in the P9 regen / P15 / P18 Monument
 // bit-field run (26 bits, still inside the run's 4th byte). MEASURE at first compile.
-// WK-D1 (2027-01-02): guard_chosen (Dauntless Bodyguard) -> 352 (no pad was left; see the Dominance.h note). COMPUTED.
+// WK-D1 (2027-01-02): guard_chosen (Dauntless Bodyguard) -> 352 (no pad was left; see the Dominance.h note). MEASURED.
 static_assert(sizeof(Permanent) == 352, "Permanent changed: put the new member on the duel wire (MTG_PERM_FIELDS)");
 #if !defined(_MSC_VER)   // measured on GCC; a new member trips it on the Linux builds (MSVC's layout is not measured)
 static_assert(sizeof(Card) == 136, "Card changed: put the new member on the duel wire (CardToJson / CardFromJson)");

@@ -252,8 +252,9 @@ and its prunes are sound dominance folds.
    any worse game.
 
 **Risks.**
-- **The Permanent size.** If no 4-byte pad is free, `sizeof(Permanent)` grows 344 -> 352 (+8 bytes per permanent copy
-  for every deck). See section 4 for what was done and the measured layout.
+- **The Permanent size.** No 4-byte pad was free, so `sizeof(Permanent)` grew 344 -> 352: +8 bytes per permanent copy,
+  for every deck (section 4, Q4). A small, global perf cost. Measure it on the next wall-clock A/B, with `MTG_PGO=0` on
+  both arms.
 - **Branching on a Bodyguard cast in a duel.** One variant per own creature class plus hand creatures. The fold keeps it
   small.
 - **Menu cost.** `ControlsLiveGuard` is a linear scan per window while any Bodyguard is ours.
@@ -309,13 +310,32 @@ That widens the search, and any option left after the fold is still branched.
 
 ## 4. Implementation state and checks
 
-- **Permanent size.** See the commit message and the note at `Permanent::guard_chosen` for the measured layout
-  (`-Wpadded`) and the resulting `sizeof`.
-- **Syntax check.** Every edited translation unit plus the new unit test, `-fsyntax-only` with the flags from
-  `build/wt/ctl-int13k/compile_commands.json`, through `scripts/box_lane.sh --slots 1`. Results are in the commit
-  message. Anonymous-namespace definitions were scanned by hand: `GuardOptions` / `GuardAnswerOptions` / `LiveGuards`
-  are in `OpponentResponses.cpp`'s anonymous namespace and used only there. `GuardActiveOptions` is in `opresp` (public,
-  declared in the header).
+- **Permanent size: 344 -> 352.** The layout has no pad left. Accounting against the recorded offsets:
+  - Card 136;
+  - ints, bools and the 40-bit run packed to 204;
+  - CounterList 52 bytes;
+  - 15 ints, then the two uint16 stamps;
+  - `must_block_source` at 324 (the last pad, taken by Gorgons);
+  - the two `InternedName`s at 328 / 336.
+
+  `guard_chosen` sits at 328, followed by 4 bytes of pad (free for the next int member); the names move to 336 / 344.
+  MEASURED at **352** with a `sizeof` probe (clang `-fsyntax-only`). The updated asserts (`Dominance.h`, `DuelWire.cpp`)
+  pass under the build's own flags. Packing into 16 bits is impossible: projection numbers are >= 700000 (Q4).
+- **Syntax check: 13 of 13 OK.** Every edited translation unit plus the two unit tests (`DuelWire`, `CardDatabase`,
+  `WhiteKnightsDuel` (DuelBase.h), `test_duel_wk_engine`, `OpponentResponses`, `DuelChannel`, `DuelRunner`,
+  `ManaPayment`, `ManaOracle`, `AIEngine`, `DecisionProviders`, `test_accomplished_alchemist`, `TurnSolver`) passed
+  `-fsyntax-only` with the flags from `build/wt/ctl-int13k/compile_commands.json`, through `scripts/box_lane.sh --slots
+  1 --cap-gb 4`. 0 errors, and no new warnings in the edited code. Anonymous-namespace definitions were scanned by
+  hand:
+  - `GuardOptions` / `GuardAnswerOptions` / `LiveGuards` / `ControlsLiveGuard` are in `OpponentResponses.cpp`'s
+    anonymous namespace and used only there;
+  - `GuardActiveOptions` is in `opresp` proper (declared in the header, called from `DuelRunner.cpp`);
+  - `GuardChoicePinCandidates` / `HandCountByName` are file-static in `TurnSolver.cpp`;
+  - the SpellEffects helpers are `inline` in the header.
+- **Disclosed gaps not listed above.**
+  - A copy effect that copies a Bodyguard's whole `Permanent` would carry the original's choice instead of choosing
+    anew. No copy effect is in a deck with the Bodyguard.
+  - A Bodyguard flickered in place (same `Permanent`) keeps its choice. No flicker is in those decks either.
 - **Not run (ideas-stage rule):** no build, no unit-test run, no game.
 
 ## 5. USER questions
@@ -346,7 +366,7 @@ classes it as a correctness/completeness fix, default ON, and it is coded ON:
 - **Recommended default: leave it unbuilt** until the White Knights duel games show the opponent wasting removal into a
   guarded creature.
 
-**Q4. The Permanent size (only if the layout forced 344 -> 352).**
+**Q4. The Permanent size grew 344 -> 352 (measured; no pad was left).**
 - One int per permanent is +8 bytes on every GameState copy for every deck.
 - The alternative is packing `guard_chosen` into a narrower type. That is not possible without a side table: card
   numbers reach the duel projection range (700000+), which needs more than 16 bits.
