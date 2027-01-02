@@ -576,8 +576,10 @@ Tests and tools:
 
 Hooks: `src/ai/duel/DuelBase.h`, `src/duel/DuelRunner.cpp`, `src/ai/HeuristicArm.h`, `CMakeLists.txt`.
 
-Syntax check: one lane run (`box_lane.sh --slots 1`) of `-fsyntax-only` over the new and touched translation units. Result:
-see the branch's last commit message.
+Syntax check: one lane run (`box_lane.sh --slots 1`, 13:24Z) of `-fsyntax-only` with the Release flags of
+ctl-int13kf's compile_commands over Confounders.cpp, PruneGate.cpp, PruneCategories.cpp, test_duel_prunegate.cpp,
+MidrangeBurnDuel.cpp (includes DuelBase.h) and DuelRunner.cpp: **all 6 clean (rc=0, 0 errors)**. Log:
+`build/scratch/spd-prunefw/syn/run.out`. Not linked and not run: the first build must run `test_duel_prunegate`.
 
 ## 10. Ranking (expected value, this branch's parts)
 
