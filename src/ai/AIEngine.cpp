@@ -4,6 +4,7 @@
 #include "ValueArm.h"
 #include "HeuristicArm.h"
 #include "../duel/DuelSpeed.h"   // duel-speed: [duel-dcost], P6 (MTG_NCK_RESCORE_BASE_CEIL)
+#include "../duel/DuelModelTrace.h"   // spd-model: [mdl-w] / [mdl-dec] (MTG_DUEL_MODEL_TRACE, log only)
 #include "../duel/DuelParWorlds.h"   // duel-parworlds: the NC-K worlds on parallel lanes (MTG_DUEL_PAR_WORLDS)
 #include "../duel/DuelCfPrefetch.h"   // duel-cfcost: the counterfactual prefetch (MTG_DUEL_CF_PREFETCH)
 #include "ForecastTurnPool.h"   // duel-parworlds: fcastpool (an armed turn pool keeps the sequential path)
@@ -4529,6 +4530,13 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                          duelcost::t_cw[duelcost::kCwDecl] - cw0[duelcost::kCwDecl]);
         }
     } _dcost(this, &state, is_pre_combat_main, m_in_rollout);
+    // spd-model (duel/DuelModelTrace.h, MTG_DUEL_MODEL_TRACE, LOG ONLY): the decision's start, for world 0's cost line.
+    duelmodel::t_dec0_set = false;
+    if (duelmodel::TraceOn() && !m_in_rollout && nck::t_k > 1)
+    {
+        duelmodel::t_dec0 = duelmodel::Take(gamework::Used(), duelcost::ThreadCpuUs(), duelcost::t_acc);
+        duelmodel::t_dec0_set = true;
+    }
     // duel-speed: THE DECISION'S FORECAST POOL (MTG_FCAST_POOL, DEFAULT OFF; duel/DuelLandForecast.cpp FcastPoolSwap): one
     // allowance for the counterfactual games every search of this real NC-K decision plays, MTG_FCAST_POOL_MULT (0 = K)
     // x the decision budget. Armed only on a duel side's real decision with a finite budget: inert at an unlimited one.
@@ -6139,6 +6147,13 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         std::vector<TurnSolver::SearchLine> lines;
                         std::vector<int> depths;
                         lines.push_back(line); depths.push_back(searched_depth);
+                        // spd-model (duel/DuelModelTrace.h, LOG ONLY): each world's own-search cost, world 0 from the decision's
+                        // start. Filled on the sequential path only (the parallel lanes book to scratch threads).
+                        const bool mdl_on = duelmodel::TraceOn() && duelmodel::t_dec0_set;
+                        std::vector<duelmodel::Snap> mdl_cost;
+                        duelmodel::Snap mdl_s2;
+                        auto mdl_take = [&]() { return duelmodel::Take(gamework::Used(), duelcost::ThreadCpuUs(), duelcost::t_acc); };
+                        if (mdl_on) { mdl_cost.push_back(duelmodel::Delta(duelmodel::t_dec0, mdl_take())); }
                         // FIT rollout depth behind each sample's own line (NcK.h t_fit_depth; sample 0 = the K = 1 search above).
                         std::vector<int> own_fdepth(1, line_fdepth);
                         // idea N3's check (MTG_NCK_COMPLETE_BOUND_CHECK, log only): each world's stage-1 search evidence, in world
@@ -6243,6 +6258,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         }
                         for (int k = 1; k < K && !pw; ++k)
                         {
+                            const duelmodel::Snap mdl_w0 = mdl_on ? mdl_take() : duelmodel::Snap{};   // spd-model (log only)
                             nck::InstallSample(k);
                             GameState kv = state;
                             blindsearch::BlindInPlace(kv, blindsearch::Mix(blindsearch::Key(state, tag0, true),
@@ -6260,11 +6276,26 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             depths.push_back(kd);
                             own_fdepth.push_back(nck::t_fit_depth);
                             own_rec_take(m_lookahead_depth, kd, n3_tr0, n3_bd0);   // idea N3's check (log only)
+                            if (mdl_on) { mdl_cost.push_back(duelmodel::Delta(mdl_w0, mdl_take())); }
                         }
                         pclk.Lap(1);   // [nc-k-wall] s1 (the wait for worlds 1..K-1 after world 0)
                         std::vector<std::string> own(static_cast<std::size_t>(K));
                         for (int k = 0; k < K; ++k)
                         { own[static_cast<std::size_t>(k)] = nck::RootKey(lines[static_cast<std::size_t>(k)], &views[static_cast<std::size_t>(k)]); }
+                        if (mdl_on)   // spd-model: one [mdl-w] line per world (LOG ONLY); cost -1 = a parallel lane (not traced)
+                        {
+                            const char* jn = heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-";
+                            for (int k = 0; k < K; ++k)
+                            {
+                                const std::size_t kk = static_cast<std::size_t>(k);
+                                duelmodel::Snap c;
+                                if (kk < mdl_cost.size()) { c = mdl_cost[kk]; }
+                                else { c.units = c.cpu_us = c.fc_us = c.fc_games = c.fc_units = -1; }
+                                std::fprintf(stderr, "%s\n", duelmodel::WorldLine(jn, state.turn_number, is_pre_combat_main, k, c,
+                                                                                  lines[kk].win_turn, depths[kk], own[kk]).c_str());
+                            }
+                            mdl_s2 = mdl_take();
+                        }
                         static const bool s_nck_trace = EnvOn("MTG_NCK_TRACE");
                         if (s_fd_trace || s_nck_trace)
                         {
@@ -8368,6 +8399,14 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                      drtie, drm, fid,
                                      lone ? 1 : 0, n_bound, n_rescored, n_nwtop, n_yield, n_lambda, n_swap, n_honest, n_comp_nwtop,
                                      n_digfold, n_exclfold, n_exclbook, heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-");
+                        if (mdl_on)   // spd-model: the decision's [mdl-dec] line (LOG ONLY)
+                        {
+                            const std::string& pk = smaj_k >= 0 ? own[static_cast<std::size_t>(smaj_k)]
+                                                  : (vote_on ? cand[static_cast<std::size_t>(picked)] : own[0]);
+                            std::fprintf(stderr, "%s\n", duelmodel::DecisionLine(
+                                heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-", state.turn_number,
+                                is_pre_combat_main, K, vote_on, pk, n_cells, duelmodel::Delta(mdl_s2, mdl_take())).c_str());
+                        }
                         // duel-speed: the per-decision cost line's vote figures (LOG ONLY; DuelChannel.h duelcost).
                         duelcost::t_vote_extra += extra;
                         duelcost::t_vote_rounds += rounds;
