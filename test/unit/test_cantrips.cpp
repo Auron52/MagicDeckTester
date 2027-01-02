@@ -4492,3 +4492,39 @@ TEST_CASE("Cantrips window walk: a completed lone window reports no cut on a spe
         CHECK(b_new == 0);
     }
 }
+
+// MTG_SIMKEY_SHUFFLE_IDS: two boards equal by name that hold different COPIES shuffle into different draws, so a deck that
+// can shuffle keys them apart; a deck that cannot keeps one key.
+TEST_CASE("Simulation key: card numbers count exactly where a later shuffle can read them")
+{
+    auto a = CBOnline();
+    a.players[0].hand = {CC("Opt",501)};
+    CL(a.players[0].library,{CC("Island",601),CC("Opt",502),CC("Mountain",603)});
+    auto b = a;   // the other Opt was drawn
+    b.players[0].hand = {CC("Opt",502)};
+    CL(b.players[0].library,{CC("Island",601),CC("Opt",501),CC("Mountain",603)});
+    auto h = a;   // same library, another copy in hand: matters only where a hand card can go back
+    h.players[0].hand = {CC("Opt",503)};
+    const auto same = [&](const GameState& x, const GameState& y, int bits)
+    {
+        GameState p = x, q = y;
+        p.deck_library_ids = q.deck_library_ids = static_cast<std::uint8_t>(bits);
+        return TurnSolver::SimKeyDigestForTest(p) == TurnSolver::SimKeyDigestForTest(q);
+    };
+    const bool was_on = SearchShuffleEnabled();
+    REQUIRE(was_on);
+    heurarm::t_arm[heurarm::SIMKEY_SHUFFLE_IDS] = 1;
+    CHECK(same(a,b,0));
+    CHECK_FALSE(same(a,b,CardDefinition::kShuffles));
+    CHECK(same(a,h,CardDefinition::kShuffles));
+    CHECK_FALSE(same(a,h,CardDefinition::kShuffles | CardDefinition::kHandReturns));
+    heurarm::t_arm[heurarm::SIMKEY_SHUFFLE_IDS] = 0;
+    CHECK(same(a,b,CardDefinition::kShuffles));
+    heurarm::t_arm[heurarm::SIMKEY_SHUFFLE_IDS] = -1;
+    CHECK_FALSE(same(a,b,CardDefinition::kShuffles));   // the shipped default
+    const auto bits = [](const char* name)
+    { const auto* d = CardDatabase::Instance().Lookup(name); REQUIRE(d); return static_cast<int>(d->library_id_bits); };
+    CHECK(bits("Ponder") == CardDefinition::kShuffles);
+    CHECK((bits("Brainstorm") & CardDefinition::kHandReturns) != 0);
+    CHECK(bits("Lightning Bolt") == 0);
+}

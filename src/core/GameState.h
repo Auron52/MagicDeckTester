@@ -947,6 +947,11 @@ struct GameState
     // scan runs only while set, so every other deck pays one bool test per graveyard entry. DEFAULT
     // FALSE (only StampDeckTraits sets it; a unit test that wants the trigger sets it by hand).
     bool                     deck_has_gy_shuffle          = false;
+    // WHICH CARD NUMBERS A SIMULATION KEY MUST HOLD (CardDefinition::library_id_bits, ORed over main + sideboard + a dealt
+    // opponent's pool). DECK CONSTANT (StampDeckTraits). A mid-game shuffle orders the library by card NUMBER, so two
+    // boards equal by name can draw different futures once a shuffle is possible; a deck that never shuffles keeps its
+    // name-only keys. DEFAULT all bits: a state nobody stamped is keyed by every number that could matter.
+    std::uint8_t             deck_library_ids             = 7;
     // ANNIHILATOR (CardParams::annihilator: Emrakul 6, Ulamog the Infinite Gyre 4). DECK CONSTANT
     // (StampDeckTraits, main + sideboard): the declare-attackers scan (both worlds) runs only while
     // set. DEFAULT FALSE.
