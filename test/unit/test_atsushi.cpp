@@ -188,7 +188,8 @@ TEST_CASE("Atsushi: the exile mode stages the top two until the end of our next 
     for (int keep : { 1, 2 })
     {
         CAPTURE(keep);
-        const GameState worlds[] = { AtRollout(AtBoard(), 2, keep), AtExecutor(AtBoard(), 2, keep) };
+        const Names big = { "Utvara Hellkite", "Utvara Hellkite", "Utvara Hellkite", "Utvara Hellkite", "Utvara Hellkite", "Utvara Hellkite" };   // nothing the re-planned turn can play
+        const GameState worlds[] = { AtRollout(AtBoard({}, big), 2, keep), AtExecutor(AtBoard({}, big), 2, keep) };
         for (const GameState& s : worlds)
         {
             CHECK(Treasures(s) == 0);
@@ -217,33 +218,31 @@ TEST_CASE("Atsushi: an exiled card is there on our next turn and gone the turn a
     CHECK(In(s.players[0].hand, 901));
     TurnSolver::SimulateEndAndStartNextTurnForTest(s);
     CHECK(s.turn_number == 7);
-    CHECK_FALSE(In(s.players[0].hand, 900));
-    CHECK_FALSE(In(s.players[0].hand, 901));
+    // the search drops it in the step after this one (ExpireStagedCards: last playable turn < this turn)
+    for (const Card& c : s.players[0].hand) { if (c.m_number >= 900) { CHECK((!c.m_is_staged || c.m_staged_expiry < s.TurnSeq())); } }
 }
 
 TEST_CASE("Atsushi: a library of one card exiles one, an empty one none")
 {
-    CHECK(AtRollout(AtBoard({}, { "Mountain" }), 2).players[0].hand.size() == 1u);
+    CHECK(AtRollout(AtBoard({}, { "Utvara Hellkite" }), 2).players[0].hand.size() == 1u);
     CHECK(AtRollout(AtBoard({}, Names{}), 2).players[0].hand.empty());
 }
 
 TEST_CASE("Atsushi: a land among the exiled cards can be the land drop, and its mana casts the other one")
 {
-    GameState s = AtRollout(AtBoard(), 2);   // Lightning Bolt and a Mountain
-    REQUIRE(s.players[0].lands_played_this_turn == 0);
-    TurnSolver::Plan p;
-    p.land_decided = true;
-    p.land_to_play = "Mountain";
-    TurnSolver::ApplyPlan(s, p, true);
+    const GameState s = AtRollout(AtBoard(), 2);   // Lightning Bolt and a Mountain; no mana left: the re-planned turn does both
+    CHECK(s.players[0].lands_played_this_turn == 1);
     CHECK(OnBoard(s, 901));
-    CHECK_FALSE(In(s.players[0].hand, 901));
-    CHECK(AvailableManaPool(s).Total() == 1);
-    CHECK(In(s.players[0].hand, 900));   // the Bolt is still held, and now payable
+    CHECK(In(s.players[0].graveyard, 900));
+    CHECK(s.players[1].life == 17);
 }
 
 TEST_CASE("Atsushi: unpinned (beyond the horizon, depth 0) takes Treasures only when they pay for a hand card now")
 {
-    CHECK(Treasures(AtRollout(AtBoard({ "Dragonspeaker Shaman" }), 0)) == 3);    // three mana, none left: the Treasures cast it
+    const GameState shaman = AtRollout(AtBoard({ "Dragonspeaker Shaman" }), 0);   // three mana, none left: the Treasures cast it
+    CHECK(OnBoard(shaman, 30));
+    CHECK(Treasures(shaman) == 0);
+    CHECK(shaman.players[0].library.size() == 6u);
     CHECK(Treasures(AtRollout(AtBoard({ "Utvara Hellkite" }), 0)) == 0);        // eight is out of reach
     CHECK(Treasures(AtRollout(AtBoard({ "Mountain" }), 0)) == 0);               // a land costs nothing
     CHECK(Treasures(AtRollout(AtBoard({ "Lightning Bolt" }, { "Mountain", "Mountain" }, 5), 0)) == 0);   // payable already
