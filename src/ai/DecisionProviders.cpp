@@ -39446,13 +39446,34 @@ static bool GodsDiscardRuleOn()
 bool GodsProvider::DredgeSearchAlwaysSingleton() const
 { return GodsDredgeRule() >= 4 && !HumanPlayActive(); }
 
-// TRIAL, DEFAULT OFF: MTG_GODS_DECK_GUARD=<cards a dredge must leave in the library>. USER 2027-01-02:
-// "We should be careful when running out of cards in the deck. Usually we should stop when we have 5 or
-// so cards left and start drawing normally." A smaller dredger is used if the biggest does not fit, and
-// an ordinary draw if none does. The automatic upkeep Magus also stands down when its draws plus the draw
-// step would empty the library, which hands the activation to the search.
-static int GodsDeckGuard()
-{ static const int keep = EnvInt("MTG_GODS_DECK_GUARD", 0); return keep; }
+// TRIAL, DEFAULT OFF: how many cards a dredge must leave in the library (0 = no guard). A smaller dredger
+// is used if the biggest does not fit, and an ordinary draw if none does.
+// MTG_GODS_DECK_GUARD=N keeps a fixed N. MTG_GODS_DECK_GUARD_TURNS=1 keeps one card per turn still to
+// come, plus MTG_GODS_DECK_GUARD_EXTRA. USER 2027-01-02: "Usually we should stop when we have 5 or so cards
+// left and start drawing normally", then "Let's perhaps keep 8-<current turn> so that we can go the
+// distance", "Though I suppose that doesn't allow us to draw + discard" (the extra: two per draw spell).
+static int GodsDeckGuard(const GameState& s)
+{
+    static const bool by_turn = EnvOn("MTG_GODS_DECK_GUARD_TURNS");
+    static const int fixed = EnvInt("MTG_GODS_DECK_GUARD", 0);
+    static const int extra = EnvInt("MTG_GODS_DECK_GUARD_EXTRA", 0);
+    return by_turn ? std::max(0, 8 - s.turn_number) + extra : fixed;
+}
+
+// The automatic upkeep Magus stands down when its draws plus this draw step would empty the library (fixed
+// guard) or leave fewer cards than turns to come (turn guard); the search may still activate it in a main phase.
+static bool GodsMagusUpkeepFits(const GameState& s)
+{
+    static const bool by_turn = EnvOn("MTG_GODS_DECK_GUARD_TURNS");
+    static const int fixed = EnvInt("MTG_GODS_DECK_GUARD", 0);
+    if (!by_turn && fixed <= 0) { return true; }
+    const int me = s.active_player_index;
+    int magi = 0;
+    for (const Permanent& p : s.battlefield)
+    { magi += p.controller_index == me && p.card.m_name == "Magus of the Bazaar"; }
+    const int left = static_cast<int>(s.players[static_cast<std::size_t>(me)].library.size()) - 2 * magi - 1;
+    return by_turn ? left >= std::max(0, 8 - s.turn_number) : left > 0;
+}
 
 // Dredge trials 11-15: is a Loam in hand worth keeping for lands? Two lands to cast it and fewer than
 // four lands in play plus hand; 11 and 14 also ask for a land in the graveyard to return.
@@ -39484,6 +39505,7 @@ static std::vector<int> GodsDredgeCandidatesForRule(
     }
 
     const Player& pl = s.players[controller];
+    const int deck_guard = GodsDeckGuard(s);
     int best = 0;
     int best_mill = -1;
     int loam = 0;
@@ -39501,8 +39523,7 @@ static std::vector<int> GodsDredgeCandidatesForRule(
         if (it == pl.graveyard.end()) { continue; }
         const CardDefinition* def = CardDatabase::Instance().LookupCached(*it);
         if (def == nullptr) { continue; }
-        if (GodsDeckGuard() > 0 && static_cast<int>(pl.library.size())
-                < def->params.dredge + GodsDeckGuard()) { continue; }
+        if (static_cast<int>(pl.library.size()) < def->params.dredge + deck_guard) { continue; }
         if (def->params.dredge > best_mill)
         { best_mill = def->params.dredge; best = number; }
         if (it->m_name == "Life from the Loam") { loam = number; }
@@ -39922,14 +39943,7 @@ bool GodsProvider::UpkeepOnlyTapDraw(const GameState& s, const CardDefinition& s
     // references and cut the paired two-head CPU by 60%. The off switch
     // restores main-phase timing for differential checks.
     static const bool on = EnvOn("MTG_GODS_MAGUS_UPKEEP", true);
-    if (GodsDeckGuard() > 0)
-    {
-        const int me = s.active_player_index;
-        std::size_t magi = 0;
-        for (const Permanent& p : s.battlefield)
-        { magi += p.controller_index == me && p.card.m_name == "Magus of the Bazaar"; }
-        if (s.players[static_cast<std::size_t>(me)].library.size() <= 2 * magi + 1) { return false; }
-    }
+    if (!GodsMagusUpkeepFits(s)) { return false; }
     return on && GodsDiscardRuleOn() && !DecisionUnpruned()
         && source.card.m_name == "Magus of the Bazaar";
 }

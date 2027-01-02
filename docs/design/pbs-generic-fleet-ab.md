@@ -162,8 +162,11 @@ the graveyard. The Gods rule 4 with `MTG_GODS_RETRIEVAL_DREDGE` (the USER's stri
   78 -> 28, 0.919x units**; rule `13` (draws instead of Troll / Imp when Replenish is held and lands are short) -0.9950 (SE 0.0694), unwon 22.
   15 minus 13: +0.0476 (SE 0.0321), not resolved. Rule 7 is still running (276 games: 15 minus 7 is -0.1123, SE 0.0729).
 - **USER 2027-01-02, running low:** *"We should be careful when running out of cards in the deck. Usually we should stop when we have 5 or so
-  cards left and start drawing normally."* `MTG_GODS_DECK_GUARD` is now the number of cards a dredge must leave (0 = off). `b4` above ran
-  with 3; `chainH.sh` checks that 3 still plays the same in the new build, then runs rule 15 with 5 on the same games (`b4-g15k5`).
+  cards left and start drawing normally."* Then: *"True, three might be fine arguably. Let's
+  perhaps keep 8-<current turn> so that we can go the distance."* and *"Though I suppose that doesn't allow us to draw + discard."*
+  `MTG_GODS_DECK_GUARD_TURNS=1` keeps 8 minus the turn, plus `MTG_GODS_DECK_GUARD_EXTRA`; the automatic Magus must leave 8 minus the turn.
+- RUNNING (`chainH.sh`): identity of the fixed guard of 3 in the new build, then rule 15 with the turn guard, extra 0 (`b4-g15t0`) and extra
+  2 (`b4-g15t2`), on the `b4` games. Alongside: `b4-g12`, rule 12 with the fixed guard of 3, and `b4-g7` finishing.
 - ON HOLD until a rule is chosen: `n7` (`chain7.sh`), budget stop off and on under the new rule.
 - OPEN, USER: keep the strict rule (and close the leak), or let the search choose dredge or draw.
 
