@@ -192,6 +192,16 @@ the graveyard. The Gods rule 4 with `MTG_GODS_RETRIEVAL_DREDGE` (the USER's stri
     (City + Pool, a land drop made). Check whether the search was offered Loam there; missing = bug.
   - NEXT: a trial where Loam is wanted only if it can be cast (green from lands in play or a land in hand), and a second where a board with no
     green and no land in hand draws normally. The second departs from "don't draw normally", so it is the USER's decision.
+- **`chainW` DONE (03:59 UTC 2027-01-02, hidden order, 399 pairs, win fix in; vs today's engine, negative = faster):** 15 keep 3 **-0.9724**
+  (SE 0.0683; 44 slower / 246 faster; unwon 78 -> 24; 0.919x units); 15 keep 8-turn -0.8822 (31); 15 keep 8-turn+2 -0.9574 (22);
+  15 keep 8-turn + Purphoros -0.9198 (29); 13 the same -0.9499 (22); 12 the same -0.8622 (32). Within pairs: 8-turn minus keep 3 **+0.0902**
+  (SE 0.0356); +2 minus 8-turn -0.0752 (SE 0.0403); Purphoros rule -0.0376 (SE 0.0189); no Loam protection +0.0576 (SE 0.0263); natural draw
+  (13) -0.0301 (SE 0.0377), level. The win fix alone: -0.0251, 4 faster, 0 slower. So a flat 3 stays and the Loam protection is kept.
+- **The two castable Loams passed over with nothing else cast: NOT a bug.** `MTG_NC_TRACE=2` shows Loam offered both times. 464 T3: 7.75 against
+  7.00 for passing with 4 sampled orders, but 7.41 against 7.66 with 32, so the skip was sampling noise. 208 T4: passing is better in both (8.34 / 8.81).
+- Trials added: **16** = 15 with Loam wanted only if a land in play or in hand makes green; **17** = 16, and with two or more lands, no green and no
+  land in hand, draw naturally. `MTG_GODS_PURPHOROS` now also works with the fixed guard.
+- RUNNING (`chainX.sh`, `binX`, `cmpX.py`): keep 3 throughout; 16, 17, 13 and 15 + Purphoros on the `b4` games, and 15 on the FRESH `b3` seeds.
 - ON HOLD until a rule is chosen: `n7` (`chain7.sh`), budget stop off and on under the new rule.
 - OPEN, USER: keep the strict rule (and close the leak), or let the search choose dredge or draw.
 

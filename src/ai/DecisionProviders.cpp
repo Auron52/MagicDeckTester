@@ -39395,8 +39395,8 @@ static int GodsDeckGuard(const GameState& s, int controller)
     static const bool by_turn = EnvOn("MTG_GODS_DECK_GUARD_TURNS");
     static const int fixed = EnvInt("MTG_GODS_DECK_GUARD", 0);
     static const int extra = EnvInt("MTG_GODS_DECK_GUARD_EXTRA", 0);
-    if (!by_turn) { return fixed; }
-    const int turns = std::max(0, 8 - s.turn_number);
+    if (!by_turn && fixed <= 0) { return 0; }
+    const int turns = by_turn ? std::max(0, 8 - s.turn_number) : fixed;
     if (GodsPurphorosOn())
     {
         switch (GodsPurphorosState(s, controller))
@@ -39440,6 +39440,28 @@ static bool GodsLoamWanted(const GameState& s, int controller, bool need_grave_l
     for (const Card& c : pl.hand) { in_hand += is_land(c); }
     return in_play >= 2 && in_play + in_hand < 4
         && (!need_grave_land || std::any_of(pl.graveyard.begin(), pl.graveyard.end(), is_land));
+}
+
+// Trials 16 and 17: "and have the means to do so" (USER 2027-01-01). Can a land we have make Loam's {G}?
+// A counter land with its counters used cannot, and neither can Cephalid Coliseum.
+static bool GodsGreenAvailable(const GameState& s, int controller)
+{
+    const auto has_green = [](const std::vector<Color>& v)
+    { return std::find(v.begin(), v.end(), Color::Green) != v.end(); };
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != controller) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->card.IsLand()
+            && has_green(EffectiveProducesFor(s, controller, *d, &p, false))) { return true; }
+    }
+    for (const Card& c : s.players[static_cast<std::size_t>(controller)].hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d != nullptr && d->card.IsLand()
+            && has_green(EffectiveProduces(s, controller, *d, true))) { return true; }
+    }
+    return false;
 }
 
 static std::vector<int> GodsDredgeCandidatesForRule(
@@ -39507,12 +39529,17 @@ static std::vector<int> GodsDredgeCandidatesForRule(
         // 12: 15 without that protection. 13: 15, but trial 7's natural draw in place of Troll / Imp.
         // 11: 15, but a land drop this turn and no land in the graveyard prefers Troll / Imp first.
         // 14: 11, but any land drop this turn prefers Troll / Imp.
+        // 16: 15, but Loam is wanted only when a land can make its green.
+        // 17: 16, and a board with no green source and no land in hand draws naturally: no dredge can put
+        // a land in hand there. Not the USER's rule (they dislike natural draws); measured for their decision.
         if (rule >= 11)
         {
             if (lands_in_play < 2 && hand_lands == 0) { return { 0 }; }
+            const bool castable = rule < 16 || GodsGreenAvailable(s, controller);
+            if (rule == 17 && !castable && hand_lands == 0) { return { 0 }; }
             const bool land_drop = hand_lands > 0 || pl.lands_played_this_turn > 0;
             const bool loam_now = !land_drop || (rule != 11 && rule != 14) || (rule == 11 && grave_lands > 0);
-            if (loam != 0 && loam_now && lands_in_play >= 2 && lands_in_play + hand_lands < 4
+            if (loam != 0 && loam_now && castable && lands_in_play >= 2 && lands_in_play + hand_lands < 4
                 && std::none_of(pl.hand.begin(), pl.hand.end(),
                                 [](const Card& c) { return c.m_name == "Life from the Loam"; }))
             { return { loam }; }
@@ -39673,7 +39700,8 @@ static std::vector<int> GodsDiscardOrder(const GameState& s, int controller)
     // (USER 2027-01-01: "I would keep the loam you need over 1 extra land. We can just bring it back
     // along with friends with loam.") and below the protected Replenish; every other card keeps its place.
     const int dredge_rule = GodsDredgeRule(true);
-    if ((dredge_rule == 11 || (dredge_rule >= 13 && dredge_rule <= 15))
+    if ((dredge_rule == 11 || (dredge_rule >= 13 && dredge_rule <= 17))
+        && (dredge_rule < 16 || GodsGreenAvailable(s, controller))
         && GodsLoamWanted(s, controller, dredge_rule == 11 || dredge_rule == 14))
     {
         bool kept = false;
