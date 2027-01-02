@@ -127,7 +127,9 @@ the resume (same=0) or the recording is at fault.
 
 ## 6. Syntax check
 
-See the end of this section (filled after the lane run).
+`g++ -fsyntax-only` through the lane (1 slot, cap 8 GB; `build/scratch/s12fix-fullresume/syntax.py` with ctl-int13k's Release
+compile db): **all 6 files OK, 0 errors** -- DuelLandForecast.cpp, ManaOracle.cpp, test_s12fix_fullresume.cpp, DuelRunner.cpp,
+DecisionProviders.cpp, TurnSolver.cpp (`build/scratch/s12fix-fullresume/logs/syntax1.log`, rc=0).
 
 ## 7. What identity is proven and what is not
 
