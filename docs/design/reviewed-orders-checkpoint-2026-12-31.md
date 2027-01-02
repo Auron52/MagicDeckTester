@@ -21,10 +21,11 @@ Full unit suite 6374 / 6374. Searched averages against `e4143cbed`: Cipher stand
 Landing tiers (11:30 UTC): 884 jobs unchanged, 0 play-drift in 1,176 references, 3 distinct slower searched games, all recovering at
 d8 b1000. Ground truth moved for Cipher, Wild Pair, Grozoth, Storage Lands and Dragonstorm.
 
-**In progress, not landed: suspend Lotus Bloom at once** (`wip/lotus-suspend-20270102`). A free suspend ties with holding the card, and
-the hold is often played. Scoring it 1 everywhere measured Wild Pair -0.0293 standard / -0.0427 2HG and Worldfire -0.0240 / -0.0320,
-but made Worldfire seed 20310618 gi 617 unfindable at any budget: Worldfire's Ponder, Brainstorm and hold-Bolt rules keep a short
-list of continuations ranked by that score. Fix: score it only on the committed root's menu (`g_bp_root_enum`), then remeasure.
+**Suspend Lotus Bloom at once** (`62522c2e1`). A free suspend tied with holding the card, and the hold was often played. It now scores 1 on
+the real decision's own menu only. Scored everywhere it also reordered the short continuation lists of Worldfire's Ponder, Brainstorm
+and hold-Bolt rules, and Worldfire seed 20310618 gi 617 became unfindable at any budget. Searched, faster / slower: Wild Pair standard
+42 / 2 (-0.0267, 1,500 games), 2HG 35 / 2 (-0.0440, 750); Worldfire 18 / 2 (-0.0170, 1,000), 2HG 22 / 2 (-0.0400, 500); Storage Lands
+7 / 3 and 2 / 1; Dragonstorm and Shadowborn Apostle unchanged but for one faster game. All 12 slower games recover (one only at budget 0).
 
 **Left, all low value:**
 - Cipher seed 7320032 gi 31 T6 (4 drops): a continuation puts Wild Growth on the Island that its own Growth Chamber then returns.
