@@ -3541,6 +3541,16 @@ bool SameOption(bool fa, const PayOption& a, bool fb, const PayOption& b)
 // how often RefinePaymentImpl runs -- and so the payments it counts (workctr::kPay), which the priced budget and
 // the priced ceiling read -- depend on which games shared the worker thread (2026-11-04).
 void ClearRefineMemoPerGame() { t_refine_memo.clear(); }
+std::shared_ptr<const void> SaveRefineMemoPerGame(std::size_t* n)
+{
+    if (n != nullptr) { *n = t_refine_memo.size(); }
+    return std::make_shared<const std::unordered_map<RefineKey, RefineMemoEntry, RefineKeyHash>>(t_refine_memo);
+}
+void RestoreRefineMemoPerGame(const void* p)
+{
+    if (p == nullptr) { t_refine_memo.clear(); return; }
+    t_refine_memo = *static_cast<const std::unordered_map<RefineKey, RefineMemoEntry, RefineKeyHash>*>(p);
+}
 
 // RefinePaymentImpl under MTG_PAY_REFINE_BOUND_VERIFY (see there).
 static bool RefineImplChecked(const GameState& pre, const GameState& post, const ManaCost& cost, bool for_creature,

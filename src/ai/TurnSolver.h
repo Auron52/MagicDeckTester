@@ -3207,6 +3207,26 @@ public:
     };
     static HybridLearnedState SaveHybridLearnedState();
     static void RestoreHybridLearnedState(const HybridLearnedState& s);
+    // s12fix-fullresume (MTG_DUEL_FC_FULL_RESUME, DuelRunner.cpp FcSnap): this thread's PER-GAME STATE as a value -- every
+    // container and counter ClearPerGameCaches empties whose content or fill level can move a later decision's play or units,
+    // plus the decision epoch. A forecast game's turn snapshot carries it, and a game resumed from that snapshot restores it
+    // right after its game-start ClearPerGameCaches, so the resumed game continues exactly as the game played from its start
+    // with warm caches (the default forecast) -- no per-turn cache clear is needed any more. What it deliberately does NOT
+    // copy is the RESIDENCY-NEUTRAL caches: the plan-pool caches (m1 / m2 enumeration memo, breakpoint-continuation cache,
+    // canon fronts), whose counted work the plan ledger's shadow decides (the shadow IS copied), the payable-mana cache
+    // (content-pure, a hit replays the solve's recorded work) and the SubsetPayableSequential memo (a hit replays its
+    // meters). Their residency is wall-only by their own contract (the thread-count determinism they already guarantee under a
+    // global byte pool), so a resumed game that finds them empty is a game whose entries were evicted at the snapshot.
+    // SavePerGameState returns null when that contract does not hold in this process (the plan ledger off: an unbounded plan
+    // pool, MTG_CACHE_HIT_CHARGE != 1 or MTG_BP_ENUM_EPOCH), and the caller must then not resume from the snapshot.
+    // RestorePerGameState keeps this thread's decision epoch MONOTONE: every epoch the snapshot carries is rebased by one
+    // offset, so equalities among them (and with the current epoch) are exactly the recorded game's, and no epoch-scoped memo
+    // left on this thread by earlier work can match a restored epoch. PerGameStateBytes: an estimate of the copy's size
+    // (element counts times fixed sizes, plus the caches' own byte counters), for the caller's memory bound.
+    struct PerGameState;
+    static std::shared_ptr<const PerGameState> SavePerGameState();
+    static void RestorePerGameState(const PerGameState& s);
+    static long long PerGameStateBytes(const PerGameState& s);
     // Test seams (s12fix-budget): the FIT R calibrations run so far in this process (MTG_HYBRID_STATS' counter), and whether
     // MTG_FIT_CAL_REUSE (the FIT pass reuses the calibration's d1 rollout pass; DEFAULT OFF) is on.
     static long long FitCalibrationCountForTest();

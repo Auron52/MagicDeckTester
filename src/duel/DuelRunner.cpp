@@ -4404,6 +4404,71 @@ static void ClearPrivatePins(GameState& s)
 // "Duel forecast: a counter replay resumed from the turn snapshot equals the replay from the start"
 // (test_duel_forecast_threat.cpp, DuelCtrResumeCheckForTest). Memory: one snapshot per forecast turn after the first
 // (2 at develop_turns 3) per recorded game, only while lazy counter alternatives exist.
+// s12fix-fullresume (MTG_DUEL_FC_FULL_RESUME, DEFAULT ON; DuelChannel.h FcFullResumeOn): FULL RESUME IDENTITY. The snapshot
+// ALSO holds the scratch thread's per-game state (TurnSolver::SavePerGameState), and a resumed game restores it right after its
+// game-start clear, so the per-turn cache scope above is no longer needed and is not applied: every forecast game keeps its
+// caches warm across its turns exactly as the default forecast does, and a game resumed from a snapshot is that game, byte for
+// byte (turns, units, digest). MTG_DUEL_CTR_RESUME defaults ON with it. CHECKED by the unit test "s12fix-fullresume: an
+// addition game resumed from its parent's snapshot equals the DEFAULT forecast game" (DuelFullResumeCheckForTest: additions at
+// rounds 2 and 3) and, in a run, by MTG_DUEL_CTR_RESUME_VERIFY / MTG_DUEL_FC_ADD_RESUME_VERIFY (their from-start game is now the
+// default forecast game). MEMORY: each snapshot's per-game state is estimated (TurnSolver::PerGameStateBytes) and admitted
+// against ONE process-wide budget, MTG_DUEL_FC_FULL_RESUME_MB (default 1024); a snapshot that does not fit is not recorded, and
+// a game that would have resumed from it plays from its start -- the same turns, units and digest, only slower -- so the bound
+// never changes a result. A snapshot returns its bytes when it is destroyed (its forecast's stores die with the forecast).
+// `[fc-full-resume]` at exit (MTG_DUEL_PRUNE_STATS or MTG_DUEL_CF_TRACE): snapshots taken / refused, bytes, peak held.
+namespace fcfull
+{
+inline std::atomic<long long> g_held{0}, g_peak{0}, g_taken{0}, g_refused_mem{0}, g_refused_contract{0}, g_bytes{0}, g_max{0};
+inline long long BudgetBytes()
+{
+    static const long long v = static_cast<long long>(std::max(0, EnvInt("MTG_DUEL_FC_FULL_RESUME_MB", 1024))) << 20;   // value flag
+    return v;
+}
+struct Reporter
+{
+    ~Reporter()
+    {
+        if (g_taken.load() + g_refused_mem.load() + g_refused_contract.load() == 0) { return; }
+        if (!EnvOn("MTG_DUEL_PRUNE_STATS") && !EnvOn("MTG_DUEL_CF_TRACE")) { return; }
+        std::fprintf(stderr, "[fc-full-resume] snaps=%lld refused_mem=%lld refused_contract=%lld bytes_total=%lld bytes_max=%lld "
+                     "held_peak=%lld budget=%lld\n", g_taken.load(), g_refused_mem.load(), g_refused_contract.load(),
+                     g_bytes.load(), g_max.load(), g_peak.load(), BudgetBytes());
+    }
+};
+inline Reporter g_reporter;
+// The per-game state a snapshot holds, and its share of the budget (returned on destruction).
+struct Hold
+{
+    std::shared_ptr<const TurnSolver::PerGameState> state;
+    long long bytes = 0;
+    Hold() = default;
+    Hold(const Hold&) = delete;
+    Hold& operator=(const Hold&) = delete;
+    ~Hold() { if (bytes > 0) { g_held.fetch_sub(bytes, std::memory_order_relaxed); } }
+    // Take this thread's per-game state now; false (nothing held) when the contract does not hold or the budget is full.
+    bool Take()
+    {
+        std::shared_ptr<const TurnSolver::PerGameState> s = TurnSolver::SavePerGameState();
+        if (s == nullptr) { g_refused_contract.fetch_add(1, std::memory_order_relaxed); return false; }
+        const long long b = std::max(1LL, TurnSolver::PerGameStateBytes(*s));
+        const long long cap = BudgetBytes();
+        long long now = g_held.load(std::memory_order_relaxed);
+        do
+        {
+            if (now + b > cap) { g_refused_mem.fetch_add(1, std::memory_order_relaxed); return false; }
+        } while (!g_held.compare_exchange_weak(now, now + b, std::memory_order_relaxed));
+        long long pk = g_peak.load(std::memory_order_relaxed);
+        while (now + b > pk && !g_peak.compare_exchange_weak(pk, now + b, std::memory_order_relaxed)) {}
+        long long mx = g_max.load(std::memory_order_relaxed);
+        while (b > mx && !g_max.compare_exchange_weak(mx, b, std::memory_order_relaxed)) {}
+        g_taken.fetch_add(1, std::memory_order_relaxed);
+        g_bytes.fetch_add(b, std::memory_order_relaxed);
+        state = std::move(s);
+        bytes = b;
+        return true;
+    }
+};
+}   // namespace fcfull
 struct FcSnap
 {
     GameState st;
@@ -4413,6 +4478,7 @@ struct FcSnap
     // s12fix-budget #28 (MTG_DUEL_FC_CARRY_LEARNED, DuelChannel.h FcCarryLearnedOn): the hybrid's learned cost model at the
     // snapshot (the per-turn scope carries it across the turn boundary, so a resumed game must start with it too).
     TurnSolver::HybridLearnedState learned;
+    fcfull::Hold pgs;   // s12fix-fullresume: the thread's whole per-game state (full resume only; else empty)
 };
 struct FcSnapStore
 {
@@ -4451,9 +4517,20 @@ thread_local int t_ctr_resume_force = -1;
 static bool CtrResumeOn()
 {
     if (t_ctr_resume_force >= 0) { return t_ctr_resume_force != 0; }
-    static const bool v = EnvOn("MTG_DUEL_CTR_RESUME");
+    // s12fix-fullresume: DEFAULT ON when full resume is on (the resume is then an identity with the default forecast);
+    // DEFAULT OFF (the per-turn-clear scope, a play change) when it is off.
+    static const bool v = EnvOn("MTG_DUEL_CTR_RESUME", FcFullResumeOn());
     return v;
 }
+// s12fix-fullresume: the full-resume flag, with a thread-local override for the unit test's entry (-1 = the flag).
+thread_local int t_full_resume_force = -1;
+static bool FullResumeOn()
+{
+    if (t_full_resume_force >= 0) { return t_full_resume_force != 0; }
+    return FcFullResumeOn();
+}
+// TEST HOOK (DuelFullResumeCheckForTest): when set, PlayForecast writes its game's digest (GameLogger::Digest) here at its end.
+thread_local std::uint64_t* t_fc_digest_out = nullptr;
 // A forecast game's turns as text (MTG_DUEL_CTR_RESUME_VERIFY and the unit test): everything a reader of ForecastTurn
 // reads, the public views by number, name and tap state.
 static void FcFingerprintView(std::string& o, const PublicView& v)
@@ -4731,9 +4808,13 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
     // duel-prunes item 5: the [budget-bind] record tags this game's searches as a forecast's (diagnostic only).
     struct FcTag { FcTag() { ++bindlog::t_in_forecast; } ~FcTag() { --bindlog::t_in_forecast; } } fc_tag;
     std::vector<ForecastTurn> out;
-    const FcSnap* const rs = (resume != nullptr && resume_at >= 1 && static_cast<std::size_t>(resume_at) < resume->at.size())
-                           ? resume->at[static_cast<std::size_t>(resume_at)].get() : nullptr;
+    const FcSnap* rs = (resume != nullptr && resume_at >= 1 && static_cast<std::size_t>(resume_at) < resume->at.size())
+                     ? resume->at[static_cast<std::size_t>(resume_at)].get() : nullptr;
     const bool turn_scope = CtrResumeOn();   // the per-turn cache scope (FcSnap above)
+    // s12fix-fullresume: with full resume the snapshots carry the per-game state and the scope clears nothing. A snapshot
+    // recorded without it (never, in one process: a full-resume game records only with it) is not resumed from.
+    const bool full = turn_scope && FullResumeOn();
+    if (full && rs != nullptr && rs->pgs.state == nullptr) { rs = nullptr; }
     AIEngine ai(rs != nullptr ? rs->ai : yai);
     if (rs != nullptr)
     {
@@ -4767,8 +4848,10 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
     // then -- the carry's own descendant -- and without that lever the recorded game's per-turn scope had forgotten it too.
     if (rs == nullptr) { FcFitRApply(); }
     // s12fix-budget #28: a resumed game starts with the learned cost model the recorded game carried into that turn.
-    const bool carry_learned = turn_scope && FcCarryLearnedOn();
+    const bool carry_learned = turn_scope && !full && FcCarryLearnedOn();
     if (rs != nullptr && carry_learned) { TurnSolver::RestoreHybridLearnedState(rs->learned); }
+    // s12fix-fullresume: a resumed game continues with the recorded game's whole per-game state (its learned model included).
+    if (rs != nullptr && full) { TurnSolver::RestorePerGameState(*rs->pgs.state); }
     GameEngine eng(ai);
     GameLogger lg{ /*digest_only=*/true };
     if (rs != nullptr) { lg = rs->lg; }
@@ -4952,6 +5035,15 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
         st.proven_no_win = false;
     };
     auto ended = [&] { return SideLost(st) || OpponentHasLost(st) || gamework::Abandoned(); };
+    // s12fix-fullresume: record loop index `idx`'s snapshot with the per-game state, or nothing when it cannot be held (the
+    // contract or the memory budget; a game that would resume there then plays from its start, with the same result).
+    auto record_full = [&](int idx)
+    {
+        std::unique_ptr<FcSnap> snap(new FcSnap{ st, ai, lg, gamework::Used() });
+        if (!snap->pgs.Take()) { return; }
+        if (record->at.size() <= static_cast<std::size_t>(idx)) { record->at.resize(static_cast<std::size_t>(idx) + 1); }
+        record->at[static_cast<std::size_t>(idx)] = std::move(snap);
+    };
     // EXTRA TURNS (ForecastTurn::extra; MTG_DUEL_FC_EXTRA_TURNS, DEFAULT ON, =0 keeps each extra turn as the next entry,
     // the forecast before 2026-12-27): the forecast is indexed by round, as RunDuel's order takes an extra turn at once,
     // before the other side's next turn (E11). kMaxExtra bounds a chain of them inside one round.
@@ -4959,7 +5051,12 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
     constexpr int kMaxExtra = 4;
     for (int k = rs != nullptr ? resume_at : 0; k < turns; ++k)
     {
-        if (k >= 1 && turn_scope)
+        if (k >= 1 && full)
+        {
+            // s12fix-fullresume (FcSnap above): no cache scope; the snapshot takes the per-game state as the game holds it.
+            if (record != nullptr && k >= record->from) { record_full(k); }
+        }
+        else if (k >= 1 && turn_scope)
         {
             // MTG_DUEL_CTR_RESUME (FcSnap above): the per-turn cache scope, then this turn's snapshot.
             // s12fix-budget #28 (MTG_DUEL_FC_CARRY_LEARNED): the scope keeps the hybrid's learned cost model (the FIT R), as
@@ -4993,7 +5090,12 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
     // index would start from -- exactly what the loop's top does there (the per-turn cache scope, then the snapshot),
     // before any addition of the next round is inserted -- so a child set whose additions enter one round later can
     // resume from it. Only when the game did not end (an ended game has no next round; a child then plays from the start).
-    if (record != nullptr && record->final_at && turn_scope && turns >= 1 && static_cast<int>(out.size()) == turns
+    if (record != nullptr && record->final_at && full && turns >= 1 && static_cast<int>(out.size()) == turns
+        && !ended() && turns >= record->from)
+    {
+        record_full(turns);   // s12fix-fullresume: the state the next loop index would start from, no cache scope
+    }
+    else if (record != nullptr && record->final_at && turn_scope && turns >= 1 && static_cast<int>(out.size()) == turns
         && !ended() && turns >= record->from)
     {
         const TurnSolver::HybridLearnedState learned = TurnSolver::SaveHybridLearnedState();   // s12fix-budget #28
@@ -5009,6 +5111,7 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
     if (stats != nullptr) { stats[0] = t_lookahead.hook_calls; stats[1] = t_lookahead.kills; stats[2] = gamework::Used(); }
     // s12fix-fitr: the main game's R at its end (FcFitRHarvest reads it; recorded whatever the lever says, nothing reads it then).
     if (det_out != nullptr) { TurnSolver::FitRGet(det_out->fit_r.key, det_out->fit_r.R, det_out->fit_r.n); }
+    if (t_fc_digest_out != nullptr) { *t_fc_digest_out = lg.Digest(); }   // s12fix-fullresume test hook
     if (record != nullptr)
     {
         const std::lock_guard<std::mutex> lk(record->mu);
@@ -5274,6 +5377,7 @@ bool DuelCtrResumeCheckForTest(const SideConfig& ycfg, const AIEngine& yai, cons
     std::thread t([&]
     {
         t_ctr_resume_force = 1;
+        t_full_resume_force = 0;   // s12fix-fullresume: this entry checks the per-turn-clear scope (the full route has its own)
         FcSnapStore store;
         PrepareForecastThread(ycfg, gi);
         const std::vector<ForecastTurn> rec = PlayForecast(ycfg, yai, st, turns, seed, /*abandon_units=*/0, 0, nullptr,
@@ -5324,6 +5428,7 @@ bool DuelAddResumeCheckForTest(const SideConfig& ycfg, const AIEngine& yai, cons
     std::thread t([&]
     {
         t_ctr_resume_force = 1;
+        t_full_resume_force = 0;   // s12fix-fullresume: this entry checks the per-turn-clear scope (the full route has its own)
         auto add = [](const Permanent& p, int at)
         {
             ForecastRemoval r;
@@ -5366,6 +5471,77 @@ bool DuelAddResumeCheckForTest(const SideConfig& ycfg, const AIEngine& yai, cons
             units[c][1] = u1[2];
         }
         t_ctr_resume_force = -1;
+    });
+    t.join();
+    return ok;
+}
+
+// TEST ENTRY (test_s12fix_fullresume.cpp): FULL RESUME IDENTITY (MTG_DUEL_FC_FULL_RESUME, FcSnap above). For the forecast game of
+// Y from `st` over `turns` (= 3) rounds, and an addition `a` entering at round r = 2 (case 0) or r = 3 (case 1):
+//   DEFAULT: the child game {a@r} played from its start with MTG_DUEL_CTR_RESUME OFF -- the default forecast game, warm caches
+//            across its rounds, no snapshot, no scope;
+//   FULL:    the parent game (no addition) played with MTG_DUEL_CTR_RESUME + full resume ON, recording every index; then the
+//            child resumed from the parent's snapshot at the start of round r (loop index r - 1). Case 0 resumes on the
+//            recording thread (its decision epoch has run ahead of the snapshot's: the epoch rebase), case 1 on a fresh thread.
+// fp[c] / units[c] / digest[c] = {DEFAULT child, resumed child}. parent_fp / parent_units / parent_digest = {the parent played
+// with the default forecast, the parent recorded under full resume}: recording a snapshot must not move the game either.
+// False when a snapshot is missing (the parent ended early, or the per-game state could not be held).
+bool DuelFullResumeCheckForTest(const SideConfig& ycfg, const AIEngine& yai, const GameState& st, int turns, std::uint64_t seed,
+                                int gi, const Permanent& a, std::string fp[2][2], long long units[2][2],
+                                std::uint64_t digest[2][2], std::string parent_fp[2], long long parent_units[2],
+                                std::uint64_t parent_digest[2])
+{
+    bool ok = true;
+    std::thread t([&]
+    {
+        auto add = [](const Permanent& p, int at)
+        {
+            ForecastRemoval r;
+            r.num = p.card.m_number;
+            r.dest = 8;
+            r.at = at;
+            r.pos = (at << 24) | FcAddKey(p);
+            r.add = std::make_shared<const Permanent>(p);
+            return r;
+        };
+        // One forecast game on this thread, prepared as the maker prepares its scratch thread; `ctr` / `fullr` force the flags.
+        auto play = [&](int ctr, int fullr, const std::vector<ForecastRemoval>* adds, FcSnapStore* record,
+                        const FcSnapStore* resume, int resume_at, std::string& f, long long& u, std::uint64_t& d)
+        {
+            t_ctr_resume_force = ctr;
+            t_full_resume_force = fullr;
+            long long st3[3] = { 0, 0, 0 };
+            std::uint64_t dg = 0;
+            t_fc_digest_out = &dg;
+            PrepareForecastThread(ycfg, gi);
+            const std::vector<ForecastTurn> r = PlayForecast(ycfg, yai, st, turns, seed, 0, 0, st3, nullptr, nullptr, nullptr,
+                                                             record, resume, resume_at, adds);
+            TurnSolver::ClearPerGameCaches();
+            t_fc_digest_out = nullptr;
+            t_ctr_resume_force = -1;
+            t_full_resume_force = -1;
+            f = FcFingerprint(r);
+            u = st3[2];
+            d = dg;
+        };
+        FcSnapStore store;
+        store.from = 1;
+        play(0, 0, nullptr, nullptr, nullptr, -1, parent_fp[0], parent_units[0], parent_digest[0]);
+        play(1, 1, nullptr, &store, nullptr, -1, parent_fp[1], parent_units[1], parent_digest[1]);
+        for (int c = 0; c < 2 && ok; ++c)
+        {
+            const int r = c + 2;
+            const std::vector<ForecastRemoval> adds = { add(a, r) };
+            const std::size_t j = static_cast<std::size_t>(r - 1);
+            if (j >= store.at.size() || store.at[j] == nullptr || store.at[j]->pgs.state == nullptr) { ok = false; break; }
+            play(0, 0, &adds, nullptr, nullptr, -1, fp[c][0], units[c][0], digest[c][0]);
+            if (c == 0) { play(1, 1, &adds, nullptr, &store, r - 1, fp[c][1], units[c][1], digest[c][1]); }
+            else
+            {
+                std::thread t2([&] { play(1, 1, &adds, nullptr, &store, r - 1, fp[c][1], units[c][1], digest[c][1]); });
+                t2.join();
+            }
+        }
     });
     t.join();
     return ok;

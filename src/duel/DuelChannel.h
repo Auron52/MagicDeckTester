@@ -1517,6 +1517,16 @@ bool FcAddResumeOn();
 // of MTG_DUEL_CTR_RESUME), and a different R, so a different FIT depth and forecast output. Carried, R is what the default
 // forecast (no scope) has at each turn: a sound fold of repeated work, and one channel fewer by which the scope moves play.
 bool FcCarryLearnedOn();
+// s12fix-fullresume (logs/duel/s12fix-fullresume.md; MTG_DUEL_FC_FULL_RESUME, DEFAULT ON): FULL RESUME IDENTITY. A forecast
+// game's turn snapshot (FcSnap) also carries the scratch thread's whole per-game state (TurnSolver::SavePerGameState: the
+// id-order hints, the all-paths condemnation accumulator, the continuation-length memo, the plan ledger's shadows, the solve /
+// m1 / game-line / in-window / rollout-game memos, the learned cost model, the route and refine memos, the work counters and the
+// decision epoch), and a resumed game restores it. So MTG_DUEL_CTR_RESUME no longer needs its per-turn cache clear: with both on,
+// every forecast game plays exactly as the DEFAULT forecast (warm caches across its turns), and a resumed game is that game,
+// byte for byte, from the snapshot on -- reuse of play already computed, nothing cut. MTG_DUEL_CTR_RESUME therefore defaults
+// ON when this is on (USER 2027-01-02: "We can enable any reuse that is truly lossless and not redoing playouts we have already
+// done is one of those."); =0 here restores the per-turn-clear scope, and MTG_DUEL_CTR_RESUME then defaults OFF as before.
+bool FcFullResumeOn();
 // s12fix-fitr (FIX-QUEUE #29; MTG_DUEL_FC_R_CARRY, DEFAULT OFF: a play change, USER question; DuelRunner.cpp "THE FIT R CARRY").
 // Every development forecast game counted as a new game, so a FIT deck's model (Unpredictable Cyclone, Merfolk, Midrange Burn)
 // recalibrated R at the first FIT decision of EVERY forecast game -- main, removal / counter / addition counterfactuals alike --
