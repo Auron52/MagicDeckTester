@@ -1,0 +1,119 @@
+decisions (K=8, non-AB): 2973  kinds {'vote': 1473, 'agree': 1255, 'nowin': 245}  searches 139594  cpu-attributed 2966 (307.3 core-h)
+vote decisions: winning worlds mapped to a candidate 9383/9388
+simplified Pick reproduces the played candidate on 1383/1473 votes (the rest: later keys -- idle yields, land tie, death rank, dropping filter)
+
+ESCALATION side at K=8 (paired test on the final cells): alpha 0.1: 719 decisions = 24.2%, alpha 0.2: 608 decisions = 20.5%, alpha 0.3: 75 decisions = 2.5%
+
+K0=4 strict  S1 only         : stop 772/2973 = 26.0% (s1 772, s2 0); same as K8 Pick 716/772 = 92.7%; same as played 713/772; searches saved 12.2%; cpu saved 14.1% (world proxy 10.1%)
+      disagreements: 1 world 14, 1 world (land variant) 2, >=2 worlds 2, turn-only 32, turn-only (land variant) 6
+        S9__Merfolk__Stompy__02 seq 8 A T1: early {land=Secluded Courtyard + 0:Aether Vial} [6, 5, 3, 5, 99, 99, 4, 5] vs K8 {land=Secluded Courtyard + 0:Kumena's Speaker #sweep1} [6, 6, 4, 4, 6, 5, 6, 5]
+        S10__Stompy__Cyclone__00 seq 20 A T2: early {land= + 0:Llanowar Elves} [4, 4, 4, 4, 4, 4, 99, 99] vs K8 {land= + 0:Worldly Tutor + 0:Llanowar Elves #tut1} [5, 5, 5, 5, 5, 6, 6, 6]
+K0=4 strict  S1+S2 a=0.05    : stop 867/2973 = 29.2% (s1 772, s2 95); same as K8 Pick 786/867 = 90.7%; same as played 784/867; searches saved 13.2%; cpu saved 15.0% (world proxy 11.1%)
+      disagreements: 1 world 16, 1 world (land variant) 5, >=2 worlds 7, turn-only 42, turn-only (land variant) 11
+        R13__Stompy__Cyclone__02 seq 17 B T2: early {<pass>} [99, 6, 99, 99, 99, 99, 99, 7] vs K8 {land=Island + 0:Ponder} [99, 99, 99, 6, 5, 7, 6, 7]
+        S9__Cyclone__MBurn__01 seq 19 A T2: early {<pass>} [99, 99, 99, 99, 99, 99, 99, 99] vs K8 {land= + 0:Brainstorm} [99, 99, 99, 99, 99, 99, 4, 4]
+        S9__Cyclone__Merfolk__01 seq 15 A T2: early {<pass>} [99, 8, 99, 99, 99, 99, 99, 99] vs K8 {land=Myriad Landscape + 0:Brainstorm} [6, 6, 7, 99, 7, 7, 5, 99]
+        S9__Merfolk__Stompy__02 seq 8 A T1: early {land=Secluded Courtyard + 0:Aether Vial} [6, 5, 3, 5, 99, 99, 4, 5] vs K8 {land=Secluded Courtyard + 0:Kumena's Speaker #sweep1} [6, 6, 4, 4, 6, 5, 6, 5]
+        S10__Merfolk__Cyclone__01 seq 23 B T2: early {<pass>} [99, 10, 99, 99, 99, 99, 99, 99] vs K8 {land=Watery Grave + 0:Ponder + 5:Curator of Mysteries #rad1} [99, 7, 99, 99, 3, 3, 99, 99]
+        S10__Stompy__Cyclone__00 seq 20 A T2: early {land= + 0:Llanowar Elves} [4, 4, 4, 4, 4, 4, 99, 99] vs K8 {land= + 0:Worldly Tutor + 0:Llanowar Elves #tut1} [5, 5, 5, 5, 5, 6, 6, 6]
+K0=4 strict  S1+S2 a=0.1     : stop 881/2973 = 29.6% (s1 772, s2 109); same as K8 Pick 800/881 = 90.8%; same as played 798/881; searches saved 13.5%; cpu saved 15.4% (world proxy 11.5%)
+      disagreements: 1 world 16, 1 world (land variant) 5, >=2 worlds 7, turn-only 42, turn-only (land variant) 11
+        R13__Stompy__Cyclone__02 seq 17 B T2: early {<pass>} [99, 6, 99, 99, 99, 99, 99, 7] vs K8 {land=Island + 0:Ponder} [99, 99, 99, 6, 5, 7, 6, 7]
+        S9__Cyclone__MBurn__01 seq 19 A T2: early {<pass>} [99, 99, 99, 99, 99, 99, 99, 99] vs K8 {land= + 0:Brainstorm} [99, 99, 99, 99, 99, 99, 4, 4]
+        S9__Cyclone__Merfolk__01 seq 15 A T2: early {<pass>} [99, 8, 99, 99, 99, 99, 99, 99] vs K8 {land=Myriad Landscape + 0:Brainstorm} [6, 6, 7, 99, 7, 7, 5, 99]
+        S9__Merfolk__Stompy__02 seq 8 A T1: early {land=Secluded Courtyard + 0:Aether Vial} [6, 5, 3, 5, 99, 99, 4, 5] vs K8 {land=Secluded Courtyard + 0:Kumena's Speaker #sweep1} [6, 6, 4, 4, 6, 5, 6, 5]
+        S10__Merfolk__Cyclone__01 seq 23 B T2: early {<pass>} [99, 10, 99, 99, 99, 99, 99, 99] vs K8 {land=Watery Grave + 0:Ponder + 5:Curator of Mysteries #rad1} [99, 7, 99, 99, 3, 3, 99, 99]
+        S10__Stompy__Cyclone__00 seq 20 A T2: early {land= + 0:Llanowar Elves} [4, 4, 4, 4, 4, 4, 99, 99] vs K8 {land= + 0:Worldly Tutor + 0:Llanowar Elves #tut1} [5, 5, 5, 5, 5, 6, 6, 6]
+K0=4 strict  S1+S2 a=0.125   : stop 881/2973 = 29.6% (s1 772, s2 109); same as K8 Pick 800/881 = 90.8%; same as played 798/881; searches saved 13.5%; cpu saved 15.4% (world proxy 11.5%)
+      disagreements: 1 world 16, 1 world (land variant) 5, >=2 worlds 7, turn-only 42, turn-only (land variant) 11
+        R13__Stompy__Cyclone__02 seq 17 B T2: early {<pass>} [99, 6, 99, 99, 99, 99, 99, 7] vs K8 {land=Island + 0:Ponder} [99, 99, 99, 6, 5, 7, 6, 7]
+        S9__Cyclone__MBurn__01 seq 19 A T2: early {<pass>} [99, 99, 99, 99, 99, 99, 99, 99] vs K8 {land= + 0:Brainstorm} [99, 99, 99, 99, 99, 99, 4, 4]
+        S9__Cyclone__Merfolk__01 seq 15 A T2: early {<pass>} [99, 8, 99, 99, 99, 99, 99, 99] vs K8 {land=Myriad Landscape + 0:Brainstorm} [6, 6, 7, 99, 7, 7, 5, 99]
+        S9__Merfolk__Stompy__02 seq 8 A T1: early {land=Secluded Courtyard + 0:Aether Vial} [6, 5, 3, 5, 99, 99, 4, 5] vs K8 {land=Secluded Courtyard + 0:Kumena's Speaker #sweep1} [6, 6, 4, 4, 6, 5, 6, 5]
+        S10__Merfolk__Cyclone__01 seq 23 B T2: early {<pass>} [99, 10, 99, 99, 99, 99, 99, 99] vs K8 {land=Watery Grave + 0:Ponder + 5:Curator of Mysteries #rad1} [99, 7, 99, 99, 3, 3, 99, 99]
+        S10__Stompy__Cyclone__00 seq 20 A T2: early {land= + 0:Llanowar Elves} [4, 4, 4, 4, 4, 4, 99, 99] vs K8 {land= + 0:Worldly Tutor + 0:Llanowar Elves #tut1} [5, 5, 5, 5, 5, 6, 6, 6]
+K0=4 strict  S1+S2 a=0.2     : stop 908/2973 = 30.5% (s1 772, s2 136); same as K8 Pick 823/908 = 90.6%; same as played 821/908; searches saved 14.0%; cpu saved 16.0% (world proxy 12.2%)
+      disagreements: 1 world 16, 1 world (land variant) 5, >=2 worlds 7, turn-only 45, turn-only (land variant) 12
+        R13__Stompy__Cyclone__02 seq 17 B T2: early {<pass>} [99, 6, 99, 99, 99, 99, 99, 7] vs K8 {land=Island + 0:Ponder} [99, 99, 99, 6, 5, 7, 6, 7]
+        S9__Cyclone__MBurn__01 seq 19 A T2: early {<pass>} [99, 99, 99, 99, 99, 99, 99, 99] vs K8 {land= + 0:Brainstorm} [99, 99, 99, 99, 99, 99, 4, 4]
+        S9__Cyclone__Merfolk__01 seq 15 A T2: early {<pass>} [99, 8, 99, 99, 99, 99, 99, 99] vs K8 {land=Myriad Landscape + 0:Brainstorm} [6, 6, 7, 99, 7, 7, 5, 99]
+        S9__Merfolk__Stompy__02 seq 8 A T1: early {land=Secluded Courtyard + 0:Aether Vial} [6, 5, 3, 5, 99, 99, 4, 5] vs K8 {land=Secluded Courtyard + 0:Kumena's Speaker #sweep1} [6, 6, 4, 4, 6, 5, 6, 5]
+        S10__Merfolk__Cyclone__01 seq 23 B T2: early {<pass>} [99, 10, 99, 99, 99, 99, 99, 99] vs K8 {land=Watery Grave + 0:Ponder + 5:Curator of Mysteries #rad1} [99, 7, 99, 99, 3, 3, 99, 99]
+        S10__Stompy__Cyclone__00 seq 20 A T2: early {land= + 0:Llanowar Elves} [4, 4, 4, 4, 4, 4, 99, 99] vs K8 {land= + 0:Worldly Tutor + 0:Llanowar Elves #tut1} [5, 5, 5, 5, 5, 6, 6, 6]
+K0=4 abstain S1 only         : stop 936/2973 = 31.5% (s1 936, s2 0); same as K8 Pick 849/936 = 90.7%; same as played 846/936; searches saved 16.5%; cpu saved 19.1% (world proxy 13.3%)
+      disagreements: 1 world 27, 1 world (land variant) 3, >=2 worlds 3, turn-only 46, turn-only (land variant) 8
+        S9__Merfolk__Stompy__02 seq 8 A T1: early {land=Secluded Courtyard + 0:Aether Vial} [6, 5, 3, 5, 99, 99, 4, 5] vs K8 {land=Secluded Courtyard + 0:Kumena's Speaker #sweep1} [6, 6, 4, 4, 6, 5, 6, 5]
+        S10__MBurn__Stompy__00 seq 25 A T2: early {land=Mountain + 0:Searing Blaze>@burn/0/700037/1} [4, 99, 4, 99, 99, 4, 5, 4] vs K8 {land=Mountain} [4, 99, 4, 7, 5, 4, 4, 4]
+        S10__Stompy__Cyclone__00 seq 20 A T2: early {land= + 0:Llanowar Elves} [4, 4, 4, 4, 4, 4, 99, 99] vs K8 {land= + 0:Worldly Tutor + 0:Llanowar Elves #tut1} [5, 5, 5, 5, 5, 6, 6, 6]
+K0=4 abstain S1+S2 a=0.05    : stop 1025/2973 = 34.5% (s1 936, s2 89); same as K8 Pick 913/1025 = 89.1%; same as played 911/1025; searches saved 17.4%; cpu saved 19.9% (world proxy 14.2%)
+      disagreements: 1 world 29, 1 world (land variant) 6, >=2 worlds 8, turn-only 56, turn-only (land variant) 13
+        R13__Stompy__Cyclone__02 seq 17 B T2: early {<pass>} [99, 6, 99, 99, 99, 99, 99, 7] vs K8 {land=Island + 0:Ponder} [99, 99, 99, 6, 5, 7, 6, 7]
+        S9__Cyclone__MBurn__01 seq 19 A T2: early {<pass>} [99, 99, 99, 99, 99, 99, 99, 99] vs K8 {land= + 0:Brainstorm} [99, 99, 99, 99, 99, 99, 4, 4]
+        S9__Cyclone__Merfolk__01 seq 15 A T2: early {<pass>} [99, 8, 99, 99, 99, 99, 99, 99] vs K8 {land=Myriad Landscape + 0:Brainstorm} [6, 6, 7, 99, 7, 7, 5, 99]
+        S9__Merfolk__Stompy__02 seq 8 A T1: early {land=Secluded Courtyard + 0:Aether Vial} [6, 5, 3, 5, 99, 99, 4, 5] vs K8 {land=Secluded Courtyard + 0:Kumena's Speaker #sweep1} [6, 6, 4, 4, 6, 5, 6, 5]
+        S10__MBurn__Stompy__00 seq 25 A T2: early {land=Mountain + 0:Searing Blaze>@burn/0/700037/1} [4, 99, 4, 99, 99, 4, 5, 4] vs K8 {land=Mountain} [4, 99, 4, 7, 5, 4, 4, 4]
+        S10__Merfolk__Cyclone__01 seq 23 B T2: early {<pass>} [99, 10, 99, 99, 99, 99, 99, 99] vs K8 {land=Watery Grave + 0:Ponder + 5:Curator of Mysteries #rad1} [99, 7, 99, 99, 3, 3, 99, 99]
+K0=4 abstain S1+S2 a=0.1     : stop 1038/2973 = 34.9% (s1 936, s2 102); same as K8 Pick 926/1038 = 89.2%; same as played 924/1038; searches saved 17.6%; cpu saved 20.4% (world proxy 14.6%)
+      disagreements: 1 world 29, 1 world (land variant) 6, >=2 worlds 8, turn-only 56, turn-only (land variant) 13
+        R13__Stompy__Cyclone__02 seq 17 B T2: early {<pass>} [99, 6, 99, 99, 99, 99, 99, 7] vs K8 {land=Island + 0:Ponder} [99, 99, 99, 6, 5, 7, 6, 7]
+        S9__Cyclone__MBurn__01 seq 19 A T2: early {<pass>} [99, 99, 99, 99, 99, 99, 99, 99] vs K8 {land= + 0:Brainstorm} [99, 99, 99, 99, 99, 99, 4, 4]
+        S9__Cyclone__Merfolk__01 seq 15 A T2: early {<pass>} [99, 8, 99, 99, 99, 99, 99, 99] vs K8 {land=Myriad Landscape + 0:Brainstorm} [6, 6, 7, 99, 7, 7, 5, 99]
+        S9__Merfolk__Stompy__02 seq 8 A T1: early {land=Secluded Courtyard + 0:Aether Vial} [6, 5, 3, 5, 99, 99, 4, 5] vs K8 {land=Secluded Courtyard + 0:Kumena's Speaker #sweep1} [6, 6, 4, 4, 6, 5, 6, 5]
+        S10__MBurn__Stompy__00 seq 25 A T2: early {land=Mountain + 0:Searing Blaze>@burn/0/700037/1} [4, 99, 4, 99, 99, 4, 5, 4] vs K8 {land=Mountain} [4, 99, 4, 7, 5, 4, 4, 4]
+        S10__Merfolk__Cyclone__01 seq 23 B T2: early {<pass>} [99, 10, 99, 99, 99, 99, 99, 99] vs K8 {land=Watery Grave + 0:Ponder + 5:Curator of Mysteries #rad1} [99, 7, 99, 99, 3, 3, 99, 99]
+K0=4 abstain S1+S2 a=0.125   : stop 1038/2973 = 34.9% (s1 936, s2 102); same as K8 Pick 926/1038 = 89.2%; same as played 924/1038; searches saved 17.6%; cpu saved 20.4% (world proxy 14.6%)
+      disagreements: 1 world 29, 1 world (land variant) 6, >=2 worlds 8, turn-only 56, turn-only (land variant) 13
+        R13__Stompy__Cyclone__02 seq 17 B T2: early {<pass>} [99, 6, 99, 99, 99, 99, 99, 7] vs K8 {land=Island + 0:Ponder} [99, 99, 99, 6, 5, 7, 6, 7]
+        S9__Cyclone__MBurn__01 seq 19 A T2: early {<pass>} [99, 99, 99, 99, 99, 99, 99, 99] vs K8 {land= + 0:Brainstorm} [99, 99, 99, 99, 99, 99, 4, 4]
+        S9__Cyclone__Merfolk__01 seq 15 A T2: early {<pass>} [99, 8, 99, 99, 99, 99, 99, 99] vs K8 {land=Myriad Landscape + 0:Brainstorm} [6, 6, 7, 99, 7, 7, 5, 99]
+        S9__Merfolk__Stompy__02 seq 8 A T1: early {land=Secluded Courtyard + 0:Aether Vial} [6, 5, 3, 5, 99, 99, 4, 5] vs K8 {land=Secluded Courtyard + 0:Kumena's Speaker #sweep1} [6, 6, 4, 4, 6, 5, 6, 5]
+        S10__MBurn__Stompy__00 seq 25 A T2: early {land=Mountain + 0:Searing Blaze>@burn/0/700037/1} [4, 99, 4, 99, 99, 4, 5, 4] vs K8 {land=Mountain} [4, 99, 4, 7, 5, 4, 4, 4]
+        S10__Merfolk__Cyclone__01 seq 23 B T2: early {<pass>} [99, 10, 99, 99, 99, 99, 99, 99] vs K8 {land=Watery Grave + 0:Ponder + 5:Curator of Mysteries #rad1} [99, 7, 99, 99, 3, 3, 99, 99]
+K0=4 abstain S1+S2 a=0.2     : stop 1063/2973 = 35.8% (s1 936, s2 127); same as K8 Pick 947/1063 = 89.1%; same as played 945/1063; searches saved 18.1%; cpu saved 20.9% (world proxy 15.2%)
+      disagreements: 1 world 29, 1 world (land variant) 6, >=2 worlds 8, turn-only 59, turn-only (land variant) 14
+        R13__Stompy__Cyclone__02 seq 17 B T2: early {<pass>} [99, 6, 99, 99, 99, 99, 99, 7] vs K8 {land=Island + 0:Ponder} [99, 99, 99, 6, 5, 7, 6, 7]
+        S9__Cyclone__MBurn__01 seq 19 A T2: early {<pass>} [99, 99, 99, 99, 99, 99, 99, 99] vs K8 {land= + 0:Brainstorm} [99, 99, 99, 99, 99, 99, 4, 4]
+        S9__Cyclone__Merfolk__01 seq 15 A T2: early {<pass>} [99, 8, 99, 99, 99, 99, 99, 99] vs K8 {land=Myriad Landscape + 0:Brainstorm} [6, 6, 7, 99, 7, 7, 5, 99]
+        S9__Merfolk__Stompy__02 seq 8 A T1: early {land=Secluded Courtyard + 0:Aether Vial} [6, 5, 3, 5, 99, 99, 4, 5] vs K8 {land=Secluded Courtyard + 0:Kumena's Speaker #sweep1} [6, 6, 4, 4, 6, 5, 6, 5]
+        S10__MBurn__Stompy__00 seq 25 A T2: early {land=Mountain + 0:Searing Blaze>@burn/0/700037/1} [4, 99, 4, 99, 99, 4, 5, 4] vs K8 {land=Mountain} [4, 99, 4, 7, 5, 4, 4, 4]
+        S10__Merfolk__Cyclone__01 seq 23 B T2: early {<pass>} [99, 10, 99, 99, 99, 99, 99, 99] vs K8 {land=Watery Grave + 0:Ponder + 5:Curator of Mysteries #rad1} [99, 7, 99, 99, 3, 3, 99, 99]
+
+K0=6 strict  S1 only         : stop 661/2973 = 22.2% (s1 661, s2 0); same as K8 Pick 648/661 = 98.0%; same as played 646/661; searches saved 5.2%; cpu saved 6.2% (world proxy 3.6%)
+      disagreements: 1 world 3, 1 world (land variant) 1, >=2 worlds 1, turn-only 7, turn-only (land variant) 1
+        S10__Stompy__Cyclone__00 seq 20 A T2: early {land= + 0:Llanowar Elves} [4, 4, 4, 4, 4, 4, 99, 99] vs K8 {land= + 0:Worldly Tutor + 0:Llanowar Elves #tut1} [5, 5, 5, 5, 5, 6, 6, 6]
+K0=6 strict  S1+S2 a=0.05    : stop 754/2973 = 25.4% (s1 661, s2 93); same as K8 Pick 735/754 = 97.5%; same as played 733/754; searches saved 5.7%; cpu saved 6.7% (world proxy 4.2%)
+      disagreements: 1 world 4, 1 world (land variant) 2, >=2 worlds 2, turn-only 7, turn-only (land variant) 4
+        S9__Cyclone__MBurn__01 seq 19 A T2: early {<pass>} [99, 99, 99, 99, 99, 99, 99, 99] vs K8 {land= + 0:Brainstorm} [99, 99, 99, 99, 99, 99, 4, 4]
+        S10__Stompy__Cyclone__00 seq 20 A T2: early {land= + 0:Llanowar Elves} [4, 4, 4, 4, 4, 4, 99, 99] vs K8 {land= + 0:Worldly Tutor + 0:Llanowar Elves #tut1} [5, 5, 5, 5, 5, 6, 6, 6]
+K0=6 strict  S1+S2 a=0.1     : stop 771/2973 = 25.9% (s1 661, s2 110); same as K8 Pick 751/771 = 97.4%; same as played 749/771; searches saved 5.9%; cpu saved 6.8% (world proxy 4.3%)
+      disagreements: 1 world 4, 1 world (land variant) 2, >=2 worlds 2, turn-only 8, turn-only (land variant) 4
+        S9__Cyclone__MBurn__01 seq 19 A T2: early {<pass>} [99, 99, 99, 99, 99, 99, 99, 99] vs K8 {land= + 0:Brainstorm} [99, 99, 99, 99, 99, 99, 4, 4]
+        S10__Stompy__Cyclone__00 seq 20 A T2: early {land= + 0:Llanowar Elves} [4, 4, 4, 4, 4, 4, 99, 99] vs K8 {land= + 0:Worldly Tutor + 0:Llanowar Elves #tut1} [5, 5, 5, 5, 5, 6, 6, 6]
+K0=6 strict  S1+S2 a=0.125   : stop 772/2973 = 26.0% (s1 661, s2 111); same as K8 Pick 752/772 = 97.4%; same as played 750/772; searches saved 5.9%; cpu saved 6.8% (world proxy 4.3%)
+      disagreements: 1 world 4, 1 world (land variant) 2, >=2 worlds 2, turn-only 8, turn-only (land variant) 4
+        S9__Cyclone__MBurn__01 seq 19 A T2: early {<pass>} [99, 99, 99, 99, 99, 99, 99, 99] vs K8 {land= + 0:Brainstorm} [99, 99, 99, 99, 99, 99, 4, 4]
+        S10__Stompy__Cyclone__00 seq 20 A T2: early {land= + 0:Llanowar Elves} [4, 4, 4, 4, 4, 4, 99, 99] vs K8 {land= + 0:Worldly Tutor + 0:Llanowar Elves #tut1} [5, 5, 5, 5, 5, 6, 6, 6]
+K0=6 strict  S1+S2 a=0.2     : stop 796/2973 = 26.8% (s1 661, s2 135); same as K8 Pick 775/796 = 97.4%; same as played 773/796; searches saved 6.0%; cpu saved 6.9% (world proxy 4.4%)
+      disagreements: 1 world 4, 1 world (land variant) 2, >=2 worlds 2, turn-only 9, turn-only (land variant) 4
+        S9__Cyclone__MBurn__01 seq 19 A T2: early {<pass>} [99, 99, 99, 99, 99, 99, 99, 99] vs K8 {land= + 0:Brainstorm} [99, 99, 99, 99, 99, 99, 4, 4]
+        S10__Stompy__Cyclone__00 seq 20 A T2: early {land= + 0:Llanowar Elves} [4, 4, 4, 4, 4, 4, 99, 99] vs K8 {land= + 0:Worldly Tutor + 0:Llanowar Elves #tut1} [5, 5, 5, 5, 5, 6, 6, 6]
+K0=6 abstain S1 only         : stop 808/2973 = 27.2% (s1 808, s2 0); same as K8 Pick 783/808 = 96.9%; same as played 781/808; searches saved 6.5%; cpu saved 8.4% (world proxy 4.7%)
+      disagreements: 1 world 6, 1 world (land variant) 1, >=2 worlds 1, turn-only 14, turn-only (land variant) 3
+        S10__Stompy__Cyclone__00 seq 20 A T2: early {land= + 0:Llanowar Elves} [4, 4, 4, 4, 4, 4, 99, 99] vs K8 {land= + 0:Worldly Tutor + 0:Llanowar Elves #tut1} [5, 5, 5, 5, 5, 6, 6, 6]
+K0=6 abstain S1+S2 a=0.05    : stop 897/2973 = 30.2% (s1 808, s2 89); same as K8 Pick 866/897 = 96.5%; same as played 864/897; searches saved 7.0%; cpu saved 9.0% (world proxy 5.3%)
+      disagreements: 1 world 7, 1 world (land variant) 2, >=2 worlds 2, turn-only 14, turn-only (land variant) 6
+        S9__Cyclone__MBurn__01 seq 19 A T2: early {<pass>} [99, 99, 99, 99, 99, 99, 99, 99] vs K8 {land= + 0:Brainstorm} [99, 99, 99, 99, 99, 99, 4, 4]
+        S10__Stompy__Cyclone__00 seq 20 A T2: early {land= + 0:Llanowar Elves} [4, 4, 4, 4, 4, 4, 99, 99] vs K8 {land= + 0:Worldly Tutor + 0:Llanowar Elves #tut1} [5, 5, 5, 5, 5, 6, 6, 6]
+K0=6 abstain S1+S2 a=0.1     : stop 913/2973 = 30.7% (s1 808, s2 105); same as K8 Pick 881/913 = 96.5%; same as played 879/913; searches saved 7.2%; cpu saved 9.0% (world proxy 5.4%)
+      disagreements: 1 world 7, 1 world (land variant) 2, >=2 worlds 2, turn-only 15, turn-only (land variant) 6
+        S9__Cyclone__MBurn__01 seq 19 A T2: early {<pass>} [99, 99, 99, 99, 99, 99, 99, 99] vs K8 {land= + 0:Brainstorm} [99, 99, 99, 99, 99, 99, 4, 4]
+        S10__Stompy__Cyclone__00 seq 20 A T2: early {land= + 0:Llanowar Elves} [4, 4, 4, 4, 4, 4, 99, 99] vs K8 {land= + 0:Worldly Tutor + 0:Llanowar Elves #tut1} [5, 5, 5, 5, 5, 6, 6, 6]
+K0=6 abstain S1+S2 a=0.125   : stop 914/2973 = 30.7% (s1 808, s2 106); same as K8 Pick 882/914 = 96.5%; same as played 880/914; searches saved 7.2%; cpu saved 9.0% (world proxy 5.4%)
+      disagreements: 1 world 7, 1 world (land variant) 2, >=2 worlds 2, turn-only 15, turn-only (land variant) 6
+        S9__Cyclone__MBurn__01 seq 19 A T2: early {<pass>} [99, 99, 99, 99, 99, 99, 99, 99] vs K8 {land= + 0:Brainstorm} [99, 99, 99, 99, 99, 99, 4, 4]
+        S10__Stompy__Cyclone__00 seq 20 A T2: early {land= + 0:Llanowar Elves} [4, 4, 4, 4, 4, 4, 99, 99] vs K8 {land= + 0:Worldly Tutor + 0:Llanowar Elves #tut1} [5, 5, 5, 5, 5, 6, 6, 6]
+K0=6 abstain S1+S2 a=0.2     : stop 938/2973 = 31.6% (s1 808, s2 130); same as K8 Pick 905/938 = 96.5%; same as played 903/938; searches saved 7.3%; cpu saved 9.1% (world proxy 5.5%)
+      disagreements: 1 world 7, 1 world (land variant) 2, >=2 worlds 2, turn-only 16, turn-only (land variant) 6
+        S9__Cyclone__MBurn__01 seq 19 A T2: early {<pass>} [99, 99, 99, 99, 99, 99, 99, 99] vs K8 {land= + 0:Brainstorm} [99, 99, 99, 99, 99, 99, 4, 4]
+        S10__Stompy__Cyclone__00 seq 20 A T2: early {land= + 0:Llanowar Elves} [4, 4, 4, 4, 4, 4, 99, 99] vs K8 {land= + 0:Worldly Tutor + 0:Llanowar Elves #tut1} [5, 5, 5, 5, 5, 6, 6, 6]
+

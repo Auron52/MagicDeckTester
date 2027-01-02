@@ -1,0 +1,19 @@
+
+HELD-OUT CHECK: K>8 decisions 48 kinds {'vote': 48} K {16: 33, 12: 15}
+  K0=4 strict  S1 only       : stops 4/48; same pick as K8 1; differ 3 (unscored 0); on held-out worlds 8-15 the early pick wins more 0, fewer 1, equal 2; net -5 held-out worlds
+  K0=4 strict  S1+S2 a=0.1   : stops 10/48; same pick as K8 2; differ 8 (unscored 0); on held-out worlds 8-15 the early pick wins more 0, fewer 3, equal 5; net -7 held-out worlds
+  K0=4 strict  S1+S2 a=0.2   : stops 13/48; same pick as K8 5; differ 8 (unscored 0); on held-out worlds 8-15 the early pick wins more 0, fewer 3, equal 5; net -7 held-out worlds
+  K0=4 abstain S1 only       : stops 5/48; same pick as K8 1; differ 4 (unscored 0); on held-out worlds 8-15 the early pick wins more 0, fewer 2, equal 2; net -6 held-out worlds
+  K0=4 abstain S1+S2 a=0.1   : stops 10/48; same pick as K8 2; differ 8 (unscored 0); on held-out worlds 8-15 the early pick wins more 0, fewer 3, equal 5; net -7 held-out worlds
+  K0=4 abstain S1+S2 a=0.2   : stops 13/48; same pick as K8 5; differ 8 (unscored 0); on held-out worlds 8-15 the early pick wins more 0, fewer 3, equal 5; net -7 held-out worlds
+  K0=6 strict  S1 only       : stops 0/48; same pick as K8 0; differ 0 (unscored 0); on held-out worlds 8-15 the early pick wins more 0, fewer 0, equal 0; net +0 held-out worlds
+  K0=6 strict  S1+S2 a=0.1   : stops 6/48; same pick as K8 2; differ 4 (unscored 0); on held-out worlds 8-15 the early pick wins more 0, fewer 1, equal 3; net -1 held-out worlds
+  K0=6 strict  S1+S2 a=0.2   : stops 9/48; same pick as K8 5; differ 4 (unscored 0); on held-out worlds 8-15 the early pick wins more 0, fewer 1, equal 3; net -1 held-out worlds
+  K0=6 abstain S1 only       : stops 0/48; same pick as K8 0; differ 0 (unscored 0); on held-out worlds 8-15 the early pick wins more 0, fewer 0, equal 0; net +0 held-out worlds
+  K0=6 abstain S1+S2 a=0.1   : stops 6/48; same pick as K8 2; differ 4 (unscored 0); on held-out worlds 8-15 the early pick wins more 0, fewer 1, equal 3; net -1 held-out worlds
+  K0=6 abstain S1+S2 a=0.2   : stops 9/48; same pick as K8 5; differ 4 (unscored 0); on held-out worlds 8-15 the early pick wins more 0, fewer 1, equal 3; net -1 held-out worlds
+
+  ESCALATION (K=8 -> 12), judged on held-out worlds 12-15:
+    paired a=0.1 fires: {'fires': 30, 'equal': 3, 'same': 27}; net +0 held-out worlds (of 4 per changed decision)
+    paired a=0.2 fires: {'fires': 29, 'equal': 2, 'same': 27}; net +0 held-out worlds (of 4 per changed decision)
+    every vote: {'fires': 33, 'equal': 3, 'same': 30}; net +0 held-out worlds (of 4 per changed decision)

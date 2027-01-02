@@ -1,0 +1,30 @@
+
+DISCRIMINATION (stop group vs escalate group; negative = the early pick loses held-out worlds):
+  K0=4 vs K1=5 (held-out 5..7) strict  S1                    : stop: 1133 dec, 22 differ, net -2 worlds = -0.06%/dec; escalate: 1578 dec, 137 differ, net -9 worlds = -0.19%/dec
+  K0=4 vs K1=5 (held-out 5..7) strict  S1+S2 a=0.2 ss=1      : stop: 1265 dec, 32 differ, net -4 worlds = -0.11%/dec; escalate: 1446 dec, 127 differ, net -7 worlds = -0.16%/dec
+  K0=4 vs K1=5 (held-out 5..7) strict  S1+S2 a=0.2 ss=0      : stop: 1991 dec, 118 differ, net -9 worlds = -0.15%/dec; escalate: 720 dec, 41 differ, net -2 worlds = -0.09%/dec
+  K0=4 vs K1=5 (held-out 5..7) abstain S1+S2 a=0.2 ss=1      : stop: 1578 dec, 48 differ, net -3 worlds = -0.06%/dec; escalate: 1133 dec, 112 differ, net -7 worlds = -0.21%/dec
+  K0=4 vs K1=6 (held-out 6..7) strict  S1                    : stop: 1133 dec, 41 differ, net -1 worlds = -0.04%/dec; escalate: 1578 dec, 226 differ, net -8 worlds = -0.25%/dec
+  K0=4 vs K1=6 (held-out 6..7) strict  S1+S2 a=0.2 ss=1      : stop: 1265 dec, 61 differ, net -2 worlds = -0.08%/dec; escalate: 1446 dec, 206 differ, net -7 worlds = -0.24%/dec
+  K0=4 vs K1=6 (held-out 6..7) strict  S1+S2 a=0.2 ss=0      : stop: 1991 dec, 202 differ, net -3 worlds = -0.08%/dec; escalate: 720 dec, 65 differ, net -6 worlds = -0.42%/dec
+  K0=4 vs K1=6 (held-out 6..7) abstain S1+S2 a=0.2 ss=1      : stop: 1578 dec, 85 differ, net -3 worlds = -0.10%/dec; escalate: 1133 dec, 184 differ, net -6 worlds = -0.26%/dec
+  K0=4 vs K1=7 (held-out 7..7) strict  S1                    : stop: 1133 dec, 54 differ, net -2 worlds = -0.18%/dec; escalate: 1578 dec, 302 differ, net -7 worlds = -0.44%/dec
+  K0=4 vs K1=7 (held-out 7..7) strict  S1+S2 a=0.2 ss=1      : stop: 1265 dec, 81 differ, net -4 worlds = -0.32%/dec; escalate: 1446 dec, 275 differ, net -5 worlds = -0.35%/dec
+  K0=4 vs K1=7 (held-out 7..7) strict  S1+S2 a=0.2 ss=0      : stop: 1991 dec, 266 differ, net -7 worlds = -0.35%/dec; escalate: 720 dec, 90 differ, net -2 worlds = -0.28%/dec
+  K0=4 vs K1=7 (held-out 7..7) abstain S1+S2 a=0.2 ss=1      : stop: 1578 dec, 111 differ, net -5 worlds = -0.32%/dec; escalate: 1133 dec, 247 differ, net -4 worlds = -0.35%/dec
+  K0=5 vs K1=7 (held-out 7..7) strict  S1                    : stop: 1050 dec, 29 differ, net -1 worlds = -0.10%/dec; escalate: 1667 dec, 203 differ, net -5 worlds = -0.30%/dec
+  K0=5 vs K1=7 (held-out 7..7) strict  S1+S2 a=0.2 ss=1      : stop: 1191 dec, 48 differ, net -3 worlds = -0.25%/dec; escalate: 1526 dec, 184 differ, net -3 worlds = -0.20%/dec
+  K0=5 vs K1=7 (held-out 7..7) strict  S1+S2 a=0.2 ss=0      : stop: 1930 dec, 171 differ, net -7 worlds = -0.36%/dec; escalate: 787 dec, 61 differ, net +1 worlds = +0.13%/dec
+  K0=5 vs K1=7 (held-out 7..7) abstain S1+S2 a=0.2 ss=1      : stop: 1498 dec, 64 differ, net -3 worlds = -0.20%/dec; escalate: 1219 dec, 169 differ, net -3 worlds = -0.25%/dec
+  K0=6 vs K1=7 (held-out 7..7) strict  S1                    : stop: 947 dec, 10 differ, net -1 worlds = -0.11%/dec; escalate: 1770 dec, 119 differ, net -3 worlds = -0.17%/dec
+  K0=6 vs K1=7 (held-out 7..7) strict  S1+S2 a=0.2 ss=1      : stop: 1081 dec, 17 differ, net -2 worlds = -0.19%/dec; escalate: 1636 dec, 112 differ, net -2 worlds = -0.12%/dec
+  K0=6 vs K1=7 (held-out 7..7) strict  S1+S2 a=0.2 ss=0      : stop: 1823 dec, 89 differ, net -6 worlds = -0.33%/dec; escalate: 894 dec, 40 differ, net +2 worlds = +0.22%/dec
+  K0=6 vs K1=7 (held-out 7..7) abstain S1+S2 a=0.2 ss=1      : stop: 1443 dec, 23 differ, net -2 worlds = -0.14%/dec; escalate: 1274 dec, 106 differ, net -2 worlds = -0.16%/dec
+  K0=3 vs K1=5 (held-out 5..7) strict  S1                    : stop: 1328 dec, 72 differ, net -15 worlds = -0.38%/dec; escalate: 1374 dec, 257 differ, net -25 worlds = -0.61%/dec
+  K0=3 vs K1=5 (held-out 5..7) strict  S1+S2 a=0.2 ss=1      : stop: 1451 dec, 99 differ, net -18 worlds = -0.41%/dec; escalate: 1251 dec, 230 differ, net -22 worlds = -0.59%/dec
+  K0=3 vs K1=5 (held-out 5..7) strict  S1+S2 a=0.2 ss=0      : stop: 2131 dec, 258 differ, net -34 worlds = -0.53%/dec; escalate: 571 dec, 71 differ, net -6 worlds = -0.35%/dec
+  K0=3 vs K1=5 (held-out 5..7) abstain S1+S2 a=0.2 ss=1      : stop: 1678 dec, 123 differ, net -18 worlds = -0.36%/dec; escalate: 1024 dec, 206 differ, net -24 worlds = -0.78%/dec
+  K0=3 vs K1=6 (held-out 6..7) strict  S1                    : stop: 1328 dec, 95 differ, net -10 worlds = -0.38%/dec; escalate: 1374 dec, 316 differ, net -19 worlds = -0.69%/dec
+  K0=3 vs K1=6 (held-out 6..7) strict  S1+S2 a=0.2 ss=1      : stop: 1451 dec, 129 differ, net -11 worlds = -0.38%/dec; escalate: 1251 dec, 282 differ, net -18 worlds = -0.72%/dec
+  K0=3 vs K1=6 (held-out 6..7) strict  S1+S2 a=0.2 ss=0      : stop: 2131 dec, 327 differ, net -21 worlds = -0.49%/dec; escalate: 571 dec, 84 differ, net -8 worlds = -0.70%/dec
+  K0=3 vs K1=6 (held-out 6..7) abstain S1+S2 a=0.2 ss=1      : stop: 1678 dec, 160 differ, net -12 worlds = -0.36%/dec; escalate: 1024 dec, 252 differ, net -19 worlds = -0.93%/dec
