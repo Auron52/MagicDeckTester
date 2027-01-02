@@ -5,6 +5,7 @@
 #include "../../core/GameState.h"
 #include "../../core/SpellEffects.h"   // LandWouldEnterTapped, LegendCopiesInterchangeable, CardHasSubtype
 #include <algorithm>
+#include <bit>   // std::popcount (MSVC has no __builtin_popcount)
 #include <map>
 
 namespace duelprune
@@ -135,8 +136,8 @@ int TappedRank(const Opt& o)
 }
 int ColourScore(const Opt& o, std::uint32_t deck)
 {
-    const int in_deck = __builtin_popcount(o.colours & deck);
-    const int total = __builtin_popcount(o.colours);
+    const int in_deck = std::popcount(static_cast<unsigned>(o.colours & deck));
+    const int total = std::popcount(static_cast<unsigned>(o.colours));
     return in_deck * 10 + total;
 }
 }  // namespace
