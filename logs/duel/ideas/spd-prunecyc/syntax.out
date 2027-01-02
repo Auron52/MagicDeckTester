@@ -1,0 +1,16 @@
+box_lane: 12:53 running on 1 slot(s), MTG_RSS_CAP_GB=4: bash /workspaces/MagicDeckTester/.claude/worktrees/spd-prunecyc/logs/duel/ideas/spd-prunecyc/syntax.sh
+== src/ai/duel/CycloneDuel.cpp 12:53:46
+rc=0
+== src/ai/duel/EnchantedEveningDuel.cpp 12:54:22
+rc=0
+== test/unit/test_spd_prunecyc.cpp 12:54:59
+rc=0
+== src/ai/DecisionProviders.cpp 12:55:44
+/workspaces/MagicDeckTester/.claude/worktrees/spd-prunecyc/src/ai/DecisionProviders.cpp: In function 'constexpr bool {anonymous}::AaV2EveryStepOnce()':
+/workspaces/MagicDeckTester/.claude/worktrees/spd-prunecyc/src/ai/DecisionProviders.cpp:60669:35: warning: arithmetic between different enumeration types '{anonymous}::AaOrderSlot' and '{anonymous}::AaV2Act' is deprecated [-Wdeprecated-enum-enum-conversion]
+60669 |     return kAaV2Steps == kAaSlots + kAaActs;
+      |                          ~~~~~~~~~^~~~~~~~~
+rc=0
+== src/ai/TurnSolver.cpp 12:56:55
+rc=0
+ALL_RC=0
