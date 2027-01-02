@@ -158,6 +158,9 @@ the graveyard. The Gods rule 4 with `MTG_GODS_RETRIEVAL_DREDGE` (the USER's stri
   the guard: 5.92, 0 unwon). Selected losses, so not an estimate of the overall effect.
 - RUNNING `b4` (`blind5.sh`, `cmpG.py`): rules 15, 7 and 13, all WITH the guard, on the `b2` games less bl|00220. The unguarded `12` and `13`
   reruns were stopped as out of date. Then the winner against today's engine on the `b3` seeds.
+- RESULT `b4`, 399 games, guard keeping three cards, against today's engine: **rule `15` -0.9474 (SE 0.0702; 47 slower / 244 faster), unwon
+  78 -> 28, 0.919x units**; rule `13` (draws instead of Troll / Imp when Replenish is held and lands are short) -0.9950 (SE 0.0694), unwon 22.
+  15 minus 13: +0.0476 (SE 0.0321), not resolved. Rule 7 is still running (276 games: 15 minus 7 is -0.1123, SE 0.0729).
 - **USER 2027-01-02, running low:** *"We should be careful when running out of cards in the deck. Usually we should stop when we have 5 or so
   cards left and start drawing normally."* `MTG_GODS_DECK_GUARD` is now the number of cards a dredge must leave (0 = off). `b4` above ran
   with 3; `chainH.sh` checks that 3 still plays the same in the new build, then runs rule 15 with 5 on the same games (`b4-g15k5`).
