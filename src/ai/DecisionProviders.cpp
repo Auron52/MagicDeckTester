@@ -50,6 +50,83 @@
 #include "CastOrderPin.h"           // the Elves engine trial pins its forced order (castorderpin::Scope)
 #include "BoardIdentity.h"          // BoardHash: the Elves engine pay check's / the coin route's per-board memo
 
+// ---- COLOUR BEATS THE LAND COUNT (USER 2026-10-10, cross-deck): "Colour beats the land count is correct." -- a land that
+// gives a KEPT spell a colour nothing on the board or already kept provides is kept even past the land quota.
+namespace landcover
+{
+// Ten bits: bit c = colour c for any spell, bit c + 5 = colour c for a creature spell.
+unsigned Both(unsigned m) { return m | (m << 5); }
+unsigned Bits(const std::vector<Color>& v)
+{
+    unsigned m = 0;
+    for (Color c : v) { if (c != Color::Colorless) { m |= 1u << static_cast<unsigned>(c); } }
+    return m;
+}
+// The plain colours (bits 0-4) of a land in hand. A fetchland gives those of the lands it can still find in our library
+// (HandFixingProduces): cards.json lists none for Flooded Strand and Arid Mesa.
+unsigned HandColours(const GameState& s, int me, const CardDefinition& d) { return Bits(HandFixingProduces(s, me, d)); }
+unsigned HandLand(const GameState& s, int me, const CardDefinition& d)
+{
+    const unsigned m = HandColours(s, me, d);
+    return d.params.colored_creature_only ? m << 5 : Both(m);
+}
+// Hybrid pips are skipped: either half pays them.
+unsigned Spell(const CardDefinition& d)
+{
+    const ManaCost& mc = d.card.m_mana_cost;
+    int flat[5] = { mc.white, mc.blue, mc.black, mc.red, mc.green };
+    for (int k = 0; k < mc.hybrid_count && k < 6; ++k)
+    { const int a = mc.hybrid_pair[k] >> 4; if (a >= 0 && a < 5) { --flat[a]; } }
+    unsigned m = 0;
+    for (int c = 0; c < 5; ++c) { if (flat[c] > 0) { m |= 1u << c; } }
+    return d.card.IsCreature() ? m << 5 : m;
+}
+unsigned Board(const GameState& s, int me)
+{
+    unsigned m = 0;
+    for (const Permanent& p : s.battlefield)
+    {
+        const CardDefinition* d = p.controller_index == me && !p.def_absent ? CardDatabase::Instance().LookupCached(p.card) : nullptr;
+        if (d == nullptr) { continue; }
+        if (d->params.is_land_aura)
+        {
+            const std::vector<Color>& v = LandAuraProducesFor(*d, p);
+            if (d->params.land_aura_extra_mana > 0) { m |= v.empty() ? 1023u : Both(Bits(v)); }
+        }
+        else if (!d->params.fetch_land_types.empty()) { m |= HandLand(s, me, *d); }   // not cracked yet
+        else if (d->card.IsLand() || d->params.mana_rock || d->tmpl == CardTemplate::ManaDork)
+        {
+            const unsigned b = Bits(EffectiveProducesFor(s, me, *d, &p));
+            m |= d->params.colored_creature_only ? b << 5 : Both(b);
+        }
+    }
+    return m;
+}
+// Moves to the front of `lands` (best kept first) the lands that give a missing colour of `need`, most new colours first and the
+// list's own order on a tie. Returns how many: the quota is at least that.
+int First(std::vector<int>& lands, unsigned need, unsigned have, const std::function<unsigned(int)>& mask)
+{
+    std::size_t k = 0;
+    while (k < lands.size())
+    {
+        std::size_t best = k;
+        int gain = 0;
+        for (std::size_t j = k; j < lands.size(); ++j)
+        {
+            const unsigned m = mask(lands[j]) & need & ~have;
+            const int g = std::popcount((m | (m >> 5)) & 31u);
+            if (g > gain) { gain = g; best = j; }
+        }
+        if (gain == 0) { break; }
+        have |= mask(lands[best]);
+        std::rotate(lands.begin() + static_cast<std::ptrdiff_t>(k), lands.begin() + static_cast<std::ptrdiff_t>(best),
+                    lands.begin() + static_cast<std::ptrdiff_t>(best) + 1);
+        ++k;
+    }
+    return static_cast<int>(k);
+}
+}   // namespace landcover
+
 static bool FirebreathingFullOrderOn()
 {
     static const bool on = EnvOn("MTG_FIREBREATHING_FULL_ORDER", true); // DEFAULT ON after the 2026-12-31 1000/500 holdout; =0 restores the prior order
