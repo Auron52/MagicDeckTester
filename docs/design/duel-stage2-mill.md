@@ -199,9 +199,12 @@ cases; added to `CMakeLists.txt`).
 `g++ -fsyntax-only` through `scripts/box_lane.sh --slots 1 --cap-gb 4`, with the ctl-int13k Release
 compile_commands, over: `test/unit/test_duel_stage2_mill.cpp`, `src/ai/duel/MillDuel.cpp`, `src/duel/DuelChannel.cpp`,
 `src/ai/duel/OpponentResponses.cpp` (which includes OffTurnResponses.inc / OwnInstantWindow.inc), and
-`src/duel/DuelRunner.cpp` (which includes DuelSplit.inc). Result: see the commit that follows this doc (section 5b is
-appended when the lane job finishes). Script: `build/scratch/idea-s2-mill/syntax.py`; logs in
-`build/scratch/idea-s2-mill/logs/`.
+`src/duel/DuelRunner.cpp` (which includes DuelSplit.inc). Script: `build/scratch/idea-s2-mill/syntax.py`.
+- Run 1 (`build/scratch/idea-s2-mill/syntax1.out`): MillDuel.cpp, DuelChannel.cpp, OpponentResponses.cpp (with its .inc
+  files) **clean**. Two errors, fixed in `cbdabb767f`: the test helper `Library(...)` clashed with the `Library` class
+  (renamed `FillLibrary`), and `DuelSplit.inc` LocalPeer::Brief names its XInfo parameter `X` (it was written `x`).
+- Run 2 (`build/scratch/idea-s2-mill/syntax2.out`): the test file and DuelRunner.cpp re-checked after the fix. It was
+  still queued in the lane when this doc was last committed. Read the file's `EXIT` line before integrating.
 
 Anonymous-namespace scan (by hand):
 - `OpponentIsDuelSide` (MillDuel.cpp) is used only in that TU.
