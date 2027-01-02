@@ -2109,3 +2109,23 @@ LIFE_TIE, suspend valuation, vote key 2, Ponder fork, forecast settings, prunes 
 - Memspike agent runs its identity arms inside mtg-int13kd (MTG_PB_LAZY_CANDS=1 vs 0) once int13kd is built.
 - Next: validator for int13k-d (units + int13kb/kc/kd repro lists); then int13k-e validation; set 11 (144/320 at 22:37Z) continues.
 - New USER Qs: STOMPY_THREAT keep ON?; FC_R_CARRY ON after verify?; FIT_CAL_ZERO ON if zero_same==zero_verified?
+
+## Status 2027-01-02 ~09:00Z (pre-compact #4)
+- int13k-d BUILT rc=0 05:52Z: build/scratch/int13kd/mtg-int13kd (sha 977646b5...) + mtg-test-int13kd. Units 6473/6483: 3 memspike test-only
+  (fixed 69d88372fa), 6 test issues + 1 REAL defect, all handled on wip/s12fix-utfix (see below). Repro validation: 6/42 done
+  (validator #2 from build/scratch/int13kd/validation-handoff.md; driver PID 1557705, rep/<tag>/DONE, rep/ALL.DONE; results in VALIDATION.md).
+- wip/ctl-int13ke now 9e201dfc89 = 1cc4760de5 (int13k-d + tiefix + fitr + calzero) + memspike test fix f524afc7ec + s12fix-utfix
+  (MTG_DUEL_LORD_EVASION_LIVE ON: lord evasion grants now reach the other side's projections; kb-lethal1 root cause).
+  Main build (ctl-int13k at 1cc4760de5, chain_build.sh -> int13ke/logs/build.DONE) then follow-up build followup_build2.sh
+  (checkout 9e201dfc89, incremental -> logs/build2.DONE, binaries mtg-int13ke / mtg-test-int13ke).
+- memspike-fix DONE: play identical lazy vs eager inside int13kd (both seats); round-1 RSS flat (spike is round 4); record on wip/memspike-fix.
+- Agents running: int13k-d repro validator #2; s12fix-manaland (early-land thresholds in MANA, per-deck placeholders, flag OFF);
+  s12fix-fullresume (full forecast resume identity; default ON if identity proven).
+- USER rulings 2027-01-02 (verbatim in logs/duel/set11-review/FIX-BRIEF.md): no significant counterfactual cuts (CF_ALLOW stays OFF);
+  calibration-cost flags ON if same decisions with less time; early-land thresholds in mana; lossless reuse defaults ON (incl. CTR_RESUME
+  once full identity is shown).
+- Next: int13k-e validation (units, memspike 3/3, kb-lethal1, verify arms for FC_R_CARRY / FIT_CAL_ZERO / FIT_CAL_REUSE -> ON if identical);
+  merge manaland + fullresume as int13k-f; set 11 DONE -> AB analysis + rerun 25 dropped EE-Cyclone jobs (dropped_eec.txt) + S10r__EE__Cyclone__01.
+- Open USER Qs: Force of Vigor 0-counter Vial (a/b/c, rec c); Cyclone cycler conservation (a/b/c, default a, lean b); self-Remand on surplus
+  Cyclone (ruling conflict, OFF); Stompy threat ranking ON?; per-deck mana thresholds (placeholders Stompy 3/4, Merfolk 3/4, EE 3/5,
+  Cyclone 4/6, MBurn 3/4; elves count as mana).
