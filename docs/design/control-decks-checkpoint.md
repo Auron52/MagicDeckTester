@@ -2129,3 +2129,17 @@ LIFE_TIE, suspend valuation, vote key 2, Ponder fork, forecast settings, prunes 
 - Open USER Qs: Force of Vigor 0-counter Vial (a/b/c, rec c); Cyclone cycler conservation (a/b/c, default a, lean b); self-Remand on surplus
   Cyclone (ruling conflict, OFF); Stompy threat ranking ON?; per-deck mana thresholds (placeholders Stompy 3/4, Merfolk 3/4, EE 3/5,
   Cyclone 4/6, MBurn 3/4; elves count as mana).
+
+## Status 2027-01-02 ~10:40Z (idea fan-out)
+- USER 01-02: double usage until 2027-01-04 00:00Z; front-load inference (designs, code ahead of integration, next-set audits).
+  Shared briefs: logs/duel/ideas/IDEAS-BRIEF.md, STAGE2-BRIEF.md; index of branches/flags/syntax/repros: logs/duel/ideas/INDEX.md.
+- Idea agents done (all wip/idea-*, based on int13ke 9e201dfc89): nextset (proposal: Delver Counterspell, 8 Rack, Dragonstorm, Mill,
+  White Knights), timectl (per-move cost; AI turn p50 191 CPU-s, 69% over 60 s), mburn, worlds, quality, reuse, fcfid, winprob, cyclone,
+  nck (+N4/N3), s2-dragonstorm, s2-mill, s2-wknights, s2-delver (continuing: modal counters / trigger windows), xdeck rules.
+  Running: s2-8rack, wk-engine (Bodyguard/Swords/Silverblade), int13k-f merge agent.
+- s12fix-manaland (53d758c562) and s12fix-fullresume (56cbd2b8ac, FULL_RESUME + CTR_RESUME ON, identity test is the gate) done.
+- int13k-d repros: 8/42 judged (build/scratch/int13kd/VALIDATION.md); driver stopped 09:12Z, remainder moves to int13k-e/f.
+- int13k-e full build at 447/719 (lane 2 slots); followup_build2.sh adds utfix + memspike test fix after it.
+- Plan: int13k-f (= int13ke + manaland + fullresume + idea branches) built as the big job on all cores once set 11 (309/320) ends.
+- FIX-QUEUE new: #31-#36 (MBurn LUTS re-entry = fixed by s11fix-vote2; DCOST in set 12; EOT-window tie; kb-sbA1 = Cyclone forecast
+  overrun; NC-K "complete" test ignores truncation).
