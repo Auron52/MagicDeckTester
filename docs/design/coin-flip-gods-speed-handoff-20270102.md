@@ -83,10 +83,11 @@ development seeds: confirm the final number on new ones.
   on dredge.
 - **Worth checking in both, not proven for either:** one decision may run up to 25 times its budget
   (`kOverrunBudgetMult` in `src/ai/TurnSolver.cpp`). In Cantrips, such decisions are where the slow games come from.
-- **The Cantrips branch** (`wip/cantrips-perf-20270102-claude`, unverified) has a shared-engine change,
-  `MTG_PREP_TRUNC_EXACT`. It lets finished results be saved and reused when the budget ran out at the end; five slow
-  Cantrips games took 0.58x the CPU with the same wins. Test whether it helps your decks, but let the Cantrips work
-  land it. Its other switch, `MTG_NATIVE_WINDOW_TWIN_FOLD`, isn't proven sound, so don't build on it.
+- **Don't build on the Cantrips branch yet** (`wip/cantrips-perf-20270102-claude`). Its `MTG_PREP_TRUNC_EXACT` lets
+  finished results be saved and reused when the budget ran out at the end, and five slow Cantrips games took 0.58x the
+  CPU with the same wins. But a unit test fails with the branch's two changes on, and it isn't known yet whether that is
+  harmless or means poor results are being reused. The other change, `MTG_NATIVE_WINDOW_TWIN_FOLD`, isn't proven sound
+  either. Both are on by default there. The idea may apply to your decks once the Cantrips work has settled it.
 
 ## Work in flight that touches these decks
 
