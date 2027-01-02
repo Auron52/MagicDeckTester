@@ -170506,7 +170506,22 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
         // first winning entry in the unchanged complete candidate order.
         const Plan* proto = cands.Proto(i);
         if (proto != nullptr ? proto->wins_this_turn : cands.Shared(i).wins_this_turn)
-        { Plan win = cands[i]; report(state.turn_number, depth - 1); return win; }
+        {
+            Plan win = cands[i];
+            // The projection prices damage, not our own loss on the way to it. A plan that draws from an empty
+            // library loses at the next priority (CR 104.3c), before the combat the projection counts on: Gods
+            // seed 9300385 T5 resolved Replenish with lethal on board, then took "Magus of the Bazaar, attack"
+            // here with one card left. The committed decision pays for the trial apply, as EdfComboOffShortcut's
+            // does; an entry that kills us is left to the scored passes below, which see the loss.
+            if (enforce_budget && !win.actions.empty())
+            {
+                GameState trial = state;
+                ApplyPlanDirect(trial, win, is_pre_combat);
+                if (SelfHasLostUnderModel(trial) && !OpponentHasLost(trial)) { continue; }
+            }
+            report(state.turn_number, depth - 1);
+            return win;
+        }
     }
 
     // ---- THE SEARCH QUERIES THE COMBO OFF RULE (see EdfComboOffShortcut above) -----------------

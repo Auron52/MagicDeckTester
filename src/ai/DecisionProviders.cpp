@@ -39452,12 +39452,41 @@ bool GodsProvider::DredgeSearchAlwaysSingleton() const
 // come, plus MTG_GODS_DECK_GUARD_EXTRA. USER 2027-01-02: "Usually we should stop when we have 5 or so cards
 // left and start drawing normally", then "Let's perhaps keep 8-<current turn> so that we can go the
 // distance", "Though I suppose that doesn't allow us to draw + discard" (the extra: two per draw spell).
-static int GodsDeckGuard(const GameState& s)
+// TRIAL, DEFAULT OFF: MTG_GODS_PURPHOROS=1. USER 2027-01-02: "You need one of the Purporos cards in particular
+// available to go off", "We need to empty our library or hand a bit more aggressively if neither are in the
+// graveyard", "we should leave extra library space if they are in hand to draw + discard and if they are in
+// the deck we should dredge more". Ready = one in the graveyard or on the battlefield.
+enum class GodsPurph { Ready, InHand, InLibrary };
+static bool GodsPurphorosOn()
+{ static const bool on = EnvOn("MTG_GODS_PURPHOROS"); return on; }
+static bool IsPurphoros(const Card& c)
+{ return c.m_name == "Purphoros, God of the Forge" || c.m_name == "Purphoros, Bronze-Blooded"; }
+static GodsPurph GodsPurphorosState(const GameState& s, int controller)
+{
+    const Player& pl = s.players[static_cast<std::size_t>(controller)];
+    if (std::any_of(pl.graveyard.begin(), pl.graveyard.end(), IsPurphoros)) { return GodsPurph::Ready; }
+    for (const Permanent& p : s.battlefield)
+    { if (p.controller_index == controller && IsPurphoros(p.card)) { return GodsPurph::Ready; } }
+    return std::any_of(pl.hand.begin(), pl.hand.end(), IsPurphoros) ? GodsPurph::InHand : GodsPurph::InLibrary;
+}
+
+static int GodsDeckGuard(const GameState& s, int controller)
 {
     static const bool by_turn = EnvOn("MTG_GODS_DECK_GUARD_TURNS");
     static const int fixed = EnvInt("MTG_GODS_DECK_GUARD", 0);
     static const int extra = EnvInt("MTG_GODS_DECK_GUARD_EXTRA", 0);
-    return by_turn ? std::max(0, 8 - s.turn_number) + extra : fixed;
+    if (!by_turn) { return fixed; }
+    const int turns = std::max(0, 8 - s.turn_number);
+    if (GodsPurphorosOn())
+    {
+        switch (GodsPurphorosState(s, controller))
+        {
+            case GodsPurph::InHand:    return turns + extra + 2;        // room for one more draw + discard
+            case GodsPurph::InLibrary: return std::min(turns, 2);       // dig deeper for it
+            case GodsPurph::Ready:     break;
+        }
+    }
+    return turns + extra;
 }
 
 // The automatic upkeep Magus stands down when its draws plus this draw step would empty the library (fixed
@@ -39505,7 +39534,7 @@ static std::vector<int> GodsDredgeCandidatesForRule(
     }
 
     const Player& pl = s.players[controller];
-    const int deck_guard = GodsDeckGuard(s);
+    const int deck_guard = GodsDeckGuard(s, controller);
     int best = 0;
     int best_mill = -1;
     int loam = 0;
@@ -39714,6 +39743,12 @@ static std::vector<int> GodsDiscardOrder(const GameState& s, int controller)
     std::vector<int> tiers(pl.hand.size());
     for (int i = 0; i < static_cast<int>(pl.hand.size()); ++i)
     { tiers[static_cast<std::size_t>(i)] = GodsDiscardTier(pl, i, protected_replenish, gods_first); }
+    // MTG_GODS_PURPHOROS: with none in the graveyard or in play, the one in hand is the first discard.
+    if (GodsPurphorosOn() && GodsPurphorosState(s, controller) == GodsPurph::InHand)
+    {
+        for (std::size_t i = 0; i < tiers.size(); ++i)
+        { if (IsPurphoros(pl.hand[i])) { tiers[i] = -1; break; } }
+    }
     // Dredge trials 11 and 13-15: keep the one Loam we want to cast. It ranks above lands
     // (USER 2027-01-01: "I would keep the loam you need over 1 extra land. We can just bring it back
     // along with friends with loam.") and below the protected Replenish; every other card keeps its place.
