@@ -675,6 +675,13 @@ std::vector<int> CipherProvider::CleanupDiscardCandidates(
 // we are missing one of the pieces? It should at least fill in a ponder." / "This is more of a replacement than an
 // insertion in the list." So the tutor that finds a missing piece takes that piece's own line.
 // Reads our hand and board and the opponent's public board; never the library, the coin tape or a spawn schedule.
+// Keep lines, last to go first (a permanent of ours fills its line): two lands by colour; the kill; Tavern; Efreet; the third
+// land; Chance Encounter and the fourth land while Braingeyser or Tavern is missing; Stitch; Yusri; a Thumb with Stitch or a
+// live Fiery; a live Fiery; a second Braingeyser; one more land below seven; a Thumb with a weaker partner; a second Tavern.
+// Everything else goes by BucketShedNames.
+// Measured 2027-01-01, d5 b20, mulligan hands only. Yusri after Stitch instead of among the spares: 1200 fresh hands holding
+// Yusri or Gamble, 40 faster / 9 slower, -0.040 turns (se 0.009). Not better: Chance only with an Efreet route, the fourth
+// land over Stitch, Chance below the flip cards (800 hands each, +0.005 to +0.013).
 
 const std::vector<std::string>& CoinFlipProvider::BucketShedNames()
 {
@@ -749,6 +756,7 @@ std::vector<int> CoinFlipProvider::BucketShedOrder(const GameState& s)
     lands_to(3);
     if (backup) { k.TakeNamed(kChance); lands_to(4); }
     k.TakeNamed(kStitch);
+    k.TakeNamed(kYusri);
     if (!thumb_ours && flips) { k.TakeNamed(kThumb); }
     if (fiery_live) { k.TakeNamed(kFiery); }
     k.TakeNamed(kGeyser);

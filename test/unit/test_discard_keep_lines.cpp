@@ -448,7 +448,8 @@ TEST_CASE("Coin Flip V2: a card that finds a missing piece takes that piece's ow
 
 TEST_CASE("Coin Flip V2: Krark's Thumb follows its partner; permanents of ours fill their lines")
 {
-    CHECK(Coin({ Thumb, Yus, Stitch }) == Names{ Yus, Thumb, Stitch });
+    CHECK(Coin({ Thumb, Yus, Stitch }) == Names{ Thumb, Yus, Stitch });
+    CHECK(Coin({ Krark, Yus, Thumb })[0] == Krark);                           // Yusri right after Stitch
     CHECK(Coin({ Thumb, Gamb, Gamb, Gamb, Gamb })[0] == Thumb);               // no partner: first to go
     CHECK(Coin({ Thumb, Stitch }, { Thumb })[0] == Thumb);
     CHECK(Coin({ Efr, Stitch }, { Efr }) == Names{ Efr, Stitch });
