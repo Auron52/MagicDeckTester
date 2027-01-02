@@ -13,11 +13,12 @@ public:
     using DuelBase<StompyProvider>::DuelBase;
     const char* DuelName() const override;
     // s11fix-vote item 3b / s12fix-manaland: the early land-drop prune's thresholds, in MANA (DuelBase.h duelland::StandingMana).
-    // PLACEHOLDER values (s12fix-manaland, 2027-01-02) AWAITING THE USER'S NUMBERS:
-    // always make the drop below 3 mana, below 4 unless a land-drop punisher, hold freely from 4.
+    // USER 2027-01-02 (~13:20Z, verbatim): "Stompy feels a little light on mana? Maybe its all right because of mana
+    // creatures, though, but I think your idea of increasing it to 6 is best." -> always make the drop below 3 mana,
+    // below 6 unless a land-drop punisher, hold freely from 6.
     // Stompy's mana is mostly elves (Priest of Titania / Elvish Archdruid count the live Elves), so 4 can come on T2-T3 from
     // two Forests and dorks; Natural Order / Call of the Wild cost 4, Craterhoof / Ghalta 8, Hornet Queen 7.
-    duelland::Thresholds EarlyLandThresholds(const GameState&) const override { return { 3, 4 }; }
+    duelland::Thresholds EarlyLandThresholds(const GameState&) const override { return { 3, 6 }; }
     // The tutor contenders read the opponent profile, and a mulligan's bottoming plays them out.
     std::string DuelMulliganKey() const override;
     // prunes-deck item 8 (USER 2026-12-31; duel/DeckPrunes.h StompyTutorShortlist; MTG_DUEL_STOMPY_TUTOR_SHORTLIST,
@@ -29,6 +30,13 @@ public:
     // this deck's OWN threat tiers, read by the opponent's removal ORDER (DuelBase OrderByThreat / ThreatKey, behind
     // MTG_DUEL_THREAT_ORDER). An order only: every target stays searched; ties of the search keep going to the first.
     int ThreatTier(const GameState& s, int perm_index, const ThreatCtx& ctx) const override;
+    // spd-pruneaggro (duel/AggroPrunes.h; docs/design/duel-spd-pruneaggro.md):
+    //   MTG_DUEL_MDFC_LAND_LAST (DEFAULT OFF): Turntimber Symbiosis's land face is not offered while another land that can
+    //     enter untapped is in hand (reopen: two copies, hand disruption);
+    //   MTG_DUEL_STOMPY_NO_VICTIM_FOLD (DEFAULT ON, sound) / MTG_DUEL_STOMPY_NO_VICTIM (DEFAULT OFF): Natural Order's
+    //     victims -- functionally identical one-drop elves in identical state fold; the cheapest class only.
+    bool LandPlayOffered(const GameState& s, int controller, const CardDefinition& def) const override;
+    void SacCostVictimShortlist(const GameState& s, const CardDefinition& spell, std::vector<int>& victims) const override;
 
 protected:
     bool TutorOffersRefillBody() const override;

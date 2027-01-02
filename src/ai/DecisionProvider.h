@@ -6438,6 +6438,18 @@ public:
     virtual bool RestrictsFixedBurnCreatureTargets() const { return false; }
     virtual bool FixedBurnCreatureTargetAdmitted(const GameState& /*s*/, int /*caster*/, const CardDefinition& /*d*/,
                                                  const Permanent& /*target*/) const { return true; }
+    // spd-pruneaggro (docs/design/duel-spd-pruneaggro.md): two provider RESTRICTIONS of a searched axis, each called
+    // only in autonomous play outside the unpruned gate (the call sites check HumanPlayActive / DecisionUnpruned).
+    // MultiBurnCreatureShortlist -- a PAIRED burn's (Searing Blaze, Targeting::Multi) opposing creature targets:
+    // `creature_numbers` holds every opposing creature the pins pair with (distinct); the provider may remove entries
+    // (FixedBurnCandidates then drops the pins pairing a removed creature). Emptying it is ignored. Default: keep all.
+    virtual void MultiBurnCreatureShortlist(const GameState& /*s*/, int /*caster*/, const CardDefinition& /*d*/,
+                                            std::vector<int>& /*creature_numbers*/) const {}
+    // SacCostVictimShortlist -- an additional-cost "sacrifice a <colour> creature" spell's victims (Natural Order; the
+    // tutor cast axis in TurnSolver's CollectActions, one victim per distinct name): `victim_numbers` = the card
+    // numbers offered; the provider may remove entries (never all: an emptied list is ignored). Default: keep all.
+    virtual void SacCostVictimShortlist(const GameState& /*s*/, const CardDefinition& /*spell*/,
+                                        std::vector<int>& /*victim_numbers*/) const {}
 };
 
 // ---------------------------------------------------------------------------------------------------

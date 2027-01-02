@@ -601,6 +601,7 @@ add_executable(mtg-test
     test/unit/test_s10fix_merfolk.cpp  # s10fix-merfolk: graveyard counters replay the forecast (MTG_DUEL_HOLD_GY_REPLAY), tax strikes
     test/unit/test_s10fix_counterhold.cpp  # s10fix-counterhold: held counters in the forecasts (leaf held counter, threat bar, Cyclone Remand rank)
     test/unit/test_prunes_deck.cpp  # prunes-deck: USER 12-31 items 7-11 (Vial windows, Stompy tutor shortlist, permanent ranking, Burn must-kill + T1 land)
+    test/unit/test_duel_aggro_prunes.cpp  # spd-pruneaggro: Stompy / Merfolk / Midrange Burn confounder-gated prunes (AggroPrunes.h)
     test/unit/test_prunes_ee.cpp  # prunes-ee: the duel card-roles table, Parallax Wave own-turn windows, the EE cast-order V2 draft
     test/unit/test_s11fix_lethal.cpp  # s11fix-lethal: islandwalk through an opponent-made Island in the notional combat mirror; Terastodon own landwalk-enabler first
     test/unit/test_w3_trig.cpp

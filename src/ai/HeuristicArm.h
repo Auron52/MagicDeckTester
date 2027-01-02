@@ -1268,6 +1268,16 @@ enum Slot : int
     NCK_ALIVE_LAMBDA,         // MTG_NCK_ALIVE_LAMBDA  s11fix-vote item 2 (a USER design decision): the vote's first key becomes wins + lambda x (no-win worlds alive after the forecast turn), lambda = MTG_NCK_ALIVE_LAMBDA_PM / 1000 (default 500); alive measured only for candidates that could overtake the leader under it. DEFAULT OFF
     NCK_ADAPT_PAIRED,         // MTG_NCK_ADAPT_PAIRED  idea-worlds B (docs/design/duel-idea-worlds.md; USER item 14 "when we can't come to a reliable consensus"): the adaptive futures' closeness test becomes the PAIRED discordant-world test (nck::HasContenderPaired: a rival whose posterior P(win rate >= the leader's), Beta from the worlds only one of them wins, is >= MTG_NCK_ADAPT_ALPHA_PCT, default 20 %) instead of the fixed MTG_NCK_ADAPT_MARGIN. Same trigger set at K = 8; a scale-aware stop at 12 / 16. DEFAULT OFF until its A/B
     DUEL_NC_UNSPENT,          // MTG_DUEL_NC_UNSPENT  idea-worlds A (docs/design/duel-idea-worlds.md; duel-nc.md 7.6 "if they had it they would have played it"): the keep-conditioned sampler down-weights a sampled hand holding an OLD sorcery-speed nonland card the player could have cast with the mana it left unspent at the end of its latest own turn (factor nckeep::UnspentFactor, calibrated per deck from self-play traces). DEFAULT OFF until its A/B
+    DUEL_MBURN_BLAZE_SHORTLIST,    // MTG_DUEL_MBURN_BLAZE_SHORTLIST  spd-pruneaggro (USER 01-02 "as many prunes as we can"; item 10's Blaze reading): Searing Blaze's creature target keeps the best 1-damage kill, the best 3-damage kill (landfall possible) and the most valuable creature (duel/AggroPrunes.h). LOSSY: DEFAULT OFF
+    DUEL_MBURN_MOUNTAIN_FIRST,     // MTG_DUEL_MBURN_MOUNTAIN_FIRST  spd-pruneaggro: item 11's Mountain-over-Fiery-Islet order on every drop (below 4 lands, or always vs nonbasic hate). LOSSY: DEFAULT OFF
+    DUEL_MBURN_WINDOW_MUSTKILL,    // MTG_DUEL_MBURN_WINDOW_MUSTKILL  spd-pruneaggro: item 10's face-first rule in Midrange Burn's END-STEP response menu (combat windows untouched). LOSSY: DEFAULT OFF
+    DUEL_MDFC_LAND_LAST,           // MTG_DUEL_MDFC_LAND_LAST  spd-pruneaggro (USER 01-02 order canonicalisation): Stompy / Merfolk do not play an MDFC's land face while another untapped-capable land is in hand (reopen: 2+ copies, hand disruption). LOSSY: DEFAULT OFF
+    DUEL_MERFOLK_ISLAND_SHORTLIST, // MTG_DUEL_MERFOLK_ISLAND_SHORTLIST  spd-pruneaggro: Spreading Seas / kicked Tide Shaper land target: the first two opposing non-Island lands of the deck's order + Aura hosts. LOSSY: DEFAULT OFF
+    DUEL_MERFOLK_IMAGE_SHORTLIST,  // MTG_DUEL_MERFOLK_IMAGE_SHORTLIST  spd-pruneaggro: Phantasmal Image copies our best lord, our best ETB creature or the best opposing body only. LOSSY: DEFAULT OFF
+    DUEL_MERFOLK_HEX_VICTIM,       // MTG_DUEL_MERFOLK_HEX_VICTIM  spd-pruneaggro: Vodalian Hexcatcher's response sacrifices one of the two least valuable Merfolk per counter target (combat windows untouched). LOSSY: DEFAULT OFF
+    DUEL_STOMPY_NO_VICTIM_FOLD,    // MTG_DUEL_STOMPY_NO_VICTIM_FOLD  spd-pruneaggro: Natural Order's victims -- functionally identical one-drop elves (Llanowar / Fyndhorn / Elvish Mystic) in field-identical state are ONE victim. SOUND identity fold: DEFAULT ON; =0 -> one per name
+    DUEL_MBURN_FIREBLAST_HOLD,     // MTG_DUEL_MBURN_FIREBLAST_HOLD  spd-pruneaggro (USER 2027-01-02 ~13:20Z "holding fireblast until we project lethal or to avoid control effects stopping it"): Fireblast's casts are not offered unless the optimistic projection is lethal, a counter deck is tapped out / empty-handed, a discard deck holds a card, or a must-kill creature dies to it (duel/AggroPrunes.h). LOSSY: DEFAULT OFF
+    DUEL_STOMPY_NO_VICTIM,         // MTG_DUEL_STOMPY_NO_VICTIM  spd-pruneaggro: Natural Order sacrifices only from the cheapest class (mana value <= 1 or a token) while one exists. LOSSY: DEFAULT OFF
     COUNT
 };
 
@@ -2480,6 +2490,16 @@ inline const char* Name(int slot)
         "MTG_NCK_ALIVE_LAMBDA",
         "MTG_NCK_ADAPT_PAIRED",
         "MTG_DUEL_NC_UNSPENT",
+        "MTG_DUEL_MBURN_BLAZE_SHORTLIST",
+        "MTG_DUEL_MBURN_MOUNTAIN_FIRST",
+        "MTG_DUEL_MBURN_WINDOW_MUSTKILL",
+        "MTG_DUEL_MDFC_LAND_LAST",
+        "MTG_DUEL_MERFOLK_ISLAND_SHORTLIST",
+        "MTG_DUEL_MERFOLK_IMAGE_SHORTLIST",
+        "MTG_DUEL_MERFOLK_HEX_VICTIM",
+        "MTG_DUEL_STOMPY_NO_VICTIM_FOLD",
+        "MTG_DUEL_MBURN_FIREBLAST_HOLD",
+        "MTG_DUEL_STOMPY_NO_VICTIM",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

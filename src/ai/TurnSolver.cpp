@@ -50771,6 +50771,14 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     { sac_victims.push_back(v.card.m_number); }
                 }
                 if (sac_victims.empty()) { continue; }   // no legal victim -> not castable
+                // spd-pruneaggro (DecisionProvider::SacCostVictimShortlist; Stompy's Natural Order victim fold / class
+                // prune): the provider may narrow the victims; never in human play or unpruned; never to none.
+                if (sac_victims.size() > 1 && !HumanPlayActive() && !DecisionUnpruned())
+                {
+                    std::vector<int> kept = sac_victims;
+                    ResolveProvider(state).SacCostVictimShortlist(state, def, kept);
+                    if (!kept.empty() && kept.size() < sac_victims.size()) { sac_victims.swap(kept); }
+                }
             }
             else { sac_victims.push_back(0); }
             // Crop Rotation's "sacrifice a land" ADDITIONAL COST makes the cast illegal with no

@@ -11,10 +11,11 @@ public:
     using DuelBase<MidrangeBurnProvider>::DuelBase;
     const char* DuelName() const override;
     // s11fix-vote item 3b / s12fix-manaland: the early land-drop prune's thresholds, in MANA (DuelBase.h duelland::StandingMana).
-    // PLACEHOLDER values (s12fix-manaland, 2027-01-02) AWAITING THE USER'S NUMBERS:
-    // always make the drop below 3 mana, below 4 unless a land-drop punisher, hold freely from 4.
-    // Lands only; 1-2 mana burn, Chandra at 4. Fireblast wants two MOUNTAINS on the battlefield whatever the mana (not
-    // captured by a mana count; see logs/duel/s12fix-manaland.md).
+    // USER 2027-01-02 (~13:20Z): {3, 4} confirmed ("The rest seem fine. We don't need extra for Fireblast because it can
+    // sacrifice tapped mountains.") -- always make the drop below 3 mana, below 4 unless a land-drop punisher, hold
+    // freely from 4.
+    // Lands only; 1-2 mana burn, Chandra at 4. Fireblast's two Mountains need no extra (the USER: it can sacrifice tapped
+    // Mountains).
     duelland::Thresholds EarlyLandThresholds(const GameState&) const override { return { 3, 4 }; }
     // MTG_MIDBURN_DUEL_GENERIC_DISCARD (ai/HeuristicArm.h, DEFAULT OFF, USER-owned): the goldfish cleanup bucket assumes
     // burn is only face damage, our creatures are never blocked and our life never matters. Lever on: the duel uses the
@@ -35,4 +36,17 @@ public:
     // colour. The searched land menu and the beyond-horizon greedy drop both honour it (GreedyLandHonoursOffer).
     bool LandPlayOffered(const GameState& s, int controller, const CardDefinition& def) const override;
     bool GreedyLandHonoursOffer() const override;
+    // spd-pruneaggro (duel/AggroPrunes.h; docs/design/duel-spd-pruneaggro.md), each DEFAULT OFF:
+    //   MTG_DUEL_MBURN_BLAZE_SHORTLIST  Searing Blaze's creature: best 1-damage kill, best 3-damage kill, most valuable;
+    //   MTG_DUEL_MBURN_MOUNTAIN_FIRST   Fiery Islet not offered while a Mountain is in hand (below 4 lands; always vs
+    //                                   nonbasic hate) -- in LandPlayOffered, after item 11;
+    //   MTG_DUEL_MBURN_WINDOW_MUSTKILL  the END-STEP response menu burns face or a must-kill creature only.
+    void MultiBurnCreatureShortlist(const GameState& s, int caster, const CardDefinition& d,
+                                    std::vector<int>& creature_numbers) const override;
+    void DuelResponseMenu(const duelresp::MenuCtx& c, std::vector<duelresp::Option>& out) const override;
+    //   MTG_DUEL_MBURN_FIREBLAST_HOLD (USER 2027-01-02 ~13:20Z): Fireblast's casts are collected only when the projection
+    //                                   is lethal or a control effect threatens it (AggroPrunes.h FireblastOffered); the
+    //                                   END-STEP response menu holds its Fireblast options the same way (instants only).
+    bool RestrictsCollectedActions() const override;
+    bool CollectedActionAllowed(const GameState& s, const Action& a, bool is_pre_combat) const override;
 };
