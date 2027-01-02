@@ -96790,12 +96790,14 @@ std::vector<int> KeepManaProvider::CleanupDiscardCandidates(
     const bool want_blue = kruphix_in_hand && !blue_in_play;
     if (want_blue)
     {
+        int first = -1;   // one blue source is what Kruphix needs: the best-ranked one
         for (int i = 0; i < n; ++i)
         {
             if (cls[at(i)] != C_LAND) { continue; }
             const CardDefinition* d = def_of(ap.hand[at(i)]);
-            if (d != nullptr && blue_source(*d)) { rank[at(i)] += 10; }
+            if (d != nullptr && blue_source(*d) && (first < 0 || rank[at(i)] > rank[at(first)])) { first = i; }
         }
+        if (first >= 0) { rank[at(first)] += 10; }
     }
 
     // ---- 3. the bucket lists, BEST first (ties: the earlier hand card is kept longer) -------------------------------
