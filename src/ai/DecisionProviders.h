@@ -5175,6 +5175,10 @@ public:
                "round-aware) is design step 9." }; }
     const char* Name() const override { return "BloodSun"; }
     // The USER's B14 buckets also choose London bottoms before a keep table: MTG_BLOODSUN_BUCKET_BOTTOM (DEFAULT OFF, A/B).
+    // MTG_BLOODSUN_KEEP_LINES (DEFAULT OFF, A/B): the same buckets as one full order without ties (DiscardKeepLines.cpp).
+    static bool KeepLinesOn();
+    static const std::vector<std::string>& BucketShedNames();        // first to go first; every mainboard card once
+    static std::vector<int> BucketShedOrder(const GameState& s);     // hand indices, first to go first; staged omitted
     bool HasCleanupDiscardPolicy(const GameState&) const override;
     bool ShipsBucketBottoming(const GameState&) const override;
     bool RestrictedSecondMainLive(const GameState& s) const override;

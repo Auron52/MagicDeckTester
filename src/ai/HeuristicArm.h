@@ -1440,8 +1440,8 @@ enum Slot : int
     MODERN_AURAS_LAND3_LAST,    // MTG_MODERN_AURAS_LAND3_LAST: Modern Auras keep lines: the third land after the third Aura. DEFAULT OFF; A/B
     MODERN_AURAS_CHEAP,         // MTG_MODERN_AURAS_CHEAP: Modern Auras keep lines: the one-mana Umbras above Spirit Mantle and Unflinching Courage. DEFAULT OFF; A/B
     BLOODSUN_BUCKET_BOTTOM,     // MTG_BLOODSUN_BUCKET_BOTTOM: Blood Sun: pre-keep-table bottoms by the USER's B14 buckets (needs MTG_BLOODSUN_BUCKET_DISCARD). DEFAULT OFF; A/B 2027-01-01
-    BLOODSUN_KEEP_COLOUR,       // MTG_BLOODSUN_KEEP_COLOUR: Blood Sun buckets: a Lotus Vale or Lotus Field is a red or black source only once a Blood Sun is out. DEFAULT OFF; A/B
-    BLOODSUN_KEEP_EMRAKUL,      // MTG_BLOODSUN_KEEP_EMRAKUL: Blood Sun buckets: one Emrakul in the place of the second land-drop card, and one fixed order for spare cards. DEFAULT OFF; A/B
+    BLOODSUN_KEEP_LINES,        // MTG_BLOODSUN_KEEP_LINES: Blood Sun: the USER's B14 buckets as one full order, no ties (DiscardKeepLines.cpp). DEFAULT OFF; A/B
+    BLOODSUN_KEEP_EMRAKUL,      // MTG_BLOODSUN_KEEP_EMRAKUL: in those lines, one Emrakul in the place of the second land-drop card. DEFAULT OFF; A/B
     GREEN_STOMPY_V2,            // MTG_GREEN_STOMPY_V2: Green Stompy keep lines, second version: two accelerants and Greaves early, cheaper threats higher. DEFAULT OFF; A/B
     GREEN_STOMPY_BUCKET_DISCARD,// MTG_GREEN_STOMPY_BUCKET_DISCARD: Green Stompy: cleanup discard by the drafted keep lines (DiscardKeepLines.cpp). DEFAULT OFF; draft, USER review pending
     GREEN_STOMPY_BUCKET_BOTTOM, // MTG_GREEN_STOMPY_BUCKET_BOTTOM: Green Stompy: pre-keep-table bottoms by that policy (needs the discard flag). DEFAULT OFF
@@ -2833,7 +2833,7 @@ inline const char* Name(int slot)
         "MTG_MODERN_AURAS_LAND3_LAST",
         "MTG_MODERN_AURAS_CHEAP",
         "MTG_BLOODSUN_BUCKET_BOTTOM",
-        "MTG_BLOODSUN_KEEP_COLOUR",
+        "MTG_BLOODSUN_KEEP_LINES",
         "MTG_BLOODSUN_KEEP_EMRAKUL",
         "MTG_GREEN_STOMPY_V2",
         "MTG_GREEN_STOMPY_BUCKET_DISCARD",
