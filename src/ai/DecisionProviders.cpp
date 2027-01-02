@@ -32042,7 +32042,8 @@ std::vector<int> FiveColourProvider::CleanupDiscardShedOrder(
         if (nm == "Mana Cannons") { ++cannons_board; }
         const bool dork = d != nullptr && d->tmpl == CardTemplate::ManaDork;
         const unsigned m = source_mask(p.card);
-        if (m != 0 || dork) { ++board_sources; covered |= m; }
+        // Faeburrow Elder / Bloom Tender tap for one mana of each colour among our permanents.
+        if (m != 0 || dork) { board_sources += d->params.domain_mana ? std::max(1, popcount5(m)) : 1; covered |= m; }
     }
 
     // Hand census (staged cards are in exile -- never bucketed; Greaves/Cannons split out).
