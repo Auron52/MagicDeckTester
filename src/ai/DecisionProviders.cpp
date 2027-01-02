@@ -97535,8 +97535,35 @@ Plan Retain(const GameState& s, const std::vector<Card>& cards, int capacity,
         { add(i); threat = true; ++threats; held_primary = !board_threat && Threat(cards[i]) > 1; }
     }
     int bc_high_lands = 0;
+    // MTG_CANTRIPS_TEMPO_LAND: a held land that enters tapped (or a bounce land) is not the next drop when a held payoff
+    // is castable with exactly one more UNTAPPED land. Seed 20130278 gi 277 T2: two Islands, Boilerworks held, Opt put
+    // Steam Vents on the bottom as "surplus", and Guttersnipe waited a turn. Only an untapped land answers this need.
+    const auto ready_land = [&](const Card& c)
+    { const auto* d = Def(c); return Mana(c) > 0 && !d->params.etb_bounce_land && !d->params.is_filter && !LandWouldEnterTapped(s,*d); };
+    const auto tempo_need = [&]()
+    {
+        static const bool on = EnvOn("MTG_CANTRIPS_TEMPO_LAND", false);
+        if (!on || !bc || board_threat || board_lands < 2) { return false; }
+        bool waits = false;
+        const auto see = [&](const Card& c)
+        { if (Threat(c) != 0) { waits |= Def(c)->card.m_mana_cost.ManaValue() == board_mana + 1; } return ready_land(c); };
+        for (const Card& c : fixed) { if (PutBackEligible(c) && see(c)) { return false; } }
+        for (int i : out.keep)      { if (see(cards[i])) { return false; } }
+        return waits;
+    };
     while (room())
     {
+        if (tempo_need())
+        {
+            const int i = best(ready_land,[&](const Card& c) { return bc_land_score(c); });
+            if (i >= 0)
+            {
+                add(i); ++bc_high_lands; mana += Mana(cards[i]); land_support = true;
+                mana += 2 * unsupported_karoos; unsupported_karoos = 0;
+                ++held_lands; colours(cards[i]); refresh_colours();
+                continue;
+            }
+        }
         // MTG_CANTRIPS_BUCKET_BC: only lands 1 and 2 (board + kept hand), and the next drop (no usable land held)
         // while the board is short of the three lands a threat costs, or while this turn's drop is still open (the
         // flat quota's current-drop floor), rank here. A 3rd land that is not that drop -- e.g. a pre-game hand's
