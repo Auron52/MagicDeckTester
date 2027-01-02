@@ -60280,7 +60280,10 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         // The suspend cost (Search for Tomorrow: {G}; Lotus Bloom: {0}, unset). On the subset's books
         // like any cost; ApplySuspend pays it (shared by every apply site).
         a.cost           = sdef->params.suspend_cost.value_or(ManaCost{});
-        a.eval           = 0;
+        // A {0} suspend of a mana source (Lotus Bloom) is free and can only bring its mana sooner. Past the search's reach it
+        // tied with holding the card, and the hold was played: 32 of 71 Wild Pair openers still held the Lotus after turn 1,
+        // and seed 20280408 gi407 (2HG) lost a turn to it. The smallest positive value breaks that tie; no plan is removed.
+        a.eval           = (a.cost.ManaValue() == 0 && sdef->params.sac_for_mana_amount > 0) ? 1 : 0;
         a.is_noncreature = true;
         actions.push_back(std::move(a));
     }

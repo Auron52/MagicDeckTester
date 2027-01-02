@@ -2183,6 +2183,32 @@ TEST_CASE("line payer: Lotus Bloom is cracked early when its three mana pay two 
     CHECK(s.players[0].hand.empty());
 }
 
+TEST_CASE("Lotus Bloom: suspending it for {0} outranks the same plan that holds it, and the hold stays on the menu (Wild Pair)")
+{
+    EnsureOracleCards();
+    // Seed 20280408 gi407 (2HG): turn 1's suspend tied with holding the card, the hold was played, and the kill came a turn later.
+    static const WildPairProvider prov;
+    GameState s = Board({});
+    s.m_provider = &prov;
+    s.turn_number = 1;
+    s.players[0].life = s.players[1].life = 20;
+    Hand(s, { "Lotus Bloom", "Hickory Woodlot", "Wild Pair" });
+    SetLibrary(s, std::vector<std::string>(12, "Hickory Woodlot"));
+    bool any_suspend = false, any_hold = false;
+    double best_suspend = -1e18, best_hold = -1e18;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, /*is_pre_combat=*/true))
+    {
+        const bool suspend = std::any_of(p.actions.begin(), p.actions.end(),
+                                         [](const Action& a) { return a.kind == Action::Kind::Suspend; });
+        (suspend ? any_suspend : any_hold) = true;
+        double& best = suspend ? best_suspend : best_hold;
+        best = std::max(best, static_cast<double>(p.value));
+    }
+    CHECK(any_suspend);
+    CHECK(any_hold);
+    CHECK(best_suspend > best_hold);
+}
+
 TEST_CASE("payment: Gemstone Mine never pays for free while charge counters are being spared (Wild Pair)")
 {
     EnsureOracleCards();
