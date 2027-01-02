@@ -124,8 +124,8 @@ Heuristic proposals up front (the stage-3 step the USER asked for, each with its
 | **C1** Torrential Gearhulk flash on the opponent's turn with a searched recast | `src/ai/duel/OpponentResponses.cpp`: `PutUnsupported` split into `PutUnsupportedOtherThanRecast` + the recast clause (byte-identical for every existing caller); new `GearhulkFlashOn / IsGearhulkCard / GearhulkWindows / GearhulkRecasts / GearhulkFlashOptions`; wired into `MenuCore` and `opresp::Windows` | `MTG_DUEL_GEARHULK_FLASH` (OFF) | `test/unit/test_delver_stage2.cpp` (3 cases: off = no option; end step = decline + non-counter Cryptic plans, recast exiled, pending record dropped, active-side tap; after-cast = counter recasts only, each `Counter::Graveyard`) | completeness (a legal line that was unfindable); per the repo rules it ships with no lever once validated |
 | **DC-3** Sanctuary top-set order with an unflipped Delver | `src/ai/duel/DelverCounterspellDuel.{h,cpp}` | `MTG_DELVER_SANCTUARY_ORDER` (OFF) | same file (2 cases: helpers; the reorder is a permutation, decline last, Counterspell first) | ORDER (USER-owned draft DC-3) |
 
-CMake: `test/unit/test_delver_stage2.cpp` added after `test_spell_pierce.cpp`. Syntax check: see the commit message
-and section 9.
+CMake: `test/unit/test_delver_stage2.cpp` added after `test_spell_pierce.cpp`. Syntax check: clean (all three files,
+2027-01-02; see section 9).
 
 **C1 semantics, precisely.**
 * **Windows.** AfterCast (the active side's spell on the stack) offers the COUNTER recasts only: a graveyard
@@ -234,8 +234,9 @@ waiting for an A/B (H4, `MTG_DUEL_LEAF_HELD_COUNTER`). Which of the two is the c
 
 ## 9. Review prep: the first games, per pairing
 
-Syntax check of the touched files (`build/scratch/idea-s2-delver/logs/syntax.log`): see the commit message for the
-result.
+Syntax check of the touched files: CLEAN (`g++ -fsyntax-only`, int13k compile_commands, 2027-01-02). The first
+pass caught `players[0].exile` (exile is the shared `GameState::exile`), fixed in the follow-up commit. Not built or run:
+the unit tests still have to run on the combined branch.
 
 **Every pairing:**
 * No `unsupported:` duel line and no abort. An `[duel-exch]` path with more than 2 acts appears somewhere (the war is
