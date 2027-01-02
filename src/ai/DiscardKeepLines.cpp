@@ -855,10 +855,17 @@ std::vector<int> RecursionProvider::BottomShedOrder(const GameState& s)
             if (k.TakeNamed(returners[1]) >= 0) { cover = true; return; }
             k.TakeNamed(kHorror);
         };
-        int hand_mana = 0;
+        // "Tight on land for me is more about whether we can cast Reunion on curve. If we have 2 lands that can cast it on turn 2
+        // I would keep it first." {1}{R} on turn two: two lands, or a land and Sol Ring, one of the lands red. Rakdos Carnarium
+        // is not one of them: on turn two it enters tapped and takes the first land back.
+        int plain = 0, red_lands = 0; bool has_ring = false;
         for (std::size_t i = 0; i < k.Cards().size(); ++i)
-        { hand_mana += k.NameOf(i) == kCarnarium || k.NameOf(i) == kSolRing ? 2 : k.Cards()[i].land ? 1 : 0; }
-        const bool tight = hand_mana < 3 && !(v & 8);
+        {
+            has_ring |= k.NameOf(i) == kSolRing;
+            if (!k.Cards()[i].land || k.NameOf(i) == kCarnarium) { continue; }
+            ++plain; red_lands += k.NameOf(i) != kReliquary ? 1 : 0;
+        }
+        const bool tight = !(red_lands > 0 && (plain >= 2 || has_ring)) && !(v & 8);
         const auto small_one = [&]()
         { return k.TakeNamed(cyclers[tight ? 0 : 1]) >= 0 || k.TakeNamed(cyclers[tight ? 1 : 0]) >= 0; };   // 0 = Looting
         const auto whole_hand = [&]()
