@@ -192,3 +192,16 @@ move. The merge had duplicated their declarations in `DecisionProviders.h` and `
 - Gods gi46 T6 -> T7: no d8 b0 recovery, and that is not ours: d4 and d5 b0 find no win on the 2026-12-27 build either, d3 b0 wins on T5 everywhere
   (`gods-unbudgeted-misses-win.md`). Say so in the accept note.
 - Running: `tiers40.sh` (see above), this session holding the lease. Then: audit, accept both tiers, `check_gt_logs.py`, land, watch Windows CI.
+
+### Both tiers accepted; landing (2027-01-02 05:10 UTC)
+- Full smoke (357 rows: 30 changed, 4 new) and regression on the 25 affected suite keys (106 rows: 36 changed, 10 new) on HEAD:src
+  `75c21d2311`. 487 scenarios pass; 1,176 references, 0 drift.
+- Every changed game not already explained was replayed: 14 smoke + 97 regression games equal GT with
+  `MTG_PAY_AURA_WASTE=0 MTG_PAY_SPARE_COUNTER=0`; 12 edf d0 s2002 games come from the two-land-Aura payment fix (11 equal GT on the
+  build just before it, 0 just after). No slower searched game beyond the known ones (gods d5 s2002 gi46 std + 2hg, wildpair2hg gi15,
+  alchemist2hg gi2).
+- **Not run before landing:** regression on the other suite decks (`build/scratch/claude/rest.txt`; Gods and Coin Flip are
+  leaving the suite, USER 2027-01-02). Then the Shrines overnight entry rows and `verify_deck.py`.
+- After that: Coin Flip speed (`origin/wip/coinflip-gods-speed-20270102-claude`, Coin Flip only), Panglacial Ramp keep table and value
+  leaf, Modern Auras keep table.
+- Found on the way: `extra-turns-slowdown-2027-01-02.md`.
