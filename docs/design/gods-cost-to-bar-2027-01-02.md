@@ -43,3 +43,12 @@ keep policy or to the play settings.
   (z0281) and 74.8 / 75.2 s (z0505). The one hot call site in the axis builder is real, but it was named by reading, not by line; it is another axis.
   `MTG_DREDGE_SKIP_RECORD` is not ported. NEXT: `gods-cost/site.sh` profiles the symbol build (`bin0`) and prints the source line.
 - Side note: under rule 4 with the leak closed, z0281 and z0505 go from turn 6 to unwon.
+- **CAUSE, by source line (symbol build, 05:10 UTC):** the LIFE FROM THE LOAM target fan in `AppendSubdecisionAxes`. 1,363 of 1,462 list-building samples in
+  z0505 (93%) and 40 of 66 in z0281 come from its replay. It replayed every plan in the list, also those with no unanswered Loam, and each replay ran
+  on past the cast to the end of the main, deriving continuation lists under its own cache key. None of it is billed.
+- **Fix, `MTG_LOAM_PROBE_LEAN` (default ON, =0 restores):** keep a plan with no unanswered Loam without a replay; end a replay once the menu is read
+  (`NativeMainCompleted`, the existing early end). Same list out by construction; play can move only because a priced ceiling trips later. Building
+  (`lean.log`); `lean.sh` times z0281, z0505, z0051, z0123 on and off.
+- **First current ratios (`probe.sh`, seeds 2002+i, NOT final: 12 of 24 Hinata games in, and the rule arms still running), CPU against Hinata:** today's
+  Gods **1.18x** (40 games, the same as the other agent's figure); with the budget stop **0.52x** (40 games); rule 15 with the leak closed 2.03x
+  (29 games) and with the stop 1.35x (27 games). Without the Loam fix, then, the USER's dredge rule roughly doubles the cost.
