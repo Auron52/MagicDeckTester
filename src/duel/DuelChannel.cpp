@@ -23,6 +23,7 @@
 #include "../core/EnvFlags.h"
 #include "../core/FlashGrant.h"   // W3-EOT: a creature-flash grant in the list (TricksOf)
 #include "../core/LifeFloor.h"    // set8 floor: the damage life floor (Elderscale Wurm) in every projection
+#include "FcFidelity.h"   // fcfid: the read-side fidelity audit (MTG_DUEL_FC_FID, print only)
 #include "../cards/CardDatabase.h"
 #include "../cards/RevealedHands.h"
 #include <algorithm>
@@ -5600,6 +5601,7 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
                 }
             }
             std::vector<std::pair<int, int>> parked;   // (attacker number, the paying Wave's number): parked, not gone
+            int fid_wave = 0;   // READ-SIDE FIDELITY AUDIT (FcFidelity.h): attackers our Wave exiled below (print only)
             ctrlblock::Plan plan{ std::vector<std::vector<int>>(atk.size()) };
             if (cfg.blocks == Blocks::Rule) { plan = ctrlblock::RulePlan(t, atk); }
             else if (cfg.blocks == Blocks::Searched && wave_left > 0)
@@ -5611,6 +5613,7 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
                 cfg.cands += wc.cands;
                 if (!wc.exile.empty())
                 {
+                    fid_wave = static_cast<int>(wc.exile.size());
                     std::vector<int> nums;
                     for (int i : atk) { nums.push_back(t.battlefield[static_cast<std::size_t>(i)].card.m_number); }
                     for (int num : wc.exile) { const int i = FindBf(t, num); if (i >= 0) { t.battlefield.erase(t.battlefield.begin() + i); } }
@@ -5643,12 +5646,55 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
                 cfg.cands += bs.cands;
                 cfg.pruned += bs.pruned;
             }
+            // READ-SIDE FIDELITY AUDIT (FcFidelity.h; MTG_DUEL_FC_FID, DEFAULT OFF, PRINT ONLY): the same attackers resolved
+            // with the FORECAST's blocking rule on a copy of the mirror; with the same inputs it must deal the forecast's
+            // own combat damage (a difference is a transfer defect). Reads nothing back: play is identical on and off.
+            const bool fid = fcfid::On() && tf != nullptr && tf->had_combat;
+            fcfid::Obs fo;
+            if (fid)
+            {
+                fo.fc_atk = tf->attackers;
+                for (const int i : atk) { fo.la_atk.push_back(t.battlefield[static_cast<std::size_t>(i)].card.m_number); }
+                fo.fc_blk = tf->fid_blockers;
+                for (const Permanent& q : t.battlefield)
+                {
+                    if (q.controller_index == 1 && !q.tapped && CreatureNow(q) && q.card.m_number >= kProjBase + kMirror)
+                    { fo.la_blk.push_back(q.card.m_number - kProjBase - kMirror); }
+                }
+                fo.fc_dmg = tf->combat_dmg;
+                fo.wave_exiled = fid_wave;
+                fo.la_dmg = t.players[1].life;   // before the resolution below; the difference is taken after it
+                if (!atk.empty())
+                {
+                    GameState tr = t;
+                    // Only the forecast's blockers may block in the copy (FcFidelity.h Obs): ours the line added are tapped.
+                    for (Permanent& q : tr.battlefield)
+                    {
+                        if (q.controller_index == 1 && q.card.m_number >= kProjBase + kMirror
+                            && !fcfid::MayBlockInRuleCopy(fo, q.card.m_number - kProjBase - kMirror))
+                        { q.tapped = true; }
+                    }
+                    const ctrlblock::Plan rp = tf->fid_rule ? ctrlblock::RulePlan(tr, atk)
+                                                            : ctrlblock::Plan{ std::vector<std::vector<int>>(atk.size()) };
+                    RevealLogPause pause;
+                    ctrlblock::ForcePlanForTest(&rp);
+                    ResolveCombatDamage(tr, atk, /*exalted_bonus=*/0, /*collect_descs=*/false, static_cast<int>(atk.size()));
+                    ctrlblock::ForcePlanForTest(nullptr);
+                    fo.rule_dmg = t.players[1].life - tr.players[1].life;
+                }
+            }
             if (!atk.empty())
             {
                 RevealLogPause pause;
                 ctrlblock::ForcePlanForTest(&plan);
                 ResolveCombatDamage(t, atk, /*exalted_bonus=*/0, /*collect_descs=*/false, static_cast<int>(atk.size()));
                 ctrlblock::ForcePlanForTest(nullptr);
+            }
+            if (fid)
+            {
+                fo.la_dmg -= t.players[1].life;
+                const int fk = cfg.forecast ? s.turn_number - cfg.forecast->base_turn + 1 : -99;
+                std::fprintf(stderr, "%s\n", fcfid::Line(fo, fk, main, s.players[0].life).c_str());
             }
             // Map the result back into our state.
             s.players[0].life = t.players[1].life;

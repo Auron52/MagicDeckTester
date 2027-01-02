@@ -25,6 +25,7 @@
 #include "DuelExchange.h"   // W3-R3: the exchange (duel-control-response-architecture.md section 3)
 #include "DuelXOp.h"       // W3-R45 / R4: window_x_op (the active side's library ops in a split exchange)
 #include "DuelHold.h"       // W3-HOLD H4: the end-step playout of the window scorer (EndStepPlayout)
+#include "FcFidelity.h"   // fcfid: the read-side fidelity audit (MTG_DUEL_FC_FID, print only)
 #include "../ai/duel/DuelResponse.h"   // the generalised windows' menus (WP10a)
 #include "../ai/duel/OpponentResponses.h"   // WP10d: the mana helpers of the tax counters
 #include "../ai/duel/DuelProviders.h"   // s10fix-cyc2: duelprov::EotFetchHoldName (the end-of-turn fetch rule's log)
@@ -4288,6 +4289,17 @@ ctrlblock::Plan CaptureHook(const GameState& s, const std::vector<int>& atk_idx,
                                                    : ctrlblock::RulePlan(s, atk_idx);
     if (c.ft != nullptr)
     {
+        // READ-SIDE FIDELITY AUDIT (duel/FcFidelity.h, print only): our untapped creatures at its first combat (our
+        // projections here are player 1, numbered CrossNumber(our n) = kProjBase + n).
+        if (fcfid::On() && !c.ft->had_combat)
+        {
+            for (const Permanent& q : s.battlefield)
+            {
+                if (q.controller_index == 1 && !q.tapped && CreatureNow(q) && IsProjection(q.card.m_number))
+                { c.ft->fid_blockers.push_back(q.card.m_number - kProjBase); }
+            }
+            c.ft->fid_rule = s.ctrl_block != 0;
+        }
         c.ft->had_combat = true;
         c.ft->combat = Snapshot(s);
         for (int i : atk_idx) { c.ft->attackers.push_back(kProjBase + s.battlefield[static_cast<std::size_t>(i)].card.m_number); }
@@ -4913,6 +4925,7 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
         rec.ft = nullptr;
         ft.end = Snapshot(st);
         ft.burn = std::max(0, life0 - st.players[1].life - cap.combat_dmg);
+        ft.combat_dmg = cap.combat_dmg;   // READ-SIDE FIDELITY AUDIT (duel/FcFidelity.h): recorded, never read in play
         // NON-DAMAGE LOSS (ForecastTurn::opp_alt_loss): a deck-out or an alternate win during this turn.
         ft.opp_alt_loss = (st.opponent_decked || st.won_by_effect) && !SideLost(st);
         // W3-HOLD H1 INVARIANT (diagnostic, MTG_DUEL_HOLD_CENSUS): the intervals partition the raw non-combat life loss.
