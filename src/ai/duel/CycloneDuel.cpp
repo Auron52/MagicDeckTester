@@ -348,6 +348,7 @@ bool CycloneDuel::SelfRemandCut(SelfRemandSite site, bool keep)
                 if (!keep) { st.sr_chain_cut.fetch_add(1, std::memory_order_relaxed); }
                 break;
         }
+        duelprune::NoteCount("cyc_self_remand", 1, keep ? 0 : 1, keep ? 1 : 0);   // int13k-g: one census report
     }
     return v.apply;
 }
@@ -593,6 +594,7 @@ bool CycloneDuel::UlamogRestrict(const GameState& s, int controller, std::vector
         if (k1) { st.ula_reopen_k1.fetch_add(1, std::memory_order_relaxed); }
         else if (k2) { st.ula_reopen_k2.fetch_add(1, std::memory_order_relaxed); }
     }
+    if (count && (k1 || k2)) { duelprune::NoteCount("cyc_ulamog_opp", 1, 0, 1); }   // int13k-g: one census report
     if (k1 || k2) { return false; }
     const std::vector<char> keep = spdprune::UlamogKeepMask(opp_class, top_k);
     std::vector<std::vector<int>> out;
@@ -608,6 +610,7 @@ bool CycloneDuel::UlamogRestrict(const GameState& s, int controller, std::vector
         st.ula_classes_out.fetch_add(static_cast<long long>(out.size()), std::memory_order_relaxed);
         st.ula_width_in.fetch_add(spdprune::OptionCount(in_counts, spdprune::kUlamogMaxTargets), std::memory_order_relaxed);
         st.ula_width_out.fetch_add(spdprune::OptionCount(out_counts, spdprune::kUlamogMaxTargets), std::memory_order_relaxed);
+        duelprune::NoteCount("cyc_ulamog_opp", 1, (!out.empty() && out.size() < classes.size()) ? 1 : 0, 0);   // int13k-g
     }
     if (!v.apply || out.empty() || out.size() == classes.size()) { return false; }
     classes.swap(out);
@@ -675,6 +678,7 @@ bool CycloneDuel::FreeCastTakeDominated(const GameState& s, int controller, cons
         if (reopen) { st.fc_reopen.fetch_add(1, std::memory_order_relaxed); }
         if (reopen && f.exchange_watcher) { st.fc_reopen_exchange.fetch_add(1, std::memory_order_relaxed); }
         else        { st.fc_new_dominated.fetch_add(1, std::memory_order_relaxed); }
+        duelprune::NoteCount("cyc_take_free", 1, reopen ? 0 : 1, reopen ? 1 : 0);   // int13k-g: one census report
     }
     return v.apply;
 }

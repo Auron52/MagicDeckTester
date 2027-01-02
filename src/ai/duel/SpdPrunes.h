@@ -16,17 +16,16 @@
 #include <cstdio>
 #include <vector>
 #include "core/EnvFlags.h"
+#include "ai/duel/PruneGate.h"   // int13k-g: duelprune::CensusOn / NoteCount (one census report)
 
 namespace spdprune
 {
 // ---- THE CENSUS (MTG_DUEL_PRUNE_CENSUS=1, log only; the name spd-prunefw uses for its census mode) ----------------------
 // With the census on and a prune OFF, each site still computes what the prune WOULD remove and counts it, changing
 // nothing; with the prune ON it counts what it removed. One `[spd-prune-census]` stderr line at process exit.
-inline bool CensusOn()
-{
-    static const bool on = EnvOn("MTG_DUEL_PRUNE_CENSUS");   // DIAGNOSTIC, default off; log only
-    return on;
-}
+// int13k-g: the framework's switch (same env, one reader). Each count site also feeds duelprune::NoteCount, so the
+// framework's [prune-census-sum] / [prune-census-total] lines cover these prunes; the detailed exit lines below stay.
+inline bool CensusOn() { return duelprune::CensusOn(); }
 struct Counters
 {
     // P1 Ulamog cast-trigger targets (CycloneDuel::CastTriggerTargetRestrict)

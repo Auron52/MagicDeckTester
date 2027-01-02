@@ -7,6 +7,10 @@ root-equivalent decision:
                  left_hand=<our cards that left the hand this half-turn> lands_in=<our lands that entered>
 Every value is one token: spaces in card/deck names are printed as '_' (both keep/all and left_hand/lands_in use the
 same spelling, so matching is exact). Reopen reasons are comma-separated. Plus per-category node counters ([prune-census-sum] evals= would_narrow= reopened=).
+int13k-g: the deck prunes that do not go through the gate (SpdPrunes.h: cyc_self_remand, cyc_ulamog_opp, cyc_take_free,
+ee_fcast_wave_windows; AggroPrunes.h: the UPPER_CASE lever names) feed the same counters, and every process prints one
+[prune-census-total] cat= evals= would_narrow= reopened= line per category at exit (all threads, every route): the
+"-- totals" block below. AggroPrunes' per-call detail lines are tagged [prune-census-site] (not parsed here).
 
 For each category this prints: records, how often the prune would have applied (narrowed and not reopened), the reopen
 reasons, and the SAFETY number: of the applied records, how many times the option the full search actually played was one
@@ -26,11 +30,12 @@ import sys
 
 LINE = re.compile(r'\[prune-census\] (.*)$')
 SUM = re.compile(r'\[prune-census-sum\] (.*)$')
+TOTAL = re.compile(r'\[prune-census-total\] (.*)$')
 KV = re.compile(r'(\w+)=(\S*)')
 
 
 def parse(path):
-    recs, sums = [], []
+    recs, sums, totals = [], [], []
     with open(path, errors='replace') as fh:
         for ln in fh:
             m = LINE.search(ln)
@@ -40,7 +45,11 @@ def parse(path):
             m = SUM.search(ln)
             if m:
                 sums.append(dict(KV.findall(m.group(1))))
-    return recs, sums
+                continue
+            m = TOTAL.search(ln)
+            if m:
+                totals.append(dict(KV.findall(m.group(1))))
+    return recs, sums, totals
 
 
 def split(v):
@@ -65,13 +74,13 @@ def main():
     ap.add_argument('--cat')
     ap.add_argument('--show', type=int, default=10)
     a = ap.parse_args()
-    recs, sums = parse(a.err)
+    recs, sums, totals = parse(a.err)
     by = collections.defaultdict(list)
     for r in recs:
         if a.cat and r.get('cat') != a.cat:
             continue
         by[r.get('cat', '?')].append(r)
-    if not by:
+    if not by and not totals:
         print('no [prune-census] lines (was MTG_DUEL_PRUNE_CENSUS=1 set, and did a deck opt in?)')
         return 1
     for cat, rs in sorted(by.items()):
@@ -98,6 +107,16 @@ def main():
             t[i] += int(s.get(k, 0) or 0)
     for cat, (e, w, ro) in sorted(tot.items()):
         print(f'-- {cat} nodes (deciding thread only): evals={e} would_narrow={w} ({100.0 * w / max(1, e):.1f}%) '
+              f'reopened={ro} ({100.0 * ro / max(1, e):.1f}%)')
+    gt = collections.defaultdict(lambda: [0, 0, 0])
+    for s in totals:
+        if a.cat and s.get('cat') != a.cat:
+            continue
+        t = gt[s.get('cat', '?')]
+        for i, k in enumerate(('evals', 'would_narrow', 'reopened')):
+            t[i] += int(s.get(k, 0) or 0)
+    for cat, (e, w, ro) in sorted(gt.items()):
+        print(f'-- totals {cat} (all threads, every route): evals={e} would_narrow={w} ({100.0 * w / max(1, e):.1f}%) '
               f'reopened={ro} ({100.0 * ro / max(1, e):.1f}%)')
     return 0
 

@@ -40,6 +40,7 @@
 #include "../HeuristicArm.h"
 #include "DeckPrunes.h"
 #include "OpponentProfile.h"
+#include "PruneGate.h"   // int13k-g: duelprune::CensusOn / NoteCount (one census report)
 
 #include <algorithm>
 #include <cstdio>
@@ -99,18 +100,19 @@ inline bool MBurnFireblastHoldOn()
     static const bool env = EnvOn("MTG_DUEL_MBURN_FIREBLAST_HOLD", false);
     return heurarm::Flag(heurarm::DUEL_MBURN_FIREBLAST_HOLD, env);
 }
-inline bool CensusOn()
-{
-    static const bool env = EnvOn("MTG_DUEL_PRUNE_CENSUS", false);
-    return env;
-}
+// int13k-g: the framework's switch (same env, one reader).
+inline bool CensusOn() { return duelprune::CensusOn(); }
 
-// One census line (print-only). `applied` = the lever was on and the menu really shrank.
+// One census line (print-only). `applied` = the lever was on and the menu really shrank. int13k-g: the per-call line is
+// tagged `[prune-census-site]` (it was `[prune-census]`, the framework's root-record tag that scripts/duel_prune_census.py
+// parses with a different key set), and the call feeds the framework's counts (cat = `prune`; every call here is a
+// would-narrow, so evals = narrowed = 1).
 inline void Census(const char* prune, const char* site, int before, int after, bool applied)
 {
     if (!CensusOn() || after >= before) { return; }
-    std::fprintf(stderr, "[prune-census] job=%s prune=%s site=%s before=%d after=%d applied=%d\n",
+    std::fprintf(stderr, "[prune-census-site] job=%s prune=%s site=%s before=%d after=%d applied=%d\n",
                  heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-", prune, site, before, after, applied ? 1 : 0);
+    duelprune::NoteCount(prune, 1, 1, 0);
 }
 
 inline int BfIndexOf(const GameState& s, int number)

@@ -2243,6 +2243,7 @@ std::vector<int> EnchantedEveningDuel::FadeExileCreatureTargets(const GameState&
         st.eew_calls.fetch_add(1, std::memory_order_relaxed);
         st.eew_targets_in.fetch_add(static_cast<long long>(out.size()), std::memory_order_relaxed);
         st.eew_targets_out.fetch_add(static_cast<long long>(kept.size()), std::memory_order_relaxed);
+        duelprune::NoteCount("ee_fcast_wave_windows", 1, kept.size() < out.size() ? 1 : 0, 0);   // int13k-g: one census report
     }
     if (WaveWindowsOn() || fcast_on) { return kept; }
     return out;

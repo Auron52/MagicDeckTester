@@ -90,6 +90,13 @@ Result Decide(const GameState& s, const Proposal& p, bool enabled, const std::ve
 
 // MTG_DUEL_PRUNE_CENSUS (log only; env only, it never changes play).
 bool CensusOn();
+// int13k-g census unification: ONE report for every duel prune under MTG_DUEL_PRUNE_CENSUS. A prune that does not go
+// through Decide (spd-prunecyc / spd-remand's SpdPrunes.h sites, spd-pruneaggro's AggroPrunes.h Census) feeds its counts
+// here: `evals` calls, `narrowed` of them that removed (or, lever off, would remove) something, `reopened` of them kept
+// whole by a confounder. They join Decide's own counts in the half-turn's `[prune-census-sum]` line (when the calling
+// thread has a CensusRoot) and, always, in the process totals printed at exit as one `[prune-census-total] cat= evals=
+// would_narrow= reopened=` line per category (Decide's categories included). No-op unless the census is on.
+void NoteCount(const char* cat, long long evals, long long narrowed, long long reopened);
 
 // ---- the generic categories' levers (DEFAULT OFF; heurarm slots so one pooled batch A/Bs each per job) ---------------
 bool LandCanonOn();       // MTG_DUEL_PC_LAND_CANON

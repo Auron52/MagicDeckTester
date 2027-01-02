@@ -54,6 +54,29 @@ thread_local CensusRoot::Impl* t_root = nullptr;
 std::mutex& RegMu() { static std::mutex m; return m; }
 std::vector<CensusRoot::Impl*>& Registry() { static std::vector<CensusRoot::Impl*> r; return r; }
 
+// int13k-g: the process-wide per-category totals (every route: Decide and NoteCount), one line per category at exit.
+struct Totals
+{
+    std::mutex mu;
+    std::map<std::string, std::array<long long, 3>> c;   // cat -> evals / would-narrow / reopened
+    ~Totals()
+    {
+        for (const auto& [cat, v] : c)
+        {
+            std::fprintf(stderr, "[prune-census-total] cat=%s evals=%lld would_narrow=%lld reopened=%lld\n", cat.c_str(),
+                         v[0], v[1], v[2]);
+        }
+    }
+};
+Totals& ProcTotals() { static Totals t; return t; }
+void AddTotals(const std::string& cat, long long evals, long long narrowed, long long reopened)
+{
+    Totals& t = ProcTotals();
+    std::lock_guard<std::mutex> g(t.mu);
+    auto& v = t.c[cat];
+    v[0] += evals; v[1] += narrowed; v[2] += reopened;
+}
+
 std::string Join(const std::vector<int>& idx, const std::vector<std::string>* labels)
 {
     std::string out;
@@ -69,6 +92,8 @@ std::string Join(const std::vector<int>& idx, const std::vector<std::string>* la
 void Record(const GameState& s, const Proposal& p, const Result& r, const std::vector<std::string>* labels)
 {
     const std::uint64_t sig = RootSig(s);
+    AddTotals(p.cat, 1, (p.keep.size() < static_cast<std::size_t>(p.n) && !p.reorder_only) ? 1 : 0,
+              (p.reopen & ~kInfoBits) != 0 ? 1 : 0);   // int13k-g: the process totals
     CensusRoot::Impl* root = nullptr;
     if (t_root != nullptr)
     {
@@ -175,6 +200,16 @@ bool CensusOn()
 {
     static const bool on = EnvOn("MTG_DUEL_PRUNE_CENSUS");
     return on;
+}
+void NoteCount(const char* cat, long long evals, long long narrowed, long long reopened)
+{
+    if (!CensusOn() || cat == nullptr) { return; }
+    AddTotals(cat, evals, narrowed, reopened);
+    if (t_root != nullptr)   // the half-turn's [prune-census-sum] (this thread's root only, as Decide's counts)
+    {
+        auto& c = t_root->counts[cat];
+        c[0] += evals; c[1] += narrowed; c[2] += reopened;
+    }
 }
 bool LandCanonOn()
 {

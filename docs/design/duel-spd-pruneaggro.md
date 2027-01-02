@@ -90,7 +90,9 @@ Every lever is a `DecisionProvider` restriction and follows the same rules:
 - It reads `EnvOn("MTG_...")` plus a heurarm per-job slot (the `HeuristicArm.h` enum `DUEL_*`, with its kNames
   entry), so one batch can A/B it per job.
 - It reports to the census. With `MTG_DUEL_PRUNE_CENSUS=1`, every site computes its rule even while the lever is off
-  and prints `[prune-census] job= prune= site= before= after= applied=` without changing the menu.
+  and prints `[prune-census] job= prune= site= before= after= applied=` without changing the menu. (int13k-g: that
+  line is now tagged `[prune-census-site]`, and each call also feeds spd-prunefw's counters, so the framework's
+  `[prune-census-sum]` / `[prune-census-total]` lines and `scripts/duel_prune_census.py` cover these prunes.)
 
 All pure logic is in **`src/ai/duel/AggroPrunes.h`** (namespace `aggroprune`), so it is unit-testable without a game.
 
