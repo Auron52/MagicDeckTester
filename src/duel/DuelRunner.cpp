@@ -4832,7 +4832,7 @@ static int ForecastEndStepWindow(GameState& st, const AIEngine& ai, const char* 
     return taken;
 }
 
-// THE FIT R CARRY (s12fix-fitr, FIX-QUEUE #29; MTG_DUEL_FC_R_CARRY, DEFAULT OFF; DuelChannel.h FcRCarryOn).
+// THE FIT R CARRY (s12fix-fitr, FIX-QUEUE #29; MTG_DUEL_FC_R_CARRY, DEFAULT ON since int13k-h; DuelChannel.h FcRCarryOn).
 // WHAT IT REMOVES. A FIT deck's model (value_play ladder "single": Unpredictable Cyclone, Merfolk, Midrange Burn) calibrates its
 // R -- units per rollout leaf, the price the FIT walk puts on a rollout pass -- at the first FIT decision of each GAME: a d1
 // leafless pass plus a d1 rollout pass from the root, charged to that decision and exempt from its start gate. Every forecast
@@ -4849,11 +4849,14 @@ static int ForecastEndStepWindow(GameState& st, const AIEngine& ai, const char* 
 // DETERMINISM. The seed is frozen when the half-turn's forecasts are made, identical for every game of that half-turn, and
 // comes from ONE game (world 0's main game of the previous half-turn: a pure function of its frozen inputs) read at a serial
 // point of the duel driver. No game's seed depends on which thread ran what, nor on which other worlds a vote read.
-// WHY OFF. It is not an identity: (1) R is a previous forecast's estimate, not this position's d1 measurement, so where a depth
+// WHY IT WAS OFF, AND WHY IT IS ON (int13k-h). It is not an identity BY CONSTRUCTION: (1) R is a previous forecast's estimate, not this position's d1 measurement, so where a depth
 // is affordable the walk can pick another one; (2) the budget the calibration spent stays with the decision (the FIT pass runs
 // on what the probe left, where today it often ran on an exhausted budget, its in-search enumerations stopping at Exhausted());
 // (3) a calibration its 25x ceiling would cut no longer ends the decision on the probe's line. What it cannot do: make a line
 // unfindable at a large budget (the FIT walk and the calibration exist only at a finite budget), or shorten / drop a forecast.
+// MEASURED an identity in play: int13k-e r3-C (build/scratch/int13ke/VALIDATION.md) played every step of the repro exactly as
+// the off arm (27/27, same digest) at -12.5% cpu, so it defaults ON under the USER's 2027-01-02 ruling ("If these give us the
+// same decisions with less time then sure."). =0 restores the per-game calibration.
 // The first half-turn of a duel has no carry and calibrates exactly as before. MTG_DUEL_FC_R_CARRY_VERIFY (diagnostic, play
 // unchanged) seeds nothing, remembers the carry, and prints at each seeded game's first FIT decision `[fitr-carry] verify
 // R_carry= R_cal= rem_pre= rem_post= dpass_cal= dpass_carry= cal_units=` (and a total line at exit): the depth-pick agreement.

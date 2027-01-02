@@ -1,5 +1,5 @@
 // s12fix-calzero (logs/duel/s12fix-calzero.md; set 11 FIX-QUEUE #30): A CALIBRATION THAT CAN LEARN NOTHING DOES NOT PAY ITS
-// ROLLOUT HALF TWICE (MTG_FIT_CAL_ZERO, DEFAULT OFF; TurnSolver.cpp FitCalZeroOn). When the lazy FIT R calibration's leafless
+// ROLLOUT HALF TWICE (MTG_FIT_CAL_ZERO, DEFAULT ON since int13k-h; TurnSolver.cpp FitCalZeroOn). When the lazy FIT R calibration's leafless
 // half sees no leaf on an exhausted budget, R is the prior whatever its rollout half costs, so that half is handed to the FIT
 // block: at dpass 1 the FIT pass IS it, otherwise it runs late, unchanged.
 //   1. flag default;
@@ -86,8 +86,8 @@ GameState CzNoWinBoard()
 
 TEST_CASE("s12fix-calzero: flag default")
 {
-    // A play change in one case (the FIT pass commits the calibration's search, not its warm-TT repeat): OFF until the USER's call.
-    if (std::getenv("MTG_FIT_CAL_ZERO") == nullptr) { CHECK_FALSE(TurnSolver::FitCalZeroOnForTest()); }
+    // int13k-h: ON (the one play-change case measured identical, 22/22 zero cases, int13k-e r4-A; USER 2027-01-02).
+    if (std::getenv("MTG_FIT_CAL_ZERO") == nullptr) { CHECK(TurnSolver::FitCalZeroOnForTest()); }
 }
 
 TEST_CASE("s12fix-calzero: an exhausted calibration measures nothing; deferred, its rollout half is not run, and run late it is identical")

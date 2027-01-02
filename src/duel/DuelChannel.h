@@ -1593,7 +1593,8 @@ bool FcCarryLearnedOn();
 // ON when this is on (USER 2027-01-02: "We can enable any reuse that is truly lossless and not redoing playouts we have already
 // done is one of those."); =0 here restores the per-turn-clear scope, and MTG_DUEL_CTR_RESUME then defaults OFF as before.
 bool FcFullResumeOn();
-// s12fix-fitr (FIX-QUEUE #29; MTG_DUEL_FC_R_CARRY, DEFAULT OFF: a play change, USER question; DuelRunner.cpp "THE FIT R CARRY").
+// s12fix-fitr (FIX-QUEUE #29; MTG_DUEL_FC_R_CARRY, DEFAULT ON since int13k-h: identical decisions, less time, USER 2027-01-02;
+// DuelRunner.cpp "THE FIT R CARRY").
 // Every development forecast game counted as a new game, so a FIT deck's model (Unpredictable Cyclone, Merfolk, Midrange Burn)
 // recalibrated R at the first FIT decision of EVERY forecast game -- main, removal / counter / addition counterfactuals alike --
 // 38% of the forecast decisions' overrun (logs/duel/s12fix-budget.md section 1). With the lever the forecaster carries, from one

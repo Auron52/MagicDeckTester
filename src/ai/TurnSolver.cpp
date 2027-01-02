@@ -146751,7 +146751,12 @@ inline std::string LineSig(const TurnSolver::SearchLine& l)
 }
 }
 // ---- A CALIBRATION THAT CAN LEARN NOTHING DOES NOT PAY ITS ROLLOUT HALF TWICE (s12fix-calzero, FIX-QUEUE #30) -----------------
-// MTG_FIT_CAL_ZERO (DEFAULT OFF: a play change in one case, see below; USER question in logs/duel/s12fix-calzero.md).
+// MTG_FIT_CAL_ZERO (DEFAULT ON since int13k-h: a play change in one case by construction, see below, MEASURED identical --
+// int13k-e r4-A, MTG_FIT_CAL_REUSE_VERIFY zero=1 cases 22/22 same (build/scratch/int13ke/VALIDATION.md); USER 2027-01-02: "If
+// these give us the same decisions with less time then sure."). =0 restores the in-place rollout half. With MTG_DUEL_FC_R_CARRY
+// (also ON) a seeded forecast game skips the calibration altogether, so this fires only in games that still calibrate (the
+// first half-turn, a key mismatch, every non-forecast game). Run MTG_DUEL_FC_R_CARRY_VERIFY arms with MTG_FIT_CAL_ZERO=0: a
+// deferred rollout half is not yet in the verify line's R_cal / cal_units when it prints.
 // THE CASE. The lazy calibration runs at the first FIT decision of a game whatever is left of the budget (no start gate: it is
 // called unconditionally before the FIT walk). In a forecast game of Unpredictable Cyclone the leafless probe regularly stops
 // at exactly the limit (its constant-leaf passes stop at exhaustion), so the calibration starts with nothing left. Its leafless
@@ -146782,7 +146787,7 @@ inline std::string LineSig(const TurnSolver::SearchLine& l)
 static int g_fit_cal_zero_override = -1;   // unit seam: -1 env | 0 off | 1 on
 static bool FitCalZeroOn()
 {
-    static const bool v = EnvOn("MTG_FIT_CAL_ZERO");
+    static const bool v = EnvOn("MTG_FIT_CAL_ZERO", true);
     return g_fit_cal_zero_override >= 0 ? g_fit_cal_zero_override != 0 : v;
 }
 namespace fitcalzero

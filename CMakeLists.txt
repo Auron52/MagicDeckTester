@@ -597,9 +597,9 @@ add_executable(mtg-test
     test/unit/test_s12fix_fullresume.cpp  # s12fix-fullresume: forecast snapshots carry the whole per-game state (MTG_DUEL_FC_FULL_RESUME); resumed == default forecast
     test/unit/test_fcfid.cpp  # fcfid: the read-side fidelity audit's classifier (MTG_DUEL_FC_FID, print only)
     test/unit/test_s12fix_tiefix.cpp  # s12fix-tiefix: Stompy threat tiers (removal order), land-swap twin fixture (S11__MBurn__EE__00 seq 31)
-    test/unit/test_s12fix_fitr.cpp  # s12fix-fitr: forecast games carry the FIT R across half-turns instead of recalibrating (MTG_DUEL_FC_R_CARRY, OFF; _VERIFY)
+    test/unit/test_s12fix_fitr.cpp  # s12fix-fitr: forecast games carry the FIT R across half-turns instead of recalibrating (MTG_DUEL_FC_R_CARRY, ON since int13k-h; _VERIFY)
     test/unit/test_idea_quality_fov.cpp  # idea-quality: pitched Force at a 0-counter Vial needs a majority of the K worlds (MTG_DUEL_FOV_VIAL0_MAJORITY, OFF)
-    test/unit/test_s12fix_calzero.cpp  # s12fix-calzero: an exhausted FIT R calibration does not pay its rollout half twice (MTG_FIT_CAL_ZERO, OFF)
+    test/unit/test_s12fix_calzero.cpp  # s12fix-calzero: an exhausted FIT R calibration does not pay its rollout half twice (MTG_FIT_CAL_ZERO, ON since int13k-h)
     test/unit/test_idea_mburn.cpp  # idea-mburn: W1 landfall window hold (OFF), R1 re-entry stop (ON), A window own-turn price (OFF), B no-win land keep (OFF)
     test/unit/test_idea_reuse.cpp  # idea-reuse: the copy fold of addition counterfactual sets (MTG_DUEL_CF_COPY_FOLD, OFF; _VERIFY)
     test/unit/test_spd_latency.cpp  # spd-latency: the world line cache's frozen read (MTG_DUEL_WORLD_LINE_CACHE, OFF; _VERIFY)

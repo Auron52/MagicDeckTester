@@ -1,4 +1,4 @@
-// s12fix-fitr (logs/duel/s12fix-fitr.md; set 11 FIX-QUEUE #29): THE FIT R CARRY (MTG_DUEL_FC_R_CARRY, DEFAULT OFF; verify arm
+// s12fix-fitr (logs/duel/s12fix-fitr.md; set 11 FIX-QUEUE #29): THE FIT R CARRY (MTG_DUEL_FC_R_CARRY, DEFAULT ON since int13k-h; verify arm
 // MTG_DUEL_FC_R_CARRY_VERIFY). A development forecast game of a FIT deck starts with the R its forecaster carried from the
 // previous half-turn's world-0 main forecast game instead of recalibrating it (DuelRunner.cpp "THE FIT R CARRY").
 //   1. flag defaults;
@@ -35,8 +35,8 @@ void DuelPlayForecastFitRForTest(const SideConfig& ycfg, const AIEngine& yai, co
 
 TEST_CASE("s12fix-fitr: flag defaults")
 {
-    // A play change (the FIT walk reads R; the skipped calibration's units stay with the decision): OFF until the USER's call.
-    if (std::getenv("MTG_DUEL_FC_R_CARRY") == nullptr) { CHECK_FALSE(duel::FcRCarryOn()); }
+    // int13k-h: ON (measured identical decisions at less cpu, int13k-e r3-C; USER 2027-01-02 "same decisions with less time").
+    if (std::getenv("MTG_DUEL_FC_R_CARRY") == nullptr) { CHECK(duel::FcRCarryOn()); }
     if (std::getenv("MTG_DUEL_FC_R_CARRY_VERIFY") == nullptr) { CHECK_FALSE(duel::FcRCarryVerifyOn()); }
 }
 
