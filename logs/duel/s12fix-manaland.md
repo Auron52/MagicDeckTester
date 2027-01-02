@@ -1,5 +1,7 @@
 # s12fix-manaland: the early land-drop prune counts MANA, with per-deck thresholds
 
+Commits: 79aa2e39bd (code + tests), then this record.
+
 Branch `wip/s12fix-manaland`, base `origin/wip/ctl-int13ke` (f524afc7ec). Nothing built (INFERENCE FIRST); syntax-checked
 through the lane (below). The flag stays **DEFAULT OFF**.
 
@@ -106,7 +108,21 @@ Elves), Stompy {3, 4}, EE's list has no land-drop punisher -> Premise 1 (forced)
 s12fix-vote idle yield is the default-on search-side fix for the same position).
 
 Replay run here on `build/scratch/int13kd/mtg-int13kd` (it does NOT contain this branch: it still counts LANDS with Stompy
-{2, 3}; at seq 32 L = 2 gives the same verdict, forced, so it exercises the same host path): REPLAY_RESULT
+{2, 3}; at seq 32 L = 2 gives the same verdict, forced, so it exercises the same host path): rc=0, 1 slot, ~50 min wall
+(08:58-09:48 UTC). Traces: `build/scratch/s12fix-manaland/r32/trace/`, nc-k lines in `r32/batch.err`.
+- **The set11 seq 32 position does not recur on int13k-d.** At T2 (set11 seq 15) Stompy now plays `land=Forest + Elvish
+  Mystic` (nc-k pick=1 of 12; the s12fix-vote idle yield is in), where set11 played Forest alone. So Stompy's T3 board is
+  Forest, Forest, Llanowar Elves, Elvish Mystic, with Forest + Worldly-Tutored Elvish Archdruid in hand.
+- **T3 main 1: Forest + Elvish Archdruid played** (`T3 MAIN_1 PLAY_LAND Forest`, `CAST_SPELL Elvish Archdruid`). All 8
+  worlds proposed `land=Forest + 0:Elvish Archdruid` (agree0=8, cands=1), so the vote had nothing to prune: the prune was
+  not load-bearing here. EE played Temple Garden + Wild Growth, Forest + Sterling Grove (-> Parallax Wave), Forest +
+  Enchantress's Presence + Wild Growth; nothing of Stompy's was removed.
+- **Under THIS branch (mana):** that T3 board is M = 4 = Stompy's placeholder `ideal` -> Premise 0 (hold freely): the
+  prune would not fire, and the search's own 8/8 choice (the same Forest + Archdruid) stands. On int13k-d's land count (L = 2
+  < ideal 3, forced) it fired without effect. The set11 board itself (M = 3, forced -> Forest played) is covered by the unit
+  test `S10r__Stompy__EE__01 seq 32` in test_s12fix_manaland.cpp; the replay cannot reach it any more.
+- For the combined build: the same manifest with MTG_DUEL_EARLY_LAND=1 should show the same T2 / T3 plays (the prune stays
+  inert at T3 because M = 4). A position that exercises the mana premise live needs a board with M < ideal and a held land.
 
 ## Open USER questions (defaults taken, work not blocked)
 
