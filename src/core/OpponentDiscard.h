@@ -44,6 +44,7 @@
 #include "SpellEffects.h"
 #include <algorithm>
 #include <functional>   // std::greater
+#include <map>
 #include <optional>
 #include <string>
 #include <vector>
@@ -442,6 +443,80 @@ inline int OwnerNamedIndex(const GameState& state, int who, const std::string& n
     }
     return best;
 }
+// 8 RACK STAGE 2 A3-sync (docs/design/duel-stage2-8rack.md; MTG_DUEL_OWNER_SYNC, DEFAULT ON: a correctness fix). THE
+// DEFECT: at a duel side's REAL resolution of an owner-choice discard (Raven's Crime, Wrench Mind, Liliana of the Veil's
+// +1, Syphon Mind) the executor discarded its MODEL's pick from its SAMPLE of the opponent's hand and told the owner "N
+// cards" (DiscardOwner), which the owner applied in its own process at the end of the turn with its OWN pick. The two
+// states then disagreed for the rest of the turn: our graveyard view held a card the owner never discarded, our hidden
+// pool lacked one it did, and every later decision of the turn (the H3 counterfactuals included) read the wrong one.
+// THE FIX: when the driver has installed the owner's discard POLICY for this real turn (t_owner_policy: the owner's own
+// provider, required pieces, card scores and protection scope, copied from its state on the driver thread; installed
+// in-process for an engine owner only -- a human owner or the process split keeps the DiscardOwner route), the
+// resolution opens the real-hand scope, makes the OWNER's choice on its REAL hand with its OWN policy (the same rule its
+// process applies to a DiscardOwner, the unless-artifact branch included when MTG_DUEL_OWNER_ART_ALT is on), and closes
+// the scope: each card that left is recorded as an exact Discard op (the owner discards THAT card), and the rest of the
+// hand goes back to a fresh sample. Non-clairvoyant: only the discarded cards (public) stay in our state.
+struct OwnerPolicy
+{
+    const DecisionProvider*                           provider = nullptr;
+    const std::vector<std::string>*                   pieces = nullptr;
+    const std::map<std::string, std::vector<double>>* scores = nullptr;
+    DiscardProtectScope                               protect = DiscardProtectScope::All;
+};
+inline thread_local const OwnerPolicy* t_owner_policy = nullptr;
+inline bool OwnerSyncOn() { static const bool v = EnvOn("MTG_DUEL_OWNER_SYNC", true); return v; }
+// The owner's own pick on the hand `state` holds for `who`, ranked by `pol` (as ChooseNonCleanupDiscardIndex ranks it in
+// the owner's process, `who` the active player of the ranking view). `artifacts_only`: the provider's top pick if it is
+// an artifact, else the first artifact in hand order (ApplyZoneMsg's DiscardOwner rule). -1 = nothing eligible.
+inline int OwnerPolicyDiscardIndex(const GameState& state, int who, bool artifacts_only, const OwnerPolicy& pol,
+                                   const std::string& src)
+{
+    const std::vector<Card>& hand = state.players[static_cast<std::size_t>(who)].hand;
+    auto eligible = [&](int i)
+    {
+        const Card& c = hand[static_cast<std::size_t>(i)];
+        return !c.m_is_staged && (!artifacts_only || HandCardIsArtifactFront(c));
+    };
+    GameState view = state;
+    view.active_player_index = who;
+    view.m_provider = pol.provider;
+    view.m_required_pieces = pol.pieces;
+    view.m_card_scores = pol.scores;
+    view.m_discard_protect = pol.protect;
+    const int ci = ChooseNonCleanupDiscardIndex(view, who, src);
+    if (ci >= 0 && ci < static_cast<int>(hand.size()) && eligible(ci)) { return ci; }
+    for (int i = 0; i < static_cast<int>(hand.size()); ++i) { if (eligible(i)) { return i; } }
+    return -1;
+}
+// The synced resolution (see above). Returns the number discarded, or -1 when the sync does not apply here (no policy,
+// not the driver's real state, no real copy): the caller then runs the model route.
+inline int OwnerSyncedDiscard(GameState& state, int controller, int who, int n, bool unless_artifact, const std::string& src)
+{
+    if (!OwnerSyncOn() || t_owner_policy == nullptr || who == controller || who != 1 || !DuelRecvHand(state)) { return -1; }
+    duelhook::CoreRealHandScope real_hand(state, /*revealed=*/false);
+    if (!real_hand.Active()) { return -1; }
+    const std::vector<Card>& hand = state.players[static_cast<std::size_t>(who)].hand;
+    bool holds_art = false;
+    for (const Card& c : hand) { if (!c.m_is_staged && HandCardIsArtifactFront(c)) { holds_art = true; break; } }
+    const bool use_art = unless_artifact && holds_art && OwnerArtAltOn();
+    const int count = use_art ? 1 : n;
+    std::vector<std::string> names;
+    DiscardChooser* const held = g_play_discard_chooser;   // never a human prompt over the other side's hand
+    g_play_discard_chooser = nullptr;
+    for (int k = 0; k < count; ++k)
+    {
+        if (DiscardableCount(state, who) == 0) { break; }
+        const int at = OwnerPolicyDiscardIndex(state, who, use_art, *t_owner_policy, src);
+        if (at < 0) { break; }
+        NoteDiscardLockVeto(state, who, { state.players[static_cast<std::size_t>(who)].hand[static_cast<std::size_t>(at)] });
+        const std::vector<std::string> gone = DiscardIndices(state, controller, who, { at }, src);
+        names.insert(names.end(), gone.begin(), gone.end());
+    }
+    g_play_discard_chooser = held;
+    LogDiscard(state, controller, who, src, names, use_art ? "the owner's choice: an artifact card" : "the owner's choice");
+    real_hand.Close();   // exact Discard ops for the owner; the rest of the hand goes back to a sample
+    return static_cast<int>(names.size());
+}
 // THE owner-choice resolution (both worlds): `who` discards `n` cards (all it has if fewer) -- or, with `unless_artifact`,
 // one artifact card instead -- by the chooser above. `pin` = the cast's OwnerPickPin (read only for the self target).
 // Returns the number of cards discarded.
@@ -453,6 +528,8 @@ inline int OwnerChoiceDiscard(GameState& state, int controller, int who, int n, 
         LogDiscard(state, controller, who, src, {}, "an empty hand");
         return 0;
     }
+    // A3-sync (OwnerSyncedDiscard above): the REAL owner's choice on its REAL hand, when the driver installed its policy.
+    if (const int synced = OwnerSyncedDiscard(state, controller, who, n, unless_artifact, src); synced >= 0) { return synced; }
     std::vector<std::string> plan;   // the self target's pinned names, in order
     bool art_alt = false;
     bool pinned = false;

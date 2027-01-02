@@ -1748,6 +1748,11 @@ bool AlignOpponentHandToForecast(GameState& s, const Forecast* f);
 // THE REAL HAND for an executor resolution (see above). The driver installs the turn-start copy on the active side's
 // thread for its real turn (projection numbers; null elsewhere: search threads, forecasts, windows).
 inline thread_local std::vector<Card>* t_opp_real_hand = nullptr;
+// 8 RACK STAGE 2 A2 (MTG_DUEL_REAL_HAND_REFRESH, DEFAULT ON): drop from `real` every card that has left the hand in `s`
+// since the copy was taken (its number is on the battlefield, on the stack as a spell, in exile or in a graveyard: the
+// owner responded from hand during this turn). Public zones only. Returns how many were dropped. RealHandScope calls it.
+bool RealHandRefreshOn();
+int PruneDepartedRealHand(const GameState& s, std::vector<Card>& real);
 // While alive on a state that holds a zone-view hand and with a real copy installed: players[1].hand IS the real hand
 // (`revealed`: every card of it is seen, and stays known). On destruction: each card that left the hand is recorded as a
 // Discard op (and taken out of the real copy), a reveal as a RevealHand op, and, when not revealed, the remaining cards

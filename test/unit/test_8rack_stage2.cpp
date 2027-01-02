@@ -2,11 +2,15 @@
 //   B1 Ensnaring Bridge's hand count in the OTHER side's state (ZoneSendsOwnOf, MTG_DUEL_BRIDGE_HAND_COUNT, default off).
 //   B2 The Rack / Shrieking Affliction read the other side's hand count (ZoneReadsOf, under MTG_DUEL_HIDDEN_HAND).
 //   B3 Wrench Mind's "unless an artifact" alternative reaches the real owner (MTG_DUEL_OWNER_ART_ALT, default off).
+//   A1 The duel hidden-hand pick over K samples: nck::RankSumCost (MTG_DUEL_PICK_K, default on).
+//   A2 The real hand drops cards the owner took out of it this turn (MTG_DUEL_REAL_HAND_REFRESH, default on).
+//   A3-sync The owner's own discard choice on its real hand (oppdiscard::OwnerSyncedDiscard, MTG_DUEL_OWNER_SYNC, on).
 //   P1 The per-opponent pick ORDER (eightrack::OrderPicksByTable; MTG_8RACK_PICK_ORDER, default off) and the lock pieces.
 // Every lever here defaults OFF, so the tests check (a) the default-off identity and (b) the pure mechanism the lever uses.
 #include <doctest/doctest.h>
 
 #include "ai/DecisionProviders.h"
+#include "ai/NcK.h"
 #include "ai/duel/EightRackDuel.h"
 #include "cards/CardDatabase.h"
 #include "core/EnvFlags.h"
@@ -17,6 +21,7 @@
 #include "duel/DuelChannel.h"
 
 #include <algorithm>
+#include <limits>
 #include <set>
 #include <string>
 #include <utility>
@@ -250,4 +255,154 @@ TEST_CASE("8RACK S2 P1: the lock pieces are Ensnaring Bridge, The Rack and Shrie
     CHECK(eightrack::IsEightRackLockPiece("Shrieking Affliction"));
     CHECK_FALSE(eightrack::IsEightRackLockPiece("Liliana of the Veil"));
     CHECK_FALSE(eightrack::IsEightRackLockPiece("Pack Rat"));
+}
+
+// ---- A2 ---------------------------------------------------------------------------------------------------------------
+namespace
+{
+std::vector<int> S2Nums(const std::vector<Card>& v)
+{
+    std::vector<int> n;
+    for (const Card& c : v) { n.push_back(c.m_number); }
+    std::sort(n.begin(), n.end());
+    return n;
+}
+}  // namespace
+
+TEST_CASE("8RACK S2 A2: cards the owner took out of its hand this turn (public zones) leave the real copy")
+{
+    GameState s = S2Base();
+    const int P = duel::kProjBase;
+    std::vector<Card> real = { S2Card("Lord of Atlantis", P + 5), S2Card("Silvergill Adept", P + 6),
+                               S2Card("Counterspell", P + 7), S2Card("Brainstorm", P + 8), S2Card("Force of Vigor", P + 9) };
+    S2Put(s, "Lord of Atlantis", P + 5, 1);                          // put in by Aether Vial in response
+    s.players[1].graveyard.push_back(S2Card("Counterspell", P + 7));   // a counter cast from hand (resolved)
+    StackEntry bs;
+    bs.type = StackEntry::EntryType::Spell;
+    bs.source = S2Card("Brainstorm", P + 8);                           // a response still on the stack
+    bs.controller_index = 1;
+    s.stack.push_back(bs);
+    s.exile.push_back(S2Card("Force of Vigor", P + 9));                // pitched to a Force
+    StackEntry cp = bs;                                                // a COPY carrying a hand card's number: not a departure
+    cp.source = S2Card("Silvergill Adept", P + 6);
+    cp.is_copy = true;
+    s.stack.push_back(cp);
+    CHECK(duel::PruneDepartedRealHand(s, real) == 4);
+    CHECK(S2Nums(real) == std::vector<int>{ P + 6 });
+    CHECK(duel::PruneDepartedRealHand(s, real) == 0);                 // idempotent
+}
+
+TEST_CASE("8RACK S2 A2: the real-hand scope installs the refreshed hand (no duplicate of a card already on the battlefield)")
+{
+    GameState s = S2Base();
+    const int P = duel::kProjBase;
+    s.duel_send_zones = static_cast<std::uint8_t>(s.duel_send_zones | duel::kZoneRecvHand);
+    S2Put(s, "Lord of Atlantis", P + 5, 1);                            // Vialed in during this turn
+    s.players[1].hand = { S2Card("Island", P + 20) };                  // our sample: hand_n is 1 now
+    s.players[1].library.push_back(S2Card("Silvergill Adept", P + 6));
+    s.players[1].library.push_back(S2Card("Island", P + 21));
+    std::vector<Card> real = { S2Card("Lord of Atlantis", P + 5), S2Card("Silvergill Adept", P + 6) };   // turn-start copy
+    duel::t_opp_real_hand = &real;
+    g_duel_life_real = &s;
+    {
+        duel::RealHandScope sc(s, /*revealed=*/true);
+        REQUIRE(sc.Active());
+        if (duel::RealHandRefreshOn())
+        {
+            CHECK(S2Nums(s.players[1].hand) == std::vector<int>{ P + 6 });
+            CHECK(S2Nums(real) == std::vector<int>{ P + 6 });
+            std::vector<Card> lib;
+            for (std::size_t i = 0; i < s.players[1].library.size(); ++i) { lib.push_back(s.players[1].library.RawAt(i)); }
+            CHECK(S2Nums(lib) == std::vector<int>{ P + 20, P + 21 });   // the hidden multiset is intact
+        }
+        else
+        {
+            CHECK(s.players[1].hand.size() == 2);                      // the defect: the Lord is "in hand" twice over
+        }
+    }
+    g_duel_life_real = nullptr;
+    duel::t_opp_real_hand = nullptr;
+}
+
+// ---- A3-sync ----------------------------------------------------------------------------------------------------------
+TEST_CASE("8RACK S2 A3-sync: an owner-choice discard at the real resolution discards the OWNER's pick from its REAL hand")
+{
+    GameState s = S2Base();
+    const int P = duel::kProjBase;
+    s.duel_send_zones = static_cast<std::uint8_t>(s.duel_send_zones | duel::kZoneRecvHand);
+    // Our sample of the opponent's 3-card hand: three Islands. Its real hand: Sol Ring, Lord of Atlantis, Silvergill.
+    s.players[1].hand = { S2Card("Island", P + 20), S2Card("Island", P + 21), S2Card("Island", P + 22) };
+    for (const auto& [nm, num] : std::vector<std::pair<std::string, int>>{
+             { "Sol Ring", P + 5 }, { "Lord of Atlantis", P + 6 }, { "Silvergill Adept", P + 7 }, { "Island", P + 23 } })
+    { s.players[1].library.push_back(S2Card(nm, num)); }
+    std::vector<Card> real = { S2Card("Sol Ring", P + 5), S2Card("Lord of Atlantis", P + 6), S2Card("Silvergill Adept", P + 7) };
+    const std::vector<int> real_nums = { P + 5, P + 6, P + 7 };
+    duel::t_opp_real_hand = &real;
+    g_duel_life_real = &s;
+    const oppdiscard::OwnerPolicy pol{};   // the generic policy (no provider: DefaultProvider), as an engine owner's
+    oppdiscard::t_owner_policy = &pol;
+
+    // Raven's Crime (one card, the owner chooses).
+    GameState a = s;
+    g_duel_life_real = &a;
+    const int n1 = oppdiscard::OwnerChoiceDiscard(a, 0, 1, 1, /*unless_artifact=*/false, std::string(), "Raven's Crime");
+    if (oppdiscard::OwnerSyncOn())
+    {
+        REQUIRE(n1 == 1);
+        REQUIRE(a.players[1].graveyard.size() == 1);
+        const int gone = a.players[1].graveyard[0].m_number;
+        CHECK(std::find(real_nums.begin(), real_nums.end(), gone) != real_nums.end());   // a REAL card, not a sampled Island
+        REQUIRE(a.duel_zone_ops.size() == 1);
+        CHECK(a.duel_zone_ops[0] == ((1 << 16) | (gone - P)));          // an exact Discard op, never DiscardOwner (kind 2)
+        CHECK(real.size() == 2);                                         // the real copy shed it too
+        CHECK(a.players[1].hand.size() == 2);                            // the rest: hidden again (a fresh sample)
+    }
+    real = { S2Card("Sol Ring", P + 5), S2Card("Lord of Atlantis", P + 6), S2Card("Silvergill Adept", P + 7) };
+
+    // Wrench Mind (two cards unless one artifact): with the alternative on, the owner discards Sol Ring alone.
+    GameState b = s;
+    g_duel_life_real = &b;
+    const int n2 = oppdiscard::OwnerChoiceDiscard(b, 0, 1, 2, /*unless_artifact=*/true, std::string(), "Wrench Mind");
+    if (oppdiscard::OwnerSyncOn())
+    {
+        if (oppdiscard::OwnerArtAltOn())
+        {
+            CHECK(n2 == 1);
+            REQUIRE(b.players[1].graveyard.size() == 1);
+            CHECK(b.players[1].graveyard[0].m_number == P + 5);
+        }
+        else
+        {
+            CHECK(n2 == 2);
+            for (const Card& c : b.players[1].graveyard)
+            { CHECK(std::find(real_nums.begin(), real_nums.end(), c.m_number) != real_nums.end()); }
+        }
+    }
+
+    // No policy installed (a human owner, the process split): the model route on the sample, as before.
+    real = { S2Card("Sol Ring", P + 5), S2Card("Lord of Atlantis", P + 6), S2Card("Silvergill Adept", P + 7) };
+    oppdiscard::t_owner_policy = nullptr;
+    GameState c = s;
+    g_duel_life_real = &c;
+    CHECK(oppdiscard::OwnerChoiceDiscard(c, 0, 1, 1, false, std::string(), "Raven's Crime") == 1);
+    REQUIRE(c.players[1].graveyard.size() == 1);
+    CHECK(c.players[1].graveyard[0].m_name.str() == "Island");          // the model's pick from the sample
+    CHECK(real.size() == 3);                                             // the real copy is untouched
+
+    g_duel_life_real = nullptr;
+    duel::t_opp_real_hand = nullptr;
+}
+
+// ---- A1 ---------------------------------------------------------------------------------------------------------------
+TEST_CASE("8RACK S2 A1: the K-sample no-win tie-break is a rank sum over every sample (one sample = the old rank)")
+{
+    constexpr long long kMin = std::numeric_limits<long long>::min();
+    constexpr long long kMax = std::numeric_limits<long long>::max();
+    // One sample: exactly the single-sample rule's rank (count of strictly better tie-breaks).
+    CHECK(nck::RankSumCost({ { 7 }, { 3 }, { 7 }, { 9 } }) == std::vector<int>{ 1, 0, 1, 3 });
+    // Three samples, sentinels included (a won sample: min; a death: max). Option 0 is best on sample 0 only; option 1 is
+    // second everywhere; option 2 dies on sample 2. Sum of ranks: 0 -> 0+2+1 = 3, 1 -> 1+1+0 = 2, 2 -> 2+0+2 = 4.
+    const std::vector<std::vector<long long>> tb = { { 1, 9, 5 }, { 2, 4, 3 }, { 3, kMin, kMax } };
+    CHECK(nck::RankSumCost(tb) == std::vector<int>{ 3, 2, 4 });
+    CHECK(nck::RankSumCost({}).empty());
 }

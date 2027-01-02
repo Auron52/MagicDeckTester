@@ -1021,6 +1021,25 @@ inline bool DeckedIsDeathOn()
     static const bool env = EnvOn("MTG_DECKED_IS_DEATH", true);   // DEFAULT ON (dr-horizon); =0 disables
     return heurarm::Flag(heurarm::DECKED_IS_DEATH, env);
 }
+// 8 RACK STAGE 2 A1 (AIEngine::BlindChooseOutcome, MTG_DUEL_PICK_K): the K-sample no-win tie-break of the duel
+// hidden-hand pick. `tb[c][k]` = candidate c's graded tie-break on sample k (lower = better; won / dead samples carry
+// the sentinels min / max). Returns, per candidate, the sum over samples of its rank there (how many candidates had a
+// strictly lower tie-break on that sample): Pick's `cost` key (3c). With one sample it is exactly the sample-0 rank the
+// single-sample rule used. Ranks, never raw sums, so a sentinel cannot overflow and no sample outweighs another.
+inline std::vector<int> RankSumCost(const std::vector<std::vector<long long>>& tb)
+{
+    const std::size_t n = tb.size();
+    std::vector<int> cost(n, 0);
+    for (std::size_t i = 0; i < n; ++i)
+    {
+        for (std::size_t k = 0; k < tb[i].size(); ++k)
+        {
+            for (std::size_t j = 0; j < n; ++j)
+            { if (k < tb[j].size() && tb[j][k] < tb[i][k]) { ++cost[i]; } }
+        }
+    }
+    return cost;
+}
 // Index of the best candidate (values[c][k]). THE EXACT-TIE ORDER (int12 integration, the parent's ruling 2026-12-28:
 // a death turn is a valuation difference, not an order among equals), after (1) samples won and (2) summed win turn:
 //   (3a) the later death in the samples not won -- the DR DEATH-TURN key (`surv`, Agg::surv; MTG_DUEL_DEATH_RANK);

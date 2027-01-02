@@ -2244,9 +2244,18 @@ int AIEngine::BlindChooseOutcome(const GameState& state, int n, const std::funct
     // samples (its own unseen library and the other side's hidden hand / forecast, as the vote's views), and the pick is
     // nck::Pick's order: samples won, the sum of win turns, the later death on the samples not won, then sample 0's graded
     // tie-break (the single-sample rule's last key), then option 0. K = 1 (goldfish, a forecast thread, the flag off, the
-    // duel hidden-hand pick on the opponent's revealed hand) is the single-sample rule, byte-identical.
+    // duel hidden-hand pick on the opponent's revealed hand with MTG_DUEL_PICK_K=0) is the single-sample rule, byte-identical.
     static const bool s_outcome_k = EnvOn("MTG_DUEL_OUTCOME_K", true);
-    const int K = (s_outcome_k && blindsearch::On() && !blindsearch::t_nowin_tiebreak)
+    // 8 RACK STAGE 2 A1 (docs/design/duel-stage2-8rack.md; MTG_DUEL_PICK_K, DEFAULT ON; USER floor "K >= 8 worlds").
+    // The duel hidden-hand pick (BlindRealTurnScope::DuelPick: Thoughtseize / Inquisition's card, chosen on the revealed
+    // REAL hand) was valued on ONE world: t_nowin_tiebreak forced K = 1. Its K worlds are sound: the revealed hand is
+    // known (m_public_known), so every sample view keeps it (ResampleOpponentHidden / AlignOpponentHandToForecast keep
+    // known cards) and the worlds differ only in what is still hidden -- our library, the opponent's library and forecast
+    // k -- exactly as for every other outcome pick. With the lever on, the pick takes the side's K (nck::t_k, the same
+    // cap of 16) and its no-win tie-break aggregates over all K samples (pick_k_cost below), not sample 0 alone.
+    static const bool s_pick_k = EnvOn("MTG_DUEL_PICK_K", true);
+    const bool pick_k = s_pick_k && blindsearch::t_nowin_tiebreak;
+    const int K = (s_outcome_k && blindsearch::On() && (!blindsearch::t_nowin_tiebreak || pick_k))
                 ? std::max(1, std::min(nck::t_k, 16)) : 1;
     auto key_of = [&](int k) { return k == 0 ? key : blindsearch::Mix(key, 0x4B53414D50ull + static_cast<std::uint64_t>(k)); };
     // MTG_DUEL_OUTCOME_POOL (DEFAULT OFF; duel/DuelSpeed.h): the n x K option searches share one fixed-mode pool.
@@ -2313,6 +2322,9 @@ int AIEngine::BlindChooseOutcome(const GameState& state, int n, const std::funct
     std::vector<std::vector<int>> vals(static_cast<std::size_t>(n), std::vector<int>(static_cast<std::size_t>(K), m_max_turns + 1));
     std::vector<std::vector<int>> surv(static_cast<std::size_t>(n), std::vector<int>(static_cast<std::size_t>(K), m_max_turns + 1));
     std::vector<long long> tb0(static_cast<std::size_t>(n), 0);
+    // A1 (pick_k): every sample's graded tie-break, for the K-sample no-win aggregation below.
+    std::vector<std::vector<long long>> tbk(pick_k ? static_cast<std::size_t>(n) : 0,
+                                            std::vector<long long>(static_cast<std::size_t>(K), 0));
     for (int i = 0; i < n; ++i)
     {
         long long tb = 0;
@@ -2324,6 +2336,7 @@ int AIEngine::BlindChooseOutcome(const GameState& state, int n, const std::funct
         surv[static_cast<std::size_t>(i)][0] = twin >= 0 ? surv[static_cast<std::size_t>(twin)][0]
                                              : dead ? 0 : nck::SurvivalTurn(tb, m_max_turns);
         tb0[static_cast<std::size_t>(i)] = tb;
+        if (pick_k) { tbk[static_cast<std::size_t>(i)][0] = tb; }
         if (blindsearch::TraceOn()) { trace += (i ? "," : "") + std::to_string(v); }
         if (best_i < 0 || v < best_v || (v == best_v && tb < best_tb)) { best_i = i; best_v = v; best_tb = tb; }
     }
@@ -2352,22 +2365,34 @@ int AIEngine::BlindChooseOutcome(const GameState& state, int n, const std::funct
                 {
                     vals[static_cast<std::size_t>(i)][static_cast<std::size_t>(k)] = vals[static_cast<std::size_t>(twin)][static_cast<std::size_t>(k)];
                     surv[static_cast<std::size_t>(i)][static_cast<std::size_t>(k)] = surv[static_cast<std::size_t>(twin)][static_cast<std::size_t>(k)];
+                    if (pick_k) { tbk[static_cast<std::size_t>(i)][static_cast<std::size_t>(k)] = tbk[static_cast<std::size_t>(twin)][static_cast<std::size_t>(k)]; }
                     if (blindsearch::TraceOn()) { trace += (i ? "," : ";") + std::to_string(vals[static_cast<std::size_t>(i)][static_cast<std::size_t>(k)]); }
                     continue;
                 }
                 const int v = eval_k(i, k, tb, dead);
                 vals[static_cast<std::size_t>(i)][static_cast<std::size_t>(k)] = v;
                 surv[static_cast<std::size_t>(i)][static_cast<std::size_t>(k)] = dead ? 0 : nck::SurvivalTurn(tb, m_max_turns);
+                if (pick_k) { tbk[static_cast<std::size_t>(i)][static_cast<std::size_t>(k)] = tb; }
                 if (blindsearch::TraceOn()) { trace += (i ? "," : ";") + std::to_string(v); }
             }
         }
         nck::InstallSample(0);
         // Sample 0's graded tie-break as a rank (lower tb = lower cost): the single-sample rule's last key.
         std::vector<int> cost(static_cast<std::size_t>(n), 0);
-        for (int i = 0; i < n; ++i)
+        if (pick_k)
         {
-            for (int j = 0; j < n; ++j)
-            { if (tb0[static_cast<std::size_t>(j)] < tb0[static_cast<std::size_t>(i)]) { ++cost[static_cast<std::size_t>(i)]; } }
+            // A1: the graded tie-break over ALL K samples (pick_k_cost): per sample, an option's rank by its tie-break
+            // (how many options graded strictly better there), summed over the samples. Ranks, not raw sums: a won or
+            // dead sample carries a sentinel tie-break (min / max), which a sum would overflow.
+            cost = nck::RankSumCost(tbk);
+        }
+        else
+        {
+            for (int i = 0; i < n; ++i)
+            {
+                for (int j = 0; j < n; ++j)
+                { if (tb0[static_cast<std::size_t>(j)] < tb0[static_cast<std::size_t>(i)]) { ++cost[static_cast<std::size_t>(i)]; } }
+            }
         }
         const int pick = nck::Pick(vals, m_max_turns, {}, {}, surv, cost);
         if (pick >= 0) { best_i = pick; }
