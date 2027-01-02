@@ -165,8 +165,20 @@ the graveyard. The Gods rule 4 with `MTG_GODS_RETRIEVAL_DREDGE` (the USER's stri
   cards left and start drawing normally."* Then: *"True, three might be fine arguably. Let's
   perhaps keep 8-<current turn> so that we can go the distance."* and *"Though I suppose that doesn't allow us to draw + discard."*
   `MTG_GODS_DECK_GUARD_TURNS=1` keeps 8 minus the turn, plus `MTG_GODS_DECK_GUARD_EXTRA`; the automatic Magus must leave 8 minus the turn.
-- RUNNING (`chainH.sh`): identity of the fixed guard of 3 in the new build, then rule 15 with the turn guard, extra 0 (`b4-g15t0`) and extra
-  2 (`b4-g15t2`), on the `b4` games. Alongside: `b4-g12`, rule 12 with the fixed guard of 3, and `b4-g7` finishing.
+- **USER 2027-01-02, Purphoros:** *"I guess the top question would be whether we have cards in our hand or the deck that we must access. You
+  need one of the Purporos cards in particular available to go off."*; *"It's probably possible to win without a purphoros, but I can't see
+  it being faster. We need to empty our library or hand a bit more aggressively if neither are in the graveyard."*; *"we should leave extra
+  library space if they are in hand to draw + discard and if they are in the deck we should dredge more."* All 36 wins among the 40 replayed
+  losses had one on the battlefield (29 both, 6 Forge only, 1 Bronze-Blooded only). Trial `MTG_GODS_PURPHOROS` (default OFF, with the turn
+  guard): none in the graveyard or play and one in hand: keep two more cards and discard it first; both in the library: keep at most two.
+- **ENGINE BUG, all play: `SolveWithLookahead` returned a plan flagged `wins_this_turn` without trying it.** bl|00385 (seed 9300385) T5:
+  Replenish resolves with lethal on board, the executor re-plans the rest of the main phase, and "Magus of the Bazaar, then attack" is
+  returned first with one card in the library: we deck ourselves before combat. The opening search had scored Replenish + Magus as a loss.
+  bl|00183, 00281 and 00208 end the same way (decked on their own turn). Fix: at the committed decision the flagged plan is applied to a copy, and one
+  that loses the game is left to the scored passes. It is a play change for any deck that can deck itself, so it needs its own tests.
+- STOPPED, superseded (`cmpG-before-winfix.txt`): every `b4` arm had that bug. Before it: 15 minus 7 with the guard of 3, 341 games, about -0.11.
+- RUNNING (`chainW.sh`, `binW`): build, then on the `b4` games, rule 15 keeping 3 (`w15k3`), 8 minus turn (`w15t0`), 8 minus turn + 2
+  (`w15t2`), 8 minus turn with the Purphoros rule (`w15p`), and rules 13 and 12 with the Purphoros rule (`w13p`, `w12p`). `cmpW.py`.
 - ON HOLD until a rule is chosen: `n7` (`chain7.sh`), budget stop off and on under the new rule.
 - OPEN, USER: keep the strict rule (and close the leak), or let the search choose dredge or draw.
 
