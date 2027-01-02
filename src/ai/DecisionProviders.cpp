@@ -45923,6 +45923,19 @@ std::vector<int> MerfolkProvider::CleanupDiscardShedOrder(
     };
     std::stable_sort(lands.begin(), lands.end(), [&](int a, int b)
     { return land_value(a) < land_value(b); });
+    int colour_lands = 0;   // colour beats the land count (landcover)
+    {
+        const auto def = [&](int i) { return CardDatabase::Instance().LookupCached(ap.hand[static_cast<std::size_t>(i)]); };
+        unsigned need = 0;
+        for (const std::vector<int>* v : { &one_drops, &lords, &others })
+        { for (int i : *v) { if (def(i) != nullptr) { need |= landcover::Spell(*def(i)); } } }
+        colour_lands = landcover::First(lands, need, landcover::Board(s, s.active_player_index), [&](int i)
+        {
+            if (def(i) == nullptr) { return 0u; }
+            if (!def(i)->card.IsLand()) { return landcover::Both(1u << static_cast<unsigned>(Color::Blue)); }   // Soporific Springs
+            return landcover::HandLand(s, s.active_player_index, *def(i));
+        });
+    }
     auto one_value = [&](int i)
     {
         const std::string& name = ap.hand[static_cast<std::size_t>(i)].m_name.str();
@@ -45973,6 +45986,8 @@ std::vector<int> MerfolkProvider::CleanupDiscardShedOrder(
         if (sources >= source_target) { break; }
         if (!taken[static_cast<std::size_t>(i)]) { take(i); ++sources; }
     }
+    for (int k = 0; k < colour_lands; ++k)
+    { const int i = lands[static_cast<std::size_t>(k)]; if (!taken[static_cast<std::size_t>(i)]) { take(i); ++sources; } }
     if (s.turn_number == 1 && s.phase == Phase::Ending && !board_vial
         && sources < source_target && !vials.empty())
     { take(vials.front()); ++sources; }
