@@ -57,3 +57,8 @@ Done commit: 255d8804c1 (code + doc + tools), plus this handoff commit. Pushed.
 `probe.cpp` with nc_unspent present: offsetof(staged_cards) - offsetof(pending_death_scry) = **2**, so nc_unspent sits in
 the former pad byte and staged_cards did not move (sizeof(Player) should stay 256; dom_tu.cpp in syn_all confirms).
 Player.h / GameState.h / HandEntry.h-free headers parsed with no other error. syn_all.sh still pending.
+
+## Update: full syntax check DONE (clean)
+`syn_all.log` (copied to logs/duel/ideas/worlds/syntax.txt): 0 errors in test_idea_worlds.cpp, NcKeepCond.cpp,
+GameEngine.cpp, DuelWire.cpp, DuelProc.cpp, AIEngine.cpp, DuelRunner.cpp; dom_tu.cpp passes the sizeof(Player) == 256
+tripwire. The only error is probe.cpp's intentional layout assert. Remaining step 1 is done; next is step 2.
