@@ -62341,7 +62341,7 @@ std::vector<int> EquipmentProvider::CleanupDiscardCandidates(
     // "We only need 2 between hand and board" -- so the board's own enablers count against the quota,
     // and auto-equip / draw-engine presence on board answers the two conditional rules as well.
     int  board_enablers_n = 0;
-    bool board_auto_equip = false, board_draw_engine = false, board_body = false;
+    bool board_auto_equip = false, board_draw_engine = false, board_body = false, board_sram = false;
     for (const Permanent& p : s.battlefield)
     {
         if (p.controller_index != s.active_player_index) { continue; }
@@ -62361,6 +62361,7 @@ std::vector<int> EquipmentProvider::CleanupDiscardCandidates(
         if (ds_rank(nm) >= 0)        { board_ds = true; }
         if (nm == "Kemba, Kha Regent") { board_kemba = true; }
         if (is_cheat_equipper(nm))   { board_cheat = true; }
+        if (is_sram(nm))             { board_sram = true; }
         if (v3)
         {
             if (grants_auto_equip(*d)) { board_auto_equip = true; }
@@ -62503,8 +62504,8 @@ std::vector<int> EquipmentProvider::CleanupDiscardCandidates(
             // way, since "only 1 Sram is useful".
             if (pick < 0)
             {
-                const bool sram_held = kept_enabler >= 0
-                                    && is_sram(ap.hand[kept_enabler].m_name.str());
+                const bool sram_held = board_sram || (kept_enabler >= 0
+                                    && is_sram(ap.hand[kept_enabler].m_name.str()));
                 for (const Ent& e : enablers)
                 {
                     if (kept[e.idx]) { continue; }
