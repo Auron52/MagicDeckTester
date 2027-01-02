@@ -799,6 +799,7 @@ std::vector<int> RecursionProvider::BottomShedOrder(const GameState& s)
     // One land: never Rakdos Carnarium first (it returns a land), and Reliquary Tower before a red source only as the first
     // land of a hand with no other land but Carnarium. From the second on, a black source while we have none (Buried Alive is
     // the only black card we cast); then the shed order.
+    bool trial_fetch_first = false;   // trial only: the USER's land order with the fetchlands ahead of the other single lands
     bool user_lands = false;   // trial only: the USER's land order (K3): Carnarium once two lands are kept, then Mountain, Blood
                                // Crypt, Summit, Steam Vents, then a fetchland
     bool regular = false, no_tower = false;   // no_tower: trial only, Reliquary Tower is not one of the four mana
@@ -812,8 +813,11 @@ std::vector<int> RecursionProvider::BottomShedOrder(const GameState& s)
             {
                 const int need = lands > 0 && !black && !in(no_black, k.NameOf(c)) ? 10 : 0;
                 if (!user_lands) { return need; }
-                static const std::vector<InternedName> worst_first = Intern({ "Reliquary Tower", "Arid Mesa", "Bloodstained Mire",
+                static const std::vector<InternedName> fetch_best = Intern({ "Reliquary Tower", "Steam Vents", "Dragonskull Summit",
+                                                                              "Blood Crypt", "Mountain", "Arid Mesa", "Bloodstained Mire" });
+                static const std::vector<InternedName> fetch_last = Intern({ "Reliquary Tower", "Arid Mesa", "Bloodstained Mire",
                                                                               "Steam Vents", "Dragonskull Summit", "Blood Crypt", "Mountain" });
+                const std::vector<InternedName>& worst_first = trial_fetch_first ? fetch_best : fetch_last;
                 if (k.NameOf(c) == kCarnarium) { return need + (lands >= 2 ? 8 : 0); }
                 return need + static_cast<int>(std::find(worst_first.begin(), worst_first.end(), k.NameOf(c)) - worst_first.begin());
             });
@@ -843,7 +847,8 @@ std::vector<int> RecursionProvider::BottomShedOrder(const GameState& s)
         // recurring one; 4: lands in the USER's order; 8 (control): Reunion first even when tight on land.
         static const InternedName kCavalier("Cavalier of Flame");
         const bool master_first = trial == 127;      // control: the second recurring card is Squee > Master > Horror
-        const int v = master_first ? 0 : trial - 112;
+        trial_fetch_first = trial == 126;
+        const int v = master_first ? 0 : trial_fetch_first ? 4 : trial - 112;
         user_lands = (v & 4) != 0;
         bool cover = false;                          // a Squee or Master of Death is kept: it goes on top of a Horror
         const auto creature = [&]()
