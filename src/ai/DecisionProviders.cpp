@@ -54816,7 +54816,8 @@ std::vector<int> DragonsProvider::CleanupDiscardCandidates(
     };
 
     // ---- board state, netted first -------------------------------------------------------------
-    int board_lands = 0, board_rocks = 0, board_reducers = 0;
+    int board_lands = 0, board_rocks = 0, board_reducers = 0, board_mana = 0;
+    bool tempest_out = false;
     for (const Permanent& p : s.battlefield)
     {
         if (p.controller_index != s.active_player_index) { continue; }
@@ -54824,6 +54825,8 @@ std::vector<int> DragonsProvider::CleanupDiscardCandidates(
         if (p.card.IsLand())                                   { ++board_lands; }
         else if (d && d->params.mana_rock)                     { ++board_rocks; }
         if (d && IsSubtypeCostReducer(*d))                     { ++board_reducers; }
+        if (d && (p.card.IsLand() || d->params.mana_rock))     { board_mana += std::max(1, d->params.produces_amount); }
+        if (d && d->params.dragon_ping_on_enter)               { tempest_out = true; }
     }
 
     // ---- partition the hand --------------------------------------------------------------------
@@ -54863,15 +54866,36 @@ std::vector<int> DragonsProvider::CleanupDiscardCandidates(
     // Payoffs: cheapest-to-deploy kept first, because distance-to-playable is what decides which of
     // them is real. A resolved reducer erases 2 of that distance for EVERY payoff, which is the one
     // place the fallback's "shed the biggest" must stop agreeing with us.
+    // Turns short of castable: the cost less the reducer, against next turn's mana. At equal distance, the doc's list
+    // ("best kept first": Scourge, Glorybringer, Lathliss, Atsushi, Inferno, Utvara).
     const int reducer_discount = 2 * (board_reducers > 0 ? 1 : 0);
-    std::stable_sort(payoffs.begin(), payoffs.end(), [&](int a, int b)
-    { return (mv_of(a) - reducer_discount) < (mv_of(b) - reducer_discount); });
-    // Enablers: cheapest first, and a rock outranks a pure trick at equal cost.
-    std::stable_sort(enablers.begin(), enablers.end(), [&](int a, int b)
+    const int reach = board_mana + (!lands.empty() && karoo_live ? 1 : 0);
+    auto distance = [&](int i) { return std::max(0, mv_of(i) - reducer_discount - reach); };
+    auto dragon_rank = [&](int i)
     {
-        if (mv_of(a) != mv_of(b)) { return mv_of(a) < mv_of(b); }
-        return static_cast<int>(is_rock(a)) > static_cast<int>(is_rock(b));
+        static constexpr std::array<const char*, 6> order = { "Scourge of Valkas", "Glorybringer", "Lathliss, Dragon Queen",
+            "Atsushi, the Blazing Sky", "Inferno of the Star Mounts", "Utvara Hellkite" };
+        for (std::size_t k = 0; k < order.size(); ++k) { if (ap.hand[i].m_name == order[k]) { return static_cast<int>(k); } }
+        return static_cast<int>(order.size()) + mv_of(i);
+    };
+    std::stable_sort(payoffs.begin(), payoffs.end(), [&](int a, int b)
+    {
+        if (distance(a) != distance(b)) { return distance(a) < distance(b); }
+        return dragon_rank(a) < dragon_rank(b);
     });
+    // Enablers, best first: Dragon Tempest ("the reason this bucket exists"), Lightning Greaves, the rest cheapest first
+    // (Lightning Bolt is the next bucket), then a second Tempest ("close to dead").
+    std::vector<int> enabler_rank(static_cast<std::size_t>(n), 0);
+    for (int i : enablers)
+    {
+        const CardDefinition* d = def_of(ap.hand[i]);
+        int r = 2 + mv_of(i);
+        if (d && d->params.dragon_ping_on_enter) { r = tempest_out ? 100 : 0; tempest_out = true; }
+        else if (d && d->params.equip_grants_haste) { r = 1; }
+        enabler_rank[static_cast<std::size_t>(i)] = r;
+    }
+    std::stable_sort(enablers.begin(), enablers.end(), [&](int a, int b)
+    { return enabler_rank[static_cast<std::size_t>(a)] < enabler_rank[static_cast<std::size_t>(b)]; });
 
     // ---- quotas ---------------------------------------------------------------------------------
     const int kLandTarget    = 5;    // "enough land to have 4 or 5 on the field" (user)
