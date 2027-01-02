@@ -3,6 +3,7 @@
 #include "../core/OwnRound.h"
 #include "../core/Tier1Ledger.h"
 #include "BudgetBindLog.h"   // duel-prunes item 5 (diagnostic)
+#include "duel/CycOptCensus.h"   // idea-cyclone: MTG_DUEL_CYC_OPT_CENSUS (LOG ONLY)
 #include "HeuristicArm.h"
 #include "ProviderHeuristicRequired.h"
 #include "ValueArm.h"
@@ -140460,6 +140461,17 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
         revwave::g_state.pending = false;   // Blood Sun step 6: did a Revelation hold packages past wave 0?
         pre = EnumeratePlansWithLand(state, true, pre_lazy_req ? &pre_lazy : nullptr);
         rv_pending = revwave::g_state.pending;
+        // idea-cyclone (docs/design/duel-idea-cyclone.md section 6): MTG_DUEL_CYC_OPT_CENSUS, DEFAULT OFF, LOG ONLY -- the
+        // outermost pass root's menu of a deck that replaces cycle draws, read before any ordering (const reads + stderr).
+        if (cycoptcensus::On() && bp_root && g_rollout_nest == 0 && state.deck_has_cycle_draw_replacement)
+        {
+            static_assert(cycoptcensus::kFcDefault == kCycFcDefault && cycoptcensus::kFcChain == kCycFcTakeRemandChain
+                          && kCycFcDecline == 0 && kCycFcTake == 1 && kCycFcTakeRemand == 2,
+                          "CycOptCensus.h mirrors the kCycFc* values: update it with them");
+            const char* ctx = bindlog::t_in_forecast > 0 ? "fcast" : (nck::t_root_top != nullptr ? "vote" : "solve");
+            cycoptcensus::Emit(stderr, pre, state, pre_lazy.active ? static_cast<long long>(pre_lazy.P) : 0LL, ctx, depth,
+                               heurarm::t_job_name, bindlog::t_side_name);
+        }
         g_fresh_axis_enum = fresh_prev;
         g_bp_root_enum = false;
         // MTG_BP_WAVE_NSKIP correctness (see Plan::bp_base / Plan::bp_self). bp_base is stamped by

@@ -1,0 +1,52 @@
+== Cyclone own search vs EE
+   non-AB jobs
+    S10r__Cyclone__EE__00              r5 side=A metric=     739s cpu=     891s game-cpu-through-r5=   46757s
+    S11__EE__Cyclone__01               r4 side=B metric=     599s cpu=    1307s game-cpu-through-r4=    8627s
+    S11__EE__Cyclone__01               r2 side=B metric=     587s cpu=     723s game-cpu-through-r2=    3028s
+    S11__Cyclone__EE__01               r4 side=A metric=     573s cpu=    4891s game-cpu-through-r4=   15264s
+    S10r__EE__Cyclone__01              r3 side=B metric=     517s cpu=    1171s game-cpu-through-r3=   33904s
+   AB jobs
+    AB__vADK__Cyclone__EE__01          r4 side=A metric=    1167s cpu=    2314s game-cpu-through-r4=   14980s
+    AB__ctl__EE__Cyclone__01           r2 side=B metric=    1039s cpu=    1275s game-cpu-through-r2=    8335s
+    AB__cPB__EE__Cyclone__01           r1 side=B metric=    1009s cpu=    1047s game-cpu-through-r1=    3051s
+    AB__vADK__Cyclone__EE__01          r3 side=A metric=     804s cpu=    1380s game-cpu-through-r3=   11256s
+    AB__ctl__EE__Cyclone__01           r3 side=B metric=     731s cpu=     806s game-cpu-through-r3=   12609s
+== Cyclone own search vs Stompy
+   non-AB jobs
+    S11__Stompy__Cyclone__00           r2 side=B metric=     280s cpu=     348s game-cpu-through-r2=    1136s
+    S11__Stompy__Cyclone__01           r2 side=B metric=     231s cpu=     262s game-cpu-through-r2=     808s
+    S11__Cyclone__Stompy__01           r1 side=A metric=     227s cpu=     233s game-cpu-through-r1=     313s
+    S11__Stompy__Cyclone__00           r4 side=B metric=     216s cpu=     243s game-cpu-through-r4=    2119s
+    S11__Stompy__Cyclone__00           r4 side=B metric=     152s cpu=     159s game-cpu-through-r4=    2119s
+   AB jobs
+    AB__CH__Stompy__Cyclone__01        r7 side=B metric=    3857s cpu=    4044s game-cpu-through-r7=   12293s
+    AB__cRCT__Stompy__Cyclone__01      r7 side=B metric=    3250s cpu=    3345s game-cpu-through-r7=   11327s
+    AB__vADK__Stompy__Cyclone__01      r7 side=B metric=    3122s cpu=    3223s game-cpu-through-r7=   11490s
+    AB__vGATE__Stompy__Cyclone__01     r7 side=B metric=    3073s cpu=    3174s game-cpu-through-r7=   11328s
+    AB__ctl__Stompy__Cyclone__01       r7 side=B metric=    3052s cpu=    3150s game-cpu-through-r7=   11305s
+== EE forecasting Cyclone (dev)
+   non-AB jobs
+    S10r__EE__Cyclone__01              r3 side=A metric=   21760s cpu=   21989s game-cpu-through-r3=   33904s
+    S10r__Cyclone__EE__00              r2 side=B metric=   14072s cpu=   14201s game-cpu-through-r2=   17310s
+    S10r__Cyclone__EE__00              r3 side=B metric=   14021s cpu=   14233s game-cpu-through-r3=   32333s
+    S10r__Cyclone__EE__01              r2 side=B metric=   10108s cpu=   10370s game-cpu-through-r2=   13773s
+    S10r__Cyclone__EE__01              r3 side=B metric=    8650s cpu=    8717s game-cpu-through-r3=   23135s
+   AB jobs
+    AB__cIW__Cyclone__EE__00           r4 side=B metric=   22079s cpu=   22231s game-cpu-through-r4=   28270s
+    AB__vADK__Cyclone__EE__00          r4 side=B metric=   15595s cpu=   15805s game-cpu-through-r4=   27127s
+    AB__vGATE__Cyclone__EE__00         r4 side=B metric=   13584s cpu=   13727s game-cpu-through-r4=   24052s
+    AB__eCAST__Cyclone__EE__00         r4 side=B metric=   13548s cpu=   13700s game-cpu-through-r4=   24044s
+    AB__ctl__Cyclone__EE__00           r4 side=B metric=   13496s cpu=   13641s game-cpu-through-r4=   24233s
+== Stompy forecasting Cyclone (dev)
+   non-AB jobs
+    S11__Cyclone__Stompy__01           r3 side=B metric=     461s cpu=     461s game-cpu-through-r3=    1161s
+    S11__Stompy__Cyclone__00           r2 side=A metric=     444s cpu=     482s game-cpu-through-r2=    1136s
+    S11__Stompy__Cyclone__00           r3 side=A metric=     441s cpu=     446s game-cpu-through-r3=    1717s
+    S11__Stompy__Cyclone__01           r3 side=A metric=     393s cpu=     498s game-cpu-through-r3=    1307s
+    S11__Stompy__Cyclone__01           r2 side=A metric=     274s cpu=     276s game-cpu-through-r2=     808s
+   AB jobs
+    AB__CH__Stompy__Cyclone__01        r2 side=A metric=    1290s cpu=    1476s game-cpu-through-r2=    2101s
+    AB__vADK__Stompy__Cyclone__01      r2 side=A metric=    1200s cpu=    1389s game-cpu-through-r2=    1965s
+    AB__sPERM__Stompy__Cyclone__01     r2 side=A metric=    1188s cpu=    1397s game-cpu-through-r2=    1934s
+    AB__cPH__Stompy__Cyclone__01       r2 side=A metric=    1168s cpu=    1366s game-cpu-through-r2=    1904s
+    AB__vGATE__Stompy__Cyclone__01     r2 side=A metric=    1155s cpu=    1340s game-cpu-through-r2=    1892s
