@@ -24,6 +24,8 @@ Never touch `.claude/worktrees/ctl-int13k` (a build runs there). Do not build th
 
 ## Remaining, in order
 
+**UPDATE: item 1 is DONE -- the syntax check finished rc=0, all 6 files OK, 0 errors (record section 6 filled). Start at item 3.**
+
 1. **Syntax check result.** Lane job queued at handoff time: `box_lane.sh` PID **1601347** (wrapper bash PID 1601345), command
    `bash build/scratch/s12fix-fullresume/syntax_run.sh`. DONE marker `build/scratch/s12fix-fullresume/logs/syntax1.DONE`
    (`rc=N`), output `build/scratch/s12fix-fullresume/logs/syntax1.log` (one `OK`/`ERR` line per file), per-file compiler logs in
@@ -61,7 +63,7 @@ Never touch `.claude/worktrees/ctl-int13k` (a build runs there). Do not build th
 
 ## Running jobs
 
-* Lane syntax check: PID 1601347 (see item 1). Nothing else of mine is running.
+* None (the lane syntax check finished: rc=0, all OK).
 
 ## Measurements
 
