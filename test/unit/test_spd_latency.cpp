@@ -83,7 +83,7 @@ GameState Board(int opp_life)
     return s;
 }
 
-bool EnvSet(const char* name)
+bool SpdEnvSet(const char* name)
 {
     const char* v = std::getenv(name);
     return v != nullptr && *v != '\0' && std::string(v) != "0";
@@ -93,7 +93,7 @@ bool EnvSet(const char* name)
 
 TEST_CASE("World line cache: default OFF; a null store or an empty slot reads nothing")
 {
-    if (!EnvSet("MTG_DUEL_WORLD_LINE_CACHE") && !EnvSet("MTG_DUEL_WORLD_LINE_CACHE_VERIFY"))
+    if (!SpdEnvSet("MTG_DUEL_WORLD_LINE_CACHE") && !SpdEnvSet("MTG_DUEL_WORLD_LINE_CACHE_VERIFY"))
     {
         CHECK_FALSE(TurnSolver::WorldLineCache::On());
         CHECK(TurnSolver::WorldLineCache::Take() == nullptr);   // off: no snapshot is ever made
