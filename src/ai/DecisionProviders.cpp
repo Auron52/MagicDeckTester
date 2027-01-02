@@ -39446,12 +39446,13 @@ static bool GodsDiscardRuleOn()
 bool GodsProvider::DredgeSearchAlwaysSingleton() const
 { return GodsDredgeRule() >= 4 && !HumanPlayActive(); }
 
-// TRIAL, DEFAULT OFF: MTG_GODS_DECK_GUARD=1. Do not deck ourselves. A dredge must leave three cards in
-// the library (the other Magus draw, this draw step, the next one); a smaller dredger is used if the
-// biggest does not fit, and an ordinary draw only if none does. The automatic upkeep Magus stands down
-// when its draws plus the draw step would empty the library, which hands the activation to the search.
-static bool GodsDeckGuardOn()
-{ static const bool on = EnvOn("MTG_GODS_DECK_GUARD"); return on; }
+// TRIAL, DEFAULT OFF: MTG_GODS_DECK_GUARD=<cards a dredge must leave in the library>. USER 2027-01-02:
+// "We should be careful when running out of cards in the deck. Usually we should stop when we have 5 or
+// so cards left and start drawing normally." A smaller dredger is used if the biggest does not fit, and
+// an ordinary draw if none does. The automatic upkeep Magus also stands down when its draws plus the draw
+// step would empty the library, which hands the activation to the search.
+static int GodsDeckGuard()
+{ static const int keep = EnvInt("MTG_GODS_DECK_GUARD", 0); return keep; }
 
 // Dredge trials 11-15: is a Loam in hand worth keeping for lands? Two lands to cast it and fewer than
 // four lands in play plus hand; 11 and 14 also ask for a land in the graveyard to return.
@@ -39500,8 +39501,8 @@ static std::vector<int> GodsDredgeCandidatesForRule(
         if (it == pl.graveyard.end()) { continue; }
         const CardDefinition* def = CardDatabase::Instance().LookupCached(*it);
         if (def == nullptr) { continue; }
-        if (GodsDeckGuardOn()
-            && pl.library.size() < static_cast<std::size_t>(def->params.dredge) + 3) { continue; }
+        if (GodsDeckGuard() > 0 && static_cast<int>(pl.library.size())
+                < def->params.dredge + GodsDeckGuard()) { continue; }
         if (def->params.dredge > best_mill)
         { best_mill = def->params.dredge; best = number; }
         if (it->m_name == "Life from the Loam") { loam = number; }
@@ -39921,7 +39922,7 @@ bool GodsProvider::UpkeepOnlyTapDraw(const GameState& s, const CardDefinition& s
     // references and cut the paired two-head CPU by 60%. The off switch
     // restores main-phase timing for differential checks.
     static const bool on = EnvOn("MTG_GODS_MAGUS_UPKEEP", true);
-    if (GodsDeckGuardOn())
+    if (GodsDeckGuard() > 0)
     {
         const int me = s.active_player_index;
         std::size_t magi = 0;
