@@ -1,16 +1,8 @@
 {
  "entries": [
   {
-   "branch": "wip/suite-shrink-20270102-claude",
-   "head_since": "2027-01-02T06:13:37Z",
-   "heartbeat": "2027-01-02T06:42:45Z",
-   "host": "550a08fdc1f3",
-   "id": "550a08fdc1f3:wip/suite-shrink-20270102-claude",
-   "joined": "2027-01-02T06:13:37Z",
-   "note": ""
-  },
-  {
    "branch": "wip/cantrips-order-20270101",
+   "head_since": "2027-01-02T06:47:39Z",
    "host": "839667a3a15d",
    "id": "839667a3a15d:wip/cantrips-order-20270101",
    "joined": "2027-01-02T06:41:42Z",
