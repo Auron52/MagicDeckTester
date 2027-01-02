@@ -7749,12 +7749,16 @@ void AuditPlan(const GameState& root, bool pre, const TurnSolver::Plan& plan, co
     {
         int casts = 0;
         bool land_aura = false;
+        // ...and a bounce land played before an untap sorcery (Plan::land_slot <= -2): the apply puts either spell first
+        // (Cipher seed 7310038 gi37 T4: Hands of Binding off the Pool the Growth Chamber then returns, and Hidden Strings
+        // after it, where the payment walk casts the Strings first).
         for (const Action& a : plan.actions)
         {
             if (a.kind != Action::Kind::CastFromHand) { continue; }
             ++casts;
             const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
-            land_aura = land_aura || (d != nullptr && d->params.is_land_aura && a.enchant_target > 0);
+            land_aura = land_aura || (d != nullptr && d->params.is_land_aura && a.enchant_target > 0)
+                || (plan.land_slot <= -2 && d != nullptr && !d->card.IsCreature() && d->params.etb_untap_lands > 0);
         }
         if (land_aura && casts >= 2 && casts <= 4)
         {
