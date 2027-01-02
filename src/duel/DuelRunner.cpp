@@ -3118,8 +3118,11 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
     // S1 points (C9, duel-control-response-architecture.md 3.9): an exchange opens there only for a responder whose
     // DuelExchangeMenu names the point's kind (Responder::DuelExchangeKinds; 0 for every deck today, so they stay closed).
     const bool s1 = site.kind != duelhook::PrioritySite::Kind::Window;
+    // STAGE2-DELVER C3: and where Y's trigger mask names it (RespCtx::trig_mask, opresp::TriggerWindowKinds read on Y's
+    // state before X's turn: a castable Sublime Epiphany) -- the W3-TRIG design's "DuelExchangeKinds() | trig_mask",
+    // whose trig_mask half was never read in-process (only the split's GAP notes read it).
     if (s1 && (rp == nullptr || rp->y_menu == nullptr
-               || (rp->y_menu->DuelExchangeKinds() & duelresp::KindBit(site.kind)) == 0))
+               || ((rp->y_menu->DuelExchangeKinds() | rp->trig_mask) & duelresp::KindBit(site.kind)) == 0))
     { return false; }
     // THE AGREEMENT METRIC (log only, MTG_DUEL_AGREE): at X's draw step, Y's model of X plays X's main phases out.
     if (AgreeOn() && rp != nullptr && &s == rp->real && rp->x_acts != nullptr && site.window == duelhook::Window::DrawStep
