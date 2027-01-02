@@ -19,11 +19,10 @@ The current 5 decks only. No fewer or shorter forecasts, no cuts to the counterf
   phase_tw.py).
 
 ## Syntax status
-See the last section. The lane queue was long, and the checks of AIEngine.cpp, TurnSolver.cpp and test_idea_nck.cpp
-were queued at handoff time (`build/scratch/idea-nck/syntax.py`, logs in `build/scratch/idea-nck/logs{,2}`).
+**PASS.** `g++ -fsyntax-only` through the box lane, 1 slot, 4 GB, with ctl-int13k's Release flags: AIEngine.cpp,
+TurnSolver.cpp and test_idea_nck.cpp all report rc=0 errors=0 (`build/scratch/idea-nck/logs{,2}`).
 
 ## Remaining, in order
-1. If the syntax check failed, fix it.
 2. Parent integration build, then `mtg-test -tc="idea-nck*"`.
 3. N1 identity check: replay the traced repros with `MTG_NCK_DIG_TWIN_FOLD_VERIFY=1 MTG_NCK_TRACE=1` and expect
    `same=1` on every `digfold verify` line. Suggested repros: s11fix-repro r2/r3, int13k/rep/b2, one EE-Merfolk and

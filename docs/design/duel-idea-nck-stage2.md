@@ -220,8 +220,7 @@ cells on one world; with a serpentine phase order, one world per phase boundary)
 ## 8. What was checked
 
 * `g++ -fsyntax-only` (box lane, 1 slot) on `src/ai/AIEngine.cpp`, `src/ai/TurnSolver.cpp`,
-  `test/unit/test_idea_nck.cpp` with ctl-int13k's Release flags (`build/scratch/idea-nck/syntax.py`). See the commit
-  message for the result.
+  `test/unit/test_idea_nck.cpp` with ctl-int13k's Release flags (`build/scratch/idea-nck/syntax.py`). All three: rc=0, errors=0.
 * No new definition sits in an anonymous namespace that another TU declares (all new code is header `inline` in
   namespace `nck`, or local to AIEngine.cpp's vote lambda).
 * Not run: the unit test, any game. The parent's integration build compiles and runs them.
