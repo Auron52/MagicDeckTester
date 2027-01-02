@@ -574,6 +574,7 @@ add_executable(mtg-test
     test/unit/test_duel_dragonstorm_stage2.cpp  # Dragonstorm stage 2: storm across players (S1), countered storm copies (S2), DragonstormDuel declarations
     test/unit/test_s12fix_vote.cpp  # s12fix-vote: idle yield (one main, land-only pick, land first), completeness no-win tops
     test/unit/test_s12fix_manaland.cpp  # s12fix-manaland: the early land-drop prune counts standing MANA; per-deck thresholds
+    test/unit/test_idea_nck.cpp  # idea-nck: NC-K stage-2 reuse (dig-twin cell fold census, round proposer own value)
     test/unit/test_s12fix_cyc.cpp  # s12fix-cyc: bound leader never a dropping candidate, defender Force at a replaced cycle, surplus-Cyclone Remand predicate
     test/unit/test_s11fix_cyc.cpp   # s11fix-cyc: cycle-walk cast-trigger key fold, walk life not saveable
     test/unit/test_s11fix_sb.cpp  # s11fix-sb: expiring staged spell not spare; Stompy/Burn set11 items
