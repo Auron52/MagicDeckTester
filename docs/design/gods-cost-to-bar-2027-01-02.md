@@ -19,3 +19,15 @@ keep policy or to the play settings.
 - PAUSED with SIGSTOP (resume with `pkill -CONT -f 'binX --batch.*/b4.json'`): four of the dredge-rule comparison runs (`chainX.sh`).
 - NEXT: (1) read the probe; (2) profile the slowest games and find wasted branches; (3) settle the dredge rule and the budget stop together,
   quality and cost; (4) the formal gate on an empty box; (5) put the rows back under the push lease.
+
+## Findings so far (2027-01-02)
+
+- **The cost is a tail, not the typical game.** 550 play-setting games (`hG.out`, Dec 28 source): median about 2 CPU-s; mean 13.7 (stop off) and 7.7
+  (stop on). With the stop on, the top 1% of games are 35% of the CPU and the top 10% are 65%.
+- **Part of the rise was a cache policy, already reverted on the shared branch.** With `MTG_BP_CACHE_KEEP_CURRENT` on (Dec 31 source, the base of
+  `gods-pbs`), the same games with the same digest and units cost up to 15x more CPU (z0238: 136 -> 2,085 s; the 450 identical stop-off games: 5,366 ->
+  20,403 s, of which about 1.4x is machine load). z0281 alone on one thread: 65 / 55 s with it on, 15-17 s with it off, old binary about 12 s. The
+  current code reads the flag default OFF. Any Gods cost measured with it on overstates today's.
+- **Uncounted work is the next target.** With the stop on, CPU beyond 200 s per million units is 1,604 of 4,255 s (38%), nearly all in z0130,
+  z0022, z0051, z0505, z0474 and z0356 (1,100 to 2,500 s per million units against about 157 for ordinary games). The budget cannot stop work it does not count.
+- Tools in `build/scratch/claude/gods-cost/`: `one.sh` (time one game), `prof.sh` (perf one game), `cmp.py` (probe ratios). Seeds are 120000 + n.
