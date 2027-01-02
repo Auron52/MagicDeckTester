@@ -23,6 +23,7 @@
 #include "DuelDpe.h"      // DPE (measurement only; DuelConfig::dpe)
 #include "DuelCensus.h"   // WP-S0: the priority-point census (logging only; MTG_DUEL_CENSUS=1)
 #include "DuelExchange.h"   // W3-R3: the exchange (duel-control-response-architecture.md section 3)
+#include "DuelXdeckRules.h"   // XDECK-1 / XDECK-2 (docs/design/duel-idea-xdeck-rules.md)
 #include "DuelXOp.h"       // W3-R45 / R4: window_x_op (the active side's library ops in a split exchange)
 #include "DuelHold.h"       // W3-HOLD H4: the end-step playout of the window scorer (EndStepPlayout)
 #include "../ai/duel/DuelResponse.h"   // the generalised windows' menus (WP10a)
@@ -8288,8 +8289,9 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 // WP8 (R2-16): Y searched its library since X last looked (its own turn, an end-of-turn fetch crack, a
                 // White Orchid search): X's coming turn counts it as "an opponent searched this turn". search_count
                 // counts the post-search shuffles (ShuffleAfterSearch), one per library search.
-                pv.searched = Y.st.search_count != Y.search_seen;
-                Y.search_seen = Y.st.search_count;
+                // XDECK-2: the mark is Y's real library SEARCHES (GameState::lib_searches), not every shuffle.
+                pv.searched = LibrarySearchMark(Y.st) != Y.search_seen;
+                Y.search_seen = LibrarySearchMark(Y.st);
                 if (X.reads_lib)
                 {
                     pv.has_library = true;
@@ -8788,14 +8790,10 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 // WP7: a batch of only no-op life replays changed nothing; any other batch marks as before.
                 if (!msgs.empty() && (y_changed || !OnlyLifeEvents(msgs))) { Y.msgs_since_turn = true; }
                 y_lost = Lost(Y);
-                // E8: the library messages emptied Y's REAL library: Y loses (the deck-out projection the goldfish
-                // opponent uses, OpponentDeck.h TakeFromTop: nothing refills it before Y's next draw).
-                for (const Msg& m : msgs)
-                {
-                    if ((m.kind == MsgKind::Mill || m.kind == MsgKind::ExileTop || m.kind == MsgKind::ExileUntilMv
-                         || m.kind == MsgKind::ExileName) && Y.st.players[0].library.empty())
-                    { y_lost = true; break; }
-                }
+                // E8 / XDECK-1 (DuelXdeckRules.h): the library messages emptied Y's REAL library. Y loses at its next
+                // DRAW (CR 704.5b: its own turn marks it, player_lost_on_draw), not now -- it keeps its instant-speed
+                // outs until then. MTG_DUEL_DECK_AT_DRAW=0 restores the immediate loss.
+                if (DeckOutLosesNow(Y.st, msgs)) { y_lost = true; }
             });
             // WP7 / WP7b: the replies (`bounce`, above).
             std::vector<std::string> bounced;

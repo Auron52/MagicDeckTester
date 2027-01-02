@@ -65553,6 +65553,63 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         }
     }
 
+    // XDECK-4 THE DRAGON PING's TARGET post-pass (SpellEffects.h DragonPingTargetOn; docs/design/duel-idea-xdeck-rules.md
+    // item 4). Scourge of Valkas's enter ping is "any target": against a real opponent an opposing creature or planeswalker
+    // is a real option (a lord, Delver, Lavamancer, Chandra). Same gate and shape as R2-49 above: a duel provider's search
+    // only, one cast variant per opposing legal target in the provider's OpponentTargetOrder, pinned "DP<n>" (#DP in both
+    // plan signatures); the base (empty pin) is the face. Identity fold: same-name copies LegendCopiesInterchangeable calls
+    // field-identical are one target. SOUND DOMINANCE FOLD: no variant when the face ping is already lethal (the floor
+    // applied: core/LifeFloor.h) -- killing the opponent now dominates any creature. Own targets are never offered.
+    // Only the hard-cast Scourge's OWN ping is pinned; every other ping (another Scourge, a Dragonstorm put) stays face.
+    if ((g_search_candidate_enum || g_condemn_root_turn < 0) && !HumanPlayActive() && DragonPingTargetOn()
+        && state.deck_has_dragon_ping && ResolveProvider(state).SearchesOpposingEtbTargets())
+    {
+        const int me = state.active_player_index;
+        const int opp = 1 - me;
+        const std::size_t dp_n = actions.size();
+        for (std::size_t i = 0; i < dp_n; ++i)
+        {
+            if (actions[i].kind != Action::Kind::CastFromHand || actions[i].def == nullptr
+                || !actions[i].def->params.dragon_ping_on_enter || !actions[i].tutor_target.str().empty()) { continue; }
+            if (!actions[i].remand_by.empty() && actions[i].remand_chain_by.empty()
+                && !RemandXResolves(actions[i])) { continue; }   // a Remand variant never resolves
+            // X = the Dragons we will control with this one in (it is a Dragon itself).
+            const int x = CountControlledDragons(state, me) + 1;
+            const int life = state.players[static_cast<std::size_t>(opp)].life;
+            if (lifefloor::LifeAfterDamage(state, opp, life, x) <= 0) { continue; }   // the face ping kills: dominant
+            std::vector<int> legal;
+            for (int bi = 0; bi < static_cast<int>(state.battlefield.size()); ++bi)
+            {
+                const Permanent& q = state.battlefield[static_cast<std::size_t>(bi)];
+                if (q.controller_index == me || q.card.m_number == 0) { continue; }
+                const bool creature = q.card.IsCreature() || q.is_animated;
+                if (!creature && !q.card.HasType(CardType::Planeswalker)) { continue; }
+                if (OpposingUntargetable(state, q, me)) { continue; }
+                legal.push_back(bi);
+            }
+            if (legal.empty()) { continue; }
+            ResolveProvider(state).OpponentTargetOrder(state, me, *actions[i].def, legal);
+            std::vector<int> kept;
+            for (int ti : legal)
+            {
+                bool folded = false;
+                for (int ki : kept)
+                {
+                    if (state.battlefield[static_cast<std::size_t>(ki)].card.m_name
+                            == state.battlefield[static_cast<std::size_t>(ti)].card.m_name
+                        && LegendCopiesInterchangeable(state, {ki, ti})) { folded = true; break; }
+                }
+                if (!folded) { kept.push_back(ti); }
+            }
+            for (int ti : kept)
+            {
+                Action v = actions[i];               // copy BEFORE push_back (reallocation)
+                v.tutor_target = DragonPingPin(state.battlefield[static_cast<std::size_t>(ti)].card.m_number);
+                actions.push_back(std::move(v));
+            }
+        }
+    }
+
     // E4 (control-decks plan §4; rides in with P1a): THE MANDATORY ETB DESTROY TARGET IN THE GOLDFISH. Shriekmaw
     // ("destroy target nonartifact, nonblack creature") and Acidic Slime ("destroy target artifact, enchantment, or
     // land") take their target at resolution from the provider's EtbDestroyTargetPick -- a PICK inside the search window
@@ -88504,7 +88561,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         // declined/forbidden hit STAYS EXILED (the oracle's only alternative disposition).
         auto do_shuffle_reveal_freecast = [&]()
         {
-            ShuffleAfterSearch(state, state.active_player_index);
+            ShuffleNotSearch(state, state.active_player_index);   // XDECK-2: lockstep with ResolveShuffleRevealFreecast
             std::vector<int> seen_nums; std::vector<std::string> seen_names;
             Card found;
             if (!WalkRevealUntilNonland(state, state.active_player_index, found,
@@ -88577,7 +88634,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 const int opp = 1 - state.active_player_index;
                 if (state.opponent_library_dealt)
                 {
-                    ShuffleAfterSearch(state, opp);
+                    ShuffleNotSearch(state, opp);   // XDECK-2: a shuffle, not a search
                     std::vector<int> onums; std::vector<std::string> onames;
                     Card ofound;
                     if (WalkRevealUntilNonland(state, opp, ofound, &onums, &onames))
@@ -89814,6 +89871,8 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 // number is this cast's (lockstep with EffectHandler::EnterBattlefield).
                 CounterHarvestPinScope _chp(cast_number,
                                             def.params.as_enters_harvest_counters > 0 ? &tutor_target : nullptr);
+                // XDECK-4: a hard-cast Scourge's searched ping target (lockstep with EffectHandler::EnterBattlefield).
+                DragonPingPinScope _dpp(cast_number, def.params.dragon_ping_on_enter ? &tutor_target : nullptr);
                 FireEtbWatchers(state, state.active_player_index,
                                static_cast<int>(state.battlefield.size()) - 1);
             }
@@ -98878,6 +98937,8 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 if (CastCarriesReanimatePin(d, act)) { w.Put("#RA"); w.Put(act.tutor_target); }   // P7 reanimation target
                 if (d && HasOpposingEtbRemoval(d->params) && OpposingEtbPinTarget(act.tutor_target.str()) > 0)
                 { w.Put("#OT"); w.Put(act.tutor_target); }   // the searched opposing ETB target (R2-49, duel only)
+                if (d && d->params.dragon_ping_on_enter && DragonPingPinTarget(act.tutor_target.str()) > 0)
+                { w.Put("#DP"); w.Put(act.tutor_target); }   // XDECK-4: the Scourge ping's searched target (duel only)
                 if (d && d->params.etb_fight_up_to_one_opp_creature && AltisaurPinIs(act.tutor_target.str()))
                 { w.Put("#AF"); w.Put(act.tutor_target); }   // Apex Altisaur's searched fight chain (duel only)
                 if (d && d->params.etb_destroy_own_noncreature_max > 0 && !act.tutor_target.str().empty())
@@ -104959,6 +105020,9 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                         // The searched opposing ETB target (R2-49; duel providers only, so no goldfish key moves).
                         if (cd && HasOpposingEtbRemoval(cd->params) && OpposingEtbPinTarget(act.tutor_target.str()) > 0)
                         { k += "#OT"; k += act.tutor_target.str(); }
+                        // XDECK-4: the Scourge ping's searched target (duel only; lockstep with PlanSignatureFast's #DP).
+                        if (cd && cd->params.dragon_ping_on_enter && DragonPingPinTarget(act.tutor_target.str()) > 0)
+                        { k += "#DP"; k += act.tutor_target.str(); }
                         // Apex Altisaur's searched fight chain (duel only: an empty pin in every goldfish game).
                         if (cd && cd->params.etb_fight_up_to_one_opp_creature && AltisaurPinIs(act.tutor_target.str()))
                         { k += "#AF"; k += act.tutor_target.str(); }

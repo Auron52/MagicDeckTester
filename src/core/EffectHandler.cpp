@@ -210,6 +210,11 @@ void EffectHandler::EnterBattlefield(GameState& state, const StackEntry& entry,
         // with TurnSolver's apply_one. Null for every other card.
         CounterHarvestPinScope _chp(perm.card.m_number,
                                     edef->params.as_enters_harvest_counters > 0 ? &entry.tutor_target : nullptr);
+        // XDECK-4: a hard-cast Scourge's searched ping target ("DP<n>", SpellEffects.h DragonPingPinScope) -- lockstep
+        // with TurnSolver's apply_one. A ping may kill an OPPOSING creature here (an erase below the entrant's slot);
+        // FireOwnEtbTriggers below re-reads the entrant as battlefield.size() - 1, which such an erase leaves in place.
+        DragonPingPinScope _dpp(perm.card.m_number,
+                                edef->params.dragon_ping_on_enter ? &entry.tutor_target : nullptr);
         FireEtbWatchers(state, entry.controller_index, static_cast<int>(state.battlefield.size()) - 1);
     }
     // Goblins tribal ETB cascade (self-tokens / ETB burn / Matron tutor / Muxus reveal). No-op for
@@ -2104,8 +2109,8 @@ void EffectHandler::ResolveShuffleRevealFreecast(GameState& state, const StackEn
 {
     // "Shuffle your library" -- through the CRN reshuffle (ShuffleAfterSearch), NEVER an
     // ad-hoc Shuffle(): the ordinal-keyed CRN is what keeps executor and rollout on the same
-    // library (and the rollout twin makes the identical call).
-    ShuffleAfterSearch(state, entry.controller_index);
+    // library (and the rollout twin makes the identical call). XDECK-2: a shuffle, not a search.
+    ShuffleNotSearch(state, entry.controller_index);
     std::vector<int> seen_nums; std::vector<std::string> seen_names;
     Card found;
     const bool have = WalkRevealUntilNonland(state, entry.controller_index, found,

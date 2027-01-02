@@ -454,6 +454,7 @@ add_executable(mtg-test
     test/unit/test_duel_parworlds.cpp
     test/unit/test_duel_combat_d.cpp
     test/unit/test_duel_fact_memo.cpp
+    test/unit/test_duel_xdeck_rules.cpp
     test/unit/test_mana_oracle.cpp
     test/unit/test_dragons_eng.cpp
     test/unit/test_board_identity.cpp
