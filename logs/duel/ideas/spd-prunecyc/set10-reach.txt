@@ -1,0 +1,6 @@
+Cyclone own search (cpu-dev): total 12.4 CPU-h; axis-live 5.4 h (44.0%), not 6.9 h
+Forecasting Cyclone (other side dev_ms): total 68.4 CPU-h; axis-live 20.4 h (29.8%), not 48.0 h
+Cyclone own search (cpu-dev): total 12.4 CPU-h; axis-live 4.5 h (36.4%), not 7.9 h
+Forecasting Cyclone (other side dev_ms): total 68.4 CPU-h; axis-live 20.2 h (29.6%), not 48.2 h
+EE own search: total 16.6 CPU-h; Wave-out 1.7 h (10.1%)
+Forecasting EE: total 26.3 CPU-h; Wave-out 4.1 h (15.7%)

@@ -1,0 +1,2 @@
+EE own search: total 33.5 CPU-h; Wave-out 3.1 h (9.3%)
+Forecasting EE: total 70.4 CPU-h; Wave-out 20.4 h (29.0%)

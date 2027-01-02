@@ -1271,6 +1271,9 @@ enum Slot : int
     DUEL_PC_LAND_CANON,       // MTG_DUEL_PC_LAND_CANON  spd-prunefw (USER 2027-01-02 order canonicalisation; duel/PruneCategories.h): the land drop's WHICH-land sub-choice collapses to the canonical class picks (untapped pick, tapped pick, fetch pick, always-kept classes) unless a confounder reopens it; opponent land rules promote / demote a class boundary. Decks opt in (src/cards/data/duel_prune_optin.json). LOSSY: DEFAULT OFF until its A/B, a DPE check and the USER's agreement
     DUEL_PC_TARGET_TWIN,      // MTG_DUEL_PC_TARGET_TWIN  spd-prunefw: field-identical target permanents (LegendCopiesInterchangeable) are one option. A SOUND fold candidate: DEFAULT OFF until its identity run (then ON by the sound-fold rule)
     DUEL_PC_EARLY_LAND_TAGS,  // MTG_DUEL_PC_EARLY_LAND_TAGS  spd-prunefw: the early land-drop prune's punisher test reads the confounder table's tags (land-drop / hand / discard / search punishers; counter + empty hand) instead of the three-name list. Only read inside MTG_DUEL_EARLY_LAND (itself DEFAULT OFF). DEFAULT OFF
+    DUEL_CYC_ULAMOG_OPP,      // MTG_DUEL_CYC_ULAMOG_OPP  spd-prunecyc P1 (docs/design/duel-spd-prunecyc.md; USER 2027-01-02 "as many prunes as we can ... only open them up when there are confounding factors"): Ulamog's searched cast-trigger targets (Plan::cast_trigger_target_choice) keep only the OPPONENT's permanents (CycloneDuel::CastTriggerTargetRestrict), reopened when fewer than 2 opposing permanents are targetable or we control a graveyard-shuffle Eldrazi. A LOSSY provider prune: DEFAULT OFF until census + A/B + DPE + the USER
+    DUEL_CYC_TAKE_FREE,       // MTG_DUEL_CYC_TAKE_FREE  spd-prunecyc P2: Unpredictable Cyclone's free cast of a walk hit is TAKEN (no decline pin) for every creature / replacer hit, reopened when an Ulamog's trigger would have to take our own permanents or a same-name legend of ours is out (CycloneDuel::FreeCastTakeDominated). A LOSSY provider prune: DEFAULT OFF
+    EE_FCAST_WAVE_WINDOWS,    // MTG_EE_FCAST_WAVE_WINDOWS  spd-prunecyc P3: the prunes-ee Wave-windows rule (MTG_EE_WAVE_WINDOWS) applied ONLY inside forecast games (EE as the opponent model the other side forecasts). A LOSSY prune of the forecast model: DEFAULT OFF
     COUNT
 };
 
@@ -2486,6 +2489,9 @@ inline const char* Name(int slot)
         "MTG_DUEL_PC_LAND_CANON",
         "MTG_DUEL_PC_TARGET_TWIN",
         "MTG_DUEL_PC_EARLY_LAND_TAGS",
+        "MTG_DUEL_CYC_ULAMOG_OPP",
+        "MTG_DUEL_CYC_TAKE_FREE",
+        "MTG_EE_FCAST_WAVE_WINDOWS",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

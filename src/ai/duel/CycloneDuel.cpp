@@ -1,6 +1,7 @@
 #include "CycloneDuel.h"
 // Unpredictable Cyclone duel overrides (see CycloneDuel.h). The out-of-line DuelName() anchors the class's vtable in this file.
 
+#include "../BudgetBindLog.h"   // spd-prunecyc P1: bindlog::t_in_forecast (MTG_DUEL_CYC_ULAMOG_TOPK_FCAST)
 #include "../HeuristicArm.h"
 #include "InstantWindows.h"   // prunes-cyc item 4
 #include "../../cards/CardDatabase.h"
@@ -397,4 +398,150 @@ bool CycloneDuel::CycleSeedAdmissionSets(const GameState& s, std::vector<std::st
         if (std::find(if_not.begin(), if_not.end(), nm) == if_not.end()) { if_not.push_back(nm); }
     }
     return on;
+}
+
+// ============================================================================================================================
+// spd-prunecyc (docs/design/duel-spd-prunecyc.md): P1 Ulamog's cast-trigger targets, P2 the free cast's decline pin. Both
+// DEFAULT OFF (lossy provider prunes); the rules, confounders and census are in SpdPrunes.h. Never in human play or under
+// the unpruned gate. Reading bindlog::t_in_forecast (a diagnostic thread-local until now) makes the forecast scope a PLAY
+// input for MTG_DUEL_CYC_ULAMOG_TOPK_FCAST only; it is set by PlayForecast's own scope on the thread that plays the game.
+// ============================================================================================================================
+bool CycloneDuel::UlamogOppOn()
+{
+    static const bool env = EnvOn("MTG_DUEL_CYC_ULAMOG_OPP");   // DEFAULT OFF (spd-prunecyc P1; a lossy prune)
+    return heurarm::Flag(heurarm::DUEL_CYC_ULAMOG_OPP, env);
+}
+
+int CycloneDuel::UlamogTopK()
+{
+    static const int all = EnvInt("MTG_DUEL_CYC_ULAMOG_TOPK", 0);          // DEFAULT 0 = off
+    static const int fcast = EnvInt("MTG_DUEL_CYC_ULAMOG_TOPK_FCAST", 0);  // DEFAULT 0 = off; forecast games only
+    if (fcast > 0 && bindlog::t_in_forecast > 0) { return fcast; }
+    return all > 0 ? all : 0;
+}
+
+spdprune::UlamogFacts CycloneDuel::UlamogFactsOf(const GameState& s, int controller)
+{
+    spdprune::UlamogFacts f;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index == controller)
+        {
+            const CardDefinition* d = q.def_absent ? nullptr : CardDatabase::Instance().LookupCached(q.card);
+            if (d != nullptr && d->params.put_into_graveyard_shuffles_graveyard) { f.own_shuffle_eldrazi = true; }
+            continue;
+        }
+        // CastTriggerTargetClasses' own legality filters, so the count matches the classes the trigger can take.
+        if ((q.card.IsCreature() || q.is_animated) && CreatureHasShroud(q, s)) { continue; }
+        if (OpposingUntargetable(s, q, controller)) { continue; }
+        ++f.opp_targetable;
+    }
+    return f;
+}
+
+bool CycloneDuel::UlamogRestrict(const GameState& s, int controller, std::vector<std::vector<int>>& classes, bool opp_on,
+                                 int top_k, bool count)
+{
+    if (classes.size() < 2) { return false; }
+    spdprune::Counters& st = spdprune::Stats();
+    if (count) { st.ula_calls.fetch_add(1, std::memory_order_relaxed); }
+    // K1 from the classes themselves (exactly what the trigger can take); K2 off the battlefield.
+    spdprune::UlamogFacts f = UlamogFactsOf(s, controller);
+    int opp = 0;
+    std::vector<char> opp_class(classes.size(), 0);
+    for (std::size_t i = 0; i < classes.size(); ++i)
+    {
+        const int bi = classes[i].empty() ? -1 : classes[i].front();
+        if (bi < 0 || bi >= static_cast<int>(s.battlefield.size())) { continue; }
+        if (s.battlefield[static_cast<std::size_t>(bi)].controller_index != controller)
+        {
+            opp_class[i] = 1;
+            opp += static_cast<int>(classes[i].size());
+        }
+    }
+    f.opp_targetable = opp;
+    const bool k1 = spdprune::UlamogReopenK1(f), k2 = spdprune::UlamogReopenK2(f);
+    const spdprune::Verdict v = spdprune::Gate(opp_on || top_k > 0, k1 || k2);
+    if (count)
+    {
+        if (k1) { st.ula_reopen_k1.fetch_add(1, std::memory_order_relaxed); }
+        else if (k2) { st.ula_reopen_k2.fetch_add(1, std::memory_order_relaxed); }
+    }
+    if (k1 || k2) { return false; }
+    const std::vector<char> keep = spdprune::UlamogKeepMask(opp_class, top_k);
+    std::vector<std::vector<int>> out;
+    std::vector<int> in_counts, out_counts;
+    for (std::size_t i = 0; i < classes.size(); ++i)
+    {
+        in_counts.push_back(static_cast<int>(classes[i].size()));
+        if (keep[i]) { out.push_back(classes[i]); out_counts.push_back(static_cast<int>(classes[i].size())); }
+    }
+    if (count)
+    {
+        st.ula_classes_in.fetch_add(static_cast<long long>(classes.size()), std::memory_order_relaxed);
+        st.ula_classes_out.fetch_add(static_cast<long long>(out.size()), std::memory_order_relaxed);
+        st.ula_width_in.fetch_add(spdprune::OptionCount(in_counts, spdprune::kUlamogMaxTargets), std::memory_order_relaxed);
+        st.ula_width_out.fetch_add(spdprune::OptionCount(out_counts, spdprune::kUlamogMaxTargets), std::memory_order_relaxed);
+    }
+    if (!v.apply || out.empty() || out.size() == classes.size()) { return false; }
+    classes.swap(out);
+    return true;
+}
+
+bool CycloneDuel::CastTriggerTargetRestrict(const GameState& s, int controller, std::vector<std::vector<int>>& classes) const
+{
+    const bool opp_on = UlamogOppOn();
+    const int top_k = UlamogTopK();
+    const bool census = spdprune::CensusOn();
+    if (!opp_on && top_k <= 0 && !census) { return false; }
+    if (HumanPlayActive() || DecisionUnpruned()) { return false; }
+    return UlamogRestrict(s, controller, classes, opp_on, top_k, /*count=*/true);
+}
+
+bool CycloneDuel::CastTriggerOwnTargetsPruned(const GameState& s, int controller) const
+{
+    if (!UlamogOppOn() && UlamogTopK() <= 0) { return false; }
+    if (HumanPlayActive() || DecisionUnpruned()) { return false; }
+    return !spdprune::UlamogReopen(UlamogFactsOf(s, controller));
+}
+
+bool CycloneDuel::TakeFreeOn()
+{
+    static const bool env = EnvOn("MTG_DUEL_CYC_TAKE_FREE");   // DEFAULT OFF (spd-prunecyc P2; a lossy prune)
+    return heurarm::Flag(heurarm::DUEL_CYC_TAKE_FREE, env);
+}
+
+spdprune::TakeFacts CycloneDuel::TakeFactsOf(const GameState& s, int controller, const CardDefinition& hit)
+{
+    spdprune::TakeFacts f;
+    f.creature_or_replacer = hit.card.IsCreature() || hit.params.cycle_draw_exile_shared_type_freecast;
+    f.trigger_targets = std::max(hit.params.cast_trigger_exile_target_permanents,
+                                 hit.params.cast_trigger_destroy_target_permanents);
+    f.opp_targetable = UlamogFactsOf(s, controller).opp_targetable;
+    if (hit.card.HasSupertype(Supertype::Legendary))
+    {
+        for (const Permanent& p : s.battlefield)
+        { if (p.controller_index == controller && p.card.m_name == hit.card.m_name) { f.legend_dup = true; break; } }
+    }
+    return f;
+}
+
+bool CycloneDuel::FreeCastTakeDominated(const GameState& s, int controller, const CardDefinition& hit) const
+{
+    if (DuelBase<CycloneProvider>::FreeCastTakeDominated(s, controller, hit)) { return true; }
+    const bool on = TakeFreeOn();
+    if (!on && !spdprune::CensusOn()) { return false; }
+    if (HumanPlayActive() || DecisionUnpruned()) { return false; }
+    const spdprune::TakeFacts f = TakeFactsOf(s, controller, hit);
+    if (!spdprune::TakeCandidate(f)) { return false; }
+    const bool reopen = spdprune::TakeReopen(f);
+    const spdprune::Verdict v = spdprune::Gate(on, reopen);
+    if (v.count)
+    {
+        spdprune::Counters& st = spdprune::Stats();
+        st.fc_calls.fetch_add(1, std::memory_order_relaxed);
+        if (reopen) { st.fc_reopen.fetch_add(1, std::memory_order_relaxed); }
+        else        { st.fc_new_dominated.fetch_add(1, std::memory_order_relaxed); }
+    }
+    return v.apply;
 }
