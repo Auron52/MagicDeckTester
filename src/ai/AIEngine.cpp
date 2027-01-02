@@ -4531,11 +4531,13 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         }
     } _dcost(this, &state, is_pre_combat_main, m_in_rollout);
     // spd-model (duel/DuelModelTrace.h, MTG_DUEL_MODEL_TRACE, LOG ONLY): the decision's start, for world 0's cost line.
-    duelmodel::t_dec0_set = false;
+    // A local, not a thread_local: a nested TakeTurn on this thread (a forecast game played inline) must not move it.
+    duelmodel::Snap mdl_dec0;
+    bool mdl_dec0_set = false;
     if (duelmodel::TraceOn() && !m_in_rollout && nck::t_k > 1)
     {
-        duelmodel::t_dec0 = duelmodel::Take(gamework::Used(), duelcost::ThreadCpuUs(), duelcost::t_acc);
-        duelmodel::t_dec0_set = true;
+        mdl_dec0 = duelmodel::Take(gamework::Used(), duelcost::ThreadCpuUs(), duelcost::t_acc);
+        mdl_dec0_set = true;
     }
     // duel-speed: THE DECISION'S FORECAST POOL (MTG_FCAST_POOL, DEFAULT OFF; duel/DuelLandForecast.cpp FcastPoolSwap): one
     // allowance for the counterfactual games every search of this real NC-K decision plays, MTG_FCAST_POOL_MULT (0 = K)
@@ -6149,11 +6151,11 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         lines.push_back(line); depths.push_back(searched_depth);
                         // spd-model (duel/DuelModelTrace.h, LOG ONLY): each world's own-search cost, world 0 from the decision's
                         // start. Filled on the sequential path only (the parallel lanes book to scratch threads).
-                        const bool mdl_on = duelmodel::TraceOn() && duelmodel::t_dec0_set;
+                        const bool mdl_on = duelmodel::TraceOn() && mdl_dec0_set;
                         std::vector<duelmodel::Snap> mdl_cost;
                         duelmodel::Snap mdl_s2;
                         auto mdl_take = [&]() { return duelmodel::Take(gamework::Used(), duelcost::ThreadCpuUs(), duelcost::t_acc); };
-                        if (mdl_on) { mdl_cost.push_back(duelmodel::Delta(duelmodel::t_dec0, mdl_take())); }
+                        if (mdl_on) { mdl_cost.push_back(duelmodel::Delta(mdl_dec0, mdl_take())); }
                         // FIT rollout depth behind each sample's own line (NcK.h t_fit_depth; sample 0 = the K = 1 search above).
                         std::vector<int> own_fdepth(1, line_fdepth);
                         // idea N3's check (MTG_NCK_COMPLETE_BOUND_CHECK, log only): each world's stage-1 search evidence, in world

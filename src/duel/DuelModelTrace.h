@@ -102,8 +102,4 @@ inline std::string DecisionLine(const char* job, int turn, bool pre, int K, bool
     return std::string(buf);
 }
 
-// The decision's start (set by AIEngine::TakeTurn when the trace is on, before world 0's search): world 0's cost is the
-// span from here to the vote's entry.
-inline thread_local Snap t_dec0;
-inline thread_local bool t_dec0_set = false;
 }   // namespace duelmodel
