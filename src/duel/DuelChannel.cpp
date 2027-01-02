@@ -500,6 +500,24 @@ void ArmCrossSide(GameState& s, const std::vector<Card>& other_mainboard)
         // W3-LDF: the other side reads this side's graveyard / hand: this side's turn view sends them (ZoneReadsOf).
         s.duel_send_zones = static_cast<std::uint8_t>(s.duel_send_zones | (ZoneReadsOf(*d) & 0x7F));
     }
+    // 8 RACK STAGE 2 B1 (ZoneSendsOwnOf; MTG_DUEL_BRIDGE_HAND_COUNT): THIS side's own cards whose projection in the other
+    // state reads this side's zones (Ensnaring Bridge: its controller's hand count). Every call site arms a state that
+    // still holds its whole list in its hidden zones and the battlefield (the game start after the mulligan, a scratch
+    // import right after SetupGame), so the scan reads a deck constant. Skipped entirely with the lever off.
+    if (BridgeHandCountOn())
+    {
+        std::uint8_t own = 0;
+        auto scan = [&](const Card& c)
+        {
+            if (const CardDefinition* d = CardDatabase::Instance().LookupCached(c)) { own |= ZoneSendsOwnOf(*d); }
+        };
+        const Player& me = s.players[0];
+        for (const Card& c : me.hand) { scan(c); }
+        for (std::size_t i = 0; i < me.library.size(); ++i) { scan(me.library.RawAt(i)); }
+        for (const Card& c : me.sideboard) { scan(c); }
+        for (const Permanent& p : s.battlefield) { if (p.controller_index == 0) { scan(p.card); } }
+        s.duel_send_zones = static_cast<std::uint8_t>(s.duel_send_zones | (own & 0x7F));
+    }
 }
 
 bool ReadsOpponentLibrary(const std::vector<Card>& mainboard)

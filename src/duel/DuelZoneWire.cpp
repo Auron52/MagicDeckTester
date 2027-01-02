@@ -106,8 +106,37 @@ std::uint8_t ZoneReadsOf(const CardDefinition& d)
     // cards this side has seen, and a sample of the rest. Their executor resolutions open the real-hand scope
     // (OpponentDiscard.h) and Syphon Mind's records the owner's own discard (RecordOwnerDiscard).
     if (oppdiscard::DuelHiddenHandOn() && oppdiscard::IsOpponentDiscardCard(p)) { bits |= kZoneHand; }
+    // 8 RACK STAGE 2 (docs/design/duel-stage2-8rack.md B2; same switch, completeness): The Rack (3 minus the cards in the
+    // chosen player's hand) and Shrieking Affliction (one or fewer cards) read the OTHER side's hand COUNT at its notional
+    // upkeep in this side's lookahead. Without the zone view that hand is empty there, so a list holding either card but
+    // no discard spell would credit the full 3 per Rack and the Affliction's 3 on every notional upkeep. 8 Rack's own
+    // list is already stamped by its discard spells, and no other list holds either card: byte-identical today.
+    if (oppdiscard::DuelHiddenHandOn()
+        && (p.upkeep_chosen_player_damage_hand_deficit > 0 || p.upkeep_each_opponent_lose_life_hand_at_most >= 0))
+    { bits |= kZoneHand; }
     for (const CardParams::LoyaltyAbilityParam& ab : p.loyalty_abilities)                  // Liliana Vess -8
     { if (ab.effect == "reanimate_all_creatures_all_graveyards") { bits |= kZoneGraveyard; } }
+    return bits;
+}
+
+// 8 RACK STAGE 2 B1 (MTG_DUEL_BRIDGE_HAND_COUNT; DuelChannel.h ZoneSendsOwnOf). THE DEFECT: Ensnaring Bridge's cap is its
+// controller's hand size (BridgeForbidsAttack reads s.players[controller].hand). In the OTHER side's state -- where that
+// side's executor declares its REAL attackers (Combat.cpp DeclareAttackerIndices, AIEngine::DeclareAttackers), its
+// forecast of its own turns runs, and the human duel ask is built -- the Bridge is a projection controlled by
+// players[1], whose hand is EMPTY unless that side's list reads hands (ZoneReadsOf). So the cap read there is 0: every
+// creature with power > 0 is refused in the real game even while the Bridge's controller holds cards (CR 508.1c reads
+// the real count). A rules error in the real game, in 8 Rack's favour, in every pairing whose opponent list has no
+// hand reader (all nine of the combined set). THE FIX: the Bridge's owner sends its hand zone (count + public cards +
+// a sample of the rest: FillZoneView, never its real hidden cards), so the other state holds the exact count.
+bool BridgeHandCountOn()
+{
+    static const bool v = EnvOn("MTG_DUEL_BRIDGE_HAND_COUNT");   // DEFAULT OFF (ideas brief); recommended ON: a rules fix
+    return v;
+}
+std::uint8_t ZoneSendsOwnOf(const CardDefinition& d)
+{
+    std::uint8_t bits = 0;
+    if (BridgeHandCountOn() && d.params.static_attack_max_power_hand_size) { bits |= kZoneHand; }   // Ensnaring Bridge
     return bits;
 }
 
@@ -341,7 +370,13 @@ void DiffZones(const GameState& s, const Given& g, std::vector<Msg>& out, std::v
         const int kind = static_cast<int>(op >> 16);
         const int val = static_cast<int>(op & 0xFFFF);
         if (kind == 1) { out.push_back(Msg{ MsgKind::Discard, val, 0, "" }); }
-        else if (kind == 2) { out.push_back(Msg{ MsgKind::DiscardOwner, 0, val, "" }); }
+        // 8 RACK STAGE 2 B3 (MTG_DUEL_OWNER_ART_ALT): the value may carry oppdiscard::kOwnerDiscardArtAlt (Wrench Mind's
+        // "unless they discard an artifact card"); it crosses as DiscardOwner's `number` 1 (0 = plain N cards, as before).
+        else if (kind == 2)
+        {
+            const bool alt = (val & oppdiscard::kOwnerDiscardArtAlt) != 0;
+            out.push_back(Msg{ MsgKind::DiscardOwner, alt ? 1 : 0, val & ~oppdiscard::kOwnerDiscardArtAlt, "" });
+        }
         else if (kind == 3) { out.push_back(Msg{ MsgKind::RevealHand, 0, 0, "" }); }
         // W3-ZN (The Stone Brain): a hand exile, a library exile (with the name: the owner's fallback), the shuffle +
         // draws -- in the order the resolution recorded them.
@@ -355,7 +390,8 @@ void DiffZones(const GameState& s, const Given& g, std::vector<Msg>& out, std::v
     // nothing reaches the owner, so it is named, never silent. A card the scope or a re-deal moved into the library is
     // still hidden (not a departure).
     int owner_discards = 0;
-    for (const std::int32_t op : s.duel_zone_ops) { if ((op >> 16) == 2) { owner_discards += op & 0xFFFF; } }
+    for (const std::int32_t op : s.duel_zone_ops)
+    { if ((op >> 16) == 2) { owner_discards += (op & 0xFFFF) & ~oppdiscard::kOwnerDiscardArtAlt; } }
     for (const int num : g.zone_hand)
     {
         if (InCardsZ(opp.hand, num) || DiscardOpFor(s, OwnerNumber(num))) { continue; }
@@ -404,6 +440,27 @@ bool ApplyZoneMsg(GameState& s, const Msg& m, std::vector<std::string>* log)
             // installed on the applying thread (not verified for duel play; R9 owns the duel prompt).
             int done = 0;
             const QuietDiscardScope quiet;   // the active side counted these on its real watchers (see Discard above)
+            // 8 RACK STAGE 2 B3 (MTG_DUEL_OWNER_ART_ALT): Wrench Mind's alternative (`number` 1). The OWNER chooses between
+            // one artifact card and N cards (CR 701.8b); its model is the one our side's model of it uses
+            // (OpponentDiscard.h OwnerChoiceDiscard: the artifact whenever it holds one -- one card lost instead of N).
+            // The artifact is the one its own ranking sheds first when that is an artifact, else the first in hand order.
+            if (m.number == 1)
+            {
+                const auto is_art = [&](int i)
+                {
+                    const Card& c = p.hand[static_cast<std::size_t>(i)];
+                    return !c.m_is_staged && oppdiscard::HandCardIsArtifactFront(c);
+                };
+                int art = -1;
+                const int top = ChooseNonCleanupDiscardIndex(s, me, "the other side's effect");
+                if (top >= 0 && top < static_cast<int>(p.hand.size()) && is_art(top)) { art = top; }
+                for (int i = 0; art < 0 && i < static_cast<int>(p.hand.size()); ++i) { if (is_art(i)) { art = i; } }
+                if (art >= 0)
+                {
+                    (void)DiscardCardFromHand(s, me, art, nullptr, "discarded an artifact for the other side's effect");
+                    return true;
+                }
+            }
             for (; done < m.amount; ++done)
             {
                 const int idx = ChooseNonCleanupDiscardIndex(s, me, "the other side's effect");

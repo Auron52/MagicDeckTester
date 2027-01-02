@@ -384,6 +384,14 @@ inline int RevealPickIndex(const GameState& state, int who, const CardDefinition
 // The unless-artifact alternative (Wrench Mind, front face, CR 712.8a): the opponent models discard the artifact whenever
 // they hold one (one card lost instead of two; an assumed opponent choice, disclosed); our own is a searched variant.
 inline constexpr char kOwnerArtAlt = '\x1e';   // OwnerPickPin's marker of the "discard an artifact" alternative
+// 8 RACK STAGE 2 B3 (docs/design/duel-stage2-8rack.md; MTG_DUEL_OWNER_ART_ALT, DEFAULT OFF per the ideas brief,
+// recommended ON: a correctness fix): the duel's owner-choice record (duelhook::g_record_owner_discard -> RecordOwnerDiscard
+// -> DiscardOwner) carries the card's "unless they discard an artifact card" alternative as this bit of its count, so
+// the REAL owner gets the choice the card gives it (was the named GAP wrench_mind_owner_alt: the owner always discarded
+// N). The count is then the CARD's N, not the number our sample shed: the owner's real hand, not our sample of it,
+// decides which branch applies.
+inline constexpr int kOwnerDiscardArtAlt = 0x4000;
+inline bool OwnerArtAltOn() { static const bool v = EnvOn("MTG_DUEL_OWNER_ART_ALT"); return v; }
 inline std::string OwnerPickPin(const std::vector<std::string>& names, bool artifact_alt)
 {
     std::string s = kPickPrefix;
@@ -516,7 +524,11 @@ inline int OwnerChoiceDiscard(GameState& state, int controller, int who, int n, 
     // the sample. The "an artifact" alternative has no wire field (GAP wrench_mind_owner_alt): the owner discards N.
     if (!names.empty() && who != controller && who == 1 && DuelRecvHand(state)
         && duelhook::g_record_owner_discard != nullptr)
-    { duelhook::g_record_owner_discard(state, static_cast<int>(names.size())); }
+    {
+        // B3 (kOwnerDiscardArtAlt above): with the lever on, an unless-artifact card tells the owner N and the alternative.
+        const int rec = (unless_artifact && OwnerArtAltOn()) ? (n | kOwnerDiscardArtAlt) : static_cast<int>(names.size());
+        duelhook::g_record_owner_discard(state, rec);
+    }
     return static_cast<int>(names.size());
 }
 // 8 Rack R8-L: Liliana of the Veil's +1 ("each player discards a card") resolves in SpellEffects.h, which this header

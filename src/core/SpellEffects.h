@@ -33763,12 +33763,32 @@ inline int ChooseNonCleanupDiscardIndex(const GameState& state, int controller,
     // side's state that is the owner's deck, the only player whose hand that state holds -- an opposing player there is
     // a projection with no hand, which returned above. controller == active (every goldfish call) takes the original
     // path, byte-identical. (Coordinator item 7 of the sweep-2 review fixes.)
+    // 8 RACK STAGE 2 B4 (docs/design/duel-stage2-8rack.md; MTG_DUEL_OWNER_MODEL_GENERIC, DEFAULT OFF per the ideas brief,
+    // recommended ON). The premise above ("an opposing player there is a projection with no hand") no longer holds since
+    // the duel hidden-hand route: a side whose list reads hands (Thoughtseize, Raven's Crime, Wrench Mind, Liliana's +1,
+    // Syphon Mind) holds a SAMPLE of the opponent's hand (kZoneRecvHand, 0x80), and its model of the OPPONENT's own
+    // discard choice then ranked the opponent's cards with THIS side's deck policy (state.m_provider = the searching
+    // deck's provider). With the lever on, that model uses the generic ranking (DefaultProvider) -- the "generic
+    // non-cleanup ranking" OpponentDiscard.h documents. The owner's own real choice (DiscardOwner, applied in its own
+    // process as the active player) is unchanged: controller == active there.
+    static const bool s_owner_generic = EnvOn("MTG_DUEL_OWNER_MODEL_GENERIC");
+    const bool foreign_model = s_owner_generic && controller != state.active_player_index
+                            && (state.duel_send_zones & 0x80) != 0 && controller == 1;
     const std::vector<int> rank = controller == state.active_player_index
         ? ResolveProvider(state).CleanupDiscardCandidates(state, nullptr)
-        : [&state, controller]
+        : [&state, controller, foreign_model]
           {
               GameState view = state;
               view.active_player_index = controller;
+              if (foreign_model)
+              {
+                  // None of OUR deck's policy reaches the opponent's model: its provider, protected pieces and learned
+                  // card scores are this side's (a raw GameState's values = the generic ranking).
+                  view.m_provider = nullptr;
+                  view.m_required_pieces = nullptr;
+                  view.m_card_scores = nullptr;
+                  view.m_discard_protect = DiscardProtectScope::All;
+              }
               return ResolveProvider(view).CleanupDiscardCandidates(view, nullptr);
           }();
     const int hn = static_cast<int>(ap.hand.size());
