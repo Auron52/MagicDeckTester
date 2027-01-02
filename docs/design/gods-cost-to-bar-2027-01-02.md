@@ -57,3 +57,7 @@ keep policy or to the play settings.
   the stop 2.08x (0.97-3.87). Mean turn 5.775 / 5.725 / 5.350 / 5.450. Hinata is heavy-tailed too (1 to 64 s), so 24 games are far too few.
 - NEXT probe: `mk2.py` -> `q1.json` / `q2.json`: 120 Gods games per arm (stop on; and stop + rule 15) and 120 Hinata, fresh seeds 710000+i, on the
   binary with the Loam fix.
+- **The Loam fix works (05:39 UTC; same binary, on / off, budget stop on, rule 4, one thread each, CPU s):** z0051 29.4 / 122.2, z0505 29.4 / 75.0, z0123
+  40.2 / 56.7, z0281 9.0 / 11.7. Same win turn in all four. Units move by about 2% where both were logged (z0123), as expected from a later priced ceiling.
+- RUNNING: `probe2.sh` (`q1`, `q2`, `boot.py`) on `binLean`, 6 threads. The `chainX` runs are paused again (`kill -CONT 1869041 1869042 1869045`; 1869043 and
+  1869044 have been paused since 04:26).
