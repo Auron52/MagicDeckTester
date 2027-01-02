@@ -1268,6 +1268,9 @@ enum Slot : int
     NCK_ALIVE_LAMBDA,         // MTG_NCK_ALIVE_LAMBDA  s11fix-vote item 2 (a USER design decision): the vote's first key becomes wins + lambda x (no-win worlds alive after the forecast turn), lambda = MTG_NCK_ALIVE_LAMBDA_PM / 1000 (default 500); alive measured only for candidates that could overtake the leader under it. DEFAULT OFF
     NCK_ADAPT_PAIRED,         // MTG_NCK_ADAPT_PAIRED  idea-worlds B (docs/design/duel-idea-worlds.md; USER item 14 "when we can't come to a reliable consensus"): the adaptive futures' closeness test becomes the PAIRED discordant-world test (nck::HasContenderPaired: a rival whose posterior P(win rate >= the leader's), Beta from the worlds only one of them wins, is >= MTG_NCK_ADAPT_ALPHA_PCT, default 20 %) instead of the fixed MTG_NCK_ADAPT_MARGIN. Same trigger set at K = 8; a scale-aware stop at 12 / 16. DEFAULT OFF until its A/B
     DUEL_NC_UNSPENT,          // MTG_DUEL_NC_UNSPENT  idea-worlds A (docs/design/duel-idea-worlds.md; duel-nc.md 7.6 "if they had it they would have played it"): the keep-conditioned sampler down-weights a sampled hand holding an OLD sorcery-speed nonland card the player could have cast with the mana it left unspent at the end of its latest own turn (factor nckeep::UnspentFactor, calibrated per deck from self-play traces). DEFAULT OFF until its A/B
+    DUEL_CYC_ULAMOG_OPP,      // MTG_DUEL_CYC_ULAMOG_OPP  spd-prunecyc P1 (docs/design/duel-spd-prunecyc.md; USER 2027-01-02 "as many prunes as we can ... only open them up when there are confounding factors"): Ulamog's searched cast-trigger targets (Plan::cast_trigger_target_choice) keep only the OPPONENT's permanents (CycloneDuel::CastTriggerTargetRestrict), reopened when fewer than 2 opposing permanents are targetable or we control a graveyard-shuffle Eldrazi. A LOSSY provider prune: DEFAULT OFF until census + A/B + DPE + the USER
+    DUEL_CYC_TAKE_FREE,       // MTG_DUEL_CYC_TAKE_FREE  spd-prunecyc P2: Unpredictable Cyclone's free cast of a walk hit is TAKEN (no decline pin) for every creature / replacer hit, reopened when an Ulamog's trigger would have to take our own permanents or a same-name legend of ours is out (CycloneDuel::FreeCastTakeDominated). A LOSSY provider prune: DEFAULT OFF
+    EE_FCAST_WAVE_WINDOWS,    // MTG_EE_FCAST_WAVE_WINDOWS  spd-prunecyc P3: the prunes-ee Wave-windows rule (MTG_EE_WAVE_WINDOWS) applied ONLY inside forecast games (EE as the opponent model the other side forecasts). A LOSSY prune of the forecast model: DEFAULT OFF
     COUNT
 };
 
@@ -2480,6 +2483,9 @@ inline const char* Name(int slot)
         "MTG_NCK_ALIVE_LAMBDA",
         "MTG_NCK_ADAPT_PAIRED",
         "MTG_DUEL_NC_UNSPENT",
+        "MTG_DUEL_CYC_ULAMOG_OPP",
+        "MTG_DUEL_CYC_TAKE_FREE",
+        "MTG_EE_FCAST_WAVE_WINDOWS",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

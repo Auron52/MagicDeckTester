@@ -11,6 +11,7 @@
 //     the Tarn doctrine's black target (MTG_DUEL_DELUGE_FETCH, FetchSearchCandidates below).
 // Planned: fetch width (duel-provider.md B.0).
 #include "DuelBase.h"
+#include "SpdPrunes.h"   // spd-prunecyc P1 / P2 rules + census
 
 class CycloneDuel final : public DuelBase<CycloneProvider>
 {
@@ -90,6 +91,32 @@ public:
     static bool SurplusRemandPruneOn();
     static bool SurplusCycloneHit(const GameState& s, int controller, const CardDefinition& hit);
     bool AdmitRemandOnFreeCast(const GameState& s, int controller, const CardDefinition& hit) const override;
+
+    // ---- spd-prunecyc (docs/design/duel-spd-prunecyc.md; USER 2027-01-02: "as many prunes as we can to simplify our
+    // choices and only open them up when there are confounding factors in library, hand or battlefield"). Every lever
+    // DEFAULT OFF (lossy provider prunes); the rules and the census live in SpdPrunes.h. Never in human play or under
+    // the unpruned gate. Each applies wherever this provider searches: Cyclone's own votes AND every forecast game in
+    // which another deck plays Cyclone's turns with this provider (the ~206 CPU-h "forecasting Cyclone" share of set 11).
+    // P1 MTG_DUEL_CYC_ULAMOG_OPP (heurarm DUEL_CYC_ULAMOG_OPP): Ulamog's searched cast-trigger targets keep only the
+    //    opponent's classes; MTG_DUEL_CYC_ULAMOG_TOPK=<k> (0 = off) also caps them to the first max(k, 2) in the owner-declared
+    //    threat order (and implies the opponent-only rule); MTG_DUEL_CYC_ULAMOG_TOPK_FCAST=<k> does the same inside
+    //    forecast games only (the opponent model) and wins there. Confounders: spdprune::UlamogReopen.
+    static bool UlamogOppOn();
+    static int  UlamogTopK();
+    static spdprune::UlamogFacts UlamogFactsOf(const GameState& s, int controller);
+    // The pure restriction (exposed for the unit test): `opp_on` / `top_k` as the levers would give them; returns true
+    // and rewrites `classes` when it restricts. `count` feeds the census.
+    static bool UlamogRestrict(const GameState& s, int controller, std::vector<std::vector<int>>& classes, bool opp_on,
+                               int top_k, bool count);
+    bool CastTriggerTargetRestrict(const GameState& s, int controller,
+                                   std::vector<std::vector<int>>& classes) const override;
+    bool CastTriggerOwnTargetsPruned(const GameState& s, int controller) const override;
+    // P2 MTG_DUEL_CYC_TAKE_FREE (heurarm DUEL_CYC_TAKE_FREE): the walk's free cast of a creature / replacer hit is TAKEN
+    //    (the decline pin is dropped; TurnSolver's seed emission asks FreeCastTakeDominated per library hit). Confounders:
+    //    spdprune::TakeReopen.
+    static bool TakeFreeOn();
+    static spdprune::TakeFacts TakeFactsOf(const GameState& s, int controller, const CardDefinition& hit);
+    bool FreeCastTakeDominated(const GameState& s, int controller, const CardDefinition& hit) const override;
 
     const char* DuelName() const override;
     // s11fix-vote item 3b / s12fix-manaland: the early land-drop prune's thresholds, in MANA (DuelBase.h duelland::StandingMana).

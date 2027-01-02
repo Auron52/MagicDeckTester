@@ -29546,6 +29546,26 @@ inline void CastTriggerTargetClasses(const GameState& state, int controller, boo
         for (const auto& c : classes) { if (c.front() == r) { ordered.push_back(c); break; } }
     }
     if (ordered.size() == classes.size()) { classes.swap(ordered); }   // a provider must not add/drop
+    // spd-prunecyc P1: a provider's DEFAULT-OFF restriction of the ordered classes (DecisionProvider::
+    // CastTriggerTargetRestrict). Search width and resolver read this same function, so a rank decodes over the list it
+    // was sized on. Never for a human chooser (the board-click offers every legal permanent) or the untap-pump list.
+    if (!untap_pump && !g_play_loyalty_chooser)
+    {
+        std::vector<std::vector<int>> restricted = classes;
+        if (ResolveProvider(state).CastTriggerTargetRestrict(state, controller, restricted) && !restricted.empty())
+        {
+            // Drop-only contract: every kept class must be one of the incoming ones, in the incoming order.
+            std::size_t at = 0;
+            bool ok = true;
+            for (const auto& c : restricted)
+            {
+                while (at < classes.size() && classes[at] != c) { ++at; }
+                if (at == classes.size()) { ok = false; break; }
+                ++at;
+            }
+            if (ok) { classes.swap(restricted); }
+        }
+    }
 }
 // The option of rank `rank` (clamped), as battlefield indices; empty when fewer than n legal targets.
 inline std::vector<int> CastTriggerTargetOption(const std::vector<std::vector<int>>& classes, int n, int rank)

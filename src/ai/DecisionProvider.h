@@ -1398,6 +1398,19 @@ public:
     // Stable, so ties keep battlefield order (oldest first).
     virtual void CastTriggerTargetOrder(const GameState& s, int controller, bool destroy,
                                         std::vector<int>& class_reps) const;
+    // CastTriggerTargetRestrict -- a provider PRUNE of the same searched cast-trigger target classes (spd-prunecyc P1,
+    // docs/design/duel-spd-prunecyc.md). LOSSY by the contract above (opponent-first is not a proven dominance), so a
+    // provider overrides it only behind its own DEFAULT-OFF lever with named confounders. `classes` arrive already
+    // ordered (CastTriggerTargetOrder); the provider may only DROP whole classes, never add or reorder. Called by
+    // CastTriggerTargetClasses for the SEARCH's width and the shared resolver alike (so the rank decodes over the same
+    // list), never for a human chooser and never for Raggadragga's untap-pump list. Returns true when it restricted.
+    // Default: no restriction.
+    virtual bool CastTriggerTargetRestrict(const GameState& /*s*/, int /*controller*/,
+                                           std::vector<std::vector<int>>& /*classes*/) const { return false; }
+    // CastTriggerOwnTargetsPruned -- true exactly when CastTriggerTargetRestrict would drop every class of OURS on this
+    // state: the axis width then stops counting the permanents the plan itself adds before the trigger (they are ours,
+    // so never a target), which would otherwise only emit ranks that clamp onto duplicates. Default false.
+    virtual bool CastTriggerOwnTargetsPruned(const GameState& /*s*/, int /*controller*/) const { return false; }
 
     // UntapPumpTargetOrder -- Raggadragga's "untap target creature. It gets +7/+7 and gains trample until end of
     // turn" (Boars I3b). Same contract as CastTriggerTargetOrder: `class_reps` (battlefield indices, one per

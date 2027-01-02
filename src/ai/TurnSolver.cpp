@@ -115494,7 +115494,10 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             if (n_max > 0)
             {
                 std::vector<int> counts = board_counts();
-                for (int k = 0; k < added; ++k) { counts.push_back(1); }
+                // spd-prunecyc P1: when the provider's restriction drops every class of ours, the plan's own additions
+                // can never be targets, so they add no options (DecisionProvider::CastTriggerOwnTargetsPruned).
+                const bool own_pruned = ResolveProvider(state).CastTriggerOwnTargetsPruned(state, me);
+                for (int k = 0; k < added && !own_pruned; ++k) { counts.push_back(1); }
                 w = std::max(w, CastTriggerOptionCount(counts, n_max));
             }
             if (w <= 1) { continue; }

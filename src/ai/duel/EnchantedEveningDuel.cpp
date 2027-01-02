@@ -1,6 +1,8 @@
 #include "EnchantedEveningDuel.h"
 #include "EeHandEval.h"
 #include "CardRoles.h"
+#include "SpdPrunes.h"          // spd-prunecyc P3 census
+#include "../BudgetBindLog.h"   // spd-prunecyc P3: bindlog::t_in_forecast
 #include "../HeuristicArm.h"
 #include "../ManaPayment.h"
 #include "../../core/EnvFlags.h"
@@ -2219,14 +2221,35 @@ std::vector<int> EnchantedEveningDuel::FadeExileCreatureTargets(const GameState&
                                                                 const std::vector<int>& legal) const
 {
     std::vector<int> out = DuelBase<EnchantedEveningProvider>::FadeExileCreatureTargets(s, controller, src, legal);
-    if (!WaveWindowsOn() || HumanPlayActive() || DecisionUnpruned()) { return out; }
+    // spd-prunecyc P3 (MTG_EE_FCAST_WAVE_WINDOWS, DEFAULT OFF): the same rule applied only inside a FORECAST game, i.e.
+    // to EE as the opponent model another deck forecasts (set 11: ~70 CPU-h forecasting EE). The census
+    // (MTG_DUEL_PRUNE_CENSUS) counts what it would remove there even with both levers off.
+    const bool in_fcast = bindlog::t_in_forecast > 0;
+    const bool fcast_on = in_fcast && FcastWaveWindowsOn();
+    const bool census = in_fcast && spdprune::CensusOn();
+    if ((!WaveWindowsOn() && !fcast_on && !census) || HumanPlayActive() || DecisionUnpruned()) { return out; }
     if (s.active_player_index != controller
         || (s.phase != Phase::PreCombatMain && s.phase != Phase::PostCombatMain)) { return out; }
-    out.erase(std::remove_if(out.begin(), out.end(), [&](int ti)
-              {
-                  if (ti < 0 || ti >= static_cast<int>(s.battlefield.size())) { return false; }
-                  return !WaveOwnTurnTargetAdmitted(s, controller, s.battlefield[static_cast<std::size_t>(ti)]);
-              }),
-              out.end());
+    std::vector<int> kept = out;
+    kept.erase(std::remove_if(kept.begin(), kept.end(), [&](int ti)
+               {
+                   if (ti < 0 || ti >= static_cast<int>(s.battlefield.size())) { return false; }
+                   return !WaveOwnTurnTargetAdmitted(s, controller, s.battlefield[static_cast<std::size_t>(ti)]);
+               }),
+               kept.end());
+    if (in_fcast && (fcast_on || census))
+    {
+        spdprune::Counters& st = spdprune::Stats();
+        st.eew_calls.fetch_add(1, std::memory_order_relaxed);
+        st.eew_targets_in.fetch_add(static_cast<long long>(out.size()), std::memory_order_relaxed);
+        st.eew_targets_out.fetch_add(static_cast<long long>(kept.size()), std::memory_order_relaxed);
+    }
+    if (WaveWindowsOn() || fcast_on) { return kept; }
     return out;
+}
+
+bool EnchantedEveningDuel::FcastWaveWindowsOn()
+{
+    static const bool env = EnvOn("MTG_EE_FCAST_WAVE_WINDOWS");   // DEFAULT OFF (spd-prunecyc P3; a lossy prune)
+    return heurarm::Flag(heurarm::EE_FCAST_WAVE_WINDOWS, env);
 }

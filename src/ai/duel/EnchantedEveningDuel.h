@@ -113,4 +113,7 @@ public:
     // The predicate (exposed for the unit test): is the OPPOSING creature `q` admitted on `controller`'s own main phase?
     static bool WaveOwnTurnTargetAdmitted(const GameState& s, int controller, const Permanent& q);
     static bool WaveWindowsOn();
+    // spd-prunecyc P3 (docs/design/duel-spd-prunecyc.md): MTG_EE_FCAST_WAVE_WINDOWS (heurarm EE_FCAST_WAVE_WINDOWS, DEFAULT OFF,
+    // lossy): the rule above applied ONLY inside forecast games (bindlog::t_in_forecast), i.e. to EE as the opponent model.
+    static bool FcastWaveWindowsOn();
 };
