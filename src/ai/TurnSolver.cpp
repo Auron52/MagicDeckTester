@@ -141081,6 +141081,38 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
     // (nothing below keeps a reference to `p` past it -- picks are copies, positions are p_pos).
     TurnSolver::Plan pre_syn;
     const std::size_t pre_n = pre_view.size();
+    // ---- THE EXCLUSION FOLD's record (idea N4; NcK.h ExclFoldOn, MTG_NCK_EXCL_FOLD / _VERIFY, DEFAULT OFF) ----------
+    // A completeness round's search (EXCLUDE filter) applies every excluded root plan on a scratch copy, scores nothing,
+    // and keeps its post-apply key; the budget is restored, so the search's unit accounting is what it was (the game-work
+    // meter keeps the CPU). Recorded only for an apply that ran to the end (no pending node) with no unit spent inside it,
+    // i.e. the state the excluded plan's own cell reached from this root. Before the loop, so the record does not depend
+    // on whether a twin comes before or after its base in `pre`. Off / not an exclude root: nothing runs.
+    const bool excl_fold_here = bp_root && g_rollout_nest == 0 && nck::t_filter.active && !nck::t_filter.include
+                             && (nck::ExclFoldOn() || nck::ExclFoldVerifyOn());
+    nck::ExclStateSet<TranspositionTable::Key> excl_states;
+    if (excl_fold_here)
+    {
+        TurnSolver::Plan xsyn;
+        for (std::size_t xi = 0; xi < pre_n; ++xi)
+        {
+            const TurnSolver::Plan& q = pre_view.At(xi, xsyn);
+            if (!nck::t_filter.Excluded(q)) { continue; }
+            GameState xs = state;
+            std::vector<Action> xbp;
+            BpPrefixSnap xsnap;
+            std::optional<SearchBudget> xsave;
+            if (budget != nullptr) { xsave.emplace(*budget); }
+            ApplyPlanDirect(xs, q, true, &xbp, node_host_here ? &xsnap : nullptr);
+            const bool xclean = !xsnap.pending && (budget == nullptr || budget->Used() == xsave->Used());
+            if (budget != nullptr) { *budget = *xsave; }
+            if (xclean)
+            {
+                excl_states.Record(BuildDedupKey(xs), nck::RootKey(q, nck::t_filter.root));
+                ++nck::t_filter.excl_recorded;
+            }
+            else { ++nck::t_filter.excl_unrecorded; }
+        }
+    }
     for (std::size_t pre_i = 0; pre_i < pre_n; ++pre_i)
     {
         const TurnSolver::Plan& p = pre_view.At(pre_i, pre_syn);
@@ -142104,6 +142136,30 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
                 { g_axis_dup_skips.fetch_add(1, std::memory_order_relaxed); }
                 else if (p.bp_choice < 0)
                 { g_fs_pre_state_skips.fetch_add(1, std::memory_order_relaxed); }
+                if (rec_vals) { node_vals.push_back(max_turns + 1); }
+                if (beam_here) { --_beam_i; }   // beam refund (see the beam check above)
+                continue;
+            }
+        }
+        // THE EXCLUSION FOLD (idea N4; see excl_states above and NcK.h ExclFoldOn): a plan the post-apply dedup may skip
+        // whose post-apply state is an EXCLUDED plan's is that plan's line on this world, already scored by the vote.
+        // Skipped with the dedup skip's bookkeeping. After the dedup block, so an ordinary dedup hit keeps its own path.
+        // Verify mode scores it as today and only records the hit (NcK.h RootFilter::excl_pairs).
+        if (excl_fold_here && !excl_states.empty())
+        {
+            const bool x_skippable = PlanDupSkippable(p) || FsPreStateSkipOn();
+            const bool x_unit_clean = budget == nullptr || budget->Used() == pf_units0;
+            const std::string* x_hit = (x_skippable && x_unit_clean) ? excl_states.Find(BuildDedupKey(s)) : nullptr;
+            const nck::ExclAct xa = nck::ExclFoldAct(true, nck::ExclFoldVerifyOn(), x_skippable, true,
+                                                     x_unit_clean, x_hit != nullptr);
+            if (xa != nck::ExclAct::kNone)
+            {
+                nck::t_filter.NoteExclPair(nck::RootKey(p, nck::t_filter.root), *x_hit);
+            }
+            if (xa == nck::ExclAct::kFold)
+            {
+                ++nck::t_filter.excl_folds;
+                FswDeclinedTrace(state, depth, p, "nck-excl-fold", bp, s, -1, best.win_turn);
                 if (rec_vals) { node_vals.push_back(max_turns + 1); }
                 if (beam_here) { --_beam_i; }   // beam refund (see the beam check above)
                 continue;

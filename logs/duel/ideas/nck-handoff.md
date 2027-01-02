@@ -18,7 +18,26 @@ The current 5 decks only. No fewer or shorter forecasts, no cuts to the counterf
 - The analysis parsers are in `build/scratch/idea-nck/*.py` (s11.py, cells.py, twins.py, digtw.py, lb.py, lb2.py,
   phase_tw.py).
 
+## Done by the second agent (2027-01-02, new commits on top of f3fa12dcd5; nothing amended)
+- **N4, the exclusion fold** (`MTG_NCK_EXCL_FOLD`, DEFAULT OFF; `MTG_NCK_EXCL_FOLD_VERIFY` diagnostic). TurnSolver.cpp:
+  FSLineWin's pass root under an EXCLUDE filter pre-applies every excluded plan on a scratch copy (budget saved/restored,
+  recorded only if the apply ran to the end and spent no unit) and, after the post-apply dedup block, skips an admitted
+  PlanDupSkippable plan whose post-apply key is an excluded plan's (`nck-excl-fold`). AIEngine.cpp `excl_fold_after`
+  books the twin's K cells (base's 1x units, `DigCell::used1`) once per candidate; verify prints `exclfold verify` lines.
+  `[nc-k]` summary gains `exclfold=` / `exclbook=`. NcK.h: `RootFilter::Excluded`, `excl_*` record, `ExclStateSet`,
+  `ExclFoldAct`, `ExclFoldBookTarget`. Doc section 5a.
+- **N3 check** (`MTG_NCK_COMPLETE_BOUND_CHECK`, log only; forces the sequential vote path like MTG_NCK_TRACE).
+  `[nc-k-bound] VIOLATION ...` per cell beating a world whose own search reads complete at its reached depth, with both
+  searches' evidence (trunc/binds/strict, cell mode 1-5), plus a per-vote summary. NcK.h `SearchRec`, `BeatsWorld`,
+  `t_run_used/_limit`. Doc section 4a: the 44/1,358 figure had NO completeness filter (traces lacked the world's budget),
+  and six code-read mechanisms (RescoreSameSearch ignores truncation; bound-tainted TT/memo entries under a different
+  cutoff; world 0's fd_tt when MTG_LEAF_CACHE / m_shared_tt is live; re-priced cells; root holds; budget-bound worlds).
+- Unit tests: 5 new cases in test/unit/test_idea_nck.cpp (N4 x4, N3 x1).
+
 ## Syntax status
+**Second agent's N4/N3 code: PASS** (box lane, 1 slot, 4 GB; AIEngine.cpp, TurnSolver.cpp, test_idea_nck.cpp rc=0
+errors=0; `build/scratch/idea-nck/logs3`, `syntax3.out`). Not built or run: the parent's integration build owes that.
+
 **PASS.** `g++ -fsyntax-only` through the box lane, 1 slot, 4 GB, with ctl-int13k's Release flags: AIEngine.cpp,
 TurnSolver.cpp and test_idea_nck.cpp all report rc=0 errors=0 (`build/scratch/idea-nck/logs{,2}`).
 
@@ -27,8 +46,10 @@ TurnSolver.cpp and test_idea_nck.cpp all report rc=0 errors=0 (`build/scratch/id
 3. N1 identity check: replay the traced repros with `MTG_NCK_DIG_TWIN_FOLD_VERIFY=1 MTG_NCK_TRACE=1` and expect
    `same=1` on every `digfold verify` line. Suggested repros: s11fix-repro r2/r3, int13k/rep/b2, one EE-Merfolk and
    one Stompy-Merfolk deal. If every line reads `same=1`, flip N1 to ON as a play change.
-4. Build N4 (P5 / slow-merfolk a2: the exclusion round applies what it excludes) in TurnSolver.cpp.
-5. Build the N3 verify instrument (complete-world bound) before any lever.
+4. N4 identity check: replay round-heavy repros (slow-merfolk R13 deals, s11fix-repro r2/r3, int13k/rep/b2) with
+   `MTG_NCK_EXCL_FOLD_VERIFY=1 MTG_NCK_TRACE=1`; then `MTG_NCK_EXCL_FOLD=1` (doc 5a). Sound fold: ON as a play change after.
+5. N3 check run: the same repros + a few set11 deals per pairing with `MTG_NCK_COMPLETE_BOUND_CHECK=1`; read doc 4a's
+   decision table (strict=0 only -> fix the completeness reading; mode-1 on strict=1 -> attribute with MTG_TT_CAP=1).
 6. Run the N2 A/B on the round-heavy pairings.
 
 ## USER rulings that bind this work (verbatim where quoted)

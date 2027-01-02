@@ -5839,6 +5839,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             vp_here ? m_profile.value_play.escalation_cap : 0,
                             vp_here ? m_profile.value_play.escalation_r : -1.0,
                             /*allow_chain_tape=*/!m_in_rollout);
+                        nck::t_run_used = kb.Used();   // idea N3's check (log only): this search's budget
+                        nck::t_run_limit = kb.Limit();
                         return r;
                     };
                     // duel-parworlds (DuelParWorlds.h): the NC-K vote's lanes and its gate, set up HERE, before world 0's
@@ -5850,7 +5852,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     // Why a vote stays sequential (bit per cause; parworlds::Stats, printed at exit).
                     auto pw_why = [&]() -> unsigned
                     {
-                        return ((roottrace::t_fd_sink != nullptr || s_fd_trace || s_nck_trace_pw) ? 1u : 0u)   // replay labels / traces
+                        return ((roottrace::t_fd_sink != nullptr || s_fd_trace || s_nck_trace_pw
+                                 || nck::CompleteBoundCheckOn()) ? 1u : 0u)   // replay labels / traces / idea N3's check
                              | (duel::FcastPoolOn() ? 2u : 0u)                             // MTG_FCAST_POOL
                              | (gamework::t_limit != 0 ? 4u : 0u)                          // game work ceiling
                              | ((gamework::t_clock_next != 0 || gamework::t_publish != nullptr
@@ -6048,6 +6051,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     } pclk;
                     pclk.on = duelcost::TraceOn() && nck_vote;
                     pclk.Start();
+                    // idea N3's check (log only): world 0's truncation events and binding budget tests, before its search.
+                    const unsigned long long w0_tr0 = TurnSolver::TruncEvents(), w0_bd0 = budgetbind::t_binds;
                     TurnSolver::SearchLine line = TurnSolver::FullSearchLineHybrid(
                         view0,
                         m_lookahead_depth, m_max_turns, m_search_post_combat,
@@ -6067,6 +6072,11 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     w0_scope.reset();   // MTG_NCK_VOTE_POOL_W0: world 0's priced work is booked into the pool here
                     w0_bind.reset();    // (its [budget-bind] line, if world 0 was cut, printed above under "vote_w0")
                     const int line_fdepth = nck::t_fit_depth;   // sample 0's own FIT rollout depth (0 = none / unknown)
+                    nck::SearchRec w0_rec;   // idea N3's check (log only): world 0's completeness evidence
+                    w0_rec.known = true;
+                    w0_rec.want = m_lookahead_depth; w0_rec.reached = searched_depth; w0_rec.fit = line_fdepth;
+                    w0_rec.used = budget.Used(); w0_rec.limit = budget.Limit();
+                    w0_rec.trunc = TurnSolver::TruncEvents() - w0_tr0; w0_rec.binds = budgetbind::t_binds - w0_bd0;
                     if (cf_done_p != nullptr) { cf_done_p[0].store(1, std::memory_order_release); }   // duel-cfcost
                     pclk.Lap(0);   // [nc-k-wall] w0
                     // K JOINT SAMPLES PER DECISION (NcK.h, docs/design/duel-nc.md section 7; nck::t_k, set by the duel
@@ -6105,6 +6115,18 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         lines.push_back(line); depths.push_back(searched_depth);
                         // FIT rollout depth behind each sample's own line (NcK.h t_fit_depth; sample 0 = the K = 1 search above).
                         std::vector<int> own_fdepth(1, line_fdepth);
+                        // idea N3's check (MTG_NCK_COMPLETE_BOUND_CHECK, log only): each world's stage-1 search evidence, in world
+                        // order (known = false where it was not captured: the lanes, which the check keeps off).
+                        std::vector<nck::SearchRec> own_rec(1, w0_rec);
+                        auto own_rec_take = [&](int want, int reached, unsigned long long tr0, unsigned long long bd0)
+                        {
+                            nck::SearchRec r;
+                            r.known = true;
+                            r.want = want; r.reached = reached; r.fit = nck::t_fit_depth;
+                            r.used = nck::t_run_used; r.limit = nck::t_run_limit;
+                            r.trunc = TurnSolver::TruncEvents() - tr0; r.binds = budgetbind::t_binds - bd0;
+                            own_rec.push_back(r);
+                        };
                         // s11fix-vote item 1: each world's top root option (tops[k].n == 0: none captured).
                         std::vector<nck::RootTopCapture> tops;
                         tops.reserve(static_cast<std::size_t>(k_cap));
@@ -6203,6 +6225,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             views.push_back(std::move(kv));
                             int kd = m_lookahead_depth;
                             if (fd_rec) { roottrace::t_fd_label = "NC-K world " + std::to_string(k) + ": its own search's proposal"; }
+                            const unsigned long long n3_tr0 = TurnSolver::TruncEvents(), n3_bd0 = budgetbind::t_binds;
                             {
                                 // MTG_NCK_VOTE_POOL: this world's share, the stage-2 cells (about K) still to come.
                                 duelspeed::VoteSearchScope _vs(vpool, static_cast<long long>(K - k) + K);
@@ -6210,6 +6233,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             }
                             depths.push_back(kd);
                             own_fdepth.push_back(nck::t_fit_depth);
+                            own_rec_take(m_lookahead_depth, kd, n3_tr0, n3_bd0);   // idea N3's check (log only)
                         }
                         pclk.Lap(1);   // [nc-k-wall] s1 (the wait for worlds 1..K-1 after world 0)
                         std::vector<std::string> own(static_cast<std::size_t>(K));
@@ -6306,6 +6330,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         int n_swap = 0;   // s11fix-vote2 item A (log only): land-swap twins added
                         int n_honest = 0;   // s11fix-cyc item 3 (log only): honest twins of dropping candidates added
                         int n_digfold = 0;   // idea N1 (log only): no-dig twin cells that took their base's result
+                        int n_exclfold = 0, n_exclbook = 0;   // idea N4 (log only): round-search twins folded, twin cells booked
                         int n_comp_nwtop = 0;   // s12fix-vote item 4 (log only): completeness-round no-win tops admitted
                         const bool vote_on = (n_prop > 1 || lone || n_nwtop > 0) && smaj_k < 0;
                         if (vote_on)
@@ -6348,7 +6373,17 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             // csame[c][k]: the cell's last search could not change at another budget (NcK.h RescoreSameSearch).
                             std::vector<std::vector<char>> csame;
                             // idea N1 (MTG_NCK_DIG_TWIN_FOLD): per 1x cell, its dig census verdict and the units it spent.
-                            struct DigCell { bool clean = false; long long used = 0; };
+                            // idea N4 (MTG_NCK_EXCL_FOLD): `used1`, the units of the cell's last 1x search at the world's depth (what
+                            // a folded twin's cell there is booked at).
+                            // idea N3's check (log only): the cell's last search -- `mode` 1 = a 1x cell at the world's depth, 2 = any
+                            // other cell (a re-score, a deeper want), 3 = N1's dig-twin fold, 4 = a common-fidelity re-price taken,
+                            // 5 = N2's round-own value; 0 = none (the world's own proposal, or not scored).
+                            struct DigCell
+                            {
+                                bool clean = false; long long used = 0; long long used1 = 0;
+                                int mode = 0, mult = 0, want = 0, reached = 0, fit = 0, admitted = 0;
+                                long long limit = 0; bool vcut = false;
+                            };
                             std::vector<std::vector<DigCell>> digc;
                             std::vector<TurnSolver::SearchLine> cline;
                             std::vector<int> cdepth;
@@ -6469,7 +6504,15 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                 known[c][kk] = 1;
                                 // idea N1: only a 1x cell at the world's depth, never cut at a pool share, can stand for its twin.
                                 if (c < digc.size() && kk < digc[c].size())
-                                { digc[c][kk] = DigCell{ mult == 1 && want_depth <= 0 && !r.vcut && r.dig_clean, r.used }; }
+                                {
+                                    const bool one_x = mult == 1 && want_depth <= 0;
+                                    const long long u1 = one_x ? r.used : digc[c][kk].used1;   // idea N4: a re-score keeps the 1x units
+                                    digc[c][kk] = DigCell{ one_x && !r.vcut && r.dig_clean, r.used, u1 };
+                                    DigCell& dc = digc[c][kk];   // idea N3's check (log only): this cell's evidence
+                                    dc.mode = one_x ? 1 : 2; dc.mult = static_cast<int>(mult);
+                                    dc.want = want_depth > 0 ? want_depth : depths[kk]; dc.reached = r.pd; dc.fit = r.fit;
+                                    dc.admitted = r.admitted; dc.limit = r.limit; dc.vcut = r.vcut;
+                                }
                                 const int want = want_depth > 0 ? want_depth : depths[kk];
                                 const int pd = r.pd;
                                 TurnSolver::SearchLine& pl = r.pl;
@@ -6543,7 +6586,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                 values[c][kk] = values[b][kk];
                                 fdepth[c][kk] = fdepth[b][kk];
                                 csame[c][kk] = csame[b][kk];
-                                digc[c][kk] = DigCell{};
+                                digc[c][kk] = DigCell{ false, 0, d.used };   // idea N4 reads used1: the units booked here
+                                digc[c][kk].mode = 3;                         // idea N3's check: a dig-twin fold
                                 extra += d.used;            // the base's units, booked for the twin: the pool and the
                                 cell_units += d.used;       // completeness price read what the twin's own cell would
                                 ++n_cells;                  // have charged (the fold removes CPU, not accounting)
@@ -6646,6 +6690,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                     fdepth[c][kk] = ro.fit;
                                     csame[c][kk] = 1;
                                     known[c][kk] = 1;
+                                    if (c < digc.size() && kk < digc[c].size()) { digc[c][kk].mode = 5; }   // idea N3's check: round-own
                                     take_line(c, ro.k, ro.line, ro.depth);
                                 }
                                 auto absent_known = [&](std::size_t c)
@@ -6934,9 +6979,11 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                             roottrace::t_fd_label = "NC-K world " + std::to_string(k)
                                                                   + " (adaptive futures): its own search's proposal";
                                         }
+                                        const unsigned long long n3_tr0 = TurnSolver::TruncEvents(), n3_bd0 = budgetbind::t_binds;
                                         lines.push_back(run_top(views.back(), m_lookahead_depth, &kd));
                                         depths.push_back(kd);
                                         own_fdepth.push_back(nck::t_fit_depth);
+                                        if (own_rec.size() == static_cast<std::size_t>(k)) { own_rec_take(m_lookahead_depth, kd, n3_tr0, n3_bd0); }
                                         own.push_back(nck::RootKey(lines.back(), &views.back()));
                                         if (s_fd_trace || s_nck_trace)
                                         {
@@ -7002,6 +7049,85 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                 }
                                 if (comp_votes_cur != nullptr) { ++(*comp_votes_cur)[tk]; }
                             };
+                            // THE EXCLUSION FOLD's vote half (idea N4; NcK.h ExclFoldOn / ExclFoldVerifyOn, DEFAULT OFF). After world
+                            // k's round search: `pairs` = (twin key, excluded key) per twin its root matched to an excluded plan's
+                            // post-apply state, `nfolds` = how many it skipped, `ret_key` / `ret_win` = what it returned.
+                            //  * Verify: a returned plan that IS such a twin is what the fold would have skipped; print it beside
+                            //    the excluded candidate's value on this world (the identity the fold stakes: equal values).
+                            //  * Fold: BOOK the K cells of the twin this search would have returned today (ExclFoldBookTarget),
+                            //    at its excluded base's 1x cell units per world (the fold's premise: the twin's cell is its base's
+                            //    search), once per candidate per vote. So the pool test, the completeness price and every later
+                            //    test read what they would have read; the fold removes CPU, not accounting (as N1's booking).
+                            //    What cannot be booked: the extra round today's twin would have kept going (a round ends when no
+                            //    world finds a new key). Sequential and parallel completeness routes both call it.
+                            std::vector<char> excl_booked;   // per candidate: a twin of it was booked already
+                            std::map<std::string, int> cand_round;   // idea N3's check (log only): the round that added a candidate
+                            auto excl_fold_after = [&](int k, const std::vector<std::pair<std::string, std::string>>& pairs,
+                                                       int nfolds, const std::string& ret_key, int ret_win)
+                            {
+                                if (pairs.empty()) { return; }
+                                const std::size_t kk = static_cast<std::size_t>(k);
+                                auto cand_of = [&](const std::string& key) -> int
+                                {
+                                    for (std::size_t i = 0; i < cand.size(); ++i) { if (cand[i] == key) { return static_cast<int>(i); } }
+                                    return -1;
+                                };
+                                auto value_on_k = [&](int e) -> int
+                                {
+                                    if (e < 0) { return -1; }
+                                    const std::size_t ee = static_cast<std::size_t>(e);
+                                    if (ee >= known.size() || kk >= known[ee].size() || known[ee][kk] == 0) { return -1; }
+                                    return values[ee][kk];
+                                };
+                                if (nck::ExclFoldVerifyOn())
+                                {
+                                    for (const auto& pr : pairs)
+                                    {
+                                        if (pr.first != ret_key) { continue; }
+                                        const int ev = value_on_k(cand_of(pr.second));
+                                        const int rw = ret_win > m_max_turns ? m_max_turns + 1 : ret_win;
+                                        std::fprintf(stderr, "[nc-k]   exclfold verify k=%d returned {%s} = twin of excluded {%s}: "
+                                                     "excluded value=%d returned win=%d same=%d\n", k, ret_key.c_str(),
+                                                     pr.second.c_str(), ev, rw, ev == rw ? 1 : 0);
+                                    }
+                                    return;
+                                }
+                                if (!nck::ExclFoldOn()) { return; }
+                                n_exclfold += nfolds;
+                                std::vector<int> es, vals;
+                                for (const auto& pr : pairs)
+                                {
+                                    const int e = cand_of(pr.second);
+                                    if (e < 0 || std::find(es.begin(), es.end(), e) != es.end()) { continue; }
+                                    es.push_back(e);
+                                    vals.push_back(value_on_k(e));
+                                }
+                                const int t = nck::ExclFoldBookTarget(vals, ret_win, m_max_turns);
+                                if (t < 0) { return; }
+                                const std::size_t e = static_cast<std::size_t>(es[static_cast<std::size_t>(t)]);
+                                if (excl_booked.size() < cand.size()) { excl_booked.resize(cand.size(), 0); }
+                                if (excl_booked[e] != 0) { return; }
+                                excl_booked[e] = 1;
+                                const long long est = n_cells > 0 ? std::max(1LL, cell_units / n_cells) : 0;
+                                long long u = 0;
+                                for (int j = 0; j < K; ++j)
+                                {
+                                    const std::size_t jj = static_cast<std::size_t>(j);
+                                    const bool have = e < digc.size() && jj < digc[e].size() && e < known.size()
+                                                   && jj < known[e].size() && known[e][jj] != 0 && digc[e][jj].used1 > 0;
+                                    u += have ? digc[e][jj].used1 : est;
+                                }
+                                extra += u;
+                                cell_units += u;
+                                n_cells += K;
+                                ++n_exclbook;
+                                if (s_fd_trace || s_nck_trace)
+                                {
+                                    std::fprintf(stderr, "[nc-k]   exclfold k=%d folds=%d booked twin of {%s} (value %d on k, returned %d): %lld units\n",
+                                                 k, nfolds, cand[e].c_str(), vals[static_cast<std::size_t>(t)], ret_win,
+                                                 static_cast<long long>(u));
+                                }
+                            };
                             for (;;)
                             {
                                 if (pool >= 0 && extra >= pool) { break; }
@@ -7047,6 +7173,9 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                     std::vector<TurnSolver::SearchLine> xls(static_cast<std::size_t>(K));
                                     std::vector<long long> xused(static_cast<std::size_t>(K), 0);
                                     std::vector<nck::RootTopCapture> xtops(static_cast<std::size_t>(K));   // s12fix-vote item 4
+                                    // idea N4: each world search's exclusion-fold record (read before its filter scope closes).
+                                    std::vector<std::vector<std::pair<std::string, std::string>>> xpairs(static_cast<std::size_t>(K));
+                                    std::vector<int> xnf(static_cast<std::size_t>(K), 0);
                                     auto xsearch = [&](int k)
                                     {
                                         const std::size_t kk = static_cast<std::size_t>(k);
@@ -7065,6 +7194,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                             vp_here ? m_profile.value_play.escalation_r : -1.0,
                                             /*allow_chain_tape=*/!m_in_rollout);
                                         xused[kk] = xb.Used();
+                                        xpairs[kk] = nck::t_filter.excl_pairs;
+                                        xnf[kk] = nck::t_filter.excl_folds;
                                     };
                                     if (pw)
                                     {
@@ -7092,6 +7223,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                         const std::size_t kk = static_cast<std::size_t>(k);
                                         extra += xused[kk];
                                         const std::string xk = nck::RootKey(xls[kk], &views[kk]);
+                                        excl_fold_after(k, xpairs[kk], xnf[kk], xk, xls[kk].win_turn);   // idea N4
                                         if (xk == "<none>" && comp_nwtop) { comp_admit_top(k, xtops[kk]); continue; }
                                         if (add_cand(xk) && !xls[kk].phases.empty()) { prop_lines.emplace(xk, xls[kk]); }
                                         ++comp_votes[xk];
@@ -7134,6 +7266,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                         // Keep the proposing search's line: a candidate that then wins nowhere is never
                                         // handed a line by its scoring searches (FSLineWin returns none on a no-win).
                                         const std::string xk = nck::RootKey(xl, &views[static_cast<std::size_t>(k)]);
+                                        excl_fold_after(k, nck::t_filter.excl_pairs, nck::t_filter.excl_folds, xk, xl.win_turn);   // idea N4
                                         if (xk == "<none>" && comp_nwtop) { comp_admit_top(k, xtc); }
                                         else
                                         {
@@ -7166,6 +7299,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                     if (cand.size() == before) { break; }   // the pool cannot score one more candidate
                                 }
                                 ++rounds;
+                                for (std::size_t i = before; i < cand.size(); ++i) { cand_round.emplace(cand[i], rounds); }   // idea N3's check
                                 score(before);
                                 pclk.Lap(4);   // [nc-k-wall] comp_score
                             }
@@ -7221,7 +7355,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                     if (!take) { continue; }
                                     values[t.c][t.k] = nv;
                                     fdepth[t.c][t.k] = nd;
-                                    if (t.c < digc.size() && t.k < digc[t.c].size()) { digc[t.c][t.k].clean = false; }   // idea N1
+                                    if (t.c < digc.size() && t.k < digc[t.c].size())
+                                    { digc[t.c][t.k].clean = false; digc[t.c][t.k].mode = 4; }   // idea N1; N3's check: a fidelity re-price
                                     if (cline[t.c].phases.empty() && got == cand[t.c]) { take_line(t.c, static_cast<int>(t.k), pl, pd); }
                                     ++fid;
                                 }
@@ -7529,6 +7664,55 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                 }
                             }
                             if (pw && pw_last_k >= 0) { nck::InstallSample(pw_last_k); }   // this thread as the re-score leaves it
+                            // IDEA N3's CHECK (NcK.h CompleteBoundCheckOn, MTG_NCK_COMPLETE_BOUND_CHECK, LOG ONLY). For every world
+                            // whose own stage-1 search reads complete at the depth it reached (the depth every cell there runs at),
+                            // print each candidate cell that beats the world's own result, with both searches' evidence; then one
+                            // summary line per vote. Reads only; every value above is final here (after the rounds, the
+                            // fidelity re-price, the twins and the re-scores).
+                            if (nck::CompleteBoundCheckOn())
+                            {
+                                int bc_worlds = 0, bc_strict = 0, bc_cells = 0, bc_viol = 0, bc_viol_strict = 0, bc_viol_1x = 0;
+                                const char* bc_job = heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-";
+                                for (int k = 0; k < K; ++k)
+                                {
+                                    const std::size_t kk = static_cast<std::size_t>(k);
+                                    if (kk >= own_rec.size() || !own_rec[kk].CompleteReached()) { continue; }
+                                    const nck::SearchRec& w = own_rec[kk];
+                                    ++bc_worlds;
+                                    if (w.Strict()) { ++bc_strict; }
+                                    const int own_v = lines[kk].win_turn;
+                                    for (std::size_t c = 0; c < cand.size(); ++c)
+                                    {
+                                        if (c >= known.size() || kk >= known[c].size() || known[c][kk] == 0) { continue; }
+                                        if (cand[c] == own[kk]) { continue; }   // the world's own plan: its own search's value
+                                        ++bc_cells;
+                                        const int v = values[c][kk];
+                                        if (!nck::BeatsWorld(v, own_v, m_max_turns)) { continue; }
+                                        const DigCell d = (c < digc.size() && kk < digc[c].size()) ? digc[c][kk] : DigCell{};
+                                        ++bc_viol;
+                                        if (w.Strict()) { ++bc_viol_strict; }
+                                        if (d.mode == 1) { ++bc_viol_1x; }
+                                        const auto cr = cand_round.find(cand[c]);
+                                        std::fprintf(stderr,
+                                            "[nc-k-bound] VIOLATION job=%s seed=%llu T%d side=%d pre=%d round=%d world=%d "
+                                            "own={%s} own_win=%d own_search: want=d%d reached=d%d fit=d%d used=%lld limit=%lld "
+                                            "trunc=%llu binds=%llu complete_asked=%d strict=%d | cand=%zu {%s} win=%d cell: "
+                                            "mode=%d mult=%d want=d%d reached=d%d fit=d%d used=%lld limit=%lld vcut=%d admitted=%d csame=%d\n",
+                                            bc_job, static_cast<unsigned long long>(state.game_seed), state.turn_number,
+                                            state.active_player_index, is_pre_combat_main ? 1 : 0,
+                                            cr == cand_round.end() ? 0 : cr->second, k, own[kk].c_str(), own_v,
+                                            w.want, w.reached, w.fit, w.used, w.limit, w.trunc, w.binds,
+                                            w.CompleteAsked() ? 1 : 0, w.Strict() ? 1 : 0, c, cand[c].c_str(), v,
+                                            d.mode, d.mult, d.want, d.reached, d.fit, d.used, d.limit, d.vcut ? 1 : 0, d.admitted,
+                                            (c < csame.size() && kk < csame[c].size()) ? static_cast<int>(csame[c][kk]) : -1);
+                                    }
+                                }
+                                std::fprintf(stderr, "[nc-k-bound] job=%s seed=%llu T%d side=%d pre=%d K=%d complete_worlds=%d strict=%d "
+                                             "cells=%d violations=%d strict_violations=%d violations_1x=%d\n",
+                                             bc_job, static_cast<unsigned long long>(state.game_seed), state.turn_number,
+                                             state.active_player_index, is_pre_combat_main ? 1 : 0, K, bc_worlds, bc_strict,
+                                             bc_cells, bc_viol, bc_viol_strict, bc_viol_1x);
+                            }
                             std::vector<std::vector<int>> agg_vals;
                             std::vector<std::size_t> agg_idx;
                             for (std::size_t c = 0; c < cand.size(); ++c)
@@ -8098,13 +8282,13 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         for (const std::string& o : own) { agree0 += (o == own[0]) ? 1 : 0; }
                         std::fprintf(stderr, "[nc-k] seed=%llu T%d pre=%d K=%d agree0=%d proposed=%d cands=%zu rounds=%d dropped=%d "
                                      "pick=%d changed=%d extra_units=%lld nowin=%d landtie=%d drtie=%d drm=%d fid=%d lone=%d bound=%d rescored=%d "
-                                     "nwtop=%d yield=%d lambda=%d swap=%d honest=%d cnwtop=%d digfold=%d job=%s\n",
+                                     "nwtop=%d yield=%d lambda=%d swap=%d honest=%d cnwtop=%d digfold=%d exclfold=%d exclbook=%d job=%s\n",
                                      static_cast<unsigned long long>(state.game_seed), state.turn_number,
                                      is_pre_combat_main ? 1 : 0, K, agree0, n_prop, cand.size(), rounds, dropped, picked,
                                      (vote_on && cand[static_cast<std::size_t>(picked)] != own[0]) ? 1 : 0, extra, nowin, landtie,
                                      drtie, drm, fid,
                                      lone ? 1 : 0, n_bound, n_rescored, n_nwtop, n_yield, n_lambda, n_swap, n_honest, n_comp_nwtop,
-                                     n_digfold, heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-");
+                                     n_digfold, n_exclfold, n_exclbook, heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-");
                         // duel-speed: the per-decision cost line's vote figures (LOG ONLY; DuelChannel.h duelcost).
                         duelcost::t_vote_extra += extra;
                         duelcost::t_vote_rounds += rounds;

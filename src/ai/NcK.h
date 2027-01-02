@@ -18,6 +18,7 @@
 #include <cstdint>
 #include <string>
 #include <vector>
+#include <utility>
 
 namespace nck
 {
@@ -393,6 +394,25 @@ struct RootFilter
     std::string dig_twin;
     mutable std::vector<int> dig_bases, dig_twins;
     mutable int dig_bad = 0;
+    // THE EXCLUSION FOLD's record (idea N4; MTG_NCK_EXCL_FOLD / _VERIFY; FSLineWin writes it, the vote reads it). Under an
+    // EXCLUDE filter the root applies each excluded plan on a scratch copy (no score, budget restored) and keeps its
+    // post-apply key; an admitted plan the post-apply dedup may skip (PlanDupSkippable) that lands on one of those keys is
+    // the excluded plan's line on this world. `excl_recorded` / `excl_unrecorded`: excluded plans whose scratch apply ran
+    // to the end with no unit spent (recorded) or not (pended at a node, or spent a unit: no record, no fold).
+    // `excl_pairs`: (twin key, excluded key) per hit, deduplicated; `excl_folds`: hits skipped (fold on, verify off).
+    mutable int excl_recorded = 0, excl_unrecorded = 0, excl_folds = 0;
+    mutable std::vector<std::pair<std::string, std::string>> excl_pairs;
+    // Membership only (no `admitted` count, no census): is this plan one an exclude filter drops?
+    bool Excluded(const TurnSolver::Plan& p) const
+    {
+        if (!active || include) { return false; }
+        return HasKey(RootKey(p, root));
+    }
+    void NoteExclPair(const std::string& twin, const std::string& excluded) const
+    {
+        for (const auto& e : excl_pairs) { if (e.first == twin && e.second == excluded) { return; } }
+        excl_pairs.emplace_back(twin, excluded);
+    }
     bool HasKey(const std::string& k) const
     { return std::find(keys.begin(), keys.end(), k) != keys.end(); }
     bool Admit(const TurnSolver::Plan& p) const
@@ -447,6 +467,7 @@ struct FilterScope
         t_filter.admitted = 0;
         t_filter.dig_census = false; t_filter.dig_twin.clear();
         t_filter.dig_bases.clear(); t_filter.dig_twins.clear(); t_filter.dig_bad = 0;
+        t_filter.excl_recorded = 0; t_filter.excl_unrecorded = 0; t_filter.excl_folds = 0; t_filter.excl_pairs.clear();
     }
     // Arm the dig census on this scope's filter (an include filter on one dig base's key). Off / not a base: no-op.
     void ArmDigCensus(const std::string& twin_key)
@@ -618,6 +639,121 @@ inline bool RoundOwnOn()
 {
     static const bool on = EnvOn("MTG_NCK_ROUND_OWN");   // DEFAULT OFF
     return on;
+}
+// THE EXCLUSION FOLD (MTG_NCK_EXCL_FOLD, DEFAULT OFF; _VERIFY diagnostic; idea N4 = ledger P5 = slow-merfolk-nck.md a2).
+// A completeness round searches each world with every scored candidate EXCLUDED (RootFilter include=false). In an
+// ordinary search an axis twin (a no-dig twin, a #sweep / #rad / land-slot variant: PlanDupSkippable) is free: its base is
+// applied first, the post-apply dedup holds the base's state, and the twin is skipped. Under the exclude filter the base
+// is dropped BEFORE its apply, so the twin is admitted, is the best line (it IS the base's line), and comes back as a
+// "new" candidate: 47% of round candidates in 140 traced votes (84 dig + 83 axis twins of 356), each then scored on all K
+// worlds and keeping the rounds going.
+// On: FSLineWin's pass root applies every excluded plan on a scratch copy before its plan loop (ExclStateSet), restoring
+// the budget afterwards, and an admitted PlanDupSkippable plan whose post-apply key equals an excluded plan's is skipped
+// with the post-apply dedup's bookkeeping (no-win probe value, beam refund). The round search then returns the next
+// genuinely different plan. SOUND by the dedup's own state-identity premise: the excluded plan was scored on every world,
+// and on THIS world the twin's state is its state (BuildDedupKey, exact), so the twin's value here is the excluded plan's.
+// A twin that differs from its base on another world j is not skipped by world j's search. Conservative everywhere else:
+// a scratch apply that pends at a breakpoint node or spends a unit is not recorded, a twin whose own apply spent a unit is
+// not skipped, and the wave / tranche / package sites (walker variants, group tranches, Revelation packages) and a node's
+// breakpoint children are not folded.
+// BOOKING (the vote, AIEngine.cpp): a folded twin never becomes a candidate, so its K cells are not run. To keep the
+// vote's budget tests reading what they would have read, the vote books, per round search, the K cells of the twin that
+// search would have returned (ExclFoldBookTarget: the best-valued excluded candidate a twin of which was folded, when it
+// is at least as good as what the search returned), at its base's 1x cell units, once per candidate per vote.
+// Verify (MTG_NCK_EXCL_FOLD_VERIFY=1, wins over the fold): nothing is skipped (play is exactly today's); the hits are
+// recorded and the vote prints "[nc-k]   exclfold verify ..." when a round search RETURNED a plan the fold would have
+// skipped, with the excluded candidate's value on that world beside the returned value.
+inline bool ExclFoldOn()
+{
+    static const bool on = EnvOn("MTG_NCK_EXCL_FOLD");   // DEFAULT OFF
+    return on;
+}
+inline bool ExclFoldVerifyOn()
+{
+    static const bool on = EnvOn("MTG_NCK_EXCL_FOLD_VERIFY");   // DEFAULT OFF (diagnostic)
+    return on;
+}
+// The pass root's record of excluded plans' post-apply states. Tiny (one entry per excluded root plan), so a linear
+// scan; the first excluded plan to reach a state names it. Pure; unit-tested with int keys.
+template <class Key>
+struct ExclStateSet
+{
+    std::vector<std::pair<Key, std::string>> st;
+    bool empty() const { return st.empty(); }
+    void Record(const Key& k, const std::string& excluded_key)
+    {
+        for (const auto& e : st) { if (e.first == k) { return; } }
+        st.emplace_back(k, excluded_key);
+    }
+    const std::string* Find(const Key& k) const
+    {
+        for (const auto& e : st) { if (e.first == k) { return &e.second; } }
+        return nullptr;
+    }
+};
+// What the pass root does with an admitted plan after its apply. kNone: score it as today. kFold: skip it (the
+// excluded plan's line). kVerify: score it as today, but record the hit. Every premise is required: the fold armed
+// (root of a decision under an exclude filter, flag or verify on), the plan one the post-apply dedup may skip, its
+// apply ran to the end (not a pending node) and spent no unit, and its post-apply key is an excluded plan's. Pure.
+enum class ExclAct { kNone, kFold, kVerify };
+inline ExclAct ExclFoldAct(bool armed, bool verify, bool dup_skippable, bool complete, bool unit_clean, bool hit)
+{
+    if (!armed || !dup_skippable || !complete || !unit_clean || !hit) { return ExclAct::kNone; }
+    return verify ? ExclAct::kVerify : ExclAct::kFold;
+}
+// THE COMPLETE-WORLD BOUND CHECK (MTG_NCK_COMPLETE_BOUND_CHECK, LOG ONLY; idea N3's instrument, docs/design/
+// duel-idea-nck-stage2.md section 4). N3 would fold every candidate's cell on a world whose OWN stage-1 search was
+// complete (no candidate can beat the world's best there: a cell searches ONE root plan of the same root at the same
+// depth). In 140 traced votes 94 cells did beat their world's own result, so before any lever this check prints, for
+// every world whose own search reads complete, each candidate cell that beats it, with both searches' evidence.
+// Play is unchanged; arming it keeps the vote on the sequential path (as MTG_NCK_TRACE does), which DuelParWorlds.h
+// proves plays the same.
+inline bool CompleteBoundCheckOn()
+{
+    static const bool on = EnvOn("MTG_NCK_COMPLETE_BOUND_CHECK");   // DEFAULT OFF (diagnostic)
+    return on;
+}
+// One stage-1 world search's completeness evidence. `want` = the depth asked, `reached` = the depth of the line it
+// returned, `fit` = its last FIT rollout pass depth (t_fit_depth; 0 = none), `used` / `limit` = its budget, `trunc` /
+// `binds` = the truncation events (TurnSolver::TruncEvents) and binding budget tests (budgetbind::t_binds) it booked.
+inline thread_local long long t_run_used = 0, t_run_limit = 0;   // the last NC-K stage-1 `run` search's budget (log only)
+struct SearchRec
+{
+    bool known = false;
+    int want = 0, reached = 0, fit = 0;
+    long long used = 0, limit = 0;
+    unsigned long long trunc = 0, binds = 0;
+    // The vote's own completeness notion (RescoreSameSearch) at the depth ASKED and at the depth REACHED (the cells run
+    // at the reached depth), and the strict reading: that, plus no truncation event and no binding budget test at all.
+    bool CompleteAsked() const { return known && RescoreSameSearch(want, reached, fit, used, limit); }
+    bool CompleteReached() const { return known && RescoreSameSearch(reached, reached, fit, used, limit); }
+    bool Strict() const { return CompleteReached() && trunc == 0 && binds == 0; }
+};
+// Does a cell valued `cell` beat the world's own best `own` (both win turns; < 0 or > max_turns = no win)? A no-win
+// beats nothing; a win beats a no-win or a later win. Pure; unit-tested.
+inline bool BeatsWorld(int cell, int own, int max_turns)
+{
+    if (cell < 0 || cell > max_turns) { return false; }
+    const bool own_wins = own >= 0 && own <= max_turns;
+    return !own_wins || cell < own;
+}
+// The booking target for one round search on world k. `hit_vals[i]` is the value on world k of the i-th excluded
+// candidate a twin of which the search folded (-1 unknown / absent, > max_turns no win), `ret_win` what the search
+// returned (> max_turns or < 0: no win). Today's search would have returned the best such twin (its value there IS its
+// base's) when it is a win no worse than the returned line: returns that index (the lowest on a tie), else -1. Pure.
+inline int ExclFoldBookTarget(const std::vector<int>& hit_vals, int ret_win, int max_turns)
+{
+    int best = -1;
+    for (std::size_t i = 0; i < hit_vals.size(); ++i)
+    {
+        const int v = hit_vals[i];
+        if (v < 0 || v > max_turns) { continue; }
+        if (best < 0 || v < hit_vals[static_cast<std::size_t>(best)]) { best = static_cast<int>(i); }
+    }
+    if (best < 0) { return -1; }
+    const bool ret_wins = ret_win >= 0 && ret_win <= max_turns;
+    if (ret_wins && hit_vals[static_cast<std::size_t>(best)] > ret_win) { return -1; }
+    return best;
 }
 // Which (candidate, sample) values to re-score: `fdepth[c][k]` is the FIT rollout depth behind `values[c][k]` (0 =
 // unknown or no pass). On each sample, every present candidate (values >= 0) with a known depth below the deepest known
