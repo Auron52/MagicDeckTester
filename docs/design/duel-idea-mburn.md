@@ -17,12 +17,13 @@ Islet tap (1 life) and Fireblast's two Mountains.
 ## 0. Summary
 
 **Most MBurn play defects the reviews found are already fixed or have a lever built.** Set11 ran int13j; int13k-b..e
-fold the s11fix/s12fix branches. What is still open for MBurn, ranked by value to the current 5 decks:
+fold the s11fix/s12fix branches. What is still open for MBurn, ranked by value to the current 5 decks (re-ranked
+2027-01-02 late: A drops to 2 because s11fix-fcast had already refuted its premise for two of its three cases):
 
 | rank | idea | kind | status here |
 |---|---|---|---|
-| 1 | **The window's pass branch is scored by a starved copy** (item A). One root cause behind three MBurn window misplays: the end-step Fireblast, the 1+1 Blaze, and the Islet sacrifice | budget re-price (not lossy) | design |
-| 2 | **Main 2 on a no-win plateau falls to `plan.value`** (item B), which sacrifices both Mountains (Fireblast + Incinerator all-in, twice) | ORDER among exact ties | design |
+| 1 | **Main 2 on a no-win plateau falls to `plan.value`** (item B), which sacrifices both Mountains (Fireblast + Incinerator all-in, twice) | ORDER among exact ties | **coded (OFF) + unit test** |
+| 2 | **The window's pass branch is scored by a cheaper copy** (item A): y1 (our next turn) priced at the play budget. Premise partly refuted by s11fix-fcast (see A); the Islet sacrifice is the case left for it | budget re-price (not lossy) | **coded (OFF) + unit test** |
 | 3 | **Landfall card in an off-turn window only when it kills now** (item W1; s11fix-sb USER question 3) | lossy restriction, OFF | **coded + unit test** |
 | 4 | **Burn target ORDER (H8) against mana elves and lords** (item C): a provider order hook, in place of or beside the must-kill prune | ORDER (OFF) | design |
 | 5 | **Fiery Islet sacrifice priced by mana** (item D): a mana-aware hand-burn term in `DefenderLeaf` (the sound route s11fix-burn named) | valuation change (USER) | design |
@@ -36,10 +37,10 @@ fold the s11fix/s12fix branches. What is still open for MBurn, ranked by value t
 |---|---|---|---|---|---|
 | **Burn target, face vs creature** (Bolt, Chain, Skewer, Rift, Jet, Fireblast) | face is right (EE has few creatures until Opalescence; O-Ring 3/3 under Opal is a Blaze target, S11__MBurn__EE__01 seq 71) | **mana elf kill while Stompy is in NO range**: Skewer face with Fyndhorn alive (S11__Stompy__MBurn__00 seq 36, nearly lost); Chain face with Mystic out (S11__MBurn__Stompy__01 seq 13, S11__Stompy__MBurn__01 seq 11) | lords: Chain on Lord ok; Bolt the Speakers (S11__MBurn__Merfolk__01 seq 26/34) | face (Curator only matters as a blocker) | searched (every pin keyed). Must-kill list `MTG_DUEL_MBURN_MUSTKILL` OFF (USER item 10). Forecast gap behind the Stompy misses: Worldly Tutor at our end step, FIXED by s11fix-fcast item 2 (`MTG_DUEL_FC_EOT_WINDOW` ON). **Open: item C (ORDER)** |
 | Searing Blaze (own turn) | self-target for the lethal prowess point is right (S11__EE__MBurn__00 seq 50) | landfall on Mystic (good) | held past landfall on a tie (S11__MBurn__Merfolk__00 seq 31, 47) | landfall + Chain dominated line (S11__MBurn__Cyclone__00 seq 51) | FIXED: s11fix-burn item 1 `MTG_SPARE_INSTANT_NOWMODE` ON; s11fix-sb item B `MTG_DUEL_RULE_BLOCK_REACH` ON (the phantom T4) |
-| Searing Blaze (off turn) | - | - | 1+1 on an Image-Mistbinder kept Burn alive (S11__MBurn__Merfolk__00 seq 54): good | **1+1 into open blue mana, Remanded, recast 3+3** (S11__Cyclone__MBurn__01 seq 62) | **Open. W1 coded (OFF)**; root cause = item A |
+| Searing Blaze (off turn) | - | - | 1+1 on an Image-Mistbinder kept Burn alive (S11__MBurn__Merfolk__00 seq 54): good | **1+1 into open blue mana, Remanded, recast 3+3** (S11__Cyclone__MBurn__01 seq 62) | **Open.** s11fix-fcast items 3 + 2 (ON) carry the pass branch's wins now; what is left is a speed-only lead (s11fix-fcast USER Q2). W1 coded (OFF); item A coded (OFF) |
 | Light Up the Stage staged cards | the Islet left to expire (S11__MBurn__EE__01 seq 52) | - | - | **staged Bolt left to expire: decided the game** (S11__MBurn__Cyclone__01 seq 43/46) | FIXED: `MTG_EXPIRING_LAND_TIE`, `MTG_EXPIRING_SPELL_TIE` (both ON). Repeat-vote loop: FIXED (section 3b) |
 | LUtS vs land-drop order | - | hand Mountain played in main 1, LUtS then exiled 2 Mountains (S11__MBurn__Stompy__00 seq 76-83, minor) | - | LUtS dig vs Rift suspend on 1 land (S11__MBurn__Cyclone__01 seq 20) | the provider's `LandPlanTieKey` already says "after a self-paid LUtS". The split comes from the main-1 land-only vote plus a main-2 search on one world (`MTG_NCK_MAIN2`, USER lever OFF) |
-| Fireblast | PoP + Fireblast lethal (good) | **end-step Fireblast on 2 TAPPED Mountains** (S11__MBurn__Stompy__00 seq 39); **all-in to 0 lands** by `v=2200` (S11__MBurn__Stompy__01 seq 24, S11__Stompy__MBurn__01 seq 40) | - | - | end-step: `MTG_DUEL_EOT_SACBURN_DEFER` built OFF (s11fix-sb item 2, USER Q, recommended ON). All-in: **item B**. Islandized Mountain rule: FIXED (midburn #6) |
+| Fireblast | PoP + Fireblast lethal (good) | **end-step Fireblast on 2 TAPPED Mountains** (S11__MBurn__Stompy__00 seq 39); **all-in to 0 lands** by `v=2200` (S11__MBurn__Stompy__01 seq 24, S11__Stompy__MBurn__01 seq 40) | - | - | end-step: FIXED by s11fix-fcast item 3 (`MTG_DUEL_FOV_LAST_PLY_WIN`, ON; `MTG_DUEL_EOT_SACBURN_DEFER` then unnecessary). All-in: **item B (coded, OFF)**. Islandized Mountain rule: FIXED (midburn #6) |
 | Chandra, Torch of Defiance | - | - | -3 on a real Master (S11__Merfolk__MBurn__00 seq 51): good | stranded on 1-2 lands (keeps) | +1 / -3 searched; attacks on her: FIXED (midburn #4/#5). Open, rare: the -7 emblem is face-only (`SpellCastEmblemTarget`); Burn's own turn does not foresee attacks on her (`LookaheadOpponentCombat` attacks the player) |
 | Chandra's Incinerator | - | 6/6 not blocking Ghalta at 12 (S11__Stompy__MBurn__00 seq 64, minor) | no block at 3 life vs 17 power (fine) | - | cost reduction + trigger targets searched; `MTG_INC_ORDER_AXIS`. Open, low: responder casts on the opponent's turn fire no Incinerator trigger (definition-less projection) |
 | Grim Lavamancer | exiled by the Wave loop (correct rules) | finisher with self-Blaze (S11__MBurn__Stompy__00 seq 106) | - | - | own turn searched; off turn kill-only (split kills dropped: stage-3 lever not built); AfterCast when threatened: FIXED (midburn #9) |
@@ -47,7 +48,7 @@ fold the s11fix/s12fix branches. What is still open for MBurn, ranked by value t
 | Magma Jet scry | - | bottoms Jet, keeps Bolt after the elf kill (S11__Stompy__MBurn__01 seq 22): good | - | Jet Remanded while tapped out (fine) | off-turn scry FIXED (midburn #7). The scry PICK/ORDER prune has no "we need removal" term (proposal, H8 family) |
 | Skewer spectacle | - | Skewer face with Fyndhorn alive (row 1) | spectacle Skewer wasted at full cost in the r3 Blaze hold (fixed with NOWMODE) | - | spectacle tracked at every damage site |
 | Rift Bolt suspend | suspend valued (s10fix-nowin item 2) | - | - | suspend vs LUtS dig (above) | upkeep target: s8fix-burn2 2a; `MTG_DUEL_SUSPEND_KVOTE` |
-| Fiery Islet | T1 Mountain rule holds in every set11 game (`MTG_DUEL_MBURN_T1_MOUNTAIN` ON) | - | **end-step sacrifice at 2 lands holding Chandra x2** (S11__MBurn__Merfolk__01 seq 44/58, S11__Merfolk__MBurn__01 seq 60) | - | lossy guard `MTG_DUEL_WINDOW_SACDRAW_SURPLUS` OFF (USER Q). **Sound route: item D**; root cause: item A |
+| Fiery Islet | T1 Mountain rule holds in every set11 game (`MTG_DUEL_MBURN_T1_MOUNTAIN` ON) | - | **end-step sacrifice at 2 lands holding Chandra x2** (S11__MBurn__Merfolk__01 seq 44/58, S11__Merfolk__MBurn__01 seq 60) | - | lossy guard `MTG_DUEL_WINDOW_SACDRAW_SURPLUS` OFF (USER Q). **Sound route: item D**; item A (coded, OFF) is the lever aimed at it |
 | Swiftspear | haste main-1 casts every time (s8fix-burn item 3 holds) | - | main-2 Swiftspear lost 1 damage (S11__Merfolk__MBurn__00 seq 19-23) | - | the main-2 case is the land-only / main-2 split (`MTG_NCK_MAIN2`) |
 | Life / pain vs aggro | Islet held all game when PoP was live (good) | - | Burn at 1 skips the Islet-paid Skewer (S11__Merfolk__MBurn__01 seq 123): correct | - | the Islet tap is priced by WP-L / `MTG_DUEL_LIFE_TIE`; no fetch or shock in the list |
 | Mulligans / bottoms | mulligans a 3-land, 4-burn 7 in both seats, keeps a 1-land 6 | Fireblast/Jet bottoms differ by seat | **3-land 7 to 5, and once bottoms a land to keep a 1-lander** (S11__Merfolk__MBurn__01 seq 2-4) | same 7 kept | USER-owned (keep table; no hand-written keep rules). Data only |
@@ -60,63 +61,123 @@ fold the s11fix/s12fix branches. What is still open for MBurn, ranked by value t
 
 ## 2. Ideas (mechanism, effect, soundness, files, validation, risks)
 
-### A. The window's pass branch is scored by a starved forecast copy (rank 1; design)
+### A. The window's pass branch: our next turn at the play budget (rank 2 after the s11fix-fcast re-read; CODED, default OFF)
 
-**Mechanism.** The responder scores "cast now" against "pass" with `FovForecast` keys
-(`src/duel/DuelRunner.cpp`, `FovForecast` / `FovForecastMs`). In the pass branch, the value of the held card shows only if
-OUR next turn, played by a forecast copy at the WINDOW price, re-finds the better use. That price is
-min(20, PlayBudgetMs / (fc_n x 2 x fov_turns)) virtual ms per decision, about 1-3 ms here (s11fix-sb item C). The "now"
-branch is applied exactly. Three set11 MBurn misplays have this one shape, and each got its own one-option patch:
+**Mechanism (as designed).** The responder scores "cast now" against "pass" with `FovForecast` keys
+(`src/duel/DuelRunner.cpp`). In the pass branch the held card shows its value only if OUR next turn (the forecast's first
+responder ply, y1), played by a forecast copy, re-finds the better use. In set11 (int13j) that copy searched at the split
+window price min(20, PlayBudgetMs / (fc_n x 2 x fov_turns)), 1-12 virtual ms per decision, while our real turn searches at
+the play budget (100). Three set11 MBurn window misplays have the "held card not re-found" shape:
 
-| seq | now vs pass keys | the held card's real use | patch |
+| job / seq (Burn side, round) | window and keys (pass -> cast) | the held card's real use | state at int13ke |
 |---|---|---|---|
-| S11__MBurn__Stompy__00 seq 39, end-step Fireblast on a sick Archdruid | pass `8/0/13/10` vs cast `8/0/15/-55` | tap the Mountains for {R}{R} on our turn, then Fireblast | `MTG_DUEL_EOT_SACBURN_DEFER` (OFF) |
-| S11__Cyclone__MBurn__01 seq 62, 1+1 Blaze on an unblocked 4/4 | `8/0/16/0/27 -> 11/6/16/0/30` | 3+3 Blaze after our land drop | W1 below (OFF) |
-| S11__Merfolk__MBurn__01 seq 60, Islet draw at 2 lands | `8/0/8/19/.. -> 8/0/8/20/..` | a land for Chandra | `MTG_DUEL_WINDOW_SACDRAW_SURPLUS` (OFF) |
+| S11__MBurn__Stompy__00 seq 39 (A, r3, gi 11060) | end step: Fireblast (2 Mountains) -> Elvish Archdruid, 16 leaves, `8/0/13/10/.. -> 8/0/15/-55/..` | tap the Mountains on our turn, then Fireblast | **already fixed by s11fix-fcast item 3** (`MTG_DUEL_FOV_LAST_PLY_WIN`, ON): the pass branch's 4/8 y2 kills were read as "neither". int13kb repro table row "fcast 3" |
+| S11__Cyclone__MBurn__01 seq 62 (B, r5, gi 11091) | after-blockers: Searing Blaze -> face + Curator, 18 leaves, `8/0/16/0/27/.. -> 11/6/16/0/30/..` | 3+3 Blaze after our land drop | items 3 + 2 of s11fix-fcast: the pass branch now carries its 8 wins; if the Blaze is still cast the lead is speed-only (equal win counts: s11fix-fcast USER question 2) |
+| S11__Merfolk__MBurn__01 seq 60 (B, r5, gi 11081) | end step: Fiery Islet (sacrifice: draw) at 2 lands holding Chandra x2, 26 leaves, `8/0/8/19/-8000/.. -> 8/0/8/20/-8000/..` | keep the land for Chandra | **not addressed**: all 16 leaves "neither"; the DefenderLeaf tier (19 vs 20) decides. The case this lever is for |
 
-**Fix (budget re-price, not lossy).** Score the pass branch's FIRST own-turn ply (our next turn) at the side's normal
-per-decision price instead of the window price. Charge the difference to the window's budget, so the 60 s per move cap and
-`MTG_DUEL_FC_*` accounting still hold. The "now" branch's own next turn gets the same price, so the two branches stay on
-common random numbers. This changes only how much search our next turn gets inside the window scorer. At unlimited budget
-it is identical, so it passes the completeness rule. It cuts no forecast: each forecast gets more search, not fewer
-forecasts or turns.
-- Files: `src/duel/DuelRunner.cpp`, the `FovForecast` Y/X ply loop and `FovForecastMs`. Add a per-ply price argument:
-  ply 0 of the responder's side = `PlayBudgetMs`-derived, the rest unchanged. Flag `MTG_DUEL_FOV_OWNTURN_PRICE`, OFF until
-  measured (it moves window decisions).
-- Expected effect: all three rows above should flip to pass without any of the three one-option patches, and the
-  lossy patches could then be retired ("delete, don't lever"). CPU: one fuller own-turn search per fov_k forecast per
-  window candidate. Windows were 5% of set9 CPU, and most MBurn windows offer 1-2 options. Estimate +10-30% of window CPU,
-  to be measured.
-- Validation: replay the three seqs (stop rounds 3, 5 and 5; the jobs are in `build/scratch/duel/set11/manifest.json`)
-  and expect pass at each. Then an A/B on the MBurn pairings (both seats, held-out deals), plus a window CPU count from
-  `[duel-resp]` lines.
-- Risk: the fuller ply can now prefer HOLDING a card that the old starved copy would have fired at once (Lavamancer end-step
-  shots). That is the intended direction, but the A/B must watch MBurn's damage per game.
+**What s11fix-fcast measured (read it before spending on A).** `logs/duel/s11fix-fcast.md` (ctl-int13k tree), item 1:
+at the MODEL budget (20 ms, now the default: `MTG_DUEL_FOV_MODEL_PRICE` ON) seq 39 and seq 62 produced **byte-identical
+leaves** to the 4-12 ms price; "a forecast decision at 4-12 ms already finished the search it does at 20 ms on these
+boards". So the starved-copy premise was refuted for those two; their defect was the last-ply win erasure (item 3, fixed).
+This lever lifts y1 from 20 ms to 100 ms, a further 5x, which those measurements suggest is also non-binding on small
+boards. It can only matter where a y1 decision's budget binds: busy boards, and the Islet row (seq 60) above.
 
-### B. Main 2 on a no-win plateau: prefer the line that keeps lands (rank 2; design)
+**What is coded.** `MTG_DUEL_WINDOW_OWN_TURN_FULL` (DEFAULT OFF: it moves window decisions).
+- `duelspeed::FovOwnTurnMs(on, window_ms, play_ms)` (`src/duel/DuelSpeed.h`, pure): on = max(window_ms, play_ms); off,
+  an unlimited window (0) or an unlimited side (play 0) = window_ms. Monotone, never below the window price.
+- `FovForecast` (`src/duel/DuelRunner.cpp`): `y1_ms = FovOwnTurnMs(FovOwnTurnFullOn(), y_ms, yc.PlayBudgetMs())`. In the
+  k == 0 Y ply, `yai->SetSearchSettings(ModelDepth, y1_ms)` right before `ye->RunDuelTurn` (the WP-C2 gained extra turn
+  shares it) and back to `y_ms` after. `ye` holds a reference to `*yai`, so the turn's searches see it.
+- Scope choices: the end-step window at the top of that ply (`ForecastEndStepWindow`) keeps the window price (its
+  candidate playouts are the ply's width, each a whole turn; pricing them at 100 ms multiplies the window's cost by that
+  width). X's plies and Y's later turns keep the window price. Depth stays `ModelDepth()`.
+- Both branches (pass and cast) go through the same `FovForecast`, so both get the lifted y1: common random numbers hold.
+- Charged to the window: the ply runs inside `WinLeafPlyScope`, so an armed window pool (`MTG_DUEL_WINDOW_POOL`) books the
+  extra work to the window's share, and the per-move abandon cap (`gamework::Begin(r.abandon_units)`) still bounds it. With
+  the pool unarmed the CPU shows in `r.fov_cpu_y_us` / `[duel-resp] cpu_ms`.
+- The diagnostic `MTG_FOV_FC_MS=<ms>` (one price everywhere, root-cause probes) makes the lever stand down.
+- Soundness: a budget re-price. No branch, forecast or turn is removed; at an unlimited budget it is inert by construction.
+- Unit test: `test/unit/test_idea_mburn.cpp` "idea-mburn A" (the price function's table: off, on, the split price,
+  monotone, unlimited window, unlimited side).
+
+**Repros (the parent runs them; nothing was run here).** `python3 logs/duel/idea-mburn/mk_repros.py` writes
+`build/scratch/idea-mburn/rep/A/manifest.json` with the three jobs above (set11 `manifest.full.json` entries, stop rounds
+3, 5, 5). Two batches, identical but for the flag:
+```
+B=<combined binary>; T=<combined tree>; R=/workspaces/MagicDeckTester/build/scratch/idea-mburn/rep/A
+bash scripts/box_lane.sh --slots 2 --cap-gb 6 -- env -C $T env MTG_PGO=0 MTG_FOV_DUMP=1 \
+    $B --batch $R/manifest.json --threads 2 --cards-json build/scratch/duel/set11/cards.json \
+    --game-log-dir $R/off/logs --game-trace-dir $R/off/trace > $R/off/batch.out 2> $R/off/batch.err
+# then the same with MTG_DUEL_WINDOW_OWN_TURN_FULL=1 into $R/on/
+```
+Read, per job, the target window's `[duel-resp] ... window <kind>: <choice> [... keys ...]` line and the `[fov-dump] ...
+keys=... x_ms=.. y_ms=..` lines (y1's price shows as the `y1` dump's turn, `y_ms` is the window price). Expected:
+- seq 60 (the one the lever is for): flag on, `window end-step: pass` (Islet kept) or at least a pass leaf that plays
+  Chandra on y1 in more worlds; flag off, the int13ke baseline (the Islet sacrifice if nothing else changed it).
+- seq 39: pass in BOTH arms (s11fix-fcast item 3 already flips it). If the "off" arm still fires the Fireblast, that is a
+  regression of item 3, not a job for this lever.
+- seq 62: pass in both arms, or the Blaze with equal win counts and a speed-only lead (s11fix-fcast USER question 2). A
+  flip only in the "on" arm would be new evidence that y1's price binds there.
+- Identity check: with the flag unset every digest is unchanged (the lever only replaces `y_ms` by `y1_ms` when they
+  differ, and `FovOwnTurnMs(false, ..)` returns `y_ms`).
+- Cost: compare `[duel-resp] ... cpu_ms=` of each window between arms. s11fix-fcast's 88-leaf Stompy end-step window
+  (MBurn__Stompy__00 r2 B) is already 147 s at 20 ms, past the 60 s per-move ceiling; this lever can only add to it. Watch
+  that window in the A/B.
+
+**Adoption shape.** If seq 60 flips and the seq 39 / 62 arms agree, a held-out A/B on the MBurn pairings (both seats) with
+window CPU from `[duel-resp]`. If it flips nothing, delete it ("delete, don't lever"). Either way the three one-option
+patches (`MTG_DUEL_EOT_SACBURN_DEFER`, W1's `MTG_DUEL_WINDOW_LANDFALL_HOLD`, `MTG_DUEL_WINDOW_SACDRAW_SURPLUS`) should not
+be adopted for seq 39 / 62: s11fix-fcast item 3 already covers those.
+
+### B. Main 2 on a no-win plateau: prefer the line that keeps lands (rank 1; CODED, default OFF)
 
 **Mechanism.** When main 1 plays land-only and main 2 is a one-world `SolveWithLookahead`, a plateau where every row reads
-`no win` with the same leaf falls to `plan.value`. For Burn, the top `v` is "tap both Mountains, sacrifice them to
-Fireblast, cast Incinerator": `v=2200` in S11__MBurn__Stompy__01 seq 24-25 and S11__Stompy__MBurn__01 seq 40-41. Burn ended
-on 0 lands with Chandra, Lavamancer and PoP stuck in hand, and lost both games. The vote had rated that line 1/8 (below
-land-only), or had not made it a candidate at all. The spare-instant order cannot catch it: the plan minus its instant
-(Incinerator alone) is not an affordable plan, so no yield key exists.
+`no win` with the same graded leaf falls to `plan.value`. For Burn the top `v` is "tap both Mountains, sacrifice them to
+Fireblast, cast Incinerator": `v=2200`. The traces:
+- S11__MBurn__Stompy__01 (gi 11061) seq 24-25, A's T3 main 2: `[search] A T3 main2 d5: pass 4, 17 scored; chose
+  spells[Chandra's Incinerator,Fireblast] (no win)`; `leaf=9223372036853727226` on the chosen row AND on
+  `spells[Grim Lavamancer]` (v=300), `spells[Price of Progress]` (v=0) and `<pass>` (v=0).
+- S11__Stompy__MBurn__01 (gi 11061) seq 40-41, B's T3 main 2: `pass 1, 112 scored`, the chosen row and `spells[Magma Jet]`
+  (v=200) on the same leaf `...225`.
+Burn ended on 0 lands with Chandra, Lavamancer and PoP stuck in hand, and lost both games. The vote had rated that line
+1/8 (below land-only), or had not made it a candidate at all. The spare-instant order cannot catch it: the plan minus its
+instant (Incinerator alone) is not an affordable plan, so no yield key exists.
 
-**Fix shape (ORDER among exact ties).** In SWL's root order, among rows that tie on every measured key, rank a plan that
-sacrifices lands for a non-lethal payoff after one that does not, then fall back to `v`. This follows the same premise as
-the tie orders the USER accepted: keep what the search measured as worth nothing to spend. Candidate key: lands sacrificed
-by the plan (Fireblast's alternative cost, Shard Volley).
-- Files: `src/ai/NcK.h` (a `LandsSacrificed(plan)` pure helper beside `CommittedFutureDamage`), read in
-  `TurnSolver.cpp`'s SWL root ranking next to `fut_dmg_swl`.
-- Flag: `MTG_SWL_NOWIN_LAND_KEEP`, OFF, because it moves play.
-- The real fix is `MTG_NCK_MAIN2` (main 2 voted over the K worlds). It is a USER lever and stays OFF; this key is the
-  narrow part that still applies when it is off.
-- Validation: replay S11__MBurn__Stompy__01 r3 A and S11__Stompy__MBurn__01 r3 B, and expect Burn to keep both Mountains
-  (Lavamancer or Magma Jet → Archdruid). Then an A/B on MBurn vs Stompy and vs Merfolk. The d8 b0 check on the slower
-  games: a real lethal all-in (PoP + Fireblast at exact lethal, S11__MBurn__EE__00) is a WIN row, never a tie, so it is
-  unaffected.
+**What is coded.** `MTG_SWL_NOWIN_LAND_KEEP` (DEFAULT OFF: it moves play).
+- `nck::RootLandsLost(before, after, me)` (`src/ai/NcK.h`, beside `CommittedFutureDamage`): our land permanents on the
+  root battlefield that are, after the candidate's root apply, in our graveyard or the exile (matched by per-copy
+  `m_number`, owner = us). A fetchland (`fetch_land_types` / `land_search_activation_sacrifice_self`) is skipped: it
+  trades itself for a land. A land returned to hand (a Karoo) and a land played this turn never count.
+- `nck::NoWinLandKeepOrder(on, no_win, cand_lost, best_lost)`: -1 / +1 / 0, pure.
+- `TurnSolver.cpp` SWL root loop: `land_keep_swl` (same scope as `fut_dmg_swl`: the outermost solve of a duel side, never
+  a rollout) gates `root_llost = RootLandsLost(state, copy, active)`, computed next to `own_after` (before `copy` moves into
+  the rollout); `pass_best_llost` rides with `pass_best`.
+- **Its place in the tie-break chain** (the comparator `better`): win turn, own death last, fb-strict / Soulstoke twin,
+  inf-life, life-danger leaf, **graded leaf tb (which carries MTG_DUEL_DEATH_RANK's death turn, D-7)**, life twin,
+  **own life (MTG_DUEL_LIFE_TIE)**, dropped casts, spare instants, committed future damage, **then this key**, then
+  `plan.value`. So it acts only on rows tied on every measured key. It requires `win_turn > max_turns` (no win inside the
+  horizon); since the comparator compares only equal win turns past that point, both rows are no-win.
+  **MTG_DUEL_PROGRESS_TIE** orders WINNING rows at a pass root (a same-turn win with the opponent lower), so it never meets
+  this key. The exact-tie prune (`MTG_LA_TIE_PRUNE`) applies only when the best WINS inside the horizon, so it cannot drop
+  a candidate this key would have promoted.
+- Not covered: the NC-K vote (main 1, K worlds, `AIEngine.cpp` cost key) and the wave re-scores (`WaveTakes`). The set11
+  cases are one-world main-2 SWL, so the SWL root is the site; if the A/B is positive the vote's cost key is the natural
+  second site.
+- Soundness: an ORDER among exact ties; every candidate is still scored, nothing removed, a win or any measured difference
+  outranks it.
+- Unit tests: `test_idea_mburn.cpp` "idea-mburn B" x2 (the order's truth table; RootLandsLost on Fireblast = 2, Islet = 1,
+  fetch crack = 0, bounce + land drop = 0, exile = 1, the opponent's land = 0, pass = 0).
+
+**Repros.** `mk_repros.py` writes `build/scratch/idea-mburn/rep/B/manifest.json` (both jobs, stop round 3). Two batches
+as for item A, the "on" arm with `MTG_SWL_NOWIN_LAND_KEEP=1` (no FOV dump needed). Expected, flag on: A's (resp. B's) T3
+main-2 step no longer casts Fireblast; the chosen row is `spells[Grim Lavamancer]` (resp. `spells[Magma Jet]`), the
+highest `v` among the 0-lands-lost tied rows, with both Mountains still on the battlefield at `END_TURN`. Flag off:
+byte-identical to int13ke. Caveat: int13ke's fixes since int13j may already change the T3 position; then read the first
+main-2 no-win plateau with a Fireblast row instead.
+- A/B: MBurn vs Stompy and vs Merfolk, both seats, held-out deals. d8 b0 on any slower game: a real lethal all-in (PoP +
+  Fireblast at exact lethal, S11__MBurn__EE__00) is a WIN row, so it is unaffected.
 - Risk: a deliberate all-in that wins only in expectation beyond the horizon. The reviewer called the line "a defensible
-  gamble", and on an exact tie the search gave no evidence for it.
+  gamble"; on an exact tie the search gave no evidence for it.
 
 ### W1. A landfall card in an off-turn window only when it kills now (rank 3; CODED, default OFF)
 
@@ -178,7 +239,8 @@ land count, plus 0-cost alternatives (Fireblast with two Mountains, spectacle af
   word. Flag `MTG_DUEL_LEAF_BURN_CASTABLE`, OFF.
 - Expected: the three Islet sacrifices above flip to hold (2 lands, Chandra x2: castable count 1 → 0 after the sacrifice).
   S11__MBurn__Merfolk__01 seq 44 (3 lands, empty hand) still sacrifices.
-- Alternative: item A alone may fix these (a fuller next-turn ply sees Chandra uncastable), which is why A ranks first.
+- Alternative: item A (coded, OFF) may fix these (a fuller next-turn ply sees Chandra uncastable); run its seq 60 repro
+  before building D.
 
 ## 3. Cost drivers
 
@@ -309,10 +371,14 @@ Sum of EE's (cpu - dev) over the four paired games (S8 on int12 vs R13 on int13c
 | W1 | S11__Cyclone__MBurn__01, r5, `MTG_DUEL_WINDOW_LANDFALL_HOLD=1` | no Searing Blaze in Cyclone's r5 after-blockers window; flag off: byte-identical |
 | W1 (keep) | S11__MBurn__Merfolk__00, r5, flag on | the Image-Mistbinder Blaze at seq 54 still cast |
 | 3b / R1 | S11__Cyclone__MBurn__01 r4 and AB__ctl__Cyclone__MBurn__00 r3 (section 3b), also with the two s11fix-vote2 flags =0 | one vote per decision; later set traces through `dupvotes.py` print nothing |
+| A | `rep/A` (S11__MBurn__Stompy__00 r3, S11__Cyclone__MBurn__01 r5, S11__Merfolk__MBurn__01 r5), `MTG_FOV_DUMP=1`, off vs `MTG_DUEL_WINDOW_OWN_TURN_FULL=1` | seq 60 Islet kept with the flag; seq 39 pass in both arms; seq 62 pass or speed-only lead; off arm byte-identical to int13ke |
+| B | `rep/B` (S11__MBurn__Stompy__01 r3, S11__Stompy__MBurn__01 r3), off vs `MTG_SWL_NOWIN_LAND_KEEP=1` | T3 main 2: Lavamancer / Magma Jet instead of Fireblast + Incinerator; both Mountains kept; off arm byte-identical |
 | C pre-check | S11__Stompy__MBurn__00, r3, `MTG_DUEL_FC_EOT_TRACE=1` | does Burn's forecast show r3 Natural Order? |
 | unit | `mtg-test -tc="idea-mburn*"` | pass |
 
-Digest identity: W1 is read only with the flag set, so with it unset every digest is unchanged. It changes no shared
+Digest identity: A and B are read only with their flags set (A: `FovOwnTurnMs(false, ..)` returns the window price and
+the setting call is skipped; B: `root_llost` is 0 for every candidate and the key returns 0), so with them unset every
+digest is unchanged. W1 is read only with the flag set, so with it unset every digest is unchanged. It changes no shared
 function's behaviour, only adds a predicate and a guarded `continue`.
 R1 is ON. It can only fire where a breakpoint re-solve is pending with no progress. That happens only on a blind duel
 side's real turn, so smoke and regression goldfish digests are unchanged by construction. Duel games that hit the loop
@@ -322,17 +388,18 @@ cache defect to root-cause.
 
 ## 5. Questions for the USER (each with the default taken)
 
-1. **W1 / item A (off-turn landfall Blaze).** The root cause of three window misplays (Fireblast at the end step, the 1+1
-   Blaze, the Islet sacrifice) is that the window's pass branch scores our next turn with a ~1-3 ms forecast copy. Should
-   we re-price that one ply at the normal decision price, charged to the window budget (item A: not lossy, more CPU in
-   windows), instead of adopting the three one-option prunes (`MTG_DUEL_EOT_SACBURN_DEFER`,
-   `MTG_DUEL_WINDOW_SACDRAW_SURPLUS`, W1's `MTG_DUEL_WINDOW_LANDFALL_HOLD`, all OFF)? Default: nothing adopted; W1 built
-   OFF; A designed. Recommendation: build A and measure it. If it flips the three seqs, delete the three prunes.
-2. **Item B (keep lands on a no-win plateau).** Twice Burn sacrificed both its Mountains to Fireblast for a 6/6
-   Incinerator. Main 2 picked it by `plan.value` on a plateau where every row read `no win`, and the 8-world vote had rated
-   it 1/8 or not listed it. Both games were lost. Is an exact-tie order "fewer lands sacrificed first, then value"
-   acceptable, built OFF for an A/B? Or should this wait for your `MTG_NCK_MAIN2` decision (main 2 voted over the K
-   worlds)? Default: not built.
+1. **Item A (our next turn at the play budget inside a window).** Built OFF. s11fix-fcast already showed that seq 39 and
+   seq 62 did not depend on the forecast price (identical leaves at 4-20 ms; fixed instead by the last-ply win fix), so
+   the lever's one known target is the Fiery Islet sacrifice (S11__Merfolk__MBurn__01 seq 60). Its cost adds to windows
+   that already exceed 60 s (the 88-leaf Stompy end-step window: 147 s at the model price). Should it be A/B-tested, given
+   that its premise held for only one of three cases? Default: built OFF; the parent runs the three repros first and the
+   A/B only if seq 60 flips. Recommendation: run the repros; delete the lever if nothing flips.
+2. **Item B (keep lands on a no-win plateau).** Built OFF as `MTG_SWL_NOWIN_LAND_KEEP`. Twice Burn sacrificed both its
+   Mountains to Fireblast for a 6/6 Incinerator on a main-2 plateau where every row read `no win` on the same leaf, and
+   lost both games. The key is an exact-tie ORDER after every measured key (DEATH_RANK's leaf, LIFE_TIE, future damage),
+   before `plan.value`. Is "fewer of our lands sacrificed first" acceptable as a tie order to A/B, or should this wait for
+   your `MTG_NCK_MAIN2` decision (main 2 voted over the K worlds)? Default: built OFF, A/B by the parent.
+   Recommendation: A/B it; adopt if net >= 0 on the MBurn pairings.
 3. **Burn target exception for mana elves (the set11 reviewer's open question, restated with the forecast fix in).** USER
    item 10 says face over creatures in general. Should a lone mana elf, while Stompy holds Natural Order range, be ranked
    before face (item C, ORDER only, nothing removed)? Default: not built; first check whether s11fix-fcast's end-step

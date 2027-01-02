@@ -143,6 +143,22 @@ struct OverrunBaseScope
     explicit OverrunBaseScope(long long base) : prev(t_overrun_base) { if (base > 0) { t_overrun_base = base; } }
     ~OverrunBaseScope() { t_overrun_base = prev; }
 };
+// THE WINDOW'S OWN-TURN PRICE (idea-mburn item A, docs/design/duel-idea-mburn.md; MTG_DUEL_WINDOW_OWN_TURN_FULL, DEFAULT
+// OFF; read in DuelRunner.cpp FovForecast). The window scorer plays the responder's NEXT turn (its first forecast ply, y1)
+// with a forecast copy priced at the window's per-decision price `window_ms` (FovForecastMs: the model budget, or the old
+// split share with MTG_DUEL_FOV_MODEL_PRICE=0), while the responder's real turn searches each decision at its play budget
+// `play_ms` (SideConfig::PlayBudgetMs). The pass branch's value is "the held card, used on that turn", so on the lever
+// y1 is priced at the play budget instead, in EVERY branch the window scores (pass and cast alike: common random numbers
+// hold). A budget RE-PRICE: it never removes a branch or a forecast, only gives one ply more search; it is never below
+// the window price (monotone), and it changes nothing when the window already searches unlimited (window_ms 0) or the
+// side plays unlimited (play_ms 0: the window's price is then already the model's, which this lever does not touch).
+// The extra search runs inside the leaf's priced work, so an armed window pool (MTG_DUEL_WINDOW_POOL) charges it to the
+// window's budget and the per-move abandon cap still bounds it. Pure; unit-tested (test_idea_mburn.cpp).
+inline int FovOwnTurnMs(bool on, int window_ms, int play_ms)
+{
+    if (!on || window_ms <= 0 || play_ms <= 0) { return window_ms; }
+    return std::max(window_ms, play_ms);
+}
 }  // namespace duelspeed
 
 // duel-speed: THE NC-K VOTE'S POOL (MTG_NCK_VOTE_POOL, DEFAULT OFF until its A/B and the USER's call; a RE-PRICE).
