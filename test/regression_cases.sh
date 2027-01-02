@@ -93,6 +93,7 @@ declare -A DECK_FILE=(
   [landfall]=decks/Landfall/Landfall.cod
   [galadriel]=decks/Galadriel/Galadriel.cod
   [niv]=decks/NivMizzetCombo/NivMizzetCombo.cod
+  [gods]=decks/Gods/Gods.cod
   [colossus]="decks/Colossus Hammer/Colossus Hammer.cod"
   [edf]="decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod"
   [vampires]=decks/Vampires/Vampires.cod
@@ -183,6 +184,7 @@ declare -A DECK_PROF=(
   [landfall]=decks/Landfall/Landfall.profile.json
   [galadriel]=decks/Galadriel/Galadriel.profile.json
   [niv]=decks/NivMizzetCombo/NivMizzetCombo.profile.json
+  [gods]=decks/Gods/Gods.profile.json
   [colossus]="decks/Colossus Hammer/Colossus Hammer.profile.json"
   [edf]="decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json"
   [vampires]=decks/Vampires/Vampires.profile.json
@@ -249,7 +251,7 @@ declare -A DECK_PROF=(
 # into turn 11 -- legal but volatile), and slivers actively spins on its heavy tail. The
 # deeper/generous budgets live in OVERNIGHT instead. See search-perf-investigation memory.
 # 2027-01-02 (USER: "a slight shrink of the number of games ... across the board", "I don't want to heavily cut any one
-# deck"): every searched smoke row of 20+ games cut by 10%, rounded to 5. Cantrips, Coin Flip and Gods are out of all tiers
+# deck"): every searched smoke row of 20+ games cut by 10%, rounded to 5. Cantrips and Coin Flip are out of all tiers
 # until their games are cheaper (notes in their analysis ledgers; rows restorable from commit 533d16c726). Regression play rows
 # that continue a smoke row still start at the old smoke count, so a few of those games run in neither tier.
 SMOKE_CASES=(
@@ -422,6 +424,11 @@ SMOKE_CASES=(
   "extraturns 3 1001   45 10"
   "extraturns 5 1001   90 20"
   "extraturns2hg 5 1001 20 20"
+  # Gods: provisional pre-artifact entry set; the regression tier measures admission cost.
+  "gods       0  1001 1000  0"
+  "gods       3  1001   20 10"
+  "gods       5  1001   10 20"
+  "gods2hg    5  1001   10 20"
   # Merfolk: provisional pre-keep-table ENTRY set; cost gate decides admission.
   "merfolk     0 1001 1000 0"
   "merfolk     3 1001   45 10"
@@ -1104,6 +1111,9 @@ REGRESSION_CASES=(
   # Costly seed-1001 smoke tails. The sixth field is the original global game index;
   # seed = 1001 + that index, so --both still runs exactly the old game set.
   "mazesend      5 1041   92  20 40"
+  "gods         3 1021   30  10 20"
+  "gods         5 1011   40  20 10"
+  "gods2hg      5 1011   15  20 10"
   "cyclone2hg   3 1026   25  10 25"
   "fivecolour2hg 5 1026  25  40 25"
   "alchemist2hg 5 1026  25  20 25"
@@ -1532,6 +1542,11 @@ REGRESSION_CASES=(
   "beasts  5  3003   50 30"
   "beasts2hg 5 2002 25 30"
   "beasts2hg 5 3003 25 30"
+  # Gods: provisional pre-artifact entry rows for the same-run Hinata cost gate.
+  "gods       0  2002  1000  0"
+  "gods       3  2002    50 10"
+  "gods       5  2002    50 20"
+  "gods2hg    5  2002    50 20"
   # Cyclone: both seeds at each searched shape, with bottoming on and no artifacts yet.
   "cyclone 0 2002 1000 0"
   "cyclone 3 2002   75 10"
@@ -2251,6 +2266,11 @@ OVERNIGHT_CASES=(
   "extraturns 5 6006 425 20"
   "extraturns 5 7007 425 20"
   "extraturns2hg 5 4004 100 20"
+  # Gods: provisional pre-artifact entry set. Expand after the keep table is adopted.
+  "gods       0  4004 2000  0"
+  "gods       3  4004   75 10"
+  "gods       5  4004   75 20"
+  "gods2hg    5  4004   50 20"
   # Cyclone unlimited backstop: screened 30051..30053 at d3 and d5; all six games
   # finished below the 2e6-unit per-game cap. Disjoint from the regression block.
   "cyclone          3 30051 3 0"

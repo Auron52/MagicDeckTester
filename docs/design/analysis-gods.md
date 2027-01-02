@@ -446,6 +446,12 @@ The Gods feature was merged with the current shared engine in a clean integratio
 
 At the adopted play setting, the 50-game regression blocks showed one one-turn slowdown each: standard seed 2016, game 14 (T6→T7), and 2HG seed 2041, game 39 (T5→T6). Both original turns were recovered at four times the search budget. The other changed plays kept their win turns. The standard smoke block kept its averages, with two same-turn digest changes; the 2HG smoke block matched its feature baseline exactly. The integration acceptance note records these budget-sensitive changes. The periodic overnight tier remains for its scheduled pooled run. A detailed handoff is in `docs/design/gods-merge-handoff-20261110.md`.
 
+## Back in the suite (2027-01-02)
+
+Cost gate PASS at 0.397x Hinata wall (200 Gods / 80 Hinata fresh games, one batch). What got it there, and the defaults adopted
+with the USER (dredge rule 15, 3-card library reserve, unpinned draws follow the dredge rule, pass budget stop, two Loam menu
+fixes): `docs/design/gods-cost-to-bar-2027-01-02.md`. The section below is history.
+
 ## Removed from the suite for now (USER 2027-01-02)
 
 USER approved pulling Coin Flip and Gods from every tier until their games are cheaper. Rows, fingerprints, `.wins` logs and job

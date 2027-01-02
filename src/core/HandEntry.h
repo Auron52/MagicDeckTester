@@ -291,10 +291,10 @@ std::vector<int> DredgeSearchChoices(const GameState&, int, const std::vector<in
 bool DredgeSearchSingletonPolicy(const GameState&);
 // A draw nobody has answered (no pin, no probe, no chooser). When the deck's rule has ONE answer for every draw, that
 // answer applies here too; drawing instead contradicts the rule the searched crossings are fanned under (Gods z0232,
-// docs/design/pbs-generic-fleet-ab.md). PROTOTYPE, DEFAULT OFF: MTG_DREDGE_UNPINNED_POLICY=1. Returns a menu rank.
+// docs/design/pbs-generic-fleet-ab.md). DEFAULT ON (only Gods plays dredge cards); MTG_DREDGE_UNPINNED_POLICY=0 draws instead. Returns a menu rank.
 inline int UnpinnedDredgePick(const GameState& state, int player_index, const std::vector<int>& numbers)
 {
-    static const bool on = EnvOn("MTG_DREDGE_UNPINNED_POLICY");
+    static const bool on = EnvOn("MTG_DREDGE_UNPINNED_POLICY", true);
     if (!on || numbers.empty() || !DredgeSearchSingletonPolicy(state)) { return 0; }
     const std::vector<int> choice = DredgeSearchChoices(state, player_index, numbers);
     if (choice.size() != 1 || choice.front() == 0) { return 0; }

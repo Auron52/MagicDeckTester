@@ -103,8 +103,23 @@ Loam fix + land merge, set through the environment (not yet the Gods defaults). 
 wall mode, one batch, fresh seeds 730000+i: 200 Gods 7.14 s/game, 80 Hinata 17.97 s/game = **0.397x wall, 0.397x CPU,
 0.386x units** (bar 0.65x; 90% bootstrap 0.21-0.75). Turn 5.300. Worst games: 118 241 s, 40 141 s. wall/CPU 1.00.
 
-## Land merge: quality is NOT settled
+## Land merge: quality settled, neutral (2027-01-02, 09:53 UTC)
 
-400 games, rule 4, stop on: +0.0250 (SE 0.0158; 7 slower, 4 faster; 0.804x units). Of the 7 slower, at 200 ms: 2 no better than
-before... see `recm.out`: 13 (T9 -> T6), 201 (T7 -> T5) recover, 80 231 257 365 387 do not. Unmerged at 200 ms is also late in 80,
-231, 365. 387 (T5 unmerged, T7 merged, 34k units) is the one to trace. Scratch: `why.sh`, `why0/1.out`.
+- Shipping settings, the 200 gate games: merged minus unmerged **-0.0150 (SE 0.0150; 1 slower, 5 faster)**, same play in 184,
+  CPU 13.4 -> 7.1 s/game. Without the merge Gods would be ~0.75x Hinata, over the bar.
+- Old rule 4, leak open, 400 games: +0.0250 (SE 0.0158; 7 slower, 4 faster), 0.804x units. Two of the 7 recover at 200 ms (13, 201).
+  With the stop off and 200 ms, the other five end merged/unmerged 7/7, 7/7, 8/8, 5/6, 7/7: the merge loses no line; the
+  early unmerged wins came from how the budget was spent. NOTE: those T5 lines are then not found at 200 ms by either arm.
+- Scratch: `nomerge.out`, `nmcmp.py`, `why0/1.out`, `recm.out`.
+
+## Defaults on the branch (USER-APPROVED 2027-01-02)
+
+USER: "Did I not already approve any of those?" (budget stop, their dredge rule and the leak fix: yes), then "3 is probably fine and
+I'm not set on having the purphoros rule if it doesn't benefit us." So: library reserve 3, Purphoros rule stays OFF (no
+change in any game with reserve 3). Rule 16 (+0.0189, SE 0.0147, n=264) and 17, drawing normally without green (-0.0117, SE 0.0210,
+n=257), vs rule 15: no gain, not adopted.
+
+
+Budget stop (already the Gods opt-in), `MTG_GODS_DREDGE_RULE` 4 -> 15, `MTG_GODS_DECK_GUARD` 0 -> 3,
+`MTG_DREDGE_UNPINNED_POLICY` OFF -> ON (only Gods plays dredge cards). To restore the suite rows: take the Gods lines of
+`test/regression_cases.sh` from `533d16c726` (removed by `b89fc0fb00`), smoke rows of 20+ games cut by 10%.

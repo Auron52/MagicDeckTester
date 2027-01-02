@@ -39580,7 +39580,7 @@ static int GodsDredgeRule(bool ignore_unpruned = false)
 {
     static const int variant = [] {
         const char* e = std::getenv("MTG_GODS_DREDGE_RULE");
-        return e != nullptr ? std::atoi(e) : 4;
+        return e != nullptr ? std::atoi(e) : 15;   // the USER's rule (2027-01-01); 4 = the previous default
     }();
     return !ignore_unpruned && DecisionUnpruned() ? 0 : variant;
 }
@@ -39699,7 +39699,7 @@ static GodsPurph GodsPurphorosState(const GameState& s, int controller)
 static int GodsDeckGuard(const GameState& s, int controller)
 {
     static const bool by_turn = EnvOn("MTG_GODS_DECK_GUARD_TURNS");
-    static const int fixed = EnvInt("MTG_GODS_DECK_GUARD", 0);
+    static const int fixed = EnvInt("MTG_GODS_DECK_GUARD", 3);
     static const int extra = EnvInt("MTG_GODS_DECK_GUARD_EXTRA", 0);
     if (!by_turn && fixed <= 0) { return 0; }
     const int turns = by_turn ? std::max(0, 8 - s.turn_number) : fixed;
@@ -39720,7 +39720,7 @@ static int GodsDeckGuard(const GameState& s, int controller)
 static bool GodsMagusUpkeepFits(const GameState& s)
 {
     static const bool by_turn = EnvOn("MTG_GODS_DECK_GUARD_TURNS");
-    static const int fixed = EnvInt("MTG_GODS_DECK_GUARD", 0);
+    static const int fixed = EnvInt("MTG_GODS_DECK_GUARD", 3);
     if (!by_turn && fixed <= 0) { return true; }
     const int me = s.active_player_index;
     int magi = 0;
