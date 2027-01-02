@@ -842,9 +842,19 @@ std::vector<int> RecursionProvider::BottomShedOrder(const GameState& s)
         // 112 + 1: the second recurring card ahead of the third mana; 2: the second draw/discard card ahead of the second
         // recurring one; 4: lands in the USER's order; 8 (control): Reunion first even when tight on land.
         static const InternedName kCavalier("Cavalier of Flame");
-        const int v = trial - 112;
+        const bool master_first = trial == 127;      // control: the second recurring card is Squee > Master > Horror
+        const int v = master_first ? 0 : trial - 112;
         user_lands = (v & 4) != 0;
-        const auto creature = [&]() { return take_of(returners) || k.TakeNamed(kHorror) >= 0; };
+        bool cover = false;                          // a Squee or Master of Death is kept: it goes on top of a Horror
+        const auto creature = [&]()
+        {
+            // "For Recurring 2 Krovikan is totally fine if we already have a Squee or such. It is probably better than Master of
+            // Death particularly in that case."
+            if (k.TakeNamed(returners[0]) >= 0) { cover = true; return; }
+            if (cover && !master_first && k.TakeNamed(kHorror) >= 0) { return; }
+            if (k.TakeNamed(returners[1]) >= 0) { cover = true; return; }
+            k.TakeNamed(kHorror);
+        };
         int hand_mana = 0;
         for (std::size_t i = 0; i < k.Cards().size(); ++i)
         { hand_mana += k.NameOf(i) == kCarnarium || k.NameOf(i) == kSolRing ? 2 : k.Cards()[i].land ? 1 : 0; }
