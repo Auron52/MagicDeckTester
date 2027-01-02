@@ -60169,6 +60169,13 @@ std::vector<int> SeaCreaturesProvider::CleanupDiscardCandidates(
     for (int i = 0; i < n; ++i) { if (is_cls(i, C_LAND)) { lands.push_back(i); } else if (is_cls(i, C_ACCEL)) { accels.push_back(i); } }
     auto tapped_of = [&](int i) { const CardDefinition* d = hd(i); return d != nullptr && d->params.enters_tapped; };
     std::stable_sort(lands.begin(), lands.end(), [&](int a, int b) { return !tapped_of(a) && tapped_of(b); });
+    int colour_lands = 0;   // colour beats the land count (landcover)
+    {
+        unsigned need = 0;
+        for (int i = 0; i < n; ++i) { if (is_cls(i, C_THREAT) || is_cls(i, C_ACCEL)) { need |= landcover::Spell(*hd(i)); } }
+        colour_lands = landcover::First(lands, need, landcover::Board(s, me), [&](int i)
+        { return hd(i) != nullptr ? landcover::HandLand(s, me, *hd(i)) : 0u; });
+    }
     auto blue_of = [&](int i)
     {
         const CardParams& p = hd(i)->params;
@@ -60202,13 +60209,13 @@ std::vector<int> SeaCreaturesProvider::CleanupDiscardCandidates(
     int core_mana = 0;
     for (int i : core) { core_mana += prod[static_cast<std::size_t>(i)]; }
     // Lands: one land drop per turn until board + the planned accelerants reach `target`, clamped to [1, 2].
-    auto lands_for = [&](int target) { return std::min(static_cast<int>(lands.size()), std::clamp(target - board_mana - core_mana, 1, 2)); };
+    auto lands_for = [&](int target) { return std::min(static_cast<int>(lands.size()), std::max(colour_lands, std::clamp(target - board_mana - core_mana, 1, 2))); };
     auto build_order = [&](int lands_keep)
     {
         std::vector<int> o;
         if (!lands.empty()) { o.push_back(lands[0]); }
         o.insert(o.end(), core.begin(), core.end());
-        if (lands_keep >= 2) { o.push_back(lands[1]); }
+        for (std::size_t k = 1; k < static_cast<std::size_t>(std::max(1, lands_keep)) && k < lands.size(); ++k) { o.push_back(lands[k]); }
         o.insert(o.end(), tail_accel.begin(), tail_accel.end());
         for (std::size_t k = static_cast<std::size_t>(std::max(1, lands_keep)); k < lands.size(); ++k) { o.push_back(lands[k]); }
         return o;
