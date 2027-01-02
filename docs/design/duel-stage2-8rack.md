@@ -144,7 +144,7 @@ All default OFF (IDEAS-BRIEF). Recommendation at integration in brackets.
 | B4 | `MTG_DUEL_OWNER_MODEL_GENERIC` | For the projected opponent (controller 1, hand zone received) the discard model uses the generic provider with no required pieces / card scores and full protection scope. | ON |
 | P1 | `MTG_8RACK_PICK_ORDER`, `MTG_8RACK_LOCK_PIECES` | Section 4. | order: USER (Q2); lock pieces: ON |
 
-Commit: see section 11 (the commit that added this doc carries the code too).
+Commits: 4975718868 (code + tests + this doc), then the test fix and this line. All changed TUs (DuelZoneWire.cpp, DuelChannel.cpp, EightRackDuel.cpp -- which includes SpellEffects.h / OpponentDiscard.h -- and test_8rack_stage2.cpp) are `-fsyntax-only` clean through the lane.
 
 Unit tests (`test/unit/test_8rack_stage2.cpp`, registered in `CMakeLists.txt`): B2 bits; B1 lever off = no stamp,
 `BridgeForbidsAttack` with a 0-card vs 2-card projected hand, `FillZoneView` hand_n; B3 DiffZones carries the alt bit,
