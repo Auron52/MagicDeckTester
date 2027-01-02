@@ -861,7 +861,7 @@ std::vector<int> GreenStompyProvider::BucketShedOrder(const GameState& s)
 {
     static const std::vector<InternedName> order = Intern(BucketShedNames());
     static const InternedName kForest("Forest"), kGreaves("Lightning Greaves"), kRancor("Rancor");
-    static const InternedName kHydra("Primordial Hydra");
+    static const InternedName kHydra("Primordial Hydra"), kStampede("Overwhelming Stampede");
     static const std::vector<InternedName> accelerants = Intern({ "Arbor Elf", "Wild Growth", "Utopia Sprawl" });
     static const std::vector<InternedName> legends =
         Intern({ "Thrun, the Last Troll", "Silvos, Rogue Elemental", "Garruk, Caller of Beasts" });
@@ -939,6 +939,8 @@ std::vector<int> GreenStompyProvider::BucketShedOrder(const GameState& s)
     if (early_greaves || v2) { take_greaves(); }
     lands_to(3);
     threat();
+    // TRIAL: MTG_GREEN_STOMPY_RAMP does nothing else under V2, so there it carries the Overwhelming Stampede line.
+    if (v2 && ramp) { k.TakeNamed(kStampede); }
     accel_to(2);
     lands_to(4);
     take_greaves();
@@ -1054,6 +1056,9 @@ std::vector<int> BloodSunProvider::BucketShedOrder(const GameState& s)
         if (lands == before) { break; }
     }
     if (emrakul) { k.TakeNamed(kEmrakul); } else { drop(); }
+    // One Blood Sun is all the deck uses (USER: "1 Blood Sun (if none is out ...)"), so a spare copy is the first card to go.
+    for (std::size_t i = 0; i < k.Cards().size(); ++i)
+    { if (!k.Cards()[i].kept && k.NameOf(i) == kSun) { k.SetRank(i, 5); } }
     return k.Shed();
 }
 
