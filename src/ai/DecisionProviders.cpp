@@ -92166,6 +92166,9 @@ std::vector<int> BloodSunProvider::CleanupDiscardCandidates(
 {
     if (!BloodSunBucketDiscardOn())
     { return DeckProvider::CleanupDiscardCandidates(s, required_pieces); }
+    static const bool s_colour = EnvOn("MTG_BLOODSUN_KEEP_COLOUR"), s_emrakul = EnvOn("MTG_BLOODSUN_KEEP_EMRAKUL");   // DEFAULT OFF, A/B
+    const bool colour_fix = heurarm::Flag(heurarm::BLOODSUN_KEEP_COLOUR, s_colour);
+    const bool emrakul_slot = heurarm::Flag(heurarm::BLOODSUN_KEEP_EMRAKUL, s_emrakul);
     const int me = s.active_player_index;
     const Player& ap = s.players[static_cast<std::size_t>(me)];
     const int n = static_cast<int>(ap.hand.size());
@@ -92251,10 +92254,21 @@ std::vector<int> BloodSunProvider::CleanupDiscardCandidates(
         for (int k = 0; k < static_cast<int>(drops.size()) && k < slots; ++k)
         {
             const int i = drops[static_cast<std::size_t>(k)];
-            rank[static_cast<std::size_t>(i)] = k == 0 ? 5 : 2;
+            rank[static_cast<std::size_t>(i)] = k == 0 ? 5 : emrakul_slot ? 0 : 2;
             if (defs[static_cast<std::size_t>(i)]->params.unlimited_land_plays) { break; }
         }
     }
+    if (emrakul_slot)
+    {
+        for (int i = 0; i < n; ++i)
+        {
+            const CardDefinition* d = defs[static_cast<std::size_t>(i)];
+            if (d != nullptr && d->card.m_name == "Emrakul, the Aeons Torn") { rank[static_cast<std::size_t>(i)] = 2; break; }
+        }
+    }
+    // A big land cannot be used for mana before a Blood Sun, so until then it fills no colour need (MTG_BLOODSUN_KEEP_COLOUR).
+    const auto fills = [&](const CardDefinition& d, const CardParams& p, Color c)
+    { return makes(p, c) && (!colour_fix || sun_out || !BsIsBigLand(d)); };
     // Choose the three best hand lands as the floor. A fourth land also stays in
     // the colour bucket if it alone supplies a still-missing red or black source.
     int need_red = sun_out ? 0 : std::max(0, 1 - red_board);
@@ -92268,8 +92282,8 @@ std::vector<int> BloodSunProvider::CleanupDiscardCandidates(
             const CardDefinition* d = defs[static_cast<std::size_t>(i)];
             if (d == nullptr) { continue; }
             const CardParams& p = EffectiveLandDef(s, *d).params;
-            const int red = need_red > 0 && makes(p, Color::Red);
-            const int black = need_black > 0 && makes(p, Color::Black);
+            const int red = need_red > 0 && fills(*d, p, Color::Red);
+            const int black = need_black > 0 && fills(*d, p, Color::Black);
             const int black_value = black * 60 * (p.produces_one_color
                 ? std::min(need_black, std::max(1, p.produces_amount)) : 1);
             const int colour = p.produces_one_color ? std::max(red * 100, black_value)
@@ -92282,8 +92296,8 @@ std::vector<int> BloodSunProvider::CleanupDiscardCandidates(
         }
         if (best < 0) { break; }
         const CardParams& p = EffectiveLandDef(s, *defs[static_cast<std::size_t>(best)]).params;
-        const bool red = need_red > 0 && makes(p, Color::Red);
-        const bool black = need_black > 0 && makes(p, Color::Black);
+        const bool red = need_red > 0 && fills(*defs[static_cast<std::size_t>(best)], p, Color::Red);
+        const bool black = need_black > 0 && fills(*defs[static_cast<std::size_t>(best)], p, Color::Black);
         const bool colour_needed = red || black;
         rank[static_cast<std::size_t>(best)] = k < 3 || colour_needed ? 3 : 1;
         if (p.produces_one_color)
@@ -92292,6 +92306,21 @@ std::vector<int> BloodSunProvider::CleanupDiscardCandidates(
           else if (black) { need_black -= std::min(need_black, std::max(1, p.produces_amount)); } }
         else { need_red -= red; need_black -= black; }
         remaining.erase(std::find(remaining.begin(), remaining.end(), best));
+    }
+    if (emrakul_slot)   // one fixed order for the cards no bucket wants, first to go first
+    {
+        static const std::vector<std::string> spare = { "Scorched Ruins", "Burgeoning", "Ulamog, the Ceaseless Hunger",
+            "Lotus Field", "Lotus Vale", "Exploration", "Time Warp", "Emrakul, the Aeons Torn", "Dimir Machinations",
+            "Diabolic Revelation", "Grim Tutor", "Fastbond", "Golgari Rot Farm", "Rakdos Carnarium", "Graven Cairns",
+            "Overgrown Tomb", "Blooming Marsh", "Copperline Gorge", "City of Brass", "Blood Sun" };
+        for (int i = 0; i < n; ++i)
+        {
+            int& r = rank[static_cast<std::size_t>(i)];
+            if (r > 1) { continue; }
+            r = 0;
+            tie[static_cast<std::size_t>(i)] = static_cast<int>(
+                std::find(spare.begin(), spare.end(), ap.hand[static_cast<std::size_t>(i)].m_name.str()) - spare.begin());
+        }
     }
     std::vector<int> shed;
     shed.reserve(static_cast<std::size_t>(n));

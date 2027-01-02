@@ -875,7 +875,22 @@ std::vector<int> GreenStompyProvider::BucketShedOrder(const GameState& s)
     const auto in = [](const std::vector<InternedName>& v, const InternedName& n)
     { return std::find(v.begin(), v.end(), n) != v.end(); };
 
+    static const bool s_v2 = EnvOn("MTG_GREEN_STOMPY_V2");   // DEFAULT OFF, A/B
+    const bool v2 = heurarm::Flag(heurarm::GREEN_STOMPY_V2, s_v2);
     KeepLines k(s, order, {});
+    if (v2)   // the second version's shed order: first to go first
+    {
+        static const std::vector<InternedName> second = Intern({
+            "Exploration", "Mosswort Bridge", "Forest", "Overwhelming Stampede", "Rancor", "Lightning Greaves", "Utopia Sprawl",
+            "Wild Growth", "Arbor Elf", "Forgotten Ancient", "Silvos, Rogue Elemental", "Garruk, Caller of Beasts",
+            "Indrik Stomphowler", "Primalcrux", "Kitchen Finks", "Thrun, the Last Troll", "Kalonian Tusker",
+            "Leatherback Baloth", "Primordial Hydra", "Gigantosaurus" });
+        for (std::size_t i = 0; i < k.Cards().size(); ++i)
+        {
+            const auto it = std::find(second.begin(), second.end(), k.NameOf(i));
+            if (it != second.end()) { k.SetRank(i, static_cast<int>(it - second.begin() + 1) * 10); }
+        }
+    }
     int accel = CountOurs(s, accelerants), greaves = CountOurs(s, { kGreaves });
     bool forest = CountOurs(s, { kForest }) > 0;
     int sources = k.Lands() + accel;                    // what the hand and board make once it is all down
@@ -900,7 +915,7 @@ std::vector<int> GreenStompyProvider::BucketShedOrder(const GameState& s)
     {
         const int got = k.Take([&](std::size_t i) { return in(threats, k.NameOf(i)) && dead[i] == 0; },
                                [&](std::size_t i) { return big || mv(i) <= sources + 2 ? 1 : 0; });
-        heavy |= got >= 0 && mv(static_cast<std::size_t>(got)) >= 5;
+        heavy |= got >= 0 && mv(static_cast<std::size_t>(got)) >= (v2 ? 3 : 5);
     };
     const auto lands_to = [&](int want)
     {
@@ -918,9 +933,9 @@ std::vector<int> GreenStompyProvider::BucketShedOrder(const GameState& s)
     const auto take_greaves = [&]() { if (greaves == 0 && heavy) { greaves += k.TakeNamed(kGreaves) >= 0 ? 1 : 0; } };
 
     lands_to(lands_first ? 3 : 2);
-    accel_to(ramp ? 2 : 1);
+    accel_to(ramp || v2 ? 2 : 1);
     threat();
-    if (early_greaves) { take_greaves(); }
+    if (early_greaves || v2) { take_greaves(); }
     lands_to(3);
     threat();
     accel_to(2);
