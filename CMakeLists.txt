@@ -580,6 +580,7 @@ add_executable(mtg-test
     test/unit/test_s11fix_vote.cpp  # s11fix-vote: no-win tops, idle yields + hold hints, alive lambda, early land-drop prune
     test/unit/test_duel_dragonstorm_stage2.cpp  # Dragonstorm stage 2: storm across players (S1), countered storm copies (S2), DragonstormDuel declarations
     test/unit/test_s12fix_vote.cpp  # s12fix-vote: idle yield (one main, land-only pick, land first), completeness no-win tops
+    test/unit/test_s12fix_deck3.cpp  # s12fix-deck3: Wave answers its removal, Sink-on-Wave end step, payable hold hint, twin land-only yield, end-step cycle tie
     test/unit/test_s12fix_manaland.cpp  # s12fix-manaland: the early land-drop prune counts standing MANA; per-deck thresholds
     test/unit/test_idea_nck.cpp  # idea-nck: NC-K stage-2 reuse (dig-twin cell fold census, round proposer own value)
     test/unit/test_s12fix_cyc.cpp  # s12fix-cyc: bound leader never a dropping candidate, defender Force at a replaced cycle, surplus-Cyclone Remand predicate
