@@ -535,3 +535,122 @@ Extra Turns s3003 seeds and Hinata row: waiting on b456rr68x / bskm5nyjc, both b
   shuffles the OPPONENT's library. The warning now watches our own library only. Shared fixes are on
   wip/cachekey-20270102-claude (b7b176ca4b), rebased on the landing; build, unit tests and tiers still to do.
 - Cantrips window memo: e7f044e393's narrower key is being built and verified (step4.sh 4).
+
+## 2027-01-02 06:45 UTC
+- Landing smoke OK: 106,599 games compared with a9b63d9b00, only Modern Auras moved; accepted; re-running its regression rows, then `land`.
+- Cantrips window memo DROPPED (not landed): e7f044e393 still shows board mismatches on fresh games (vf_4.err) and saves only ~4% CPU.
+- Order audit: claude-auras/order-audit-20270102.md. Confirmed: hand cards are name-only, so Curses / Planeswalkers / Extra Turns orders never
+  see a land in hand. Agents A and B fix on wip/orderfix-{a,b}-20270102-claude (brief claude-auras/fix-brief.md); A/B measurement is mine.
+- Next on the quiet box: claude-bloodsun/run.sh (Blood Sun vs Hinata, then clean regression timing).
+
+## 2027-01-02 07:40 UTC
+- LANDED 6776e24ecc (suite shrink + approved orders), CI run 53262201517.
+- Blood Sun vs Hinata, 800 games one batch, quiet box: wall 0.77x (1v1) / 0.79x (2HG); CPU 0.80x, 90% 0.65-0.97. Over 0.65x, faster than
+  Hinata: USER's exception call, asked.
+- Clean regression: 40m56s wall (batch 40m22s, 1,113 CPU-min). 267 games over 30 s = 362 CPU-min. Two Worldfire games changed play at the same
+  score (d5 s3003, d3 s30401): inherited from the Shrines landing (payment rules), which accepted only scoped rows; accept at next landing.
+- Several slow games cost 1,300-2,500 us/unit (normal ~100): uncharged work. Maze's End d0 s2002 gi384 = 193 s at depth 0. Profiles:
+  build/scratch/claude-slowgames/.
+- Agents A (type reads) and B (per-deck faults) have code committed, builds running one after the other.
+
+## 2027-01-02 08:40 UTC
+- Fresh-seed real CPU per game vs Hinata (140 games each, 6776e24ecc, shipped settings): Grozoth 7.84x (+91 s bottoming; default cache), Shrines 3.65x,
+  Snow .81, Melira .67, Donate .59, Niv .59, Five Colour .58, Cyclone .56, Maze's End .53, Recursion .43 (+9.6 s bottoming), others <=.28.
+  Shrines passed its gate on 50 suite seeds only; repeating on 300 fresh seeds (claude-slowgames/shr).
+- linepay agent on wip/linepay-perf-20270102-claude: identity batch running.
+
+## 2027-01-02 09:45 UTC (before compaction)
+- CI for 6776e24ecc PASSED on Windows. Shared tip is now e4143cbedb (other session's mana / cast-order batch).
+- Order fixes: agents A and B finished. Combined branch wip/orders-land-20270102-claude in worktree orderfix-b-20270102-claude (958edfb30a, rebased on
+  e4143cbedb; shared fixes + A without its mana commit + B). Build + 4 unit sets: claude-orderfix/l1.sh, task bi0wgwteg -> L1_DONE, mtg-l1.
+- A/B over 35 decks (old base 6776e24ecc): base done; x1 = all fixes, x2 = x1 + mana commit 0464d093ca; task b71n79vkt prints both cmp tables
+  (claude-orderfix/ab/cmp.py). Watch Dragons and Zombies (+27% search work). Drop or repair any deck that is net slower; then smoke + regression, accept,
+  land. The guard refuses tiers while ManaPayment.cpp:10945/13667 and SpellEffects.cpp:4802 are raw: take the mana commit, or mark them
+  `zone-read-ok: <why>`.
+- Payment checker: agent a5a916fb9b6949d96, wip/linepay-perf-20270102-claude 752179ffac (v6), identity batch running.
+- Shrines on 300 fresh seeds: 1.54x Hinata CPU (90% 1.11-2.10), 2.2x over all 440; median 3.1 s vs 3.9 s, rare 3-5 min games.
+- USER questions open: Blood Sun exception (0.77x/0.79x wall); pull Shrines (recommend yes), Grozoth after a 2 GiB-cache retest; Recursion bottoms ON (yes);
+  Looting before Reunion (keep); Green Stompy order ON (yes); Hinata row seeds (leave); World War Hulk's bucket; Modern Auras only enabler vs extra Coronet;
+  second legends dead in Five Colour, Spirits, Firebreathing, Minotaur, Dragons?; Curses bottom-1 example: Mountain or Birds (code: Birds, revision 1);
+  Curses wipe clock re-measure?; Blood Sun out: spare Scorched Ruins / Lotus land before or after a spare one-mana land?; Martyr Lifegain section 5i buckets;
+  Blood Sun mulligan to five: lands before Time Warp / first land-drop card?
+- Later: smaller audit items (Mirrorwing, Black Drain, Auras, Knights, Landfall, Hinata, Vampires) to a fresh agent; cost gate should use 300+ fresh games (propose).
+
+## 2027-01-02 ~11:00 UTC
+- USER asked "What are the questions for me in detail?" -> answered with 16 numbered questions (Recursion ON, Looting/Reunion, Green Stompy ON, World War Hulk, Coronet enabler, second
+  legends, Blood Sun five-card hand, Blood Sun spare land, Martyr buckets, Grozoth x2, Blood Sun exception, Shrines pull, 300-game cost bar, Hinata row seeds, Curses transmute amendment,
+  MTG_ENUM_CHARGE). Their reply may use those NUMBERS: 1 Recursion, 2 Looting, 3 Stompy, 4 Hulk, 5 Coronet, 6 legends, 7 BS five cards, 8 BS spare land, 9 Martyr, 10 Grozoth, 11 BS exception,
+  12 Shrines, 13 300 games, 14 Hinata seeds, 15 Curses Bloodletting, 16 enum charge. Curses wipe clock = mine to re-measure, not a question.
+- A/B base -> x1 (35 decks, old base): searched -68 turns / 8,300 games (68 faster, 29 slower); d0 -287 / 70,000. Curses -55 searched, CPU 0.71x. Two decks net slower, both root-caused and
+  repaired in orderfix-b worktree (UNCOMMITTED until l2 passes): Cipher d0 +63 (Stolen Identity default became the artifact when a hand creature is seen; USER rule = a creature first) and
+  Stuffy Doll +3 searched (scry-only Loran's Escape dropped when a reflector is only in hand). l2.sh builds + tests; re2.sh re-checks both decks (l1 vs l2). Arm x2 (mana commit) still running.
+
+## 2027-01-02 10:55 UTC
+- LANDING BRANCH is now wip/linepay-perf-20270102-claude (worktree linepay-perf-20270102-claude) = orders-land + Cipher/Stuffy repairs (d700fee9e1) + payment checker (126 jobs identical, CPU -14%)
+  + its pre-tap skip at every budget (can move budgeted play: tiers decide). Built as claude-orderfix/mtg-l3; unit tests 13 + 224 pass. Backup of the pre-rebase linepay branch: backup/linepay-prerebase-20270102.
+- Waiting: x2 (mana commit 0464d093ca) table in task b71n79vkt, then re2.sh (task barb74biq). Then mana commit in or `zone-read-ok` on ManaPayment.cpp:10945/13667, SpellEffects.cpp:4802; join queue;
+  rebase onto wip/cantrips-order-20270101's landing (queue head since 10:20: mana fixes incl. Cipher); smoke + full regression; land.
+
+## 2027-01-02 ~11:10 UTC (before compaction)
+- USER on question 1 (Recursion bottoms): "Is this not using my discard buckets? You are testing 1v1?" -> answered: separate order, both formats; it moved Fateful Showdown to the end, Looting over
+  Reunion, one cycler early, Buried Alive later, none of it tested against the USER's keep buckets. USER: "I would try to make the changes more surgical and beyond that only make adjustments
+  that are backed up by data." / "Obviously not throwing our recurring creatures back into the library makes sense and I'm in favour of that." / "But the rest of the changes don't clearly add
+  anything." / "(unless you can back them up with data)". => baseline = USER keep buckets (K1 Buried Alive, K2 Showdown + Reunion, K3 four mana, K5 to six) + recurring creatures kept. Each other change
+  alone, kept only with clear data; list EVERY difference. Questions 1 and 2 are WITHDRAWN until then. Same rule applies to the other drafts (Green Stompy Q3 etc.). Memory saved.
+- Recursion run: task bnv030jop = claude-recbottom/u1.sh (build, then run u1 on the 400 hands of f2; u1read.py prints S = USER strict, M = USER + first two mana ahead, vs A trial games and N agent
+  draft). TRIAL CODE, uncommitted, in worktree recbottom-20270101-claude (MTG_RECURSION_BUCKET_BOTTOM = 2 / 3). Next: single-change arms (Looting over Reunion; whole-hand cycler after the fourth
+  mana; a recurring creature earlier) on the 600 older hands (mulls.json), confirm on new hands.
+- Curses wipe clock re-measured (4,000 games, claude-orderfix/cw): N=3 +0.027 (.007) worse, N=5/6 identical to 4; 2HG N=4/6/7 no better than 5. KEEP 4 / 5. Closed, no USER question.
+- Mana commit 0464d093ca: 0 of 78,300 games changed (binaries really differ); IN. Guard passes.
+- Cipher repair confirmed (d0 -63, searched -1). Stuffy Doll repair restricted to searched decisions; vs old engine -7 d0, -2 searched, 0 slower.
+- LANDING BRANCH wip/linepay-perf-20270102-claude @ 49d8ba8701 (pushed), on e4143cbedb. Full regression running: claude-orderfix/reg1.sh -> reg1.log, REG1_DONE (after the Recursion run, box lock). Do NOT edit
+  src/test/decks or rebase in worktree linepay-perf-20270102-claude while it runs. It gives the new regression wall time (was 40m56s, goal ~35).
+- Push queue: we are number 1, behind wip/cantrips-order-20270101 (head since 10:20; mana fixes incl. Cipher, Wild Pair, Lotus Bloom); gods-return-20270102 is behind us. Waiter task bjtcyq03y.
+  At our turn: rebase, build, smoke + regression of what moved, accept (expect the order-fix decks + 2 inherited Worldfire games), fold checkpoint sections after 06:25 into the repo doc, land, CI watch.
+- USER questions still open: 3-16 of the numbered list (see ~11:00 entry).
+
+## 11:15 UTC 01-02 Recursion bottoms: the USER's buckets measured
+- 400 fresh mulligan hands x std + 2HG, vs trial games: USER keep buckets + recurring creatures kept -0.066 (.027) [std -0.100, 2HG -0.033]; agent draft -0.121 (.025). Draft ahead of USER buckets by 0.055 (.014), 49 hands to 20.
+- "First two mana ahead" = 0 hands changed at 5+ cards kept (only matters after 3 mulligans): DROPPED.
+- Running (task bo1ha8au0): each remaining change alone on the USER baseline (L Looting over Reunion, W whole-hand cycler after 4th mana, R recurring creature before cyclers, T recurring creature before mana 3-4), 1,207 hands; d0 prefilter v0 then searched v1. Scripts build/scratch/claude-recbottom/{v0gen,v1gen,v1read,v1patch}.py. Trial code uncommitted in recbottom-20270101-claude.
+- Landing branch 49d8ba8701 full regression running since 11:10 (claude-orderfix/reg1.log). Queue: number 1 behind cantrips-order.
+- 11:30: single changes on 1,207 hands: L -0.02(.08)/50 hands, W -0.10(.07)/66, R/T 0.00(.07)/144 -> none clears. Draft's lead decomposed: whole-hand cycler (Defiance/Showdown) bottomed INSTEAD of a recurring creature (Defiance<-Horror -0.50 (.09)). New candidates P (1st recurring creature ahead of the whole-hand cycler, 32), Q (Reliquary Tower behind it, 64), X (two small cyclers satisfy K2, 128), combos + N on the other 807 hands: w0/w1 in claude-recbottom (v2patch.py).
+- Landing: first regression aborted on ONE unit test (Triple Triad budget test expected a reported cut on a completed walk; our d4ea1d88e2 fixed that). Test corrected = 1829017c2b (pushed). Regression restarted 11:27 (task br9j771c1, reg1.log).
+
+## 11:45 UTC 01-02 USER rulings on questions 2-4 (VERBATIM)
+- Q2 (Looting / Reunion): "This is in line with the other discussion. Both Looting and Reunion require 2 cards to throw, so there is no difference there. The only difference is 1 mana vs 2. Maybe we could keep Looting above if we are likely to play a bounceland and not be able to cast our 2-drop or arguably if we are lacking in other action and will likely need the flashback. Otherwise Reunion is often better because we draw an extra card." -> Reunion first (the USER's buckets); test the two conditions one at a time.
+- Q3 (Green Stompy): "Can you show me the whole bucketing original and new next to each other?" -> shown; single-change tests from the December draft owed.
+- Q4 (World War Hulk): "That makes sense. Hulk is an enabler like Natural order, but likely still worse since dropping a creature from your deck is usually better. The only time it would be better is if we have a good set of things in hand including Ghalta." -> enabler bucket behind Natural Order; ahead only with Ghalta + other good creatures in hand; protects one big creature. TO BUILD after the landing.
+  -> CODE WRITTEN (uncommitted, unbuilt) in worktree orders2-20270102-claude, branch wip/orders2-20270102-claude (on 3a745ec748): MTG_STOMPY_HULK_BUCKET + tests in test_order_fixes.cpp; build after smoke, then A/B d0 + searched on Stompy Surprise.
+- LANDING: our turn came 11:34; rebased onto d5b674269a = 3a745ec748 (one conflict, Lotus Bloom as a payer source + our doomed-pre-tap cap, both kept). build/unit/smoke/regression = claude-orderfix/land2.sh, task b3vd6vil8 (holds the lease until ~13:34).
+- 11:55 w1 (807 independent hands) vs USER buckets, per affected hand: P (1st recurring creature ahead of Showdown/Defiance) -0.103 (.061)/97; Q (Reliquary Tower behind it) -0.167 (.105)/36; P+Q -0.141 (.055)/110; X +0.033 (.077)/45 DROPPED; whole draft N -0.050 (.043)/201. CONFIRM P, Q, PQ + the USER's Looting exceptions (B bounceland + <=2 other lands, A no other action) on 15,000 new openings: y0 (d0 prefilter) -> y1.json -> `bash run.sh y1 mtg-y 1; python3 y1read.py` AFTER the landing tiers.
+
+## 11:58 UTC 01-02 USER rulings on questions 5-6 (VERBATIM)
+- Q5 (Modern Auras): "Honestly, we should keep an aura that enables Daybreak Coronet over the first Coronet in most situations. Maybe if the aura is very weak we should not, but keeping a potentially useless card is relatively risky. If it is 2 coronets that makes it even more obvious."
+- Q6 (second legends): "Duplicate planeswalkers always have some small benefit in multiples, but they are also relatively easy to cut whenever we need space. So this means that Jared has some small benefit. For example you can always create an extra 3/3 and maybe use his counter placing ability to add 10 power to the board. Those are solid lines so he is by no means completely dead as a duplicate. Nicol Bolas can activate another ability leading to a quicker lock so that is marginally useful in goldfishing. (much more useful in 1v1, but still not a typical 8 mana play) Cosmic Spider-Man, Geist, Neheb are not useful in multiples. Sethron is marginally useful because he creates a token when entering, but not the most amazing 5 mana play. Atsushi has an ability when dying that triggers that is somewhat useful. Inferno is useless in multiples, whereas Lathliss creates a 5/5, which is weak but at least does something. So the overall trend is that most are useless or weak. There are more of them that do something than you might expect, though."
+  -> DEAD 2nd copy: Cosmic Spider-Man, Geist of Saint Traft, Neheb, Inferno of the Star Mounts. WEAK (first of the live cards to go, not dead): Jared, Nicol Bolas, Sethron, Atsushi, Lathliss. Akroma (Firebreathing) not mentioned. Build on wip/orders2-20270102-claude.
+- 12:00: worktree orders2-20270102-claude (uncommitted, UNBUILT): MTG_STOMPY_HULK_BUCKET, MTG_SECOND_LEGEND_BUCKET (secondlegend: dead Spider-Man/Geist/Neheb/Inferno, weak Jared/Bolas/Atsushi/Lathliss; Sethron already priced by Minotaur's copies-ahead mana), MTG_MODERN_AURAS_CORONET_ENABLER (1 always, 2 = lone Coronet stays ahead of Keen Sense/Spirit Link), Green Stompy V2 as bits (2,4,8,16,32,64). Tests in test_order_fixes.cpp (target mtg-orderfix-test). Build after smoke; then A/B.
+- 12:02 USER on second legends (VERBATIM): "Honestly, Jared is probably the most useful as a duplicate because the -3 is pretty strong and his +1 can enable it. Likely Lathliss comes in second and Atsushi in third. As a side note, though, Inferno is not useless with Lathliss in play. We sometimes need to consider lines like that. Overall, though, these plays are mostly good when we have nothing else all that effective to use our mana for. Aside from perhaps Jared they generally would not replace other effective plays."
+  -> coded (orders2): Jared = LATE (behind the other live threats), weak order Inferno-with-payoff < Atsushi < Lathliss; a second Inferno is weak (not dead) with a Dragon-entry payoff in play. SEARCH GAP fixed: DuplicateEntryOrDeathHasUpside ignored dragon_ping_on_enter (Scourge of Valkas / Dragon Tempest), so a second legendary Dragon beside one was never offered.
+  -> OWED: Atsushi's modal death trigger is unmodelled ("unreachable": FALSE, the legend rule kills a second copy; {R}{R} with Incubator -> three Treasures). Implement (both modes) + correct docs/design/analysis-Dragons.md deferral item 2.
+  -> ASK: second Akroma (Firebreathing) left a normal threat (face-down 2/2).
+
+## 12:04 UTC 01-02 STATE AT COMPACTION
+- LANDING: lease held since 11:34 (max ~13:34). Branch wip/linepay-perf-20270102-claude @ 3a745ec748 (rebased on d5b674269a; units 1,263 pass). Task b3vd6vil8 = land2.sh under `push_queue.py hold`: smoke (since 11:52:48, clean box) -> smoke2.log / SMOKE2_DONE, then regression -> reg2.log / REG2_DONE (claude-orderfix). Waiter byg8fy98y reports smoke. Do NOT edit/commit in the linepay worktree until REG2_DONE. Then: review slower games (d8 b0), accept (order-fix decks + 2 Worldfire games d5 s3003, d3 s30401 gi0), check_gt_logs, check_references_safe on PRIMARY, fold checkpoint sections after "06:25 UTC" into docs/design/decks-landing-claude-20261231.md, `push_queue.py land`, CI watch.
+- AFTER the landing tiers: (1) Recursion confirmation: in claude-recbottom `bash run.sh y1 mtg-y 1` (4,528 games, ~15 min; y1.json ready, 4,230 new hands) then `python3 y1read.py` (arms P, Q, PQ, B bounceland Looting, A no-action Looting vs S = USER buckets). (2) build orders2 worktree (mtg, mtg-analyze, mtg-orderfix-test), run tests, A/B each: Stompy Surprise (STOMPY_HULK_BUCKET), 5C/Spirits/Minotaur/Dragons/Firebreathing (SECOND_LEGEND_BUCKET), Modern Auras (CORONET_ENABLER 0/1/2), Green Stompy V2 bits 2/4/8/16/32/8+64 alone. (3) Atsushi death trigger.
+
+## 12:25 UTC 2027-01-02 — second Jared
+- USER (verbatim): "Yeah, the second Jared really is not bad at all. The first Jared can create a 3/3 and then if you play a second Jared next turn you can create a 3/3 first and then pump both to 8/8s attacking with one of them that turn and both the next for lethal. That is actually a pretty good line. I don't think any of the other cards are anywhere near that level."
+- orders2: second Jared LIVE at his own rank (MTG_SECOND_LEGEND_BUCKET=2 = behind other threats, A/B arm); MTG_FIVECOLOUR_LEGEND_KEEP (default on) keeps the fresh Jared in playouts/d0. Scenarios fivecolour_second_jared_two_kavu (T7, 29 damage possible) and fivecolour_one_jared_control (T8). Unbuilt.
+- Smoke of 3a745ec748: 817 s total, 294/345 unchanged; searched 6 slower / 12 faster, d0 76 / 215. d8 b0: flicker gi50, stuffy gi20, gi27 recover; curses gi14, gi32 do NOT (cause being looked at). Regression running since ~12:07.
+- USER on Jared (verbatim): "Well, I'm hoping you can win before turn 7 with that line as well because of acceleration." / "Oh, fair enough. That is true. The second Jared doesn't add as much as might be hoped if you can just pump your 1 Kavu twice." / "To be fair, you could also -3 with both Jareds as well, though." / "Though that may not often get you earlier lethal unless you had a threat on board already."
+- Scenario results: at 20 life one Jared (T3/T4/T5: -3 twice on one Kavu, 21) wins the same turn as two; 30 life: two win a turn earlier with accel (T5 v T6, T6 v T7) and with Archangel in play. So A/B MTG_SECOND_LEGEND_BUCKET 1 (Jared own rank) v 2 (behind other threats), standard AND 2HG, keep the better.
+- Curses gi14 (std + 2HG), gi32: bottoming now keeps 2-3 lands where it kept 1 (placeholder fix). Curses net over A/B: -55 turns. Accept.
+- Atsushi death trigger: agent, worktree atsushi-20270102-claude, branch wip/atsushi-20270102-claude off f9dbf70e76.
+- USER (verbatim): "For example birds -> Faeburrow elder -> Jared +1 -> New Jared and both -3 + attack with Faeburrow would be a lethal case. There are likely also cases with Mana Cannons which brings up another use of casting duplicate legends, even Cosmic Spider-Man has a use in that situation."
+- FOUND: plans cast first, board loyalty abilities after -> a second walker's cast lost the old copy's ability (both -3 unfindable). Fix MTG_WALKER_TWIN_AFTER_ACT (default on, every deck). Second Spider-Man beside Mana Cannons was never offered -> DuplicateCastHasUpside reads Cannons; he is Weak, not Dead, with a Cannons in play. 3 scenarios. Unbuilt; A/B o2/o2a.json, o2g.json via o2/go2.sh after REG2_DONE.
+- Atsushi agent handed off (254K tokens); its 2 commits cherry-picked onto orders2 (a693f8427e), reviewed by eye; MTG_DIES_CHOICE default on. Dragons A/B arms off/on/dies.
+
+## 12:55 UTC 2027-01-02 — landing of 3a745ec748
+- Smoke 13 min 37 s (6 slower / 12 faster searched). Regression 38 min 50 s (11 slower / 30 faster searched, 76 / 221 depth 0), 966 scenarios and 1,176 references pass.
+- d8 b0: every slower game recovers except Curses hands whose bottom changed (a land kept for a spell) and Curses 2HG s2002 gi3 (still running at the landing).
