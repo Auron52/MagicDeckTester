@@ -123,3 +123,10 @@ n=257), vs rule 15: no gain, not adopted.
 Budget stop (already the Gods opt-in), `MTG_GODS_DREDGE_RULE` 4 -> 15, `MTG_GODS_DECK_GUARD` 0 -> 3,
 `MTG_DREDGE_UNPINNED_POLICY` OFF -> ON (only Gods plays dredge cards). To restore the suite rows: take the Gods lines of
 `test/regression_cases.sh` from `533d16c726` (removed by `b89fc0fb00`), smoke rows of 20+ games cut by 10%.
+
+## Two-headed: 0.76x Hinata, over the bar -- landing HELD (2027-01-02, 10:17 UTC)
+
+Shipping defaults, `binDef`, the handoff's 2HG seeds (276500000+i): 150 Gods 8.8 s/game, 80 Hinata 11.6 s = 0.76x CPU and wall
+(90% 0.54-1.04), 0.53x units. Was 1.44x before this work. Worst: 107 142 s, 149 107 s, 66 60 s. Gods pays 273 us/unit, Hinata
+190. The formal gate (1v1) passes; the 2HG rows are in the suite, so this is worked on first. `p2h.sh <gi>` profiles one game.
+The defaults match the gate run in 200/200 games; all 52 Gods unit tests pass.
