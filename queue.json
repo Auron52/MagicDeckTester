@@ -1,16 +1,8 @@
 {
  "entries": [
   {
-   "branch": "wip/cantrips-order-20270101",
-   "head_since": "2027-01-02T14:39:21Z",
-   "heartbeat": "2027-01-02T15:46:48Z",
-   "host": "839667a3a15d",
-   "id": "839667a3a15d:wip/cantrips-order-20270101",
-   "joined": "2027-01-02T12:33:27Z",
-   "note": "Lotus Bloom: suspend for free at once (Wild Pair, Worldfire, Storage Lands)"
-  },
-  {
    "branch": "gods-return-20270102",
+   "head_since": "2027-01-02T15:49:40Z",
    "host": "8854e545ddab",
    "id": "8854e545ddab:gods-return-20270102",
    "joined": "2027-01-02T14:39:21Z",
