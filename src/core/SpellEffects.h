@@ -61197,6 +61197,8 @@ inline const std::vector<Color>& ControlledSubtypeColors(const GameState& state,
         if (IsScaledManaLand(*d)) { for (int ci = 0; ci < 5; ++ci) { have[ci] = true; } }
         for (Color c : EffectiveProducesFor(state, controller, *d, &p, /*in_hand=*/false))
         { if (c != Color::Colorless) { have[static_cast<int>(c)] = true; } }
+        // Every colour found: no later Gate can add one (only the five colours are ever added here).
+        if (have[0] && have[1] && have[2] && have[3] && have[4]) { break; }
     }
     buf.clear();
     const Color order[6] = { Color::White, Color::Blue, Color::Black,

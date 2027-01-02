@@ -76290,10 +76290,25 @@ static void EnumeratePlanPositions(const std::vector<Action>& cands,
     {
         const int ng = static_cast<int>(pg.size()), ni = static_cast<int>(pi.size());
         std::vector<int> choice(ng, 0);
+        // THE COST CUT (2027-01-02). The whole-row skip below drops a payoff line no mana line can fund. Payoff costs only
+        // add up, so once the digits from `t` up cost more than that bound every line sharing them is dropped by it: the
+        // walk carries from `t` instead of building and dropping them one at a time (a hand of Extra Turns' seven-drops:
+        // 20,000 positions a call, nearly all over the bound). The same lines are kept, so the output is identical.
+        // Armed only when every payoff-side term is a plain nonnegative cost, the skip's own guards.
+        bool cost_cut = gate_on ? !any_block : min_mcost != std::numeric_limits<int>::max();
+        const int cost_limit = !cost_cut ? 0 : gate_on ? gate->pool_total + best_head : mana_bound - min_mcost;
+        auto term_cost = [&](int j) { Agg a; fold(a, j); return a; };
+        auto plain = [&](int j)
+        { const Agg a = term_cost(j); return a.cost >= 0 && a.gain == 0 && a.gy == 0 && a.block == 0; };
+        for (int g : pg) { for (int j : groups[g]) { cost_cut = cost_cut && plain(j); } }
+        for (int b : pi) { cost_cut = cost_cut && plain(independent[b]); }
+        std::vector<int> above(static_cast<std::size_t>(ng) + 1, 0);   // cost of the digits from t up
         bool done = false;
         while (!done && !stop())
         {
-            for (int imask = 0; imask < (1 << ni); ++imask)
+            int cut_t = -1;
+            if (cost_cut) { for (int t = 0; t < ng && above[t] > cost_limit; ++t) { cut_t = t; } }
+            for (int imask = 0; cut_t < 0 && imask < (1 << ni); ++imask)
             {
                 Line L;
                 L.digits = static_cast<int>(pdig.size());
@@ -76338,6 +76353,7 @@ static void EnumeratePlanPositions(const std::vector<Action>& cands,
                 plines.push_back(L);
             }
             int t = 0;
+            if (cut_t > 0) { std::fill(choice.begin(), choice.begin() + cut_t, 0); t = cut_t; }
             for (; t < ng; ++t)
             {
                 ++choice[t];
@@ -76345,6 +76361,11 @@ static void EnumeratePlanPositions(const std::vector<Action>& cands,
                 choice[t] = 0;
             }
             if (t == ng) { done = true; }
+            else if (cost_cut)
+            {
+                above[t] = above[t + 1] + term_cost(groups[pg[t]][choice[t] - 1]).cost;
+                std::fill(above.begin(), above.begin() + t, above[t]);   // the digits below are 0
+            }
         }
     }
 

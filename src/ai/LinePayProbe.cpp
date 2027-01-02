@@ -27,6 +27,7 @@
 #include <queue>
 #include <tuple>
 #include <unordered_map>
+#include <unordered_set>
 #include <set>
 #include <string>
 #include <vector>
@@ -855,13 +856,20 @@ constexpr int kMaxGenCalls = 256;             // payer calls per cast enumeratio
 constexpr std::size_t kMaxGenBoards = 96;     // distinct pre-tapped boards per cast
 constexpr std::size_t kMaxGenOpts = 48;       // distinct payments per cast
 
+// (`b` is a permanent of one of this file's own warm boards or snapshots: its number and tapped flag are set to `a`'s for
+// the comparison and put back, instead of copying the permanent.)
 bool SameSource(const Permanent& a, const Permanent& b)
 {
     if (!(a.card.m_name == b.card.m_name) || a.controller_index != b.controller_index) { return false; }
-    Permanent c = b;
+    Permanent& c = const_cast<Permanent&>(b);
+    const auto num = c.card.m_number;
+    const auto tapped = c.tapped;
     c.card.m_number = a.card.m_number;
     c.tapped = a.tapped;
-    return c == a;
+    const bool same = c == a;
+    c.card.m_number = num;
+    c.tapped = tapped;
+    return same;
 }
 // Per battlefield index: the m_number of the first identical permanent of the active player (tapped ignored; a
 // permanent something is attached to is its own class); -1 for other players' permanents.
@@ -923,14 +931,37 @@ void CKeyInto(const GameState& s, std::vector<int>& k)
     k.push_back(s.players[s.active_player_index].life);
     k.push_back(s.players[s.active_player_index].energy_counters);
 }
+struct IntsHash
+{
+    std::size_t operator()(const std::vector<int>& v) const
+    {
+        std::uint64_t h = 0x9E3779B97F4A7C15ULL ^ v.size();
+        for (int x : v) { h = (h ^ static_cast<std::uint32_t>(x)) * 0xBF58476D1CE4E5B9ULL; h ^= h >> 29; }
+        return static_cast<std::size_t>(h);
+    }
+};
+using CKeySet = std::unordered_set<std::vector<int>, IntsHash>;   // membership only: never iterated
 // keys.insert(CKey(s)).second without allocating a fresh key when it is already there (duplicates are common).
-bool InsertCKey(std::set<std::vector<int>>& keys, const GameState& s)
+bool InsertCKey(CKeySet& keys, const GameState& s)
 {
     thread_local std::vector<int> k;
     CKeyInto(s, k);
     if (keys.find(k) != keys.end()) { return false; }
     keys.insert(k);
     return true;
+}
+// The mana one activation of a filter may eat from the float ("{1}", "{U/R}", "{2}"): a number counts itself, any other
+// symbol one. Over-counting is safe (GenEnum::Doomed).
+int FeedUnits(const std::string& feed)
+{
+    int n = 0;
+    for (std::size_t i = 0; i < feed.size(); ++i)
+    {
+        if (feed[i] != '{') { continue; }
+        const int v = std::atoi(feed.c_str() + i + 1);
+        n += std::max(1, v);
+    }
+    return n;
 }
 int FloatUnits(const GameState& s)
 {
@@ -1085,12 +1116,13 @@ thread_local std::size_t t_gen_top = 0;
 // THE LAZY ENUMERATION (step 1b's first CPU cut): the best-first search yields its payments one at a time, in the same
 // order the eager version produced them, so the backtrack takes the first option that completes the line without
 // building the rest. Next() returns false when the search is exhausted (or capped: `trunc`).
+thread_local int t_dom_prune_force = -1;   // test seam (PaymentsForTest): >= 0 pins GenEnum::dom_prune
 struct GenEnum
 {
     Run& R;
     const GameState& a_pre;
     const Rec& r;
-    std::set<std::vector<int>>& keys;
+    CKeySet& keys;
     int calls = 0;
     bool trunc = false;
     int act = 0;
@@ -1105,15 +1137,139 @@ struct GenEnum
         std::vector<int> used;     // M sources pre-tapped (numbers), and feeders
         std::string label;
         int nact = 0;
+        std::vector<int> ci;       // per battlefield index: the class's index (GenEnum::class_ids), -1 none; BoardCi
     };
     std::vector<Board> boards;
-    std::set<std::vector<int>> board_keys;
-    struct Node { std::size_t b = 0; std::vector<int> hold; Pool6 stash{}; };
-    struct QE { int cost; long long seq; Node nd; };
-    struct QCmp { bool operator()(const QE& x, const QE& y) const { return x.cost != y.cost ? x.cost > y.cost : x.seq > y.seq; } };
-    std::priority_queue<QE, std::vector<QE>, QCmp> pq;
-    std::set<std::tuple<std::size_t, std::vector<int>, Pool6>> seen;
-    long long seq = 0;
+    CKeySet board_keys;
+    // THE SEARCH'S NODES: (board, sources held out by class, units set aside). Every move costs one and a node is pushed when
+    // it is first seen, so cheapest-first with ties in push order is plain push order: the nodes live in one flat arena,
+    // read front to back (`head`), and the seen-set is an index over the same arena. A node is `stride` words: the board,
+    // the six set-aside counts (ten bits each), then the held count of each class in its own bit field. (It was a priority
+    // queue plus a std::set, both of nodes that owned a vector: 6 GB for one enumeration of Maze's End s2002 gi384.)
+    std::vector<std::uint64_t> arena;
+    std::size_t stride = 2, n_nodes = 0, head = 0;
+    std::vector<std::uint32_t> table;          // open addressing over the arena: node index + 1, 0 = empty
+    std::vector<int> class_ids;                // the classes of our permanents, ascending
+    struct Field { std::uint32_t word = 0, shift = 0; std::uint64_t mask = 0; };
+    std::vector<Field> fields;                 // per class index: where its held count lives
+    std::vector<std::uint64_t> v_node;         // the node being built
+    const std::uint64_t* NodeAt(std::size_t i) const { return arena.data() + i * stride; }
+    std::uint64_t NodeHash(const std::uint64_t* w) const
+    {
+        std::uint64_t h = 0x51ED270B0A1F39C7ULL;
+        for (std::size_t k = 0; k < stride; ++k) { h = (h ^ w[k]) * 0xBF58476D1CE4E5B9ULL; h ^= h >> 31; }
+        return h;
+    }
+    // Pushes the node `w` (stride words, not inside the arena) unless it was seen before.
+    void Push(const std::uint64_t* w)
+    {
+        if ((n_nodes + 1) * 2 > table.size())
+        {
+            table.assign(std::max<std::size_t>(64, table.size() * 2), 0);
+            const std::size_t m = table.size() - 1;
+            for (std::size_t i = 0; i < n_nodes; ++i)
+            {
+                std::size_t at = NodeHash(NodeAt(i)) & m;
+                while (table[at] != 0) { at = (at + 1) & m; }
+                table[at] = static_cast<std::uint32_t>(i + 1);
+            }
+        }
+        const std::size_t m = table.size() - 1;
+        std::size_t at = NodeHash(w) & m;
+        while (table[at] != 0)
+        {
+            if (std::equal(w, w + stride, NodeAt(table[at] - 1))) { return; }
+            at = (at + 1) & m;
+        }
+        table[at] = static_cast<std::uint32_t>(++n_nodes);
+        arena.insert(arena.end(), w, w + stride);
+    }
+    void PushBoard(std::size_t b)
+    {
+        v_node.assign(stride, 0);
+        v_node[0] = b;
+        Push(v_node.data());
+    }
+    int ClassIndex(int cls) const
+    {
+        const auto it = std::lower_bound(class_ids.begin(), class_ids.end(), cls);
+        return it != class_ids.end() && *it == cls ? static_cast<int>(it - class_ids.begin()) : -1;
+    }
+    // Board `bi`'s class index per battlefield index, built once.
+    const std::vector<int>& BoardCi(std::size_t bi)
+    {
+        std::vector<int>& ci = boards[bi].ci;
+        const GameState& b = BX(bi);
+        if (ci.empty())
+        {
+            ci.reserve(b.battlefield.size());
+            for (const Permanent& p : b.battlefield)
+            {
+                int k = -1;
+                if (p.controller_index == act)
+                {
+                    const auto it = cls_of.find(p.card.m_number);
+                    if (it != cls_of.end()) { k = ClassIndex(it->second); }
+                }
+                ci.push_back(k);
+            }
+        }
+        return ci;
+    }
+    // DOOMED BOARDS. Next() drops a payment whose remainder still holds the whole output of a pre-tap of a source that
+    // stays (dominance). The bill and the filters' feeds eat at most `mv` + the feeds of the filters not yet pre-tapped
+    // from the float, so when leaving every such output broken takes more units than that, every payment on this board --
+    // and on every board made from it by more pre-taps, which only add float -- is dropped: none of it is enumerated. It
+    // changes no payment the enumeration yields, only the work (Maze's End s2002 gi384: a {2}{U} cast with the turn's mana
+    // floated and the lands still pre-tappable walked 29.8M payments for 295; with this, 8,613).
+    // Only where no cap binds (CapsOn): under a finite budget the caps count payments TRIED, so leaving the doomed ones out
+    // lets the same cap reach further -- more lines found, a play change of its own (5 of 126 identity jobs moved their
+    // units, none its digest).
+    const bool dom_prune = t_dom_prune_force >= 0 ? t_dom_prune_force != 0 : !CapsOn();
+    int spend_cap = 0;                         // the bill's units plus every untapped filter's feed
+    std::vector<std::pair<int, int>> feeds;    // (number, feed units) of the filters
+    bool Doomed(const Board& B, const GameState& x) const
+    {
+        if (B.outs.empty()) { return false; }
+        int cap = spend_cap;
+        for (const auto& [n, u] : feeds) { if (std::find(B.used.begin(), B.used.end(), n) != B.used.end()) { cap -= u; } }
+        const Pool6 f = P6(x.floating_mana);
+        Pool6 need{};
+        int most = 0;
+        for (std::size_t a = 0; a < B.outs.size(); ++a)
+        {
+            if (!B.prun[a]) { continue; }
+            int nc = 0, last = -1, least = 1 << 20;
+            for (int c = 0; c < 6; ++c)
+            {
+                if (B.outs[a][c] <= 0) { continue; }
+                ++nc; last = c;
+                least = std::min(least, std::max(0, f[c] - B.outs[a][c] + 1));
+            }
+            if (nc == 0) { continue; }
+            if (nc == 1) { need[last] = std::max(need[last], least); }   // one colour: broken only there
+            most = std::max(most, least);
+        }
+        int sum = 0;
+        for (int c = 0; c < 6; ++c) { sum += need[c]; }
+        return std::max(sum, most) > cap;
+    }
+    // ... and a node that sets aside a pre-tap's whole output keeps it in every remainder: dropped with its children.
+    bool DoomedStash(const Board& B, const Pool6& stash) const
+    {
+        for (std::size_t a = 0; a < B.outs.size(); ++a)
+        {
+            if (!B.prun[a]) { continue; }
+            bool inside = false, all = true;
+            for (int c = 0; c < 6; ++c)
+            {
+                if (B.outs[a][c] > 0) { inside = true; }
+                if (B.outs[a][c] > stash[c]) { all = false; break; }
+            }
+            if (inside && all) { return true; }
+        }
+        return false;
+    }
     int max_act = 0;
     Scratch xs, ys;   // warm boards: a node's payment (Next), a pre-tap's board (the classification, ExpandPretaps)
     const GameState& BX(std::size_t bi) const { return bi == 0 ? a_pre : *boards[bi].x; }
@@ -1127,10 +1283,16 @@ struct GenEnum
         if (t_gen_top == t_gen_boards.size()) { t_gen_boards.push_back(std::make_unique<GameState>()); }
         return *t_gen_boards[t_gen_top];
     }
-    ~GenEnum() { t_gen_top = gen_lease0; }
+    ~GenEnum()
+    {
+        t_gen_top = gen_lease0;
+        // An uncapped enumeration may have leased thousands: keep a warm few, not the largest one's.
+        constexpr std::size_t kWarm = 2 * kMaxGenBoards;
+        if (t_gen_boards.size() > gen_lease0 + 2 * kWarm) { t_gen_boards.resize(gen_lease0 + kWarm); }
+    }
 
     const RootPay* root = nullptr;   // the root's known payment (RootPay), consumed by the first node popped
-    GenEnum(Run& R_, const GameState& a_pre_, const Rec& r_, const GameState* n_next, std::set<std::vector<int>>& keys_,
+    GenEnum(Run& R_, const GameState& a_pre_, const Rec& r_, const GameState* n_next, CKeySet& keys_,
             const RootPay* root_ = nullptr)
         : R(R_), a_pre(a_pre_), r(r_), keys(keys_), root(RootPayUsable(root_, a_pre_) ? root_ : nullptr)
     {
@@ -1138,7 +1300,31 @@ struct GenEnum
         act = a_pre.active_player_index;
         const std::vector<int> cls = ClassOf(a_pre);
         for (std::size_t i = 0; i < a_pre.battlefield.size(); ++i)
-        { if (cls[i] >= 0) { cls_of[a_pre.battlefield[i].card.m_number] = cls[i]; } }
+        { if (cls[i] >= 0) { cls_of[a_pre.battlefield[i].card.m_number] = cls[i]; class_ids.push_back(cls[i]); } }
+        {
+            // one bit field per class, wide enough for its number of copies (no field straddles a word)
+            std::sort(class_ids.begin(), class_ids.end());
+            std::vector<int> copies;
+            std::size_t w = 0;
+            for (std::size_t i = 0; i < class_ids.size(); ++i)
+            {
+                if (w == 0 || class_ids[w - 1] != class_ids[i]) { class_ids[w++] = class_ids[i]; copies.push_back(0); }
+                ++copies.back();
+            }
+            class_ids.resize(w);
+            fields.resize(w);
+            std::uint32_t word = 0, at = 0;
+            for (std::size_t k = 0; k < w; ++k)
+            {
+                std::uint32_t bits = 1;
+                while ((1 << bits) <= copies[k]) { ++bits; }
+                if (at + bits > 64) { ++word; at = 0; }
+                fields[k] = Field{ word, at, (std::uint64_t{ 1 } << bits) - 1 };
+                at += bits;
+            }
+            stride = 2 + (w == 0 ? 0 : word + 1);
+        }
+        spend_cap = r.bill.ManaValue() + r.bill.twobrid_count;
         // 1. classify: M sources with their activation options; plain one-unit feeders (one per class)
         std::set<int> feeder_cls;
         for (std::size_t i = 0; i < a_pre.battlefield.size(); ++i)
@@ -1158,6 +1344,11 @@ struct GenEnum
             }
             if (o.route == HumanPreTapOffer::Route::None || (o.route == HumanPreTapOffer::Route::SacAction && !lump)) { continue; }
             const int num = p.card.m_number;
+            if (!o.fed_faces.empty() || o.route == HumanPreTapOffer::Route::Conversion)
+            {
+                feeds.emplace_back(num, std::max(1, FeedUnits(o.feed)));
+                spend_cap += feeds.back().second;
+            }
             bool leaving = lump || num == r.sac_victim || (n_next != nullptr && Find(*n_next, num) < 0);
             bool multi = leaving || !o.fed_faces.empty();
             if (!multi && !o.free_faces.empty())
@@ -1242,8 +1433,7 @@ struct GenEnum
         boards.reserve(32);
         boards.emplace_back();   // board 0 = a_pre itself (BX), not a copy
         (void)InsertCKey(board_keys, a_pre);
-        pq.push(QE{ 0, seq++, Node{} });
-        seen.insert({ 0, std::vector<int>{}, Pool6{} });
+        PushBoard(0);
         max_act = r.bill.ManaValue() + 2;
     }
     static Pool6 FaceUnits(const TurnSolver::PreTap& t)
@@ -1253,8 +1443,8 @@ struct GenEnum
         else if (t.color >= 0 && t.color < 6) { ++o[t.color]; }
         return o;
     }
-    // the pre-tap children of board `bi` (pushed at cost `cost`)
-    void ExpandPretaps(std::size_t bi, int cost)
+    // the pre-tap children of board `bi`
+    void ExpandPretaps(std::size_t bi)
     {
         const bool caps = CapsOn();
         const bool verbose = Verbose();
@@ -1352,11 +1542,11 @@ struct GenEnum
                     nb.used = std::move(used);
                     if (verbose) { nb.label = B0.label + (B0.label.empty() ? "" : "+") + lab; }
                     nb.x = &y;
+                    if (dom_prune && Doomed(nb, y)) { ++R.gen_dominated; continue; }
                     ++t_gen_top;   // the slot is this board's until the enumeration ends
                     boards.push_back(std::move(nb));
                     const std::size_t nbi = boards.size() - 1;
-                    seen.insert({ nbi, std::vector<int>{}, Pool6{} });
-                    pq.push(QE{ cost, seq++, Node{ nbi, {}, Pool6{} } });
+                    PushBoard(nbi);
                 }
             }
         }
@@ -1367,35 +1557,46 @@ struct GenEnum
     {
         static const char kL[] = "WUBRGC";
         const bool caps = CapsOn();
-        while (!pq.empty())
+        while (head < n_nodes)
         {
             if (caps && (calls >= kMaxGenCalls || R.calls >= R.cap)) { trunc = true; break; }
             if (t_menu_proof > 0 && R.calls >= R.cap) { trunc = true; break; }   // the human menu's probe (MenuProofScope)
-            QE e = pq.top();
-            pq.pop();
-            const Node& nd = e.nd;
-            const bool pure = nd.hold.empty() && nd.stash == Pool6{};
-            if (pure) { ExpandPretaps(nd.b, e.cost + 1); }
-            const Board& B = boards[nd.b];
+            const std::size_t ni = head++;
+            const std::size_t nb = static_cast<std::size_t>(NodeAt(ni)[0]);
+            Pool6 stash;
+            for (int c = 0; c < 6; ++c) { stash[c] = static_cast<int>((NodeAt(ni)[1] >> (10 * c)) & 0x3FF); }
+            std::vector<int>& need = v_need;   // per class index: how many to hold
+            need.assign(fields.size(), 0);
+            int nhold = 0;
+            for (std::size_t k = 0; k < fields.size(); ++k)
+            {
+                need[k] = static_cast<int>((NodeAt(ni)[2 + fields[k].word] >> fields[k].shift) & fields[k].mask);
+                nhold += need[k];
+            }
+            const bool no_stash = stash == Pool6{};
+            if (nhold == 0 && no_stash) { ExpandPretaps(nb); }
+            const std::vector<int>& ci = BoardCi(nb);
+            const Board& B = boards[nb];
+            if (!no_stash && dom_prune && DoomedStash(B, stash)) { ++R.gen_dominated; continue; }
             // The held sources and the set-aside units are resolved on the node's board BEFORE it is copied, so a
-            // node that cannot be built costs no copy. Exact: FirstOfClass skips a held source by `held` here as it
-            // skipped it by its tapped flag on the copy, and holding taps nothing the pool check reads.
-            const GameState& src = BX(nd.b);
+            // node that cannot be built costs no copy. The first untapped copies of each held class, in index order.
+            const GameState& src = BX(nb);
             std::vector<int>& held = v_held;
             std::vector<int>& held_idx = v_held_idx;
             held.clear();
             held_idx.clear();
-            bool okh = true;
-            for (int c : nd.hold)
+            int missing = nhold;
+            for (std::size_t i = 0; missing > 0 && i < ci.size(); ++i)
             {
-                const int i = FirstOfClass(src, cls_of, c, held);
-                if (i < 0) { okh = false; break; }
-                held_idx.push_back(i);
+                if (ci[i] < 0 || need[ci[i]] == 0 || src.battlefield[i].tapped) { continue; }
+                --need[ci[i]];
+                --missing;
+                held_idx.push_back(static_cast<int>(i));
                 held.push_back(src.battlefield[i].card.m_number);
             }
-            if (!okh) { continue; }
+            if (missing > 0) { continue; }
             bool oks = true;
-            for (int c = 0; c < 6; ++c) { if (PoolGet(src.floating_mana, c) < nd.stash[c]) { oks = false; break; } }
+            for (int c = 0; c < 6; ++c) { if (PoolGet(src.floating_mana, c) < stash[c]) { oks = false; break; } }
             if (!oks) { continue; }
             GameState& x = *xs;
             x = src;
@@ -1403,18 +1604,18 @@ struct GenEnum
             // MTG_LINE_PAYER_HASTE: a {C} set aside is a haste-TAGGED one first (the same mana, plus its rider; the
             // tag is a subset count of the {C}), and it keeps its tag while it is off the pool -- otherwise the payer's
             // clamp (ClampHasteFloat) erases the tag of a unit it cannot see.
-            const int hs = HasteOn() ? std::min(nd.stash[5], HasteFloatUnits(x)) : 0;
-            for (int c = 0; c < 6; ++c) { *PoolField(x.floating_mana, c) -= nd.stash[c]; }
+            const int hs = HasteOn() ? std::min(stash[5], HasteFloatUnits(x)) : 0;
+            for (int c = 0; c < 6; ++c) { *PoolField(x.floating_mana, c) -= stash[c]; }
             x.floating_haste_c -= hs;
             x.floating_mana.snow_units = std::min(x.floating_mana.snow_units, x.floating_mana.Total());
             const Pool6 pre_pool = P6(x.floating_mana);
-            std::vector<int>& untapped_before = v_untapped;
+            std::vector<int>& untapped_before = v_untapped;   // battlefield indices (of `src`, whose order x has)
             untapped_before.clear();
-            for (const Permanent& p : x.battlefield)
-            { if (p.controller_index == act && !p.tapped) { untapped_before.push_back(p.card.m_number); } }
+            for (std::size_t i = 0; i < x.battlefield.size(); ++i)
+            { if (ci[i] >= 0 && !x.battlefield[i].tapped) { untapped_before.push_back(static_cast<int>(i)); } }
             ++calls; ++R.float_calls;
             // The root (the first node popped: cost 0, sequence 0) takes Dfs's known payment (RootPay above).
-            const RootPay* rp = (root != nullptr && e.seq == 0) ? root : nullptr;
+            const RootPay* rp = (root != nullptr && ni == 0) ? root : nullptr;
             root = nullptr;
             if (rp != nullptr)
             {
@@ -1448,35 +1649,41 @@ struct GenEnum
             }
             else if (!Pay(x, r, R)) { continue; }   // monotone for hold / set-aside: no such children
             const Pool6 post_pool = P6(x.floating_mana);
-            std::vector<int>& paid_cls = v_paid;   // classes of the sources this payment tapped or spent
-            paid_cls.clear();
-            NumsOf(x, v_xn);   // x's numbers in index order: FindNum answers Find(x, .) (x is not reshaped below)
-            for (int n : untapped_before)
+            std::vector<int>& paid = v_paid;   // class indices of the sources this payment tapped or spent, ascending
+            paid.clear();
+            // x's index of the permanent at src's index i: the same one unless the payment removed something.
+            const bool aligned = x.battlefield.size() == src.battlefield.size();
+            const auto at = [&](int i) -> int
             {
-                const int i = FindNum(v_xn, n);
+                const int num = src.battlefield[i].card.m_number;
+                return aligned && x.battlefield[i].card.m_number == num ? i : Find(x, num);
+            };
+            for (int i0 : untapped_before)
+            {
+                const int i = at(i0);
                 if (i >= 0 && !x.battlefield[i].tapped) { continue; }
-                const auto it = cls_of.find(n);
-                if (it != cls_of.end()) { paid_cls.push_back(it->second); }
+                paid.push_back(ci[i0]);
             }
-            for (int c = 0; c < 6; ++c) { *PoolField(x.floating_mana, c) += nd.stash[c]; }
+            for (int c = 0; c < 6; ++c) { *PoolField(x.floating_mana, c) += stash[c]; }
             x.floating_haste_c += hs;
-            for (int n : held) { const int i = FindNum(v_xn, n); if (i >= 0) { x.battlefield[i].tapped = false; } }
+            for (int i0 : held_idx) { const int i = at(i0); if (i >= 0) { x.battlefield[i].tapped = false; } }
             // children first (they do not depend on whether this outcome is yielded)
-            std::sort(paid_cls.begin(), paid_cls.end());
-            paid_cls.erase(std::unique(paid_cls.begin(), paid_cls.end()), paid_cls.end());
-            for (int c : paid_cls)
+            std::sort(paid.begin(), paid.end());
+            paid.erase(std::unique(paid.begin(), paid.end()), paid.end());
+            v_node.assign(NodeAt(ni), NodeAt(ni) + stride);
+            for (int k : paid)
             {
-                Node ch{ nd.b, nd.hold, nd.stash };
-                ch.hold.push_back(c);
-                std::sort(ch.hold.begin(), ch.hold.end());
-                if (seen.insert({ ch.b, ch.hold, ch.stash }).second) { pq.push(QE{ e.cost + 1, seq++, std::move(ch) }); }
+                const Field& fd = fields[k];
+                v_node[2 + fd.word] += std::uint64_t{ 1 } << fd.shift;
+                Push(v_node.data());
+                v_node[2 + fd.word] -= std::uint64_t{ 1 } << fd.shift;
             }
             for (int c = 0; c < 6; ++c)
             {
-                if (pre_pool[c] <= post_pool[c]) { continue; }
-                Node ch{ nd.b, nd.hold, nd.stash };
-                ++ch.stash[c];
-                if (seen.insert({ ch.b, ch.hold, ch.stash }).second) { pq.push(QE{ e.cost + 1, seq++, std::move(ch) }); }
+                if (pre_pool[c] <= post_pool[c] || stash[c] >= 0x3FF) { continue; }
+                v_node[1] += std::uint64_t{ 1 } << (10 * c);
+                Push(v_node.data());
+                v_node[1] -= std::uint64_t{ 1 } << (10 * c);
             }
             // dominance: the remainder still holds the whole gross output of one pre-tap of a source that stays
             const Pool6 rem = P6(x.floating_mana);
@@ -1491,28 +1698,34 @@ struct GenEnum
             }
             if (dominated) { ++R.gen_dominated; continue; }
             if (!InsertCKey(keys, x)) { continue; }
-            if (pretap_or_stash != nullptr) { *pretap_or_stash = B.nact > 0 || !(nd.stash == Pool6{}); }
+            if (pretap_or_stash != nullptr) { *pretap_or_stash = B.nact > 0 || !no_stash; }
             std::string h;
             if (Verbose())
             {
                 h = B.label.empty() ? std::string() : "pretap:" + B.label;
-                if (!nd.hold.empty())
+                if (nhold > 0)
                 {
                     h += h.empty() ? "hold:" : ";hold:";
-                    for (std::size_t k = 0; k < nd.hold.size(); ++k)
+                    bool first = true;
+                    for (std::size_t k = 0; k < fields.size(); ++k)
                     {
-                        const int i = Find(a_pre, nd.hold[k]);
-                        h += (k ? "," : "") + (i >= 0 ? a_pre.battlefield[i].card.m_name.str() : std::string("?"));
+                        const int i = Find(a_pre, class_ids[k]);
+                        const int n = static_cast<int>((NodeAt(ni)[2 + fields[k].word] >> fields[k].shift) & fields[k].mask);
+                        for (int q = 0; q < n; ++q)
+                        {
+                            h += (first ? "" : ",") + (i >= 0 ? a_pre.battlefield[i].card.m_name.str() : std::string("?"));
+                            first = false;
+                        }
                     }
                 }
                 std::string st;
-                for (int c = 0; c < 6; ++c) { for (int k = 0; k < nd.stash[c]; ++k) { st.push_back(kL[c]); } }
+                for (int c = 0; c < 6; ++c) { for (int k = 0; k < stash[c]; ++k) { st.push_back(kL[c]); } }
                 if (!st.empty()) { h += (h.empty() ? "stash:" : ";stash:") + st; }
             }
             std::swap(out, x);   // the lease keeps out's old buffers warm for the next node
             how_out = std::move(h);
             ++R.float_opts;
-            if (caps && ++opts_out >= static_cast<int>(kMaxGenOpts)) { pq = decltype(pq)(); trunc = true; }
+            if (caps && ++opts_out >= static_cast<int>(kMaxGenOpts)) { head = n_nodes; trunc = true; }
             R.enum_trunc = R.enum_trunc || trunc;
             return true;
         }
@@ -1520,7 +1733,7 @@ struct GenEnum
         return false;
     }
     int opts_out = 0;
-    std::vector<int> v_held, v_held_idx, v_untapped, v_paid, v_xn;   // Next's per-node lists, reused (warm)
+    std::vector<int> v_held, v_held_idx, v_untapped, v_paid, v_need;   // Next's per-node lists, reused (warm)
     std::vector<std::pair<int, HumanPreTapOffer>> v_feeder_offers;    // ExpandPretaps' feeder offers, reused (warm)
 };
 
@@ -1792,7 +2005,7 @@ bool Dfs(Run& R, const std::vector<const Rec*>& line, std::size_t t, const GameS
             RootPay rp;
             rp.known = true;
             wm.Into(rp);
-            std::set<std::vector<int>> keys;
+            CKeySet keys;
             GenEnum g(R, *base, *pr, nullptr, keys, &rp);
             std::string h;
             if (g.Next(x, h)) { ok = true; R.stage[t] = 1; R.how[t] = h; R.last_float = true; }
@@ -1818,7 +2031,7 @@ bool Dfs(Run& R, const std::vector<const Rec*>& line, std::size_t t, const GameS
     }
     std::pair<std::size_t, std::vector<int>> memo{ t, Key(a_pre) };
     if (!native_only && R.dead.count(memo) != 0) { ++R.memo_hits; return false; }
-    std::set<std::vector<int>> keys;
+    CKeySet keys;
     int idx = 0;
     // stage 0: the payer's own choice (or the recorded native payment) first; stage 1: the lazy generic enumeration.
     // The option and the board carried to the next cast are this depth's warm boards (Scratch).
@@ -2003,9 +2216,8 @@ void HiddenCount(const LiveState* ls, const GameState* now)
 // thread's g_unbudgeted_play; the node cap), and the payer's thread context (PayContextDigest plus the line-keep and
 // line-sequence context it does not fold). The backtracker reads nothing else: its payer calls run on copies of those
 // snapshots (TapForCostDirect), its delta model (Transfer) and bound (RestBound) read the same snapshots, and its own
-// state (Run) starts empty. So a second call with an equal input reaches the same verdict, and a NEGATIVE verdict of
-// the backtrack proper (exhausted, capped -- never an error, never a realisation, which pins payments) is memoised per
-// game. The memo is consulted only once the root bound has passed: a root-infeasible line (most walk drops) costs the
+// state (Run) starts empty. So a second call with an equal input reaches the same verdict, and the verdict of the
+// backtrack proper (exhausted, capped -- never an error) is memoised per game; a realisation with its payments (Win). The memo is consulted only once the root bound has passed: a root-infeasible line (most walk drops) costs the
 // bound's one summed payment, which is cheaper than a lookup, so it is recomputed every time.
 // The key is EXACT on everything but the thread context: the snapshots are interned per game (a cheap hash buckets
 // them, GameState::operator== decides; each record caches its id until it is rewritten or the store changes), so two
@@ -2087,23 +2299,150 @@ struct Entry
     std::uint64_t ctx = 0;
     std::uint32_t flags = 0;
     std::vector<RecK> recs;
-    char verdict = 0;   // 'x' exhausted, 'c' capped
+    char verdict = 0;   // 'x' exhausted, 'c' capped, 'y' realised (Win)
+    int win = -1;       // 'y' only: MemoStore::wins
+};
+// THE REALISED HALF OF THE MEMO (2027-01-02). A realised verdict is the same function of the same input, and a slow game
+// asks it far more often than a negative one: Extra Turns s3003 gi52 made 77,096 realised walks, 412 payer calls each,
+// for a few dozen distinct lines. So the realised path (Run::path_pre / path_post, what the restart pins) is kept too.
+// Unlike a negative hit, a hit here REPLAYS the walk's work counters (workctr), so the priced meters read what they read
+// before and play does not move. Only a walk whose every payment was ONE payer call with nothing nested is kept: a nested
+// one (the payment refine's verification payments) counts less once the payer's own tables hold it, so its counts are
+// not the repeat's (RootPay) and the walk is run each time until it counts plainly.
+// Kept small: a payment as what it changed on the board it was made on (PayDelta), a board as how the walk reached it
+// (the line's own snapshot, or CarryTo of the step before). Whatever either does not reproduce exactly is kept whole.
+struct PermPatch
+{
+    int idx = 0, storage = 0, charge = 0, depl = -1;
+    bool tapped = false;
+    decltype(Permanent::mana_flex) flex{};
+    decltype(Permanent::mana_tap_mark) mark{};
+    decltype(Permanent::pay_sac_eaten) eaten{};
+    decltype(Permanent::mana_tap_life_loss) life_loss{};
+};
+struct PayDelta
+{
+    std::vector<PermPatch> set;
+    std::vector<int> gone;        // indices on the board before the payment, ascending
+    ManaPool pool[3];
+    int haste = 0, life[2] = {}, energy[2] = {};
+    std::unique_ptr<GameState> full;
+};
+void ApplyPatch(const PayDelta& d, const GameState& pre, GameState& out)
+{
+    if (d.full) { out = *d.full; return; }
+    out = pre;
+    for (const PermPatch& q : d.set)
+    {
+        Permanent& t = out.battlefield[static_cast<std::size_t>(q.idx)];
+        t.tapped = q.tapped; t.storage_counters = q.storage; t.charge_counters = q.charge;
+        t.mana_flex = q.flex; t.mana_tap_mark = q.mark; t.pay_sac_eaten = q.eaten; t.mana_tap_life_loss = q.life_loss;
+        if (q.depl >= 0) { SetDepl(t, q.depl); }
+    }
+    for (auto it = d.gone.rbegin(); it != d.gone.rend(); ++it) { out.battlefield.erase(out.battlefield.begin() + *it); }
+    out.floating_mana = d.pool[0]; out.floating_creature_mana = d.pool[1]; out.floating_bigspell_mana = d.pool[2];
+    out.floating_haste_c = d.haste;
+    for (int k = 0; k < 2; ++k) { out.players[k].life = d.life[k]; out.players[k].energy_counters = d.energy[k]; }
+}
+void MakePatch(const GameState& pre, const GameState& post, PayDelta& d)
+{
+    std::size_t j = 0;
+    for (std::size_t i = 0; i < pre.battlefield.size(); ++i)
+    {
+        const Permanent& a = pre.battlefield[i];
+        if (j >= post.battlefield.size() || post.battlefield[j].card.m_number != a.card.m_number)
+        { d.gone.push_back(static_cast<int>(i)); continue; }
+        const Permanent& b = post.battlefield[j++];
+        if (b == a) { continue; }
+        PermPatch q;
+        q.idx = static_cast<int>(i); q.storage = b.storage_counters; q.charge = b.charge_counters; q.depl = Depl(b);
+        q.tapped = b.tapped; q.flex = b.mana_flex; q.mark = b.mana_tap_mark; q.eaten = b.pay_sac_eaten;
+        q.life_loss = b.mana_tap_life_loss;
+        d.set.push_back(q);
+    }
+    d.pool[0] = post.floating_mana; d.pool[1] = post.floating_creature_mana; d.pool[2] = post.floating_bigspell_mana;
+    d.haste = post.floating_haste_c;
+    for (int k = 0; k < 2; ++k) { d.life[k] = post.players[k].life; d.energy[k] = post.players[k].energy_counters; }
+    Scratch t;
+    ApplyPatch(d, pre, *t);
+    if (!(*t == post)) { d.full = std::make_unique<GameState>(post); }
+}
+struct WinStep
+{
+    char pre = 'l';                      // 'l' the line's own snapshot, 'c' carried from the step before, 'f' kept whole
+    bool native = false;                 // the payment is the recorded one (the line's own snapshot after it)
+    std::unique_ptr<GameState> full_pre;
+    PayDelta pay;
+};
+struct Win
+{
+    std::vector<WinStep> steps;
+    std::vector<int> stage;
+    bool last_float = false;
+    int calls = 0;
+    RootPay work;                       // the replayed counter deltas (dn / dr)
+};
+// An interning pool of one part of a snapshot: a cheap hash buckets, operator== decides.
+template <class T> struct PartPool
+{
+    std::deque<T> v;
+    std::unordered_multimap<std::uint64_t, std::uint32_t> idx;
+    int Id(const T& x, std::uint64_t h, bool add, std::size_t& bytes)
+    {
+        const auto [b, e] = idx.equal_range(h);
+        for (auto it = b; it != e; ++it) { if (v[it->second] == x) { return static_cast<int>(it->second); } }
+        if (!add) { return -1; }
+        v.push_back(x);
+        idx.emplace(h, static_cast<std::uint32_t>(v.size() - 1));
+        bytes += sizeof(T) + 48;
+        return static_cast<int>(v.size() - 1);
+    }
+    void Clear() { v.clear(); idx.clear(); }
+};
+struct PartsHash
+{
+    std::size_t operator()(const std::vector<std::uint32_t>& k) const
+    {
+        std::uint64_t h = 0x3C6EF372FE94F82BULL ^ k.size();
+        for (std::uint32_t x : k) { h = Mix(h, x); }
+        return static_cast<std::size_t>(h);
+    }
 };
 // The store's generation: a record's cached snapshot id (Rec::mg_pre / mg_post) is valid only while it matches, so
 // every Clear and observer swap bumps it.
 inline thread_local std::uint64_t t_gen = 1;
 struct MemoStore
 {
-    std::vector<std::unique_ptr<GameState>> snaps;
-    std::unordered_multimap<std::uint64_t, std::uint32_t> snap_idx;
+    // A snapshot is interned BY PARTS: its permanents and its cards each once, the rest of the state (`bodies`: the zones
+    // emptied), and the list of part ids. Two snapshots are equal exactly when their lists are. A line's snapshots differ
+    // in a few permanents, and a whole one is ~12 KB.
+    PartPool<GameState> bodies;
+    PartPool<Permanent> perms;
+    PartPool<Card> cards;
+    std::vector<std::size_t> snap_bytes;   // per snapshot: what it holds whole (SnapBytes), the negative half's unit
+    std::unordered_map<std::vector<std::uint32_t>, std::uint32_t, PartsHash> snap_idx;
     std::vector<Entry> entries;
     std::unordered_multimap<std::uint64_t, std::uint32_t> entry_idx;
     std::size_t bytes = 0;
-    void Clear() { snaps.clear(); snap_idx.clear(); entries.clear(); entry_idx.clear(); bytes = 0; ++t_gen; }
+    // The realised half has its own byte count and cap (WinByteCap), so it never moves the negative half's: a snapshot
+    // is charged to `bytes` when a negative entry first names it (`counted`), to `win_bytes` (what its parts add) when a win interned it.
+    std::vector<Win> wins;
+    std::vector<char> counted;   // per snapshot: in `bytes`
+    std::size_t win_bytes = 0;
+    void Clear()
+    {
+        bodies.Clear(); perms.Clear(); cards.Clear(); snap_bytes.clear(); snap_idx.clear();
+        entries.clear(); entry_idx.clear(); bytes = 0; ++t_gen;
+        wins.clear(); counted.clear(); win_bytes = 0;
+    }
 };
 inline thread_local MemoStore t_store;
 // Per-thread totals (the exit report sums them; the unit test reads this thread's).
-struct Counts { long long lookups = 0, hits = 0, stores = 0, full = 0, verified = 0, bad = 0, dead_skips = 0; };
+struct Counts
+{
+    long long lookups = 0, hits = 0, stores = 0, full = 0, verified = 0, bad = 0, dead_skips = 0,
+              win_hits = 0, win_stores = 0, win_full = 0, win_work_bad = 0;
+};
 inline thread_local Counts t_counts;
 std::mutex g_counts_mu;
 Counts g_counts_total;   // under g_counts_mu: the totals of exited threads
@@ -2116,37 +2455,105 @@ struct CountsFlush
         g_counts_total.lookups += c.lookups; g_counts_total.hits += c.hits; g_counts_total.stores += c.stores;
         g_counts_total.full += c.full; g_counts_total.verified += c.verified; g_counts_total.bad += c.bad;
         g_counts_total.dead_skips += c.dead_skips;
+        g_counts_total.win_hits += c.win_hits; g_counts_total.win_stores += c.win_stores;
+        g_counts_total.win_full += c.win_full; g_counts_total.win_work_bad += c.win_work_bad;
     }
 };
 inline thread_local CountsFlush t_counts_flush;   // touched by Lookup so each counting thread registers its flush
-int FindSnap(const GameState& s, std::uint64_t h)
+// The snapshot's part ids into `k`; false when `add` is off and a part is not in the store. The zones are swapped out of
+// the (non-const: a record's own) snapshot while the rest of it is hashed and compared, and back.
+bool SnapParts(const GameState& s, bool add, std::vector<std::uint32_t>& k, std::size_t& bytes)
 {
-    const auto [b, e] = t_store.snap_idx.equal_range(h);
-    for (auto it = b; it != e; ++it) { if (*t_store.snaps[it->second] == s) { return static_cast<int>(it->second); } }
-    return -1;
+    GameState& m = const_cast<GameState&>(s);
+    std::vector<Permanent> bf;
+    std::vector<Card> z[5];
+    std::vector<Card>* const zones[5] = { &m.players[0].hand, &m.players[1].hand, &m.players[0].graveyard,
+                                          &m.players[1].graveyard, &m.exile };
+    struct Back
+    {
+        std::vector<Permanent>&a, &b; std::vector<Card>* const* p; std::vector<Card>* q;
+        void Swap() { std::swap(a, b); for (int i = 0; i < 5; ++i) { std::swap(*p[i], q[i]); } }
+        ~Back() { Swap(); }
+    } back{ m.battlefield, bf, zones, z };
+    back.Swap();
+    k.clear();
+    k.reserve(bf.size() + z[0].size() + z[1].size() + z[2].size() + z[3].size() + z[4].size() + 7);
+    std::uint64_t hb = Mix(0xB0D1E5ull, static_cast<std::uint64_t>(s.turn_number));
+    int v[11];
+    for (const ManaPool* p : { &s.floating_mana, &s.floating_creature_mana, &s.floating_bigspell_mana })
+    { PoolInts(*p, v); for (int x : v) { hb = Mix(hb, static_cast<std::uint32_t>(x)); } }
+    for (const Player& pl : s.players) { hb = Mix(hb, static_cast<std::uint32_t>(pl.life)); }
+    hb = Mix(hb, static_cast<std::uint32_t>(s.spells_cast_this_turn));
+    int id = t_store.bodies.Id(m, hb, add, bytes);
+    if (id < 0) { return false; }
+    k.push_back(static_cast<std::uint32_t>(id));
+    k.push_back(static_cast<std::uint32_t>(bf.size()));
+    for (const Permanent& p : bf)
+    {
+        std::uint64_t hp = Mix(static_cast<std::uint32_t>(p.card.m_number), (p.tapped ? 1u : 0u) | (static_cast<std::uint64_t>(p.controller_index & 3) << 1));
+        hp = Mix(hp, (static_cast<std::uint64_t>(static_cast<std::uint32_t>(p.storage_counters)) << 32)
+                     | static_cast<std::uint32_t>(p.charge_counters));
+        hp = Mix(hp, static_cast<std::uint32_t>(p.damage) | (static_cast<std::uint64_t>(static_cast<std::uint32_t>(p.temp_power_bonus)) << 20)
+                     | (p.entered_this_turn ? std::uint64_t{ 1 } << 63 : 0));
+        for (const Counter& q : p.counters) { hp = Mix(hp, (static_cast<std::uint64_t>(q.type) << 32) | static_cast<std::uint32_t>(q.count)); }
+        id = t_store.perms.Id(p, hp, add, bytes);
+        if (id < 0) { return false; }
+        k.push_back(static_cast<std::uint32_t>(id));
+    }
+    for (const std::vector<Card>& c : z)
+    {
+        k.push_back(static_cast<std::uint32_t>(c.size()));
+        for (const Card& q : c)
+        {
+            id = t_store.cards.Id(q, Mix(0xCA2Dull, static_cast<std::uint32_t>(q.m_number)), add, bytes);
+            if (id < 0) { return false; }
+            k.push_back(static_cast<std::uint32_t>(id));
+        }
+    }
+    return true;
+}
+int FindSnap(const GameState& s)
+{
+    thread_local std::vector<std::uint32_t> k;
+    std::size_t unused = 0;
+    if (!SnapParts(s, false, k, unused)) { return -1; }
+    const auto it = t_store.snap_idx.find(k);
+    return it == t_store.snap_idx.end() ? -1 : static_cast<int>(it->second);
 }
 // A record snapshot's interned id (its cached one when still valid), or -1 when the store does not hold it.
 int SnapId(const GameState& s, std::uint64_t& gen, std::uint32_t& id)
 {
     if (gen == t_gen) { return static_cast<int>(id); }
-    const int i = FindSnap(s, SnapHash(s));
+    const int i = FindSnap(s);
     if (i >= 0) { gen = t_gen; id = static_cast<std::uint32_t>(i); }
     return i;
 }
-std::uint32_t InternSnap(const GameState& s, std::uint64_t& gen, std::uint32_t& id)
+std::size_t WinByteCap() { return ByteCap() / 4; }
+// `win`: interned for a realised entry (charged to MemoStore::win_bytes, not to the negative half's `bytes`).
+std::uint32_t InternSnap(const GameState& s, std::uint64_t& gen, std::uint32_t& id, bool win = false)
 {
-    if (gen == t_gen) { return id; }
-    const std::uint64_t h = SnapHash(s);
-    int i = FindSnap(s, h);
-    if (i < 0)
+    const auto charge = [win](const GameState& g, std::uint32_t i)
     {
-        i = static_cast<int>(t_store.snaps.size());
-        t_store.snaps.push_back(std::make_unique<GameState>(s));
-        t_store.snap_idx.emplace(h, static_cast<std::uint32_t>(i));
-        t_store.bytes += SnapBytes(s);
+        if (win || t_store.counted[i] != 0) { return; }
+        t_store.counted[i] = 1;
+        t_store.bytes += SnapBytes(g);
+    };
+    if (gen == t_gen) { charge(s, id); return id; }
+    thread_local std::vector<std::uint32_t> k;
+    std::size_t added = 0;
+    (void)SnapParts(s, true, k, added);
+    const auto [it, fresh] = t_store.snap_idx.emplace(k, static_cast<std::uint32_t>(t_store.snap_bytes.size()));
+    if (fresh)
+    {
+        t_store.snap_bytes.push_back(SnapBytes(s));
+        t_store.counted.push_back(0);
+        added += k.size() * sizeof(std::uint32_t) + 64;
     }
+    if (win) { t_store.win_bytes += added; }
+    const std::uint32_t i = it->second;
     gen = t_gen;
     id = static_cast<std::uint32_t>(i);
+    charge(s, id);
     return id;
 }
 // The payer's thread context HookA's payments read: PayContextDigest, plus the line-keep / line-sequence context it
@@ -2195,6 +2602,7 @@ struct MKey
     std::uint32_t flags = 0;
     std::vector<std::uint32_t> ids;
     bool have_ids = false;
+    int win = -1;   // Lookup's 'y': the realised entry
 };
 std::uint64_t EntryHash(const MKey& k, const std::vector<const Rec*>& line)
 {
@@ -2250,24 +2658,37 @@ char Lookup(const std::vector<const Rec*>& line, bool haste, std::size_t fixed, 
     for (auto it = b; it != e; ++it)
     {
         const Entry& en = t_store.entries[it->second];
-        if (en.ctx == k.ctx && en.flags == k.flags && SameRecs(en, k, line)) { ++t_counts.hits; return en.verdict; }
+        if (en.ctx != k.ctx || en.flags != k.flags || !SameRecs(en, k, line)) { continue; }
+        if (en.verdict == 'y') { k.win = en.win; } else { ++t_counts.hits; }
+        return en.verdict;
     }
     return 0;
 }
 void Put(const std::vector<const Rec*>& line, MKey& k, char verdict)
 {
-    if (t_store.bytes >= ByteCap()) { ++t_counts.full; t_store.Clear(); k.have_ids = false; }   // full: start over
+    const bool win = verdict == 'y';
+    if (!win && t_store.bytes >= ByteCap()) { ++t_counts.full; t_store.Clear(); k.have_ids = false; }   // full: start over
     const std::size_t n = line.size();
     if (!k.have_ids)
     {
         for (std::size_t i = 0; i < n; ++i)
         {
             const Rec& r = *line[i];
-            k.ids[2 * i] = InternSnap(r.pre, r.mg_pre, r.mi_pre);
-            k.ids[2 * i + 1] = i + 1 < n ? InternSnap(r.post, r.mg_post, r.mi_post) : kNone;
+            k.ids[2 * i] = InternSnap(r.pre, r.mg_pre, r.mi_pre, win);
+            k.ids[2 * i + 1] = i + 1 < n ? InternSnap(r.post, r.mg_post, r.mi_post, win) : kNone;
         }
         k.have_ids = true;
         k.h = EntryHash(k, line);
+    }
+    else if (!win)
+    {
+        // every snapshot already interned: one a win interned is this half's from now on (MemoStore::counted)
+        for (std::uint32_t id : k.ids)
+        {
+            if (id == kNone || t_store.counted[id] != 0) { continue; }
+            t_store.counted[id] = 1;
+            t_store.bytes += t_store.snap_bytes[id];
+        }
     }
     Entry en;
     en.ctx = k.ctx;
@@ -2280,10 +2701,89 @@ void Put(const std::vector<const Rec*>& line, MKey& k, char verdict)
         rk.pre = k.ids[2 * i]; rk.post = k.ids[2 * i + 1];
         rk.bill = line[i]->bill; rk.spell = line[i]->spell; rk.sac = line[i]->sac_victim; rk.fc = line[i]->for_creature;
     }
-    t_store.bytes += sizeof(Entry) + n * sizeof(RecK);
+    if (win) { en.win = k.win; }
+    (win ? t_store.win_bytes : t_store.bytes) += sizeof(Entry) + n * sizeof(RecK);
     t_store.entry_idx.emplace(k.h, static_cast<std::uint32_t>(t_store.entries.size()));
     t_store.entries.push_back(std::move(en));
-    ++t_counts.stores;
+    ++(win ? t_counts.win_stores : t_counts.stores);
+}
+bool PlainWork(const RootPay& w, int calls)   // every counted event is one of the walk's own payer calls (RootPay)
+{
+    if (workctr::t_mute != 0) { return false; }   // a muted run counts nothing: not the counts to replay
+    for (int i = 0; i < workctr::kKinds; ++i) { if (w.dn[i] != (i == workctr::kPay ? calls : 0)) { return false; } }
+    return true;
+}
+// The realised path of `w` on the line it was stored for (boards equal to `line`'s by the key).
+void Rebuild(const Win& w, const std::vector<const Rec*>& line, std::vector<GameState>& pre, std::vector<GameState>& post)
+{
+    const std::size_t n = w.steps.size();
+    pre.resize(n);
+    post.resize(n);
+    for (std::size_t t = 0; t < n; ++t)
+    {
+        const WinStep& q = w.steps[t];
+        if (q.pre == 'f') { pre[t] = *q.full_pre; }
+        else if (q.pre == 'c') { (void)CarryTo(post[t - 1], *line[t - 1], *line[t], pre[t], nullptr); }
+        else { pre[t] = line[t]->pre; }
+        if (q.native) { post[t] = line[t]->post; } else { ApplyPatch(q.pay, pre[t], post[t]); }
+    }
+}
+void PutWin(const std::vector<const Rec*>& line, MKey& k, const Run& R, const RootPay& work, int calls)
+{
+    if (!PlainWork(work, calls)) { return; }
+    if (t_store.win_bytes >= WinByteCap()) { ++t_counts.win_full; return; }
+    Win w;
+    const std::size_t n = line.size();
+    w.steps.resize(n);
+    for (std::size_t t = 0; t < n; ++t)
+    {
+        WinStep& q = w.steps[t];
+        t_store.win_bytes += sizeof(WinStep);
+        if (!(R.path_pre[t] == line[t]->pre))
+        {
+            q.pre = 'f';
+            if (t > 0)
+            {
+                Scratch c;
+                if (CarryTo(R.path_post[t - 1], *line[t - 1], *line[t], *c, nullptr) == Tx::Ok && *c == R.path_pre[t]) { q.pre = 'c'; }
+            }
+            if (q.pre == 'f')
+            {
+                q.full_pre = std::make_unique<GameState>(R.path_pre[t]);
+                t_store.win_bytes += SnapBytes(R.path_pre[t]);
+            }
+        }
+        q.native = t + 1 < n && R.path_post[t] == line[t]->post;
+        if (q.native) { continue; }
+        MakePatch(R.path_pre[t], R.path_post[t], q.pay);
+        t_store.win_bytes += q.pay.set.size() * sizeof(PermPatch) + (q.pay.full ? SnapBytes(*q.pay.full) : 0);
+    }
+    w.stage = R.stage; w.last_float = R.last_float;
+    w.work = work; w.calls = calls;
+    k.win = static_cast<int>(t_store.wins.size());
+    t_store.wins.push_back(std::move(w));
+    Put(line, k, 'y');
+}
+bool SamePath(const Win& w, const std::vector<const Rec*>& line, const Run& R)
+{
+    if (w.steps.size() != R.path_pre.size() || w.stage != R.stage || w.last_float != R.last_float) { return false; }
+    std::vector<GameState> pre, post;
+    Rebuild(w, line, pre, post);
+    for (std::size_t i = 0; i < pre.size(); ++i)
+    { if (!(pre[i] == R.path_pre[i]) || !(post[i] == R.path_post[i])) { return false; } }
+    return true;
+}
+// MTG_LINE_PAYER_MEMO_VERIFY: the full run of a realised walk the memo holds must end on the same path.
+void CheckWin(const Win& w, const std::vector<const Rec*>& line, const Run& R, bool ok, const RootPay& work)
+{
+    ++t_counts.verified;
+    for (int i = 0; i < workctr::kKinds; ++i)
+    { if (w.work.dn[i] != work.dn[i] || w.work.dr[i] != work.dr[i]) { ++t_counts.win_work_bad; break; } }
+    if ((!ok || !SamePath(w, line, R)) && t_counts.bad++ < 20)
+    {
+        std::fprintf(stderr, "[linepay-memo] MISMATCH job=%s gi=%d memo=realised fresh=%s\n",
+                     escstats::t_job != nullptr ? escstats::t_job : "-", escstats::t_gi, ok ? "another path" : "none");
+    }
 }
 const char* VerdictRes(char v) { return v == 'r' ? "root-infeasible" : v == 'c' ? "capped" : "exhausted"; }
 struct Report
@@ -2294,7 +2794,9 @@ struct Report
         std::lock_guard<std::mutex> lk(g_counts_mu);
         const Counts c = g_counts_total;   // every thread's, flushed at its exit (the main thread's before statics die)
         std::fprintf(stderr, "[linepay-memo] lookups=%lld hits=%lld stores=%lld full=%lld verified=%lld mismatch=%lld"
-                     " dead_skips=%lld\n", c.lookups, c.hits, c.stores, c.full, c.verified, c.bad, c.dead_skips);
+                     " dead_skips=%lld win_hits=%lld win_stores=%lld win_full=%lld win_work_mismatch=%lld\n",
+                     c.lookups, c.hits, c.stores, c.full, c.verified, c.bad, c.dead_skips, c.win_hits, c.win_stores,
+                     c.win_full, c.win_work_bad);
     }
 } g_memo_report;
 }   // namespace memo
@@ -2410,19 +2912,39 @@ void HookA(Frame& f, Rec& dropped, bool haste = false)
         {
             memo::MKey mk;
             const char memo_v = use_memo ? memo::Lookup(line, haste, R.fixed, mk) : 0;
-            if (memo_v != 0 && !memo::VerifyOn())
+            memo::Win* const win = memo_v == 'y' ? &memo::t_store.wins[static_cast<std::size_t>(mk.win)] : nullptr;
+            if (win != nullptr && !memo::VerifyOn())
+            {
+                ++memo::t_counts.win_hits;
+                ReplayWork(win->work);
+                R.calls += win->calls;
+                memo::Rebuild(*win, line, R.path_pre, R.path_post);
+                R.stage = win->stage;
+                R.last_float = win->last_float;
+                ok = true;
+                res = "realised";
+            }
+            else if (memo_v != 0 && !memo::VerifyOn())
             {
                 res = memo::VerdictRes(memo_v);
                 R.capped = memo_v == 'c';
             }
             else
             {
+                const WorkMark wm;
+                const int calls0 = R.calls;
                 ok = Dfs(R, line, 0, line[0]->pre, /*native_path=*/true, /*use_recorded=*/true, /*native_only=*/false);
                 if (!ok && t_menu_proof > 0 && R.enum_trunc) { R.capped = true; }   // a truncated menu probe proves nothing
                 res = ok ? "realised" : R.error ? "error" : R.capped ? "capped" : "exhausted";
                 if (ok && R.split_refused && t_split_bad++ < 20)
                 { std::fprintf(stderr, "[linepay-split] MISMATCH t%d line=%zu\n", line[0]->pre.turn_number, line.size()); }
-                if (memo_v != 0)
+                if (win != nullptr)
+                {
+                    RootPay work;
+                    wm.Into(work);
+                    memo::CheckWin(*win, line, R, ok, work);
+                }
+                else if (memo_v != 0)
                 {
                     // MTG_LINE_PAYER_MEMO_VERIFY: the recomputed verdict must be the memoised one.
                     ++memo::t_counts.verified;
@@ -2434,6 +2956,12 @@ void HookA(Frame& f, Rec& dropped, bool haste = false)
                     }
                 }
                 else if (use_memo && !ok && !R.error) { memo::Put(line, mk, R.capped ? 'c' : 'x'); }
+                else if (use_memo && ok && !R.split_refused)
+                {
+                    RootPay work;
+                    wm.Into(work);
+                    memo::PutWin(line, mk, R, work, R.calls - calls0);
+                }
             }
         }
         memo::t_counts.dead_skips += R.dead_skips;
@@ -3186,12 +3714,32 @@ void MemoObserverSwap(bool restore)
 }
 void MemoForceForTest(int on, int verify) { memo::t_force = on; memo::t_verify_force = verify; }
 void NodeCapForceForTest(int cap) { t_node_cap_force = cap; }
+std::vector<std::vector<int>> PaymentsForTest(const GameState& s, const ManaCost& bill, bool prune, int& tried)
+{
+    struct Unpin { ~Unpin() { t_dom_prune_force = -1; } } unpin;
+    t_dom_prune_force = prune ? 1 : 0;
+    UnbudgetedPlayScope uncapped(true);
+    LiveCalcScope calc;
+    Run R;
+    InitRun(R, 1);
+    Rec r;
+    r.bill = bill;
+    std::vector<std::vector<int>> out;
+    CKeySet keys;
+    GenEnum g(R, s, r, nullptr, keys);
+    GameState x;
+    std::string how;
+    while (g.Next(x, how)) { out.push_back(Key(x)); }
+    tried = g.calls;
+    return out;
+}
 MemoCounts MemoCountsForTest()
 {
     MemoCounts c;
     const memo::Counts& m = memo::t_counts;
     c.lookups = m.lookups; c.hits = m.hits; c.stores = m.stores; c.verified = m.verified; c.mismatches = m.bad;
     c.entries = static_cast<long long>(memo::t_store.entries.size());
+    c.win_hits = m.win_hits; c.win_stores = m.win_stores;
     return c;
 }
 }   // namespace linepay

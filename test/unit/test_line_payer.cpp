@@ -13,6 +13,7 @@
 #include "core/HeuristicDefaults.h"
 #include "core/PlayReplyTape.h"
 #include "core/SpellEffects.h"
+#include "core/WorkCounters.h"
 
 #include <algorithm>
 #include <string>
@@ -593,4 +594,84 @@ TEST_CASE("Line payer: a menu probe is bounded without a budget and says when it
         CHECK(s.players[0].hand.empty());     // the shipped cap is far above what this line needs
         CHECK_FALSE(proof.Unproven());
     }
+}
+
+// THE REALISED HALF OF THE MEMO: a realised walk is served from the memo on a repeat of an equal input, with the same
+// board, the same hand and the same work counted as the fresh walk.
+TEST_CASE("Line payer memo: a repeated realised line is served with the same payments and the same counted work")
+{
+    static const AngelsProvider prov;
+    ArmLP arm;
+    struct Unpin { ~Unpin() { linepay::MemoForceForTest(-1, -1); } } unpin;
+    auto apply = [](long long& pays)
+    {
+        GameState s = FarmBoard(prov);
+        const long long n0 = workctr::t_n[workctr::kPay];
+        TurnSolver::ApplyPlan(s, FarmPlan(s), /*is_pre_combat=*/true);
+        pays = workctr::t_n[workctr::kPay] - n0;
+        return s;
+    };
+    long long pf = 0, p = 0;
+    linepay::MemoForceForTest(0, 0);
+    TurnSolver::ClearPerGameCaches();
+    (void)apply(pf);
+    const GameState fresh = apply(pf);
+    REQUIRE(fresh.players[0].hand.empty());
+    linepay::MemoForceForTest(1, 0);
+    TurnSolver::ClearPerGameCaches();
+    const linepay::MemoCounts c0 = linepay::MemoCountsForTest();
+    (void)apply(p);
+    (void)apply(p);
+    const GameState served = apply(p);
+    const linepay::MemoCounts c1 = linepay::MemoCountsForTest();
+    CHECK(c1.win_stores > c0.win_stores);
+    CHECK(c1.win_hits > c0.win_hits);
+    CHECK(served == fresh);
+    CHECK(p == pf);
+    linepay::MemoForceForTest(1, 1);   // every hit recomputed: the same path
+    (void)apply(p);
+    const linepay::MemoCounts c2 = linepay::MemoCountsForTest();
+    CHECK(c2.verified > c1.verified);
+    CHECK(c2.mismatches == c1.mismatches);
+}
+
+// DOOMED BOARDS (LinePayProbe.cpp GenEnum::Doomed): leaving them out changes no payment the enumeration yields, in order,
+// with bounce lands (two units a tap), a filter (its feed eats the float), a Treasure and mana already floating.
+TEST_CASE("Line payer enumeration: the dominated pre-taps left out change no payment yielded")
+{
+    EnsureCardsLP();
+    static const AngelsProvider prov;
+    const std::vector<std::vector<std::string>> boards = {
+        { "Azorius Chancery", "Simic Growth Chamber", "Island", "Forest" },
+        { "Azorius Chancery", "Sol Ring", "Cascade Bluffs", "Island", "Plains" },
+        { "Simic Growth Chamber", "Sol Ring", "Cascade Bluffs", "Plains", "Forest", "Forest" },
+    };
+    long long tried_all = 0, tried_cut = 0;
+    for (const auto& b : boards)
+    {
+        for (int f = 0; f < 4; ++f)
+        {
+            for (int k = 0; k < 4; ++k)
+            {
+                GameState s;
+                s.active_player_index = 0;
+                s.turn_number = 5;
+                s.players[0].life = s.players[1].life = 20;
+                s.m_provider = &prov;
+                int n = 1;
+                for (const std::string& c : b) { PutLP(s, c, n++); }
+                s.floating_mana.blue = f; s.floating_mana.green = f / 2; s.floating_mana.white = f == 3 ? 1 : 0;
+                ManaCost bill;
+                bill.generic = k; bill.blue = k % 2; bill.white = k == 2 ? 1 : 0; bill.green = k == 3 ? 1 : 0;
+                if (bill.ManaValue() == 0) { continue; }
+                int all = 0, cut = 0;
+                const auto a = linepay::PaymentsForTest(s, bill, false, all);
+                const auto c = linepay::PaymentsForTest(s, bill, true, cut);
+                CHECK(a == c);
+                CHECK(cut <= all);
+                tried_all += all; tried_cut += cut;
+            }
+        }
+    }
+    CHECK(tried_cut < tried_all);
 }

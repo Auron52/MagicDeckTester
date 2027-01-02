@@ -831,6 +831,9 @@ add_executable(mtg-cantrips-test EXCLUDE_FROM_ALL
     test/unit/cantrips_main.cpp test/unit/test_cantrips.cpp test/unit/test_repeat_abort.cpp
     test/unit/test_bottom_via_discard.cpp)
 target_link_libraries(mtg-cantrips-test PRIVATE mtg-core doctest::doctest)
+add_executable(mtg-linepay-test EXCLUDE_FROM_ALL
+    test/unit/cantrips_main.cpp test/unit/test_line_payer.cpp test/unit/test_line_generic.cpp)
+target_link_libraries(mtg-linepay-test PRIVATE mtg-core doctest::doctest)
 add_executable(mtg-cast-scry-test EXCLUDE_FROM_ALL
     test/unit/cantrips_main.cpp test/unit/test_cast_scry_search.cpp)
 target_link_libraries(mtg-cast-scry-test PRIVATE mtg-core doctest::doctest)

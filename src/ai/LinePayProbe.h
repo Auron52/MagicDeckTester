@@ -22,6 +22,7 @@
 //
 // Output: per-event JSON lines to $MTG_LINEPAY_PROBE_OUT (appended; nothing when unset) and a per-job summary on stderr
 // at process exit. MTG_LINEPAY_PROBE_NODES (int, default 3000): payer calls per backtrack before it is CAPPED.
+#include <vector>
 #include "../core/EnvFlags.h"
 
 struct GameState;
@@ -381,8 +382,12 @@ private:
     unsigned long long m_before;
 };
 void NodeCapForceForTest(int cap);   // > 0 pins the backtrack's node cap (MTG_LINEPAY_PROBE_NODES) on this thread; 0 = as run
-struct MemoCounts { long long lookups = 0, hits = 0, stores = 0, verified = 0, mismatches = 0, entries = 0; };
+struct MemoCounts { long long lookups = 0, hits = 0, stores = 0, verified = 0, mismatches = 0, entries = 0,
+                              win_hits = 0, win_stores = 0; };
 MemoCounts MemoCountsForTest();
+// Every payment of `bill` on `s` the uncapped generic enumeration yields (their mana boards, in order), with the doomed
+// boards left out (`prune`) or walked; `tried` = the payments tried. The two lists must be equal.
+std::vector<std::vector<int>> PaymentsForTest(const GameState& s, const ManaCost& bill, bool prune, int& tried);
 
 // ---- the known rest of a line at a cast that cannot restart (MTG_LINE_PAYER_ONECAST) ----
 // The line backtracker re-chooses EARLIER payments of a restartable apply, so an apply that cannot restart -- a plan
