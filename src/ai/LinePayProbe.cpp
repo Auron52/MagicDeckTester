@@ -731,7 +731,19 @@ struct Run
     const Rec* haste_rec = nullptr;
     bool dead_skip = false;   // MTG_LINE_PAYER_MEMO: skip the rest bound on a (step, board) already proven dead
     int dead_skips = 0;
+    long long pays = 0;    // workctr::kPay counted by the walk's own payer calls
+    bool nested = false;   // one of them made a payer call of its own (RootPay, memo::PlainWork)
 };
+// The walk's payer call.
+bool PayCounted(Run& R, GameState& s, const ManaCost& c, bool fc)
+{
+    const long long n0 = workctr::t_n[workctr::kPay];
+    const bool ok = TapForCostDirect(s, c, fc);
+    const long long d = workctr::t_n[workctr::kPay] - n0;
+    R.pays += d;
+    R.nested = R.nested || d > 1;
+    return ok;
+}
 
 // A stated-rest item's own tap (Rec::tap_first), before its bill: false when the permanent is gone or tapped.
 bool TapFirst(GameState& s, int num, bool keep)
@@ -782,7 +794,7 @@ bool Pay(GameState& s, const Rec& r, Run& R)
     SpellSubtypePayScope sp(r.act ? nullptr : &r.spell);
     PaySacVictimScope sv(r.sac_victim);
     ActCtxScope ac(r);
-    try { return TapForCostDirect(s, r.bill, r.for_creature); }
+    try { return PayCounted(R, s, r.bill, r.for_creature); }
     catch (...) { R.error = true; return false; }
 }
 
@@ -1581,9 +1593,7 @@ struct GenEnum
             // The held sources and the set-aside units are resolved on the node's board BEFORE it is copied, so a
             // node that cannot be built costs no copy. The first untapped copies of each held class, in index order.
             const GameState& src = BX(nb);
-            std::vector<int>& held = v_held;
             std::vector<int>& held_idx = v_held_idx;
-            held.clear();
             held_idx.clear();
             int missing = nhold;
             for (std::size_t i = 0; missing > 0 && i < ci.size(); ++i)
@@ -1592,7 +1602,6 @@ struct GenEnum
                 --need[ci[i]];
                 --missing;
                 held_idx.push_back(static_cast<int>(i));
-                held.push_back(src.battlefield[i].card.m_number);
             }
             if (missing > 0) { continue; }
             bool oks = true;
@@ -1644,6 +1653,7 @@ struct GenEnum
                     { workctr::t_n[k] -= got.dn[k]; workctr::t_replayed[k] -= got.dr[k]; workctr::t_priced -= workctr::kPriceNs[k] * got.dn[k]; }
                 }
                 ReplayWork(*rp);
+                R.pays += rp->dn[workctr::kPay];
                 if (!rp->ok) { continue; }
                 x = *rp->paid;
             }
@@ -1733,7 +1743,7 @@ struct GenEnum
         return false;
     }
     int opts_out = 0;
-    std::vector<int> v_held, v_held_idx, v_untapped, v_paid, v_need;   // Next's per-node lists, reused (warm)
+    std::vector<int> v_held_idx, v_untapped, v_paid, v_need;   // Next's per-node lists, reused (warm)
     std::vector<std::pair<int, HumanPreTapOffer>> v_feeder_offers;    // ExpandPretaps' feeder offers, reused (warm)
 };
 
@@ -1859,7 +1869,7 @@ bool GrowingLandShort(Run& R, const std::vector<const Rec*>& line, const std::ve
             w = *carried[k - 1];
             for (Permanent& p : w.battlefield) { if (p.card.m_number == land) { p.tapped = true; } }
             ++R.calls;
-            can = TapForCostDirect(w, before, false);
+            can = PayCounted(R, w, before, false);
         }
         if (!can) { continue; }
         ManaCost all = sum;
@@ -1868,7 +1878,7 @@ bool GrowingLandShort(Run& R, const std::vector<const Rec*>& line, const std::ve
         GameState& w = *w_s;
         w = last;
         ++R.calls;
-        if (TapForCostDirect(w, all, false)) { return false; }
+        if (PayCounted(R, w, all, false)) { return false; }
     }
     return true;
 }
@@ -1899,7 +1909,7 @@ bool RestBound(Run& R, const std::vector<const Rec*>& line, std::size_t from, co
     try
     {
         cur = *carried.back();
-        if (!TapForCostDirect(cur, sum, fc)) { return false; }
+        if (!PayCounted(R, cur, sum, fc)) { return false; }
     }
     catch (...) { R.error = true; return true; }
     if (from == 0 && line.size() > 1 && LandSplitOn())
@@ -1947,7 +1957,7 @@ bool RestBound(Run& R, const std::vector<const Rec*>& line, std::size_t from, co
         try
         {
             cur = se;
-            if (!TapForCostDirect(cur, dem, fc2)) { ++R.arrival_proofs; return false; }
+            if (!PayCounted(R, cur, dem, fc2)) { ++R.arrival_proofs; return false; }
         }
         catch (...) { R.error = true; return true; }
     }
@@ -2306,9 +2316,9 @@ struct Entry
 // asks it far more often than a negative one: Extra Turns s3003 gi52 made 77,096 realised walks, 412 payer calls each,
 // for a few dozen distinct lines. So the realised path (Run::path_pre / path_post, what the restart pins) is kept too.
 // Unlike a negative hit, a hit here REPLAYS the walk's work counters (workctr), so the priced meters read what they read
-// before and play does not move. Only a walk whose every payment was ONE payer call with nothing nested is kept: a nested
-// one (the payment refine's verification payments) counts less once the payer's own tables hold it, so its counts are
-// not the repeat's (RootPay) and the walk is run each time until it counts plainly.
+// before and play does not move. A walk whose every payment was one payer call with nothing nested counts the same each
+// time and is served from its first repeat. A nested one (the payment refine's verification payments) counts less once
+// the payer's own tables hold it (RootPay), so it is walked until two walks in a row counted the same, then served.
 // Kept small: a payment as what it changed on the board it was made on (PayDelta), a board as how the walk reached it
 // (the line's own snapshot, or CarryTo of the step before). Whatever either does not reproduce exactly is kept whole.
 struct PermPatch
@@ -2381,6 +2391,7 @@ struct Win
     bool last_float = false;
     int calls = 0;
     RootPay work;                       // the replayed counter deltas (dn / dr)
+    bool steady = false;                // `work` is what a repeat counts: served from here on
 };
 // An interning pool of one part of a snapshot: a cheap hash buckets, operator== decides.
 template <class T> struct PartPool
@@ -2707,10 +2718,15 @@ void Put(const std::vector<const Rec*>& line, MKey& k, char verdict)
     t_store.entries.push_back(std::move(en));
     ++(win ? t_counts.win_stores : t_counts.stores);
 }
-bool PlainWork(const RootPay& w, int calls)   // every counted event is one of the walk's own payer calls (RootPay)
+bool SameWork(const RootPay& a, const RootPay& b)
 {
-    if (workctr::t_mute != 0) { return false; }   // a muted run counts nothing: not the counts to replay
-    for (int i = 0; i < workctr::kKinds; ++i) { if (w.dn[i] != (i == workctr::kPay ? calls : 0)) { return false; } }
+    for (int i = 0; i < workctr::kKinds; ++i) { if (a.dn[i] != b.dn[i] || a.dr[i] != b.dr[i]) { return false; } }
+    return true;
+}
+bool PlainWork(const RootPay& w, const Run& R, long long pays)   // nothing counted but the walk's own un-nested payments
+{
+    if (R.nested) { return false; }
+    for (int i = 0; i < workctr::kKinds; ++i) { if (w.dn[i] != (i == workctr::kPay ? pays : 0)) { return false; } }
     return true;
 }
 // The realised path of `w` on the line it was stored for (boards equal to `line`'s by the key).
@@ -2728,9 +2744,9 @@ void Rebuild(const Win& w, const std::vector<const Rec*>& line, std::vector<Game
         if (q.native) { post[t] = line[t]->post; } else { ApplyPatch(q.pay, pre[t], post[t]); }
     }
 }
-void PutWin(const std::vector<const Rec*>& line, MKey& k, const Run& R, const RootPay& work, int calls)
+void PutWin(const std::vector<const Rec*>& line, MKey& k, const Run& R, const RootPay& work, int calls, long long pays)
 {
-    if (!PlainWork(work, calls)) { return; }
+    if (workctr::t_mute != 0) { return; }   // a muted run counts nothing: not the counts to replay
     if (t_store.win_bytes >= WinByteCap()) { ++t_counts.win_full; return; }
     Win w;
     const std::size_t n = line.size();
@@ -2759,7 +2775,7 @@ void PutWin(const std::vector<const Rec*>& line, MKey& k, const Run& R, const Ro
         t_store.win_bytes += q.pay.set.size() * sizeof(PermPatch) + (q.pay.full ? SnapBytes(*q.pay.full) : 0);
     }
     w.stage = R.stage; w.last_float = R.last_float;
-    w.work = work; w.calls = calls;
+    w.work = work; w.calls = calls; w.steady = PlainWork(work, R, pays);
     k.win = static_cast<int>(t_store.wins.size());
     t_store.wins.push_back(std::move(w));
     Put(line, k, 'y');
@@ -2777,8 +2793,7 @@ bool SamePath(const Win& w, const std::vector<const Rec*>& line, const Run& R)
 void CheckWin(const Win& w, const std::vector<const Rec*>& line, const Run& R, bool ok, const RootPay& work)
 {
     ++t_counts.verified;
-    for (int i = 0; i < workctr::kKinds; ++i)
-    { if (w.work.dn[i] != work.dn[i] || w.work.dr[i] != work.dr[i]) { ++t_counts.win_work_bad; break; } }
+    if (w.steady && !SameWork(w.work, work)) { ++t_counts.win_work_bad; }
     if ((!ok || !SamePath(w, line, R)) && t_counts.bad++ < 20)
     {
         std::fprintf(stderr, "[linepay-memo] MISMATCH job=%s gi=%d memo=realised fresh=%s\n",
@@ -2913,7 +2928,7 @@ void HookA(Frame& f, Rec& dropped, bool haste = false)
             memo::MKey mk;
             const char memo_v = use_memo ? memo::Lookup(line, haste, R.fixed, mk) : 0;
             memo::Win* const win = memo_v == 'y' ? &memo::t_store.wins[static_cast<std::size_t>(mk.win)] : nullptr;
-            if (win != nullptr && !memo::VerifyOn())
+            if (win != nullptr && win->steady && !memo::VerifyOn())
             {
                 ++memo::t_counts.win_hits;
                 ReplayWork(win->work);
@@ -2924,7 +2939,7 @@ void HookA(Frame& f, Rec& dropped, bool haste = false)
                 ok = true;
                 res = "realised";
             }
-            else if (memo_v != 0 && !memo::VerifyOn())
+            else if (memo_v != 0 && win == nullptr && !memo::VerifyOn())
             {
                 res = memo::VerdictRes(memo_v);
                 R.capped = memo_v == 'c';
@@ -2933,6 +2948,8 @@ void HookA(Frame& f, Rec& dropped, bool haste = false)
             {
                 const WorkMark wm;
                 const int calls0 = R.calls;
+                const long long pays0 = R.pays;
+                R.nested = false;
                 ok = Dfs(R, line, 0, line[0]->pre, /*native_path=*/true, /*use_recorded=*/true, /*native_only=*/false);
                 if (!ok && t_menu_proof > 0 && R.enum_trunc) { R.capped = true; }   // a truncated menu probe proves nothing
                 res = ok ? "realised" : R.error ? "error" : R.capped ? "capped" : "exhausted";
@@ -2942,7 +2959,9 @@ void HookA(Frame& f, Rec& dropped, bool haste = false)
                 {
                     RootPay work;
                     wm.Into(work);
-                    memo::CheckWin(*win, line, R, ok, work);
+                    if (memo::VerifyOn()) { memo::CheckWin(*win, line, R, ok, work); }
+                    if (!win->steady && ok && workctr::t_mute == 0)
+                    { win->steady = memo::SameWork(win->work, work); win->work = work; win->calls = R.calls - calls0; }
                 }
                 else if (memo_v != 0)
                 {
@@ -2960,7 +2979,7 @@ void HookA(Frame& f, Rec& dropped, bool haste = false)
                 {
                     RootPay work;
                     wm.Into(work);
-                    memo::PutWin(line, mk, R, work, R.calls - calls0);
+                    memo::PutWin(line, mk, R, work, R.calls - calls0, R.pays - pays0);
                 }
             }
         }

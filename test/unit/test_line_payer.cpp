@@ -620,8 +620,7 @@ TEST_CASE("Line payer memo: a repeated realised line is served with the same pay
     linepay::MemoForceForTest(1, 0);
     TurnSolver::ClearPerGameCaches();
     const linepay::MemoCounts c0 = linepay::MemoCountsForTest();
-    (void)apply(p);
-    (void)apply(p);
+    for (int i = 0; i < 4; ++i) { (void)apply(p); }   // stored, then walked until its counted work settles
     const GameState served = apply(p);
     const linepay::MemoCounts c1 = linepay::MemoCountsForTest();
     CHECK(c1.win_stores > c0.win_stores);
