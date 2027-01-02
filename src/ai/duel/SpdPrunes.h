@@ -41,13 +41,30 @@ struct Counters
     std::atomic<long long> fc_calls{ 0 };           // a hit the base rule did not already prove take-dominated
     std::atomic<long long> fc_new_dominated{ 0 };   // ... that this prune calls take-dominated (decline pin dropped)
     std::atomic<long long> fc_reopen{ 0 };          // ... kept searched by a confounder
+    std::atomic<long long> fc_reopen_exchange{ 0 }; // ... of which C3 (a Confusion in the Ranks-type watcher is out)
     // P3 EE forecast-model Wave windows (EnchantedEveningDuel::FadeExileCreatureTargets)
     std::atomic<long long> eew_calls{ 0 };          // own-main Wave target lists inside a forecast game
     std::atomic<long long> eew_targets_in{ 0 };
     std::atomic<long long> eew_targets_out{ 0 };
+    // P4 spd-remand: Cyclone's self-Remand (CycloneDuel::SelfRemandCut; docs/design/duel-spd-remand.md). Each site counts
+    // the offers the goldfish rule admitted (calls), the ones the prune removes (cut; would-be when the prune is off) and
+    // the ones an exception keeps (kept).
+    std::atomic<long long> sr_rider_calls{ 0 };     // a Remand riding a HAND cast of our own spell (AdmitRemandRider)
+    std::atomic<long long> sr_rider_cut{ 0 };
+    std::atomic<long long> sr_fc_calls{ 0 };        // take-and-Remand of a Cyclone walk hit (AdmitRemandOnFreeCast)
+    std::atomic<long long> sr_fc_cut{ 0 };
+    std::atomic<long long> sr_fc_kept{ 0 };         // ... kept by exception (a): a draw cycler, not a surplus replacer
+    std::atomic<long long> sr_chain_calls{ 0 };     // Remand on our own Remand (AdmitRemandOnRemand)
+    std::atomic<long long> sr_chain_cut{ 0 };
     ~Counters()
     {
         if (!CensusOn()) { return; }
+        std::fprintf(stderr, "[spd-prune-census-fc] fc_reopen_exchange=%lld\n", fc_reopen_exchange.load());
+        std::fprintf(stderr,
+                     "[spd-prune-census-remand] sr_rider_calls=%lld sr_rider_cut=%lld sr_fc_calls=%lld sr_fc_cut=%lld "
+                     "sr_fc_kept=%lld sr_chain_calls=%lld sr_chain_cut=%lld\n",
+                     sr_rider_calls.load(), sr_rider_cut.load(), sr_fc_calls.load(), sr_fc_cut.load(), sr_fc_kept.load(),
+                     sr_chain_calls.load(), sr_chain_cut.load());
         std::fprintf(stderr,
                      "[spd-prune-census] ula_calls=%lld ula_reopen_k1=%lld ula_reopen_k2=%lld ula_classes=%lld->%lld "
                      "ula_width=%lld->%lld fc_calls=%lld fc_new_dominated=%lld fc_reopen=%lld eew_calls=%lld "
@@ -136,17 +153,69 @@ inline long long OptionCount(const std::vector<int>& counts, int n, std::size_t 
 // replacer, so every creature cycle under a live or held Cyclone carries a DECLINE pin (the seed count doubles).
 // CONFOUNDERS (the hit keeps its decline pin):
 //   C1 a targeted cast trigger (Ulamog) with fewer targetable opposing permanents than it needs: it would take ours;
-//   C2 a legendary hit whose name we already control: the legend rule costs one copy (the base rule's own exception).
+//   C2 a legendary hit whose name we already control: the legend rule costs one copy (the base rule's own exception);
+//   C3 a control-exchange watcher on the battlefield, either side (enters_exchange_control_shared_type: Confusion in the
+//      Ranks): a creature entering hands its controller's choice of an exchange. USER 2027-01-02: "I can't think of any
+//      reason to decline honestly ... Maybe an example could be something weird with Confusion in the Ranks, but even then
+//      I would usually rather cast my creature".
 struct TakeFacts
 {
     bool creature_or_replacer = false;   // the hit is a creature, or an Unpredictable Cyclone (the list's only hit types)
     int  trigger_targets = 0;            // the hit's cast-trigger target count (0 = none)
     int  opp_targetable = 0;
     bool legend_dup = false;
+    bool exchange_watcher = false;       // C3
 };
 inline bool TakeReopen(const TakeFacts& f)
 {
-    return (f.trigger_targets > 0 && f.opp_targetable < f.trigger_targets) || f.legend_dup;
+    return (f.trigger_targets > 0 && f.opp_targetable < f.trigger_targets) || f.legend_dup || f.exchange_watcher;
 }
 inline bool TakeCandidate(const TakeFacts& f) { return f.creature_or_replacer; }
+
+// ---- P4 (spd-remand): CYCLONE'S SELF-REMAND -------------------------------------------------------------------------------
+// USER 2027-01-02: "I would probably prune unnecessary uses of remand on your own cards. This is generally a bad idea
+// except for specific cases. The top one would be remanding cyclers when they are cast by Cyclone. That is a good use of
+// Remand. Most other cases you should be able to hold it to slow the opponent and get the card anyway."
+// RULE: no Remand aimed at OUR OWN spell (a hand-cast rider, Remand on our own Remand, a Remand-only cast, a take-and-Remand
+// of a Cyclone walk hit), EXCEPT:
+//   (a) the walk hit is a DRAW CYCLER (card data: cycling_cost, not channel, not typecycling) and not a SURPLUS replacer
+//       (an Unpredictable Cyclone hit while one is already ours: its own cycle only walks to another Cyclone). Back in hand
+//       it cycles again under the Cyclone: another walk (Street Wraith for free, Curator of Mysteries for {U}).
+//   (b) an opposing counter targets our spell and its controller can HARD-CAST it again from untapped mana (USER 01-02:
+//       "Particularly if the Remand on the counter would not stop them from recasting it" ... "having mana to recast it
+//       is more what I was thinking of" -- an alternative-cost recast does NOT count);
+//   (c) an opposing counter targets our spell, carries value beyond the counter (a draw, an untap, another mode) and our
+//       spell is its ONLY target: Remanding our spell makes every target illegal, so the counter does not resolve at all
+//       (CR 608.2b) and its rider is lost (USER 01-02: "against dismiss or Cryptic Command where they chose counter +
+//       draw the spell may fizzle").
+// (b) and (c) are independent ORs. NO SITE OFFERS THEM TODAY: the duel's counter war never offers a counter at the
+// holder's own stack object (OpponentResponses.cpp ExchangeMenu: `t.ctrl == holder` is skipped), so the prune cannot remove
+// them; the predicates are here so the site that adds that option consults them (docs/design/duel-spd-remand.md 3).
+struct SelfRemandHit
+{
+    bool draw_cycler = false;        // cycling_cost && !cycling_is_channel && cycling_search_subtype.empty()
+    bool surplus_replacer = false;   // a Cyclone hit while a Cyclone is ours (CycloneDuel::SurplusCycloneHit)
+};
+inline bool SelfRemandKeepFreeCast(const SelfRemandHit& h) { return h.draw_cycler && !h.surplus_replacer; }
+struct CounterFacts
+{
+    bool targets_our_spell = false;   // the opposing counter targets the spell we would Remand
+    bool has_mana_cost = false;       // the counter can be HARD-cast at all (a printed mana cost)
+    int  hard_cost_mv = 0;            // its printed mana value (the hard cast)
+    int  opp_spare_mana = 0;          // the counter's controller's untapped mana NOW (the counter already paid)
+    bool extras = false;              // it does more than counter on resolution (draw, untap, delayed draw, another mode)
+    bool only_target_ours = false;    // every target it has is our spell (so it fizzles when our spell leaves the stack)
+};
+inline bool SelfRemandReopenRecast(const CounterFacts& f)
+{
+    return f.targets_our_spell && f.has_mana_cost && f.opp_spare_mana >= f.hard_cost_mv;
+}
+inline bool SelfRemandReopenFizzle(const CounterFacts& f)
+{
+    return f.targets_our_spell && f.extras && f.only_target_ours;
+}
+inline bool SelfRemandReopenVsCounter(const CounterFacts& f)
+{
+    return SelfRemandReopenRecast(f) || SelfRemandReopenFizzle(f);
+}
 }  // namespace spdprune

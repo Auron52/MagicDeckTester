@@ -1274,6 +1274,7 @@ enum Slot : int
     DUEL_CYC_ULAMOG_OPP,      // MTG_DUEL_CYC_ULAMOG_OPP  spd-prunecyc P1 (docs/design/duel-spd-prunecyc.md; USER 2027-01-02 "as many prunes as we can ... only open them up when there are confounding factors"): Ulamog's searched cast-trigger targets (Plan::cast_trigger_target_choice) keep only the OPPONENT's permanents (CycloneDuel::CastTriggerTargetRestrict), reopened when fewer than 2 opposing permanents are targetable or we control a graveyard-shuffle Eldrazi. A LOSSY provider prune: DEFAULT OFF until census + A/B + DPE + the USER
     DUEL_CYC_TAKE_FREE,       // MTG_DUEL_CYC_TAKE_FREE  spd-prunecyc P2: Unpredictable Cyclone's free cast of a walk hit is TAKEN (no decline pin) for every creature / replacer hit, reopened when an Ulamog's trigger would have to take our own permanents or a same-name legend of ours is out (CycloneDuel::FreeCastTakeDominated). A LOSSY provider prune: DEFAULT OFF
     EE_FCAST_WAVE_WINDOWS,    // MTG_EE_FCAST_WAVE_WINDOWS  spd-prunecyc P3: the prunes-ee Wave-windows rule (MTG_EE_WAVE_WINDOWS) applied ONLY inside forecast games (EE as the opponent model the other side forecasts). A LOSSY prune of the forecast model: DEFAULT OFF
+    DUEL_CYC_SELF_REMAND,     // MTG_DUEL_CYC_SELF_REMAND  spd-remand (docs/design/duel-spd-remand.md; USER 2027-01-02 "I would probably prune unnecessary uses of remand on your own cards ... The top one would be remanding cyclers when they are cast by Cyclone"): Cyclone's provider refuses every Remand aimed at its OWN spell (hand-cast rider, Remand on Remand, Remand-only cast, take-and-Remand of a walk hit) except a Cyclone walk hit that is a draw cycler and not a surplus Cyclone (CycloneDuel::AdmitRemandRider / AdmitRemandOnRemand / AdmitRemandOnFreeCast). A LOSSY provider prune: DEFAULT OFF until census + A/B + DPE + the USER
     COUNT
 };
 
@@ -2492,6 +2493,7 @@ inline const char* Name(int slot)
         "MTG_DUEL_CYC_ULAMOG_OPP",
         "MTG_DUEL_CYC_TAKE_FREE",
         "MTG_EE_FCAST_WAVE_WINDOWS",
+        "MTG_DUEL_CYC_SELF_REMAND",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
