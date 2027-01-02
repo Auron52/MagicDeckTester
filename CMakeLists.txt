@@ -433,6 +433,7 @@ add_executable(mtg-test
     test/unit/test_lifegain_instants.cpp
     test/unit/test_accomplished_alchemist.cpp
     test/unit/test_bottom_pref_order.cpp
+    test/unit/test_placeholder_hands.cpp
     test/unit/test_bottom_via_discard.cpp
     test/unit/test_karoo_tap_in_response.cpp
     test/unit/test_cont_unseen_pending.cpp
@@ -842,6 +843,12 @@ target_link_libraries(mtg-panglacial-test PRIVATE mtg-core doctest::doctest)
 add_executable(mtg-keepline-test EXCLUDE_FROM_ALL
     test/unit/cantrips_main.cpp test/unit/test_discard_keep_lines.cpp)
 target_link_libraries(mtg-keepline-test PRIVATE mtg-core doctest::doctest)
+# Name-only hands: the code that reads types, costs and colours of hand / library cards (docs/design/placeholder-card-reads.md).
+add_executable(mtg-placeholder-test EXCLUDE_FROM_ALL
+    test/unit/cantrips_main.cpp test/unit/test_placeholder_hands.cpp test/unit/test_planeswalkers_cost_folds.cpp
+    test/unit/test_extra_turns_permanents.cpp test/unit/test_burn_scry.cpp test/unit/test_coin_route.cpp
+    test/unit/test_flicker_rules.cpp test/unit/test_cipher.cpp test/unit/test_curses.cpp)
+target_link_libraries(mtg-placeholder-test PRIVATE mtg-core doctest::doctest)
 add_executable(mtg-orchard-prefix-test EXCLUDE_FROM_ALL
     test/unit/cantrips_main.cpp test/unit/test_orchard_prefix_pool.cpp test/unit/test_legend_keep_storage.cpp)
 target_link_libraries(mtg-orchard-prefix-test PRIVATE mtg-core doctest::doctest)

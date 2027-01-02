@@ -18,6 +18,7 @@
 #include "core/HeuristicDefaults.h"
 #include "core/OpponentDeck.h"
 #include "core/SpellEffects.h"
+#include "name_only.h"
 
 #include <algorithm>
 #include <string>
@@ -733,7 +734,7 @@ TEST_CASE("Planeswalkers buckets preserve Season and the mana floor before Oath 
     int num = 1;
     for (const char* name : {"Forest", "Reflecting Pool", "Vivid Creek", "Birds of Paradise",
                              "Doubling Season", "Chandra Nalaar", "Oath of Liliana"})
-    { s.players[0].hand.push_back(FCard(name, num++)); }
+    { s.players[0].hand.push_back(NameOnly(name, num++)); }
     const auto rank = PlaneswalkersProvider::BucketShedOrder(s);
     REQUIRE(rank.size() == 7);
     CHECK(rank.front() == 6);
@@ -746,8 +747,8 @@ TEST_CASE("Planeswalkers buckets preserve Season and the mana floor before Oath 
 TEST_CASE("Planeswalkers buckets discard a stranded Pool before live walkers")
 {
     GameState s = WithProv(FBase());
-    s.players[0].hand = {FCard("Reflecting Pool", 1), FCard("Ral Zarek", 2), FCard("Doubling Season", 3),
-                         FCard("Birds of Paradise", 4), FCard("Oath of Nissa", 5)};
+    s.players[0].hand = {NameOnly("Reflecting Pool", 1), NameOnly("Ral Zarek", 2), NameOnly("Doubling Season", 3),
+                         NameOnly("Birds of Paradise", 4), NameOnly("Oath of Nissa", 5)};
     const auto rank = PlaneswalkersProvider::BucketShedOrder(s);
     REQUIRE(rank.size() == 5);
     CHECK(rank.front() == 0); // Birds is not another LAND for Pool
@@ -761,7 +762,7 @@ TEST_CASE("Planeswalkers discard evidence fan retains every legal bucket candida
         ~ArmRestore() { heurarm::t_arm[heurarm::PW_DISCARD_FAN] = saved; }
     } restore;
     GameState s = WithProv(FBase());
-    s.players[0].hand = {FCard("Oath of Liliana", 1), FCard("Ral Zarek", 2), FCard("Forest", 3)};
+    s.players[0].hand = {NameOnly("Oath of Liliana", 1), NameOnly("Ral Zarek", 2), NameOnly("Forest", 3)};
     s.players[0].hand[0].m_is_staged = true;
     const std::vector<std::string> required{"Ral Zarek"};
     const auto full = FProv().CleanupDiscardShedOrder(s, &required);
@@ -786,8 +787,8 @@ TEST_CASE("Planeswalkers bucket duplicates are live and stay ahead of surplus ma
     FPutWalker(s, "Ral Zarek", 20, 4);
     Permanent oath; oath.card = FCard("Oath of Nissa", 21); oath.controller_index = oath.owner_index = 0;
     s.battlefield.push_back(oath);
-    s.players[0].hand = {FCard("Ral Zarek", 30), FCard("Forest", 31), FCard("Oath of Nissa", 32),
-                         FCard("Karn Liberated", 33)};
+    s.players[0].hand = {NameOnly("Ral Zarek", 30), NameOnly("Forest", 31), NameOnly("Oath of Nissa", 32),
+                         NameOnly("Karn Liberated", 33)};
     const auto rank = PlaneswalkersProvider::BucketShedOrder(s);
     REQUIRE(rank.size() == 4);
     CHECK(rank.front() == 1);
@@ -816,7 +817,7 @@ TEST_CASE("Planeswalkers buckets rank Ral first except a castable lethal Chandra
 TEST_CASE("Planeswalkers bucket discard keeps staged and required-piece protections")
 {
     GameState s = WithProv(FBase());
-    s.players[0].hand = {FCard("Oath of Liliana", 1), FCard("Ral Zarek", 2), FCard("Forest", 3)};
+    s.players[0].hand = {NameOnly("Oath of Liliana", 1), NameOnly("Ral Zarek", 2), NameOnly("Forest", 3)};
     s.players[0].hand[0].m_is_staged = true;
     const auto staged = FProv().CleanupDiscardCandidates(s, nullptr);
     REQUIRE(staged.size() == 1);
@@ -836,19 +837,19 @@ TEST_CASE("Planeswalkers buckets keep unrestricted green beside Beacon")
         Permanent p; p.card = FCard("Mountain", i); p.controller_index = p.owner_index = 0;
         s.battlefield.push_back(p);
     }
-    s.players[0].hand = {FCard("Interplanar Beacon", 20), FCard("Forest", 21), FCard("Doubling Season", 22)};
+    s.players[0].hand = {NameOnly("Interplanar Beacon", 20), NameOnly("Forest", 21), NameOnly("Doubling Season", 22)};
     auto rank = PlaneswalkersProvider::BucketShedOrder(s);
     REQUIRE(rank.size() == 3);
     CHECK(rank.front() == 0); // Beacon's coloured output cannot pay Season's G.
-    s.players[0].hand[0] = FCard("Reflecting Pool", 20);
-    s.players[0].hand[2] = FCard("Oath of Nissa", 22);
+    s.players[0].hand[0] = NameOnly("Reflecting Pool", 20);
+    s.players[0].hand[2] = NameOnly("Oath of Nissa", 22);
     Permanent beacon; beacon.card = FCard("Interplanar Beacon", 23); beacon.controller_index = beacon.owner_index = 0;
     s.battlefield.push_back(beacon);
     rank = PlaneswalkersProvider::BucketShedOrder(s);
     REQUIRE(rank.size() == 3);
     CHECK(rank.front() == 1); // Pool reflects Beacon's colours as unrestricted mana.
     s.battlefield.pop_back();
-    s.players[0].hand.push_back(FCard("Interplanar Beacon", 23));
+    s.players[0].hand.push_back(NameOnly("Interplanar Beacon", 23));
     rank = PlaneswalkersProvider::BucketShedOrder(s);
     CHECK(std::find(rank.begin(), rank.end(), 3) < std::find(rank.begin(), rank.end(), 0));
 }
@@ -863,8 +864,8 @@ TEST_CASE("Planeswalkers bucket overflow retains hand-duplicate classification")
     }
     Permanent oath; oath.card = FCard("Oath of Nissa", 20); oath.controller_index = oath.owner_index = 0;
     s.battlefield.push_back(oath);
-    s.players[0].hand = {FCard("Ral Zarek", 21), FCard("Ral Zarek", 22),
-                         FCard("Teferi, Time Raveler", 23), FCard("Kaya, Orzhov Usurper", 24)};
+    s.players[0].hand = {NameOnly("Ral Zarek", 21), NameOnly("Ral Zarek", 22),
+                         NameOnly("Teferi, Time Raveler", 23), NameOnly("Kaya, Orzhov Usurper", 24)};
     const auto rank = PlaneswalkersProvider::BucketShedOrder(s);
     REQUIRE(rank.size() == 4);
     CHECK(rank.front() == 1);

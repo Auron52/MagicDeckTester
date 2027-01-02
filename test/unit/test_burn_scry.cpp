@@ -15,6 +15,7 @@
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
 #include "core/SpellEffects.h"
+#include "name_only.h"
 
 #include <set>
 #include <string>
@@ -76,7 +77,7 @@ GameState Board(int mountains, const std::vector<std::string>& hand, const Decis
         s.battlefield.push_back(p);
     }
     int n = 6200;
-    for (const std::string& h : hand) { s.players[0].hand.push_back(CardBs(h, n++)); }
+    for (const std::string& h : hand) { s.players[0].hand.push_back(NameOnly(h, n++)); }
     s.m_provider = prov;
     return s;
 }
@@ -85,7 +86,7 @@ std::vector<Card> Look(const std::vector<std::string>& names)
 {
     std::vector<Card> out;
     int n = 6300;
-    for (const std::string& nm : names) { out.push_back(CardBs(nm, n++)); }
+    for (const std::string& nm : names) { out.push_back(NameOnly(nm, n++)); }
     return out;
 }
 
@@ -174,17 +175,17 @@ TEST_CASE("burn scry: the firm verdicts")
 {
     BsArm arm(1, 1, 1);
     const GameState s = Board(3, {}, &Cb());
-    CHECK(Cb().ScryVerdict(s, CardBs("Lightning Bolt", 1)) == 1);
-    CHECK(Cb().ScryVerdict(s, CardBs("Chain Lightning", 1)) == 1);
-    CHECK(Cb().ScryVerdict(s, CardBs("Rift Bolt", 1)) == -1);
-    CHECK(Cb().ScryVerdict(s, CardBs("Goblin Fireslinger", 1)) == -1);
-    CHECK(Cb().ScryVerdict(s, CardBs("Mountain", 1)) == -1);       // three lands, goal 3: not two over
+    CHECK(Cb().ScryVerdict(s, NameOnly("Lightning Bolt", 1)) == 1);
+    CHECK(Cb().ScryVerdict(s, NameOnly("Chain Lightning", 1)) == 1);
+    CHECK(Cb().ScryVerdict(s, NameOnly("Rift Bolt", 1)) == -1);
+    CHECK(Cb().ScryVerdict(s, NameOnly("Goblin Fireslinger", 1)) == -1);
+    CHECK(Cb().ScryVerdict(s, NameOnly("Mountain", 1)) == -1);       // three lands, goal 3: not two over
     const GameState flood = Board(5, {}, &Cb());
-    CHECK(Cb().ScryVerdict(flood, CardBs("Mountain", 1)) == 0);    // five lands, goal 3
+    CHECK(Cb().ScryVerdict(flood, NameOnly("Mountain", 1)) == 0);    // five lands, goal 3
     const GameState fig = Board(5, {"Figure of Destiny"}, &Cb());
-    CHECK(Cb().ScryVerdict(fig, CardBs("Mountain", 1)) == -1);     // Figure sinks the mana
+    CHECK(Cb().ScryVerdict(fig, NameOnly("Mountain", 1)) == -1);     // Figure sinks the mana
     BsArm off(1, 0, 1);
-    CHECK(Cb().ScryVerdict(s, CardBs("Lightning Bolt", 1)) == -1);
+    CHECK(Cb().ScryVerdict(s, NameOnly("Lightning Bolt", 1)) == -1);
 }
 
 TEST_CASE("burn scry: the order prune offers one order per kept set, the rule's")
@@ -232,7 +233,7 @@ TEST_CASE("burn scry: Midrange Burn shares the rule")
     const std::vector<Card> look = Look({"Skewer the Critics", "Mountain"});
     CHECK(Mb().TopDispositionPick(m, look, LookKind::Scry, -1).top_order
           == Cb().TopDispositionPick(c, look, LookKind::Scry, -1).top_order);
-    CHECK(Mb().ScryVerdict(m, CardBs("Lightning Bolt", 1)) == 1);
+    CHECK(Mb().ScryVerdict(m, NameOnly("Lightning Bolt", 1)) == 1);
     // Chandra (4) on three lands: the goal is 4, the Mountain stays and goes first; Skewer (spectacle 1) stays.
     CHECK(Mb().TopDispositionPick(m, look, LookKind::Scry, -1).top_order == std::vector<int>{ 1, 0 });
 }
