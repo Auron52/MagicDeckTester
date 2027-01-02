@@ -169,26 +169,28 @@ bool ActivatedMaze(const GameState& g, int maze)
 }
 }   // namespace
 
-TEST_CASE("Maze's End F5 (gi40): the usual payment strands Maze's End's {3}; the joint payment pays the line")
+TEST_CASE("Maze's End F5 (gi40): the Summit and Maze's End's {3} are both paid, by the joint payment or the line payer")
 {
     LoadF5Cards();
     int maze = 0, summit = 0;
     const GameState s = Gi40Board(maze, summit);
     const TurnSolver::Plan p = Gi40Plan(s, maze, summit);
 
-    // Lever OFF: the Summit's usual payment leaves two sources for the {3} -- the activation is dropped, both worlds.
+    // Lever OFF: the Summit's usual payment leaves two sources for the {3}. The line payer then re-pays the line with two
+    // lands feeding Baldur's Gate ({2} -> one mana per other Gate). Until it could feed a scaled land from two lands it
+    // gave this line up, and the activation was dropped in both worlds.
     {
         const F5Arm off(heurarm::OWED_ACTS_JOINT_PAY, 0);
         GameState roll = s;
         TurnSolver::ApplyPlan(roll, p, /*is_pre_combat=*/true);
         CHECK(F5Find(roll, summit) != nullptr);
-        CHECK_FALSE(ActivatedMaze(roll, maze));
+        CHECK(ActivatedMaze(roll, maze));
         AIEngine eng(MulliganProfile::DefaultProfile(), 3, 20);
         MtgTestSeam::CommitPhasePlan(eng, p, true);
         GameState ex = s;
         eng.TakeTurn(ex, true, F5ResolveAll);
         CHECK(F5Find(ex, summit) != nullptr);
-        CHECK_FALSE(ActivatedMaze(ex, maze));
+        CHECK(ActivatedMaze(ex, maze));
     }
     // Lever ON (the default): the Summit is cast AND Maze's End is activated (back in hand, Azorius fetched).
     {
@@ -246,7 +248,7 @@ TurnSolver::Plan ExplPlan(const GameState& s, int maze)
     return p;
 }
 
-TEST_CASE("Maze's End F5: a single cheap cast strands the activation; joint pays; no joint when nothing strands")
+TEST_CASE("Maze's End F5: a single cheap cast and the activation are both paid; no joint when nothing strands")
 {
     LoadF5Cards();
     int maze = 0;
@@ -257,7 +259,7 @@ TEST_CASE("Maze's End F5: a single cheap cast strands the activation; joint pays
             const F5Arm off(heurarm::OWED_ACTS_JOINT_PAY, 0);
             GameState roll = s;
             TurnSolver::ApplyPlan(roll, p, /*is_pre_combat=*/true);
-            CHECK_FALSE(ActivatedMaze(roll, maze));
+            CHECK(ActivatedMaze(roll, maze));   // the line payer's own payment (see gi40)
         }
         GameState roll = s;
         TurnSolver::ApplyPlan(roll, p, /*is_pre_combat=*/true);
@@ -362,7 +364,7 @@ TEST_CASE("Maze's End F5 (d0 s173192 gi191): a TRAILING step strands a later one
         const F5Arm off(heurarm::OWED_ACTS_JOINT_PAY, 0);
         GameState roll = s;
         TurnSolver::ApplyPlan(roll, p, /*is_pre_combat=*/true);
-        CHECK_FALSE(ActivatedMaze(roll, maze));
+        CHECK(ActivatedMaze(roll, maze));   // the line payer's own payment (see gi40)
     }
     GameState roll = s;
     TurnSolver::ApplyPlan(roll, p, /*is_pre_combat=*/true);
