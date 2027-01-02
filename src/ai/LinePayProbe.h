@@ -280,6 +280,7 @@ struct WalkFrame
     WalkFrame& operator=(const WalkFrame&) = delete;
 };
 bool WalkPass2Active();   // a walk LiveScope is on top: a nested walk wrapper calls straight through
+int LiveTop();            // the innermost live apply: 0 none (or it may not restart), 1 it may restart, 2 anything else
 bool Busy();              // the backtracker is computing (nothing records)
 void NoteWalkPass2(bool count_only);
 void NoteWalkResult(bool native_ok, bool ok, int restarts);

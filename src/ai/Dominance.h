@@ -645,7 +645,7 @@ static_assert(sizeof(Player) == 240,
 // FUTURE-DETERMINING (an owed extra turn; the turns-taken count every same-turn stamp reads through
 // TurnSeq) -- FOLDED in Build(), value-gated (both counts 0 for every deck without an extra-turn card).
 // `deck_has_extra_turn`, `deck_has_gy_shuffle`, `deck_has_annihilator`, `deck_has_cast_target_trigger` are
-// DECK CONSTANTS stamped once in StampDeckTraits -- nothing to fold. `gy_shuffle_batch` /
+// DECK CONSTANTS stamped once in StampDeckTraits -- nothing to fold (`deck_library_ids` likewise). `gy_shuffle_batch` /
 // `pending_gy_shuffles[2]` are 0 outside one simultaneous event (GyShuffleBatch), never live at a
 // snapshot -- nothing to fold.
 // +0 bytes (2026-11-03, Shadowborn INT-2): `deck_has_morbid`, `deck_has_count_anthem`, `deck_has_demon_triggers`

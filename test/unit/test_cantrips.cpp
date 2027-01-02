@@ -4532,3 +4532,74 @@ TEST_CASE("Cantrips native-window twins: the fold keeps the pick and the win tur
     }
     CHECK(saved);
 }
+
+// MTG_SIMKEY_SHUFFLE_IDS: two boards equal by name that hold different COPIES shuffle into different draws, so a deck that
+// can shuffle keys them apart; a deck that cannot keeps one key.
+TEST_CASE("Simulation key: card numbers count exactly where a later shuffle can read them")
+{
+    auto a = CBOnline();
+    a.players[0].hand = {CC("Opt",501)};
+    CL(a.players[0].library,{CC("Island",601),CC("Opt",502),CC("Mountain",603)});
+    auto b = a;   // the other Opt was drawn
+    b.players[0].hand = {CC("Opt",502)};
+    CL(b.players[0].library,{CC("Island",601),CC("Opt",501),CC("Mountain",603)});
+    auto h = a;   // same library, another copy in hand: matters only where a hand card can go back
+    h.players[0].hand = {CC("Opt",503)};
+    const auto same = [&](const GameState& x, const GameState& y, int bits)
+    {
+        GameState p = x, q = y;
+        p.deck_library_ids = q.deck_library_ids = static_cast<std::uint8_t>(bits);
+        return TurnSolver::SimKeyDigestForTest(p) == TurnSolver::SimKeyDigestForTest(q);
+    };
+    const bool was_on = SearchShuffleEnabled();
+    REQUIRE(was_on);
+    heurarm::t_arm[heurarm::SIMKEY_SHUFFLE_IDS] = 1;
+    CHECK(same(a,b,0));
+    CHECK_FALSE(same(a,b,CardDefinition::kShuffles));
+    CHECK(same(a,h,CardDefinition::kShuffles));
+    CHECK_FALSE(same(a,h,CardDefinition::kShuffles | CardDefinition::kHandReturns));
+    heurarm::t_arm[heurarm::SIMKEY_SHUFFLE_IDS] = 0;
+    CHECK(same(a,b,CardDefinition::kShuffles));
+    heurarm::t_arm[heurarm::SIMKEY_SHUFFLE_IDS] = -1;
+    const auto bits = [](const char* name)
+    { const auto* d = CardDatabase::Instance().Lookup(name); REQUIRE(d); return static_cast<int>(d->library_id_bits); };
+    CHECK(bits("Ponder") == CardDefinition::kShuffles);
+    CHECK((bits("Brainstorm") & CardDefinition::kHandReturns) != 0);
+    CHECK(bits("Lightning Bolt") == 0);
+}
+
+// MTG_WINDOW_MEMO: a repeated native window takes its recorded end board and charges what running it again would have.
+TEST_CASE("Cantrips native-window memo: same pick, same win turn, same units")
+{
+    HumanPlaySuppress autonomous;
+    CBArm arm(true,true,true,true);
+    for (int variant : {0,1,2})
+    for (int depth : {1,2})
+    {
+        CAPTURE(variant); CAPTURE(depth);
+        auto s = CBOnline(); s.stack_rules_observable = true;
+        s.phase = Phase::PreCombatMain; s.step = Step::MainPhase;
+        s.players[0].hand = {CC("Opt",501),CC("Ponder",502),CC("Lightning Bolt",503)};
+        if (variant == 1) { s.players[0].hand.push_back(CC("Brainstorm",504)); }
+        if (variant == 2) { s.players[1].life = 9; }
+        CL(s.players[0].library,{CC("Island",601),CC("Lightning Bolt",602),CC("Mountain",603),CC("Opt",604),
+                                 CC("Island",605),CC("Lightning Bolt",606),CC("Island",607),CC("Mountain",608)});
+        const auto run = [&](int memo, int& win, long long& used)
+        {
+            heurarm::t_arm[heurarm::WINDOW_MEMO] = static_cast<std::int8_t>(memo);
+            TurnSolver::ClearPerGameCaches(); BeginMainPreparationDecisionForTest();
+            SearchBudget budget(0);
+            const long long w0 = gamework::t_used;
+            auto plan = TurnSolver::SolveWithLookahead(s,true,depth,s.turn_number + 3,&budget,true,false,nullptr,&win);
+            used = gamework::t_used - w0;
+            heurarm::t_arm[heurarm::WINDOW_MEMO] = -1;
+            return plan;
+        };
+        int w0 = 0, w1 = 0; long long u0 = 0, u1 = 0;
+        const auto off = run(0,w0,u0), on = run(1,w1,u1);
+        CHECK(w0 == w1);
+        CHECK(off == on);
+        CHECK(u0 > 0);
+        CHECK(u1 == u0);
+    }
+}

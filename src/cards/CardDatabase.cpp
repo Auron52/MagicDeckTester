@@ -271,6 +271,26 @@ static void EnterDoublerReviewFromJson(const json& entry, const std::unordered_s
 }
 // CardDefinition::blink_fungible_sig and blink_value_class (see the header). Reviewed keys: each one's enter / leave
 // behaviour reads nothing of the permanent's own colour, cost, P/T or subtypes, and its value class.
+// CardDefinition::library_id_bits (see the header).
+static std::uint8_t LibraryIdBitsFromJson(const json& entry)
+{
+    const std::string raw = entry.value("oracle_text", std::string());
+    std::string t; t.reserve(raw.size());
+    int note = 0;
+    for (const char c : raw)
+    {
+        if (c == '[') { ++note; }
+        else if (c == ']' && note > 0) { --note; }
+        else if (note == 0) { t += c; }
+    }
+    const auto has = [&](const char* s) { return t.find(s) != std::string::npos; };
+    std::uint8_t bits = 0;
+    if (has("huffle") || (has("earch") && has("ibrar"))) { bits |= CardDefinition::kShuffles; }
+    if (has("hand on top of") || has("hand into")) { bits |= CardDefinition::kHandReturns; }
+    if (has("owner's library") || has("into their library") || has("into your library"))
+    { bits |= CardDefinition::kHandReturns | CardDefinition::kBoardReturns; }
+    return bits;
+}
 static void BlinkFungibleFromJson(const json& entry, std::uint64_t& sig, std::uint8_t& value_class)
 {
     sig = 0; value_class = 0;
@@ -773,6 +793,7 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
         EnterDoublerReviewFromJson(entry, doubler_reviewed_cards, doubler_reviewed_keywords,
                                    def.enter_doubler_reviewed, def.enter_doubler_unreviewed_why);
         BlinkFungibleFromJson(entry, def.blink_fungible_sig, def.blink_value_class);
+        def.library_id_bits = LibraryIdBitsFromJson(entry);
         def.ml_commute_land = MlCommuteLandFromJson(entry);
         DupLegendBytesFromJson(entry, def.dup_legend_inert, def.watch_free);
         {

@@ -2786,6 +2786,13 @@ LiveScope::LiveScope(bool allow, int kind) : st(nullptr)
     t_live.push_back(st);
     if (allow && kind == 0) { S().live_applies.fetch_add(1, std::memory_order_relaxed); }
 }
+int LiveTop()
+{
+    if (Busy()) { return 2; }
+    if (t_live.empty()) { return 0; }
+    const LiveState& l = *t_live.back();
+    return !l.pins.empty() || !l.next.empty() || l.parent != nullptr || l.kind != 0 || l.demand_done ? 2 : l.allow ? 1 : 0;
+}
 int LiveScope::Restarts() const { return st != nullptr ? st->restarts : 0; }
 void LiveScope::SetEntry(const GameState* entry)
 { if (st != nullptr) { st->entry = entry; st->entry_epoch = t_hidden_epoch; } }

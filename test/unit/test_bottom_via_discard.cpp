@@ -8,7 +8,6 @@
 // Both are heurarm slots, set here through the thread's arm exactly as a batch job's flags block sets them.
 #include <doctest/doctest.h>
 
-#include "ai/TurnSolver.h"
 #include "ai/AIEngine.h"
 #include "ai/BottomKeepTarget.h"
 #include "ai/DecisionProviders.h"
@@ -108,7 +107,6 @@ std::vector<int> SequentialCleanupPicks(GameState s, const MulliganProfile& prof
 std::vector<int> RunBottom(const MulliganProfile& prof, GameState s, int n, int* trials = nullptr,
                            std::vector<std::vector<int>>* trial_libs = nullptr, GameState* out = nullptr)
 {
-    TurnSolver::ClearPerGameCaches();   // each call is a game's start: a warm cache saves budget and may move a budgeted pick
     AIEngine eng(prof, 1, 1);
     int count = 0;
     eng.SetBottomTrialObserver([&](const GameState& t)

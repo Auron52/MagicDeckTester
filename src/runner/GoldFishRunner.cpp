@@ -2205,6 +2205,7 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
     // would find nothing (the deck_has_attack_threshold reasoning), so over-arming is merely slower.
     {
         bool gy = false, ann = false, triad = false, stack = false;
+        std::uint8_t lib_ids = 0;
         for (const std::vector<Card>* zone : { &deck.mainboard, &deck.sideboard })
         {
             for (const Card& c : *zone)
@@ -2212,6 +2213,7 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                 const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
                 if (!d) { continue; }
                 gy  = gy  || d->params.put_into_graveyard_shuffles_graveyard;
+                lib_ids |= d->library_id_bits;
                 ann = ann || d->params.annihilator > 0;
                 triad = triad || d->params.upkeep_triad_exile_free_play
                                || d->params.cumulative_upkeep_add_red > 0;
@@ -2227,6 +2229,7 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
         state.triad_rules_observable = triad;
         state.stack_rules_observable = stack;
         state.deck_has_gy_shuffle  = gy;
+        state.deck_library_ids     = (lib_ids & CardDefinition::kShuffles) != 0 ? lib_ids : std::uint8_t{0};
         state.deck_has_annihilator = ann;
     }
     // Unpredictable Cyclone's cycling-draw replacement: MAINBOARD ONLY (it changes what a cycle does, a
@@ -3466,6 +3469,7 @@ void GoldFishRunner::StampReachableOpponentRules(GameState& state, const Decklis
     state.deck_has_free_turn = state.deck_has_free_turn || rules.deck_has_free_turn;
     state.deck_has_gy_equipment_return = state.deck_has_gy_equipment_return || rules.deck_has_gy_equipment_return;
     state.deck_has_gy_shuffle = state.deck_has_gy_shuffle || rules.deck_has_gy_shuffle;
+    state.deck_library_ids |= rules.deck_library_ids;
     state.deck_has_islandize = state.deck_has_islandize || rules.deck_has_islandize;
     state.deck_has_land_type_grant = state.deck_has_land_type_grant || rules.deck_has_land_type_grant;
     state.deck_has_land_ability_loss = state.deck_has_land_ability_loss || rules.deck_has_land_ability_loss;

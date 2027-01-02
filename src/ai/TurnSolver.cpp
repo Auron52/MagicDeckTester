@@ -10469,13 +10469,14 @@ struct Dumper
 inline Dumper g_dumper;
 
 // A nested leaf (a rollout inside a rollout) must not overwrite what the outermost one measured.
+inline thread_local unsigned long long t_writes = 0;   // publishes on this thread (winmemo: did this window publish?)
 inline void Publish(long long v)
 {
-    t_tb = v;
+    t_tb = v; ++t_writes;
     if (v != kInvalid) { g_published.fetch_add(1, std::memory_order_relaxed); }
     else               { t_life = kInvalid; }
 }
-inline void PublishLife(long long v) { t_life = v; }
+inline void PublishLife(long long v) { t_life = v; ++t_writes; }
 
 // EQUAL-WIN-TURN INF-LIFE PREFERENCE (MTG_INFLIFE_WINTIE, default ON; =0 = measurement arm;
 // USER-QUEUED 2026-09-05, closing the ledger's OPEN item). Between two root candidates whose
@@ -36358,7 +36359,7 @@ struct CondemnSuppressGuard   // save/restore, so nested guards cannot clear an 
 // `pb_lazy` (MTG_PB_LAZY_CANDS; see PbLazyLayout): SolveWithLookahead's own request to hold the put-back
 // clone block lazily. nullptr everywhere else.
 struct PbLazyLayout;
-struct NativeMainCompleted {};
+struct NativeMainCompleted { NativeMainCompleted(); };   // the constructor marks the unwinding for winmemo::Window
 
 // MTG_PREP_REPLAY_AUDIT=1 (diagnostic, default off; see KEPT ENDPOINT BOARDS in MainPreparationPlans): does a script
 // replay move any budget, work or witness counter, i.e. anything that skipping it would not repeat? Snapshots them
@@ -36479,8 +36480,8 @@ static bool NativeWindowClosesOfferProbe()
 static void RunNativeMainContinuation(const GameState& state, bool pre,
     const std::function<void(const TurnSolver::Plan&)>& apply);
 
-// THE NATIVE-WINDOW TWIN FOLD (MTG_NATIVE_WINDOW_TWIN_FOLD, heurarm slot NATIVE_WINDOW_TWIN_FOLD, DEFAULT ON; =0 scores
-// every candidate). On an owned-stack deck a cast that leaves the stack non-empty opens a native priority window:
+// THE NATIVE-WINDOW TWIN FOLD (MTG_NATIVE_WINDOW_TWIN_FOLD, heurarm slot NATIVE_WINDOW_TWIN_FOLD, DEFAULT OFF: its verify
+// mode found twins whose post-apply states differ, and it moves a Cantrips bottoming pick). On an owned-stack deck a cast that leaves the stack non-empty opens a native priority window:
 // RunNativeMainContinuation searches the rest of this main from the announced board and the apply ends with
 // NativeMainCompleted, so NO later action of the plan that announced the cast ever runs. Two candidates of one list whose
 // applies reach the same announced board are therefore one line: {Ponder}, {Ponder, Opt} and {Ponder, Opt, Bolt} all
@@ -36497,7 +36498,7 @@ namespace nwtwin
 {
 inline bool On()
 {
-    static const bool s_env = EnvOn("MTG_NATIVE_WINDOW_TWIN_FOLD", true);   // DEFAULT ON; =0 disables
+    static const bool s_env = EnvOn("MTG_NATIVE_WINDOW_TWIN_FOLD");   // DEFAULT OFF: not proven an identity (see above)
     return heurarm::Flag(heurarm::NATIVE_WINDOW_TWIN_FOLD, s_env);
 }
 inline bool VerifyOn() { static const bool v = EnvOn("MTG_NATIVE_WINDOW_TWIN_VERIFY"); return v; }
@@ -91348,10 +91349,13 @@ static void ApplyLogCast(const GameState& state, const CardDefinition& def, int 
                                  logged_x, ApplyLogCastTargets(state, def, riders, enchant_target, tutor_target, soulfire));
 }
 
+static std::string ScalarStateDiffForDiagnostics(const GameState& stored, const GameState& now);
 static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, const TurnSolver::Plan& plan_in,
                                 bool is_pre_combat, std::vector<Action>* out_breakpoint, BpPrefixSnap* bp_capture,
                                 const BpPrefixSnap* bp_resume, int caller_line, int m2_seen0, int* m2_seen_out,
                                 bool* passive_complete, TurnSolver::PassiveBreakpointRecords* passive_events);
+static void NativeMainCompletedSeen();   // winmemo::t_completed, declared below
+
 
 // One attempt of an apply (ApplyPlanDirect below is the line payer's restart loop around it).
 static void ApplyPlanDirectOnce(GameState& state, const TurnSolver::Plan& plan_in, bool is_pre_combat,
@@ -91435,6 +91439,7 @@ try
 
 catch (const NativeMainCompleted&)
 {
+    NativeMainCompletedSeen();
     // The replacement continuation already owns the rest of this main. Every
     // old plan scope has unwound; no old trailing activation or deferred work runs.
 }
@@ -91834,6 +91839,267 @@ struct Memo
     }
 };
 }   // namespace atkrel
+
+// THE NATIVE-WINDOW MEMO (MTG_WINDOW_MEMO, heurarm slot WINDOW_MEMO; DEFAULT OFF while it is measured). A cast that leaves
+// the stack non-empty on an owned-stack deck opens a native priority window: the rest of this main is searched from the
+// announced board and applied, and the apply ends there (NativeMainCompleted). In one decision the same announced board
+// is reached again and again (by re-applies of one candidate, by sibling candidates, by other passes), and each time the
+// whole chain of windows was walked, replayed and applied again. The continuation is a function of the announced board and
+// the context it runs in, so a repeat takes the recorded END BOARD and output channels.
+// THE KEY IS THE WHOLE BOARD (boardid::BoardsEqual: every GameState member, card numbers and library order included) plus
+// the context (Ctx). THE WORK IS CHARGED AGAIN: a hit charges the units, and counts the priced work, that running the
+// window again would have cost, so the decision's budget buys the same search; what falls is the time each unit takes.
+// (The first run is colder than a re-run: what it spent filling the endpoint memos a re-run hits is subtracted, Cold.)
+// NOT STORED: a window some budget test cut part-way, one whose charge went to another budget, a dropped cast under a live
+// line payer (the payer may re-choose an earlier payment there). NOT SERVED: where the charge would cross a limit the
+// re-run could have been cut at.
+// MTG_WINDOW_MEMO_VERIFY=1 (diagnostic): serve nothing, run every would-be hit and compare board, channels and charge.
+// MTG_WINDOW_MEMO_STATS=1 (print-only): totals at exit. Cleared per decision epoch and per game; a ring per thread.
+namespace winmemo
+{
+inline bool VerifyOn() { static const bool v = EnvOn("MTG_WINDOW_MEMO_VERIFY"); return v; }
+inline bool StatsOn() { static const bool v = EnvOn("MTG_WINDOW_MEMO_STATS"); return v; }
+inline bool On()
+{
+    static const bool s_env = EnvOn("MTG_WINDOW_MEMO");   // DEFAULT OFF while it is measured
+    return VerifyOn() || heurarm::Flag(heurarm::WINDOW_MEMO, s_env);
+}
+// The work a stored window did that a re-run of it would not (misses of the per-decision endpoint memos).
+struct Tally { long long units = 0; atkrel::Work w; };
+static thread_local Tally t_cold;
+static thread_local int t_depth = 0;   // recording windows open on this thread
+static void AddWork(atkrel::Work& a, const atkrel::Work& b, long long sign)
+{
+    for (int k = 0; k < workctr::kKinds; ++k) { a.n[k] += sign * b.n[k]; }
+    a.priced += sign * b.priced;
+    a.gw_used += sign * b.gw_used; a.dw_used += sign * b.dw_used;
+}
+struct Cold
+{
+    const bool on = t_depth > 0;
+    Tally c0; atkrel::Work w0;
+    Cold() { if (on) { c0 = t_cold; w0 = atkrel::Work::Now(); } }
+    void Stored()   // the memo this work filled will answer next time
+    {
+        if (!on) { return; }
+        t_cold = c0;
+        AddWork(t_cold.w, atkrel::Work::Delta(w0, atkrel::Work::Now()), 1);
+    }
+};
+// The channels a host reads after the apply, as absolute values. Compared at entry too (Ctx), so a recorded exit value is
+// what a run from THIS entry leaves.
+struct Chan
+{
+    int cands = 0, demoted = 0, dlen0 = 0, seen = 0, latent = 0, chain_ci = 0, distinct = 0, look = 0, cont_depth = 0;
+    std::uint64_t scoped = 0, canon_drop = 0;
+    bool has_empty = false, pb_ok = false, interrupted = false;
+    std::vector<int> lens;
+    std::vector<std::pair<int, int>> pb;
+    bool operator==(const Chan&) const = default;
+    void Take()
+    {
+        cands = g_bp_cands_last; demoted = g_bp_demoted_last; dlen0 = g_bp_base_dlen0; seen = g_bp_seen_last;
+        latent = g_bp_seen_latent; chain_ci = g_bp_chain_ci_last; distinct = g_bp_cands_fp_distinct;
+        look = g_look_top_resolved; cont_depth = g_bp_continuation_depth;
+        scoped = g_bp_scoped_mask; canon_drop = g_bp_canon_drop_mask;
+        has_empty = g_bp_cands_has_empty; pb_ok = g_bp_cands_pb_ok; interrupted = g_bp_derive_interrupted;
+        lens = g_bp_base_lens; pb = g_bp_cands_pb;
+    }
+    void Put() const
+    {
+        g_bp_cands_last = cands; g_bp_demoted_last = demoted; g_bp_base_dlen0 = dlen0; g_bp_seen_last = seen;
+        g_bp_seen_latent = latent; g_bp_chain_ci_last = chain_ci; g_bp_cands_fp_distinct = distinct;
+        g_look_top_resolved = look;
+        g_bp_scoped_mask = scoped; g_bp_canon_drop_mask = canon_drop;
+        g_bp_cands_has_empty = has_empty; g_bp_cands_pb_ok = pb_ok; g_bp_derive_interrupted = interrupted;
+        g_bp_base_lens = lens; g_bp_cands_pb = pb;
+    }
+};
+// The monotonic counters a host reads by difference.
+struct Mono
+{
+    static constexpr int kN = 20;
+    std::uint64_t v[kN] = {};
+    bool operator==(const Mono&) const = default;
+    template <class Fn> static void Each(Fn fn)
+    {
+        int i = 0;
+        const auto one = [&](auto& x) { fn(i++, x); };
+        one(g_fs_trunc_events); one(g_condemn_drops); one(g_dropped_cast_count); one(g_lt_cut_reads);
+        one(g_bp_any_last); one(g_bp_classon_last); one(g_bp_base_canon_last); one(g_bp_latent9_last);
+        one(g_bp_truncasym_last); one(g_bp_fired_last); one(g_bp_event_epoch);
+        one(budgetbind::t_reads); one(budgetbind::t_binds); one(budgetbind::t_preads);
+        one(combatpin::t_reads); one(tutorpin::t_reads); one(linepay::t_hidden_epoch);
+        one(g_hand_entry_seq); one(g_summit_tap_resolutions); one(leafeval::t_writes);
+        static_assert(kN == 20);
+    }
+    void Take() { Each([&](int i, auto& x) { v[i] = static_cast<std::uint64_t>(x); }); }
+    Mono Since(const Mono& a) const { Mono d; for (int i = 0; i < kN; ++i) { d.v[i] = v[i] - a.v[i]; } return d; }
+    void Add() const { Each([&](int i, auto& x) { x = static_cast<std::remove_reference_t<decltype(x)>>(static_cast<std::uint64_t>(x) + v[i]); }); }
+};
+struct Ctx
+{
+    bool pre = false, second_main = false, exhausted = false, suspended = false, narrow = false, beyond = false;
+    bool nowin_armed = false, condemn = false, rollout = false, searchonly = false;
+    int depth = 0, max_turns = 0, echo_depth = 0, bp_enum = 0, first_turn_depth = 0, live = 0;
+    std::uint64_t sfx = 0, plan = 0;
+    const void* tt = nullptr; const void* budget = nullptr; const void* greedy = nullptr;
+    Chan in;
+    bool operator==(const Ctx&) const = default;
+};
+static void LateCtx(const GameState& state, Ctx& c);   // the members declared further down the file
+struct Ent
+{
+    std::uint64_t h = 0, serial = 0;
+    bool ready = false;
+    Ctx ctx;
+    GameState entry, end;
+    Chan out;
+    Mono mono;
+    bool leaf_written = false;
+    long long tb = 0, life = 0; int inf = -1;
+    long long units = 0;      // what a re-run charges the decision budget
+    atkrel::Work w;           // ...and counts
+};
+static std::size_t Cap() { static const std::size_t v = static_cast<std::size_t>(std::max(1, EnvInt("MTG_WINDOW_MEMO_N", 1024))); return v; }
+struct Memo
+{
+    std::vector<std::uint64_t> keys;
+    std::vector<Ent> ents;
+    std::size_t pos = 0;
+    std::uint64_t serial = 0, epoch = ~std::uint64_t{0};
+    void Clear() { std::fill(keys.begin(), keys.end(), 0); pos = 0; }
+};
+static thread_local Memo t_memo;
+static void ClearPerGame() { t_memo.Clear(); t_memo.epoch = ~std::uint64_t{0}; }
+inline std::atomic<long long> g_look{0}, g_inel{0}, g_hit{0}, g_limit{0}, g_store{0}, g_refuse{0}, g_hit_units{0};
+inline std::atomic<long long> g_v{0}, g_v_board{0}, g_v_mono{0}, g_v_chan{0}, g_v_units{0}, g_v_work{0}, g_v_du{0}, g_v_unrun{0};
+struct Dumper
+{
+    ~Dumper()
+    {
+        if (!StatsOn() && !VerifyOn()) { return; }
+        std::fprintf(stderr, "[winmemo] lookups=%lld ineligible=%lld hits=%lld hit_units=%lld at_limit=%lld stores=%lld refused=%lld\n",
+                     g_look.load(), g_inel.load(), g_hit.load(), g_hit_units.load(), g_limit.load(), g_store.load(), g_refuse.load());
+        if (VerifyOn())
+        {
+            std::fprintf(stderr, "[winmemo] verify: compared=%lld board_bad=%lld counters_bad=%lld channels_bad=%lld units_differ=%lld"
+                                 " (net %lld) work_differs=%lld not_comparable=%lld\n", g_v.load(), g_v_board.load(), g_v_mono.load(),
+                         g_v_chan.load(), g_v_units.load(), g_v_du.load(), g_v_work.load(), g_v_unrun.load());
+        }
+    }
+};
+inline Dumper g_dumper;
+static void Bump(std::atomic<long long>& c, long long n = 1) { if (StatsOn() || VerifyOn()) { c.fetch_add(n, std::memory_order_relaxed); } }
+static Ent* Find(std::uint64_t h, const GameState& state, const Ctx& c)
+{
+    Memo& m = t_memo;
+    for (std::size_t i = 0; i < m.keys.size(); ++i)
+    {
+        if (m.keys[i] != h) { continue; }
+        Ent& e = m.ents[i];
+        if (e.ready && e.ctx == c && boardid::BoardsEqual(e.entry, state)) { return &e; }
+    }
+    return nullptr;
+}
+// May a re-run of this entry, charged from here, pass a point where a budget would cut it?
+static bool CrossesLimit(const SearchBudget* b, const Ent& e)
+{
+    const long long n = e.units;
+    if (b != nullptr)
+    {
+        if (!b->Unlimited() && !b->SoftLimitSuspended() && b->Used() < b->Limit() && b->Used() + n >= b->Limit()) { return true; }
+        if (b->OverrunLimit() > 0 && b->Used() + n >= b->OverrunLimit()) { return true; }
+    }
+    return (decisionwork::t_limit > 0 && decisionwork::t_used + n >= decisionwork::t_limit)
+        || (decisionwork::t_pr_limit > 0 && workctr::t_priced + e.w.priced - decisionwork::t_pr_start >= decisionwork::t_pr_limit)
+        || (gamework::t_limit > 0 && gamework::t_used + n >= gamework::t_limit);
+}
+static void Serve(GameState& state, const Ent& e, SearchBudget* b)
+{
+    state = e.end;
+    TurnSolver::NoteChargingSubsearch();   // as the window's own solves would have noted
+    for (int k = 0; k < workctr::kKinds; ++k) { workctr::t_n[k] += e.w.n[k]; workctr::t_replayed[k] += e.w.n[k]; }
+    workctr::t_priced += e.w.priced;
+    ConsumeAtN(b, unitsite::kCacheHit, e.units, /*bill=*/false);
+    e.mono.Add();
+    e.out.Put();
+    if (e.leaf_written) { leafeval::t_tb = e.tb; leafeval::t_life = e.life; leafeval::t_inf = e.inf; }
+}
+// One window's recording, live across the continuation. The continuation ends by NativeMainCompleted (its own windows
+// throw it through this frame), so the record is made as the frame unwinds: t_completed is set at every such throw and
+// cleared where it is caught; any other exception leaves it clear and nothing is stored.
+static thread_local bool t_completed = false;
+struct Window
+{
+    GameState* state = nullptr;
+    SearchBudget* budget = nullptr;
+    bool live = false, have = false;      // have: an entry to compare with (verify)
+    std::size_t slot = 0; std::uint64_t serial = 0;
+    Mono m0; atkrel::Work w0; long long u0 = 0; Tally c0;
+    long long tb0 = 0, life0 = 0; int inf0 = -1;
+    std::unique_ptr<Ent> expect;
+    void Begin(GameState& s, SearchBudget* b, std::uint64_t h, const Ctx& c, const Ent* known)
+    {
+        Memo& m = t_memo;
+        state = &s; budget = b; live = true;
+        if (known != nullptr) { expect = std::make_unique<Ent>(*known); have = true; }
+        slot = m.pos; m.pos = (m.pos + 1) % m.keys.size();
+        serial = ++m.serial;
+        Ent& e = m.ents[slot];
+        m.keys[slot] = h; e.h = h; e.serial = serial; e.ready = false; e.ctx = c; e.entry = s;
+        m0.Take(); w0 = atkrel::Work::Now(); u0 = b->Used(); c0 = t_cold;
+        tb0 = leafeval::t_tb; life0 = leafeval::t_life; inf0 = leafeval::t_inf;
+        ++t_depth;
+    }
+    ~Window() { if (live) { --t_depth; if (t_completed) { End(); } } }
+    void End()
+    {
+        Mono m1; m1.Take();
+        const Mono dm = m1.Since(m0);
+        atkrel::Work dw = atkrel::Work::Delta(w0, atkrel::Work::Now());
+        const long long du = budget->Used() - u0;
+        const long long cold = t_cold.w.gw_used - c0.w.gw_used;
+        const bool named = dw.gw_used == du && dw.dw_used == du;   // every unit went to the decision budget
+        if (have)
+        {
+            Bump(g_v);
+            const Ent& x = *expect;
+            Chan out; out.Take();
+            const bool board = boardid::BoardsEqual(x.end, *state), chan = out == x.out;
+            const long long warm = du - cold;
+            if (!board) { Bump(g_v_board); }
+            if (!chan) { Bump(g_v_chan); }
+            if (!(dm == x.mono)) { Bump(g_v_mono); }
+            if (warm != x.units) { Bump(g_v_units); Bump(g_v_du, warm - x.units); }
+            if (dw.priced != x.w.priced) { Bump(g_v_work); }
+            static std::atomic<int> s_n{0};
+            if ((!board || !chan || warm != x.units || !(dm == x.mono)) && s_n.fetch_add(1) < 24)
+            {
+                std::string bad;
+                for (int i = 0; i < Mono::kN; ++i)
+                { if (dm.v[i] != x.mono.v[i]) { bad += " c" + std::to_string(i) + ":" + std::to_string(x.mono.v[i]) + "->" + std::to_string(dm.v[i]); } }
+                std::fprintf(stderr, "[winmemo] MISMATCH board=%d chan=%d units %lld->%lld (run %lld, cold %lld) depth=%d turn=%d pre=%d used=%lld"
+                                     " lim=%lld exh=%d%s%s\n", board ? 1 : 0, chan ? 1 : 0, x.units, warm, du, cold, x.ctx.depth, state->turn_number,
+                             x.ctx.pre ? 1 : 0, u0, budget->Limit(), x.ctx.exhausted ? 1 : 0, bad.c_str(),
+                             board ? "" : ("\n" + ScalarStateDiffForDiagnostics(x.end, *state) + "\n").c_str());
+            }
+        }
+        Ent& e = t_memo.ents[slot];
+        if (t_memo.epoch != g_decision_epoch || e.serial != serial || t_memo.keys[slot] == 0) { Bump(g_refuse); return; }
+        if (!named || budget->ExhaustedQuiet() != e.ctx.exhausted || budget->OverrunQuiet() || gamework::Abandoned()
+            || (e.ctx.live != 0 && dm.v[2] != 0))
+        { Bump(g_refuse); return; }
+        AddWork(dw, c0.w, 1); AddWork(dw, t_cold.w, -1);
+        e.end = *state; e.out.Take(); e.mono = dm; e.tb = leafeval::t_tb; e.life = leafeval::t_life; e.inf = leafeval::t_inf;
+        e.leaf_written = dm.v[Mono::kN - 1] != 0 || e.tb != tb0 || e.life != life0 || e.inf != inf0;
+        e.units = du - cold; e.w = dw; e.ready = true;
+        Bump(g_store);
+    }
+};
+}   // namespace winmemo
+NativeMainCompleted::NativeMainCompleted() { winmemo::t_completed = true; }
+static void NativeMainCompletedSeen() { winmemo::t_completed = false; }
 
 // THE CHOOSER (see above): the intended attackers on the plan's end board `end`, with every creature in `released`
 // (tapped by the plan, untapped at its entry) untapped again for the question, most valuable first. Goldfish only.
@@ -99862,6 +100128,50 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             && NativeWindowTwinMeet(state, is_pre_combat)) { throw NativeMainCompleted{}; }
         const nwtwin::ArmScope nwt_hush(nullptr);      // the continuation's own windows are not the candidate's
         const NativeWindowStat nwt_stat(state, is_pre_combat);
+        // The same window again this decision: its recorded end board (see winmemo).
+        winmemo::Window wm_window;
+        if (winmemo::On())
+        {
+            SearchBudget* const wm_budget = TurnSolver::DecisionBudget();
+            winmemo::Bump(winmemo::g_look);
+            const int wm_live = linepay::LiveTop();   // 0 no payer above, 1 one that may restart, 2 pins or other state in play
+            if (wm_budget == nullptr || !t_main_continuation.live || greedywindow::t_depth < 0 || out_breakpoint != nullptr
+                || bp_capture != nullptr || bp_resume != nullptr || passive_complete != nullptr || passive_events != nullptr
+                || t_native_main_test_events != nullptr || g_apply_logger != nullptr || g_reveal_logger != nullptr
+                || g_play_dropped_cast_sink != nullptr || g_play_dropped_reason_sink != nullptr || g_enum_drop_names != nullptr
+                || g_line_order_capture != nullptr || g_dredge_probe_offer != nullptr || g_dredge_singleton_record != nullptr
+                || g_keranos_probe_offer != nullptr || !plan.bp_pre.empty() || state.m2_tail || wm_live > 1)
+            { winmemo::Bump(winmemo::g_inel); }
+            else
+            {
+                winmemo::Memo& wm = winmemo::t_memo;
+                if (wm.keys.empty()) { wm.keys.assign(winmemo::Cap(), 0); wm.ents.resize(winmemo::Cap()); }
+                if (wm.epoch != g_decision_epoch) { wm.Clear(); wm.epoch = g_decision_epoch; }
+                static thread_local winmemo::Ctx c;
+                c.pre = is_pre_combat; c.second_main = t_main_continuation.second_main; c.exhausted = wm_budget->ExhaustedQuiet();
+                c.suspended = wm_budget->SoftLimitSuspended(); c.condemn = g_condemn_suppress; c.rollout = g_rollout_nest > 0;
+                c.searchonly = g_bp_searchonly_suppressed; c.depth = greedywindow::t_depth; c.max_turns = t_main_continuation.max_turns;
+                c.bp_enum = g_bp_enum_depth; c.first_turn_depth = t_search_leaf_first_turn_depth; c.live = wm_live;
+                c.tt = t_main_continuation.tt; c.budget = wm_budget; c.greedy = g_greedy_charge_budget;
+                std::uint64_t pk = boardid::Mix(static_cast<std::uint64_t>(plan.bp_choice + 1), static_cast<std::uint64_t>(plan.bp_at + 1));
+                pk = boardid::Mix(pk, (plan.bp_all ? 1u : 0u) | (plan.bp_wave0 ? 2u : 0u) | (plan.horizon_leaf ? 4u : 0u)
+                                          | (bp_truncate ? 8u : 0u) | (cont_self_return ? 16u : 0u) | (in_deferred_cont ? 32u : 0u));
+                pk = boardid::Mix(pk, static_cast<std::uint64_t>(plan.rv_cont_wave) * 256 + static_cast<std::uint64_t>(plan.rv_cont_at + 1));
+                c.plan = boardid::Mix(pk, static_cast<std::uint64_t>(bp_seen) * 1024 + static_cast<std::uint64_t>(bp_seen_shadow));
+                winmemo::LateCtx(state, c);
+                c.in.Take();
+                const std::uint64_t h = boardid::Mix(boardid::Mix(boardid::BoardHash(state), static_cast<std::uint64_t>(c.depth)), c.sfx) | 1;
+                winmemo::Ent* const e = winmemo::Find(h, state, c);
+                const bool at_limit = e != nullptr && winmemo::CrossesLimit(wm_budget, *e);
+                if (at_limit) { winmemo::Bump(winmemo::g_limit); }
+                if (e != nullptr && !at_limit)
+                {
+                    winmemo::Bump(winmemo::g_hit); winmemo::Bump(winmemo::g_hit_units, e->units);
+                    if (!winmemo::VerifyOn()) { winmemo::Serve(state, *e, wm_budget); throw NativeMainCompleted{}; }
+                }
+                wm_window.Begin(state, wm_budget, h, c, at_limit ? nullptr : e);
+            }
+        }
         const bool recording = out_breakpoint && response_sink;
         if (recording) { bp_sink_push(response_sink); }
         const auto run_continuation = [&]
@@ -104710,6 +105020,16 @@ static int RolloutTurnDepth() { return t_echo_rollout_turn_depth; }
 // MTG_LINE_PAYER's rollout split (ApplyPlanDirect): a rollout turn at depth <= 0 (the greedy playout past the
 // searcher's horizon) or the narrowed tail rollout.
 static bool InBeyondHorizonRollout() { return t_rollout_narrow || (g_rollout_nest > 0 && t_echo_rollout_turn_depth <= 0); }
+static std::uint64_t SfxProbeCtx(const GameState& state);
+inline bool NoWinLeafMemoArmed();
+namespace winmemo
+{
+static void LateCtx(const GameState& state, Ctx& c)
+{
+    c.narrow = t_rollout_narrow; c.beyond = InBeyondHorizonRollout(); c.echo_depth = t_echo_rollout_turn_depth;
+    c.nowin_armed = NoWinLeafMemoArmed(); c.sfx = SfxProbeCtx(state);
+}
+}
 // MTG_ENDSTEP_BLINK_STATS=3 (diagnostic, print-only): the innermost rollout turn's crossing context, written just
 // before SimulateToEndImplBody crosses its end step and printed by the blink census with a searched-frame hit.
 struct EsbRolloutDiag { int turn = -1, cutoff = -1, max_turns = -1, turn_depth = -1, ko = -1, pre_eb = -9, post_eb = -9,
@@ -141887,6 +142207,7 @@ static void PrepPlyMerge(const GameState& state, const TurnSolver::Plan& stub, b
         else
         {
             prepcensus::NotePlyHow(1, 1);
+            winmemo::Cold cold;
             SearchBudget* budget = host != nullptr && host->budget != nullptr ? host->budget : TurnSolver::DecisionBudget();
             {
                 PrepClosedScope closed(board, pre);
@@ -141903,7 +142224,7 @@ static void PrepPlyMerge(const GameState& state, const TurnSolver::Plan& stub, b
             // with: the native continuation's merge re-reads it instead of searching again, and a later re-apply
             // could only search it with less budget. Inert at an unlimited budget, where nothing truncates.
             if (!(budget != nullptr && budget->Overrun()) && !gamework::Abandoned())
-            { prepplymemo::Map().emplace(key, chosen); prepcensus::NotePlyHow(3, 1); }
+            { prepplymemo::Map().emplace(key, chosen); prepcensus::NotePlyHow(3, 1); cold.Stored(); }
         }
     }
     if (chosen.main_preparation || chosen.prep_ply_depth > 0)
@@ -144459,6 +144780,7 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
         else
         {
             const auto trunc0 = g_fs_trunc_events;
+            winmemo::Cold cold;
             PbLazyLayout part;
             const std::vector<TurnSolver::Plan> tails = base(child, lazy ? &part : nullptr); ++census.base_calls;
             const CandSeq seq(tails, lazy ? &part : nullptr);
@@ -144471,7 +144793,7 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
                 { stub.wins_this_turn = p.wins_this_turn; stub.value = p.value; have = true; }
             }
             if (g_fs_trunc_events == trunc0 && !gamework::Abandoned())
-            { omemo.emplace(okey, std::make_pair(stub.wins_this_turn, stub.value)); }
+            { omemo.emplace(okey, std::make_pair(stub.wins_this_turn, stub.value)); cold.Stored(); }
         }
         stub.main_preparation = std::make_shared<const UpkeepResponseScript>(materialise(end_link));
         ++census.tails; ++census.ply_stubs;
@@ -145357,6 +145679,7 @@ void TurnSolver::ClearPerGameCaches(bool reset_work_stats)
     g_incinerator_pin_cursor = 0;              // advances unpinned on every Incinerator trigger (see BuildBreakpointKey)
     manaoracle::ClearRefineMemoPerGame();      // the mana oracle's payment-refine memo
     linepay::MemoClearPerGame();               // the line backtracker's verdict memo (MTG_LINE_PAYER_MEMO)
+    winmemo::ClearPerGame();                   // the native-window memo (MTG_WINDOW_MEMO)
     atkrel::Memo::ClearPerGame();              // the attack release's "same" memo (MTG_LINE_PAYER_ATTACK)
     // The hybrid's per-game learned cost model (emulated ladder R/G, single-pass R, research R).
     HybridLearnedStateClear();
@@ -145497,6 +145820,39 @@ static bool KeyChosenColorOn()
 {
     static const bool env = EnvOn("MTG_KEY_CHOSEN_COLOR", true);   // DEFAULT ON; =0 restores the key hole
     return heurarm::Flag(heurarm::KEY_CHOSEN_COLOR, env);
+}
+// CARD NUMBERS IN THE SIMULATION KEY (MTG_SIMKEY_SHUFFLE_IDS; a correctness fix). The mid-game reshuffle orders the
+// library by (seed, m_number) (Library::ShuffleByKey), so two boards equal by name, in equal order, that hold different
+// COPIES (which Opt was drawn) shuffle into different draws; the name digests give them one key, and a value computed on
+// one answered the other ("KEY HOLE" stale hits, Cantrips 2027-01-02). Folded only where a later shuffle can read them
+// (GameState::deck_library_ids): the library's numbers in order, plus the hand's where a hand card can go back into the
+// library, plus the battlefield's where any zone's can. (A graveyard shuffled in whole is then fixed: it is what the other
+// zones leave.) MTG_SIMKEY_RETURN_IDS=0 folds the library alone (A/B control).
+static unsigned SimKeyNumberIds(const GameState& state)
+{
+    if (state.deck_library_ids == 0) { return 0; }
+    static const bool s_env = EnvOn("MTG_SIMKEY_SHUFFLE_IDS");   // DEFAULT OFF while it is measured
+    if (!heurarm::Flag(heurarm::SIMKEY_SHUFFLE_IDS, s_env)) { return 0; }
+    static const bool s_ret = EnvOn("MTG_SIMKEY_RETURN_IDS", true);   // DEFAULT ON under the lever above
+    return heurarm::Flag(heurarm::SIMKEY_RETURN_IDS, s_ret) ? state.deck_library_ids : 1u;
+}
+static void FoldNumberIds(TranspositionTable::Key& k, const GameState& state, int pi, unsigned ids)
+{
+    const Player& p = state.players[pi];
+    const auto mix = [](std::int32_t n)
+    {
+        std::uint64_t x = (static_cast<std::uint64_t>(static_cast<std::uint32_t>(n)) + 1) * 0x9E3779B97F4A7C15ull;
+        x ^= x >> 29; x *= 0xBF58476D1CE4E5B9ull; return x ^ (x >> 32);
+    };
+    std::uint64_t d = 1469598103934665603ull;
+    for (std::size_t i = 0, n = p.library.size(); i < n; ++i) { d = d * 1099511628211ull + mix(p.library.RawAt(i).m_number); }
+    Fold(k, d);
+    if ((ids & (CardDefinition::kHandReturns | CardDefinition::kBoardReturns)) == 0) { return; }
+    std::uint64_t zones = 0;   // order-free: a zone's own order is keyed by name above
+    for (const Card& c : p.hand) { zones += mix(c.m_number); }
+    if ((ids & CardDefinition::kBoardReturns) != 0)
+    { for (const Permanent& q : state.battlefield) { if (q.controller_index == pi) { zones += mix(q.card.m_number) * 3; } } }
+    Fold(k, zones);
 }
 // THE KEY WITHOUT ITS DEPTH. Remaining depth is folded LAST (SimKeyAtDepth), so one walk of the state
 // yields the key at every depth: MTG_ID_ORDER_HINT reads the same position one pass shallower,
@@ -145757,6 +146113,7 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
     // still holds because nothing shuffles mid-search.
     if (state.stack_rules_observable) { Fold(k,0x535441434B52554Cull); }
     const bool shuffle_keys = SearchShuffleEnabled();
+    const unsigned number_ids = shuffle_keys ? SimKeyNumberIds(state) : 0u;   // see FoldNumberIds
     if (shuffle_keys) { Fold(k, 0x5ADF); Fold(k, state.search_count); }
 
     for (const auto& receipt : state.pending_ring_temptations)
@@ -146044,6 +146401,7 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
             for (std::size_t li = 0, ln = p.library.size(); li < ln; ++li)
             { ldig = ldig * 1099511628211ull + p.library.RawAt(li).m_name_hash; }
             Fold(k, ldig);
+            if (number_ids != 0) { FoldNumberIds(k, state, pi, number_ids); }
         }
         // Full ordered library when shuffle can reorder it (see above). Skipped when OFF.
         // Same exemption and the same reason; note that search-shuffle ALSO invalidates the carry
@@ -146052,15 +146410,6 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
         // does not widen the carry's reach.
         if (shuffle_keys)
         { for (std::size_t li = 0, ln = p.library.size(); li < ln; ++li) { Fold(k, p.library.RawAt(li).m_name_hash); } }
-        // CARD NUMBERS (MTG_SIMKEY_SHUFFLE_IDS, DEFAULT OFF until measured across the suite). The mid-game reshuffle
-        // orders the library by (seed, m_number), so two libraries with equal names in equal order but different copies
-        // (which Opt was drawn) shuffle into different draws; the name digests above give them one key. Found by
-        // MTG_LEAF_VERIFY on Cantrips (Ponder), 2027-01-02: "KEY HOLE" stale hits with identical boards and hands.
-        if (shuffle_keys)
-        {
-            static const bool s_ids_env = EnvOn("MTG_SIMKEY_SHUFFLE_IDS");   // DEFAULT OFF
-            if (heurarm::Flag(heurarm::SIMKEY_SHUFFLE_IDS, s_ids_env)) { Fold(k, LibraryNumberDigest(p)); }
-        }
 
         Fold(k, 0x4A00 + static_cast<uint64_t>(pi)); // sub-section: hand (ordered; multiset when canon)
         Fold(k, static_cast<uint64_t>(p.hand.size()));
@@ -149942,6 +150291,66 @@ namespace exhprobe
 // previously the by-value parameter cloned ~60 cards even when the very next line
 // returned a transposition-table hit. The TT key is read before any mutation, so
 // the result is byte-identical to the by-value version.
+// MTG_LEAF_VERIFY / MTG_RGC_VERIFY totals (print-only diagnostics). Every served rollout answer is recomputed from the
+// state that asked (no table, no budget). A disagreement is then placed: the state the answer was STORED from is rolled
+// out again now -- if it still gives the stored answer, two different states share one key (HOLE); if not, the same state
+// plays out differently now (DRIFT). `unplaced`: the stored state was not kept (a turn-boundary key inside a rollout, or
+// past the side map's cap).
+namespace rollver
+{
+static bool RgcOn() { static const bool v = EnvOn("MTG_RGC_VERIFY"); return v; }
+struct Row { std::atomic<long long> n{0}, bad{0}, hole{0}, drift{0}, unplaced{0}, store_n{0}, store_bad{0}; };
+static Row g_row[3];   // 0 leaf-table wins, 1 rollout-game-cache wins, 2 rollout-game-cache no-wins
+struct Dumper
+{
+    ~Dumper()
+    {
+        static const char* const nm[3] = { "leaf win", "game-cache win", "game-cache no-win" };
+        for (int i = 0; i < 3; ++i)
+        {
+            const Row& r = g_row[i];
+            if (r.n.load() + r.store_n.load() == 0) { continue; }
+            std::fprintf(stderr, "[rollout-verify] %s: hits=%lld bad=%lld (hole=%lld drift=%lld unplaced=%lld) stores=%lld store_bad=%lld\n",
+                         nm[i], r.n.load(), r.bad.load(), r.hole.load(), r.drift.load(), r.unplaced.load(), r.store_n.load(), r.store_bad.load());
+        }
+    }
+};
+static Dumper g_dumper;
+// A fresh rollout that leaves no trace on the enclosing node.
+static int Fresh(const GameState& st, int depth, int max_turns, int cutoff, bool second_main)
+{
+    const unsigned long long t = g_fs_trunc_events, d = g_condemn_drops, b = budgetbind::t_binds;
+    const long long tb = leafeval::t_tb, life = leafeval::t_life; const int inf = leafeval::t_inf;
+    const bool was = std::exchange(t_nowin_verifying, true);
+    GameState c = st;
+    const int r = SimulateToEndImpl(c, depth, max_turns, nullptr, cutoff, second_main, nullptr);
+    t_nowin_verifying = was;
+    g_fs_trunc_events = t; g_condemn_drops = d; budgetbind::t_binds = b;
+    leafeval::t_tb = tb; leafeval::t_life = life; leafeval::t_inf = inf;
+    return r;
+}
+using Map = std::unordered_map<TranspositionTable::Key, std::unique_ptr<GameState>, TranspositionTable::KeyHash>;
+static thread_local Map t_rgc_from;
+// The answer `cached` (a win turn, or "no win by `cutoff`" when past max_turns) was served to `state`.
+static void Hit(int row, const GameState& state, const GameState* from, int cached, int depth, int max_turns, int cutoff, bool second_main)
+{
+    Row& r = g_row[row];
+    r.n.fetch_add(1, std::memory_order_relaxed);
+    const bool win = cached <= max_turns;
+    const auto agrees = [&](const GameState& s)
+    { const int f = Fresh(s, depth, max_turns, win ? max_turns + 1 : cutoff, second_main); return win ? f == cached : f > max_turns; };
+    if (agrees(state)) { return; }
+    const long long k = r.bad.fetch_add(1, std::memory_order_relaxed);
+    std::atomic<long long>& why = from == nullptr ? r.unplaced : agrees(*from) ? r.hole : r.drift;
+    why.fetch_add(1, std::memory_order_relaxed);
+    if (k < 4)
+    {
+        std::fprintf(stderr, "[rollout-verify] row %d STALE t%d d%d cached=%d cutoff=%d %s\n  HIT    %s\n", row, state.turn_number, depth, cached, cutoff,
+                     from == nullptr ? "unplaced" : &why == &r.hole ? "HOLE" : "DRIFT", FsSimBoardText(state).c_str());
+        if (from != nullptr) { std::fprintf(stderr, "  STORED %s\n", FsSimBoardText(*from).c_str()); }
+    }
+}
+}   // namespace rollver
 static int SimulateToEnd(GameState&& state, int depth, int max_turns,
                          SearchBudget* budget, int cutoff_turn,
                          bool second_main, TranspositionTable* tt,
@@ -149989,6 +150398,9 @@ static int SimulateToEnd(GameState&& state, int depth, int max_turns,
             static const bool s_leaf_verify = EnvOn("MTG_LEAF_VERIFY");
             if (s_leaf_verify)
             {
+                const auto from = t_leaf_stored_states.find(key);
+                rollver::Hit(0, state, from != t_leaf_stored_states.end() ? from->second.st.get() : nullptr, *cached, depth, max_turns,
+                             max_turns + 1, second_main);
                 GameState copy = state;
                 const int fresh = SimulateToEndImpl(copy, depth, max_turns, nullptr, max_turns + 1,
                                                     second_main, nullptr);
@@ -150227,6 +150639,12 @@ static int SimulateToEnd(GameState&& state, int depth, int max_turns,
         {
             const rgc::E& e = it->second;
             rgc::t_hit_cost = e.cost;
+            if (rollver::RgcOn() && !t_nowin_verifying && (e.win || (nowin_armed && cutoff_turn <= e.bound)))
+            {
+                const auto from = rollver::t_rgc_from.find(rgc::Key(key, sfx_ctx));
+                const GameState* const fs = from != rollver::t_rgc_from.end() ? from->second.get() : nullptr;
+                rollver::Hit(e.win ? 1 : 2, state, fs, e.win ? e.result : max_turns + 1, depth, max_turns, cutoff_turn, second_main);
+            }
             if (e.win)
             {
                 rgc::t_hit_sum += std::max(0LL, e.cost);
@@ -150260,6 +150678,8 @@ static int SimulateToEnd(GameState&& state, int depth, int max_turns,
         sfxprobe::t_pending_u.push_back(gamework::t_used);
         sfxprobe::t_collect = true;
     }
+    std::unique_ptr<GameState> rgc_vcopy;   // MTG_RGC_VERIFY only
+    if (rgc_on && rollver::RgcOn() && !t_nowin_verifying) { rgc_vcopy = std::make_unique<GameState>(state); }
     actual_body = true;
     int result = SimulateToEndImpl(state, depth, max_turns, budget, cutoff_turn, second_main, tt,
                                    nullptr, false, observed);
@@ -150273,6 +150693,15 @@ static int SimulateToEnd(GameState&& state, int depth, int max_turns,
         if (rgc_clean && (win || (nowin_armed && NoWinStoreUngradedOn())))
         {
             rgc::E e{ result, std::min(cutoff_turn, max_turns + 1), leafeval::t_tb, leafeval::t_life, win, 0 };
+            if (rgc_vcopy)
+            {
+                rollver::Row& vr = rollver::g_row[win ? 1 : 2];
+                vr.store_n.fetch_add(1, std::memory_order_relaxed);
+                const int f = rollver::Fresh(*rgc_vcopy, depth, max_turns, win ? max_turns + 1 : cutoff_turn, second_main);
+                if (win ? f != result : f <= max_turns) { vr.store_bad.fetch_add(1, std::memory_order_relaxed); }
+                if (rollver::t_rgc_from.size() > 4096) { rollver::t_rgc_from.clear(); }
+                rollver::t_rgc_from[rgc::Key(key, sfx_ctx)] = std::move(rgc_vcopy);
+            }
             for (std::size_t i = 0; i < sfxprobe::t_pending.size(); ++i)
             {
                 e.cost = i < sfxprobe::t_pending_u.size() ? std::max(0LL, gamework::t_used - sfxprobe::t_pending_u[i]) : -1;
