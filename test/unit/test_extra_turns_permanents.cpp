@@ -401,6 +401,7 @@ TEST_CASE("Lens bonus leaves out the lands that pay for the Lens itself")
         GameState s;
         s.m_provider = &firebreathing;
         s.turn_number = lands;
+        s.deck_has_mana_untapper = false;   // as the runner stamps Firebreathing (the fix stands down with an untapper)
         for (int i = 0; i < lands; ++i) { Put(s, "Snow-Covered Mountain", 100 + i); }
         s.players[0].hand.push_back(Copy("Extraplanar Lens", 200));
         s.players[0].hand.push_back(Copy("Wayfarer's Bauble", 201));

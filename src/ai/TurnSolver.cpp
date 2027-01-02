@@ -85321,6 +85321,13 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
             ? EmergeCastCost(*d, state, EmergeVictimMv(state, ResolveSacReadinessVictimId(state, a.soulfire_own_targets)))
             : IsManaBuyback(*d, a.tutor_target.str()) ? BuybackSpellCost(*d, state)
                                                       : EffectiveCost(*d, state);
+        // INTERPLANAR BEACON: a walker's bill read with an untapped Beacon is its fed-mode transform (BeaconWalkerFixCost:
+        // two coloured pips become the feed and the Beacon's own {C} tap). That transform belongs to THIS cast's payment.
+        // Folded into a joint bill it was taken once per walker though the land taps once, and the joint solve tapped the
+        // Beacon for a plain {C} that fixes no colour. Planeswalkers seed 7310005 T7: Ral Zarek + Gideon prepaid all eight
+        // sources for {5}{W}{C}{C}, and Gideon's second {W} was not there. Such a line pays per cast, at live bills.
+        if (d->card.HasType(CardType::Planeswalker) && ec.colorless > d->card.m_mana_cost.colorless)
+        { return Pp(PP_DYNAMIC_COST); }
         // A reducer cast earlier in this line is absent from the board priced by EffectiveCost.
         // The subset enumerator already credits it; the joint payment must use the same bill or
         // it can reject a payable line before the deferred generic assignment gets a chance.

@@ -56,6 +56,20 @@ static bool FirebreathingFullOrderOn()
     return heurarm::Flag(heurarm::FIREBREATHING_FULL_ORDER, on);
 }
 
+// A BLANK SWEEP IS NEVER CAST (MTG_BLANK_SWEEP_SKIP, DEFAULT ON; =0 offers it again). Pyroclasm in Firebreathing and
+// Giants: the goldfish opponent's creatures never block and no card in either deck watches a death or a cast, so the
+// sweep can only spend mana and kill our own bodies -- holding it is never worse. It was still offered, and with the
+// unpayable Lens pairs off the menu (MTG_LENS_BONUS_SPENT) "Lens + Pyroclasm" headed the list and took the budget from
+// "Lens + Braid of Fire": Firebreathing 2HG seed 20180053 T4 killed its own face-down Akroma. Rests on the OPPONENT
+// MODEL: an opponent that blocks or attacks must revisit it. Human play and the unpruned gate keep the full menu.
+static bool BlankSweepNeverCast(const CardDefinition& def)
+{
+    static const bool s_on = EnvOn("MTG_BLANK_SWEEP_SKIP", true);
+    return s_on && def.params.damage_all_creatures > 0 && !HumanPlayActive() && !DecisionUnpruned();
+}
+bool FirebreathingProvider::NeverCast(const CardDefinition& def) const { return BlankSweepNeverCast(def); }
+bool GiantsProvider::NeverCast(const CardDefinition& def) const { return BlankSweepNeverCast(def); }
+
 int FirebreathingProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
 {
     if (!FirebreathingFullOrderOn()) { return DeckProvider::CastOrderRank(s, def); }

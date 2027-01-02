@@ -295,6 +295,43 @@ TEST_CASE("Interplanar Beacon fed mode: a planeswalker's pips become the feed + 
     CHECK(EffectiveSpellCost(ral, s).generic == 4);
 }
 
+TEST_CASE("Interplanar Beacon fixes ONE walker of a line: Ral Zarek and Gideon are both paid")
+{
+    // Seed 7310005 T7: eight sources for {2}{U}{R} and {2}{W}{W}. The whole-turn prepay priced both walkers with the one
+    // Beacon and floated a single {W} for Gideon.
+    static const PlaneswalkersProvider prov;
+    GameState s = B1Base();
+    s.m_provider = &prov;
+    s.deck_has_mana_untapper = false;
+    B1Put(s, "Mountain", 60);
+    B1Put(s, "Vivid Crag", 61);
+    B1Put(s, "Reflecting Pool", 62);
+    B1Put(s, "Vivid Creek", 63);
+    B1Put(s, "Birds of Paradise", 64);
+    B1Put(s, "Swamp", 65);
+    B1Put(s, "Interplanar Beacon", 66);
+    B1Put(s, "Forest", 67);
+    for (Permanent& p : s.battlefield)
+    {
+        p.entered_this_turn = false;
+        if (p.card.m_number == 61 || p.card.m_number == 63) { p.charge_counters = 2; }
+    }
+    s.players[0].hand.push_back(B1Card("Ral Zarek", 20));
+    s.players[0].hand.push_back(B1Card("Gideon, Ally of Zendikar", 21));
+    int seen = 0;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        int walkers = 0;
+        for (const Action& a : p.actions) { if (a.kind == Action::Kind::CastFromHand) { ++walkers; } }
+        if (walkers != 2) { continue; }
+        ++seen;
+        GameState g = s;
+        TurnSolver::ApplyPlan(g, p, /*is_pre_combat=*/true);
+        CHECK(g.players[0].hand.empty());
+    }
+    CHECK(seen > 0);
+}
+
 TEST_CASE("Reflecting Pool reflects every colour Interplanar Beacon's fed mode could make")
 {
     GameState s = B1Base();

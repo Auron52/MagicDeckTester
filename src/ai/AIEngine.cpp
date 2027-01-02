@@ -4223,23 +4223,31 @@ bool AIEngine::DecideDeclaredAttackResponse(GameState& state, CombatContinuation
     UnbudgetedPlayScope unbudgeted(m_budget_ms <= 0);
     TurnSolver::SearchLeafDepthScope leaf(m_profile.search_leaf_depth, m_profile.search_leaf_first_turn_depth);
     DeckShapeScope shape(m_profile);
-    SearchBudget budget = DecisionBudget();
-    std::optional<GameState> blind;
-    const GameState& view = blindsearch::View(state, blind, 0x41545441434B5052ull);
-    const auto selected = TurnSolver::ChooseDeclaredAttackResponses(view,position,{},m_lookahead_depth,
-        m_max_turns,&budget,m_search_post_combat);
-    if (!selected || selected->choices.empty()) { return false; }
-    const auto menu = CollectUpkeepResponses(state, selected->control);
-    const auto found = std::find_if(menu.begin(),menu.end(),[&](const auto& candidate)
+    const auto choose_on = [&](const GameState& board)
     {
-        auto comparable = selected->choices.front(); comparable.menu_rank = candidate.menu_rank;
-        return comparable == candidate;
-    });
-    if (found == menu.end()) { return false; }
-    choice = *found;
-    m_committed_line.clear();
-    // Combat owns a local prefix; future crossing/upkeep scripts are not consumed here.
-    return true;
+        SearchBudget budget = DecisionBudget();
+        const auto selected = TurnSolver::ChooseDeclaredAttackResponses(board,position,{},m_lookahead_depth,
+            m_max_turns,&budget,m_search_post_combat);
+        if (!selected || selected->choices.empty()) { return false; }
+        const auto menu = CollectUpkeepResponses(state, selected->control);
+        const auto found = std::find_if(menu.begin(),menu.end(),[&](const auto& candidate)
+        {
+            auto comparable = selected->choices.front(); comparable.menu_rank = candidate.menu_rank;
+            return comparable == candidate;
+        });
+        if (found == menu.end()) { return false; }
+        choice = *found;
+        m_committed_line.clear();
+        // Combat owns a local prefix; future crossing/upkeep scripts are not consumed here.
+        return true;
+    };
+    std::optional<GameState> blind;
+    if (choose_on(blindsearch::View(state, blind, 0x41545441434B5052ull))) { return true; }
+    // BLIND MODE ONLY: a resolving draw's put-back / scry is part of the response (PreviewOwnedDraw), so one chosen over
+    // the sampled library need not exist over the real one (Cantrips, blind salt 1, 2027-01-01: the whole batch aborted).
+    // The real player decides it after seeing the cards, so that ONE decision is searched again on the real board -- which
+    // also knows the cards below them, a small leak in this measurement mode only.
+    return blindsearch::On() && choose_on(state);
 }
 
 int AIEngine::DecideResolutionFetch(GameState& state, int controller, const CardParams& pp, const Card& card,
