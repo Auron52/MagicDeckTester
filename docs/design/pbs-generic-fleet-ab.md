@@ -982,5 +982,5 @@ allocation, consistent with the prior Spirits recovery.
   units. With the dredge rule, the leak fix and the Loam / dredge-pass savings, Gods is 0.283x Hinata (two-headed 0.55x).
 - **Prevent Damage and the 12x ceiling: not adopted.**
 - No new value-leaf option is needed: a deck opts in through its provider, after its own A/B.
-- Library reserve 3 and no Purphoros rule (USER 2027-01-02). Not explained yet: in five Gods games a 20 ms search found a win by
-  turn 5 or 6 that 200 ms missed (`why0/1.out`, seeds 720080, 720231, 720257, 720365, 720387; old dredge rule, leak open).
+- Library reserve 3 and no Purphoros rule (USER 2027-01-02). Not explained yet: in three Gods games (seeds 720080, 720231,
+  720365; old dredge rule, leak open, no land merge, stop on) the 20 ms search won 1-3 turns sooner than the 200 ms search.
