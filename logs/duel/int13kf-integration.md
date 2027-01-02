@@ -26,7 +26,7 @@ applied). Ranges `git log <merge-base>..origin/wip/<branch>`, tips at pick time:
 | wip/idea-timectl | 2420814eeb | 2 |
 | wip/idea-nck | **c820931db0** | 4 |
 | wip/idea-s2-delver | **4937fb6cc9** | 6 |
-| wip/idea-s2-8rack | **dd8f697220** | 2 |
+| wip/idea-s2-8rack | **a6af90ea68** | 3 |
 | wip/idea-s2-wknights | f356975c4c | 2 |
 | wip/idea-xdeck | 4b7675653d (late addition, base 9e201dfc89) | 1 |
 
@@ -92,6 +92,7 @@ ec40b7d1a6, b8adcd5314, bccc26a13d, 33d1bc7321, 02253c9aef, 7962f107a7, dd8f6972
 | (int13k-f fix) | | f5b17ca12d | test_8rack_stage2.cpp:101 CHECK of a GameState bit-field through a bool cast |
 | idea-s2-8rack | dd8f697220 | 63ffebf71f | the same test fix upstream (applied cleanly as a no-op on the test) + doc |
 | (int13k-f flags) | | 1696dbb771 | 8 Rack levers default ON per the coordinator: MTG_DUEL_BRIDGE_HAND_COUNT, MTG_DUEL_OWNER_ART_ALT, MTG_DUEL_OWNER_MODEL_GENERIC, MTG_8RACK_LOCK_PIECES (MTG_8RACK_PICK_ORDER stays OFF: discard orders belong to the USER) |
+| idea-s2-8rack | a6af90ea68 | 9a120deaee | round 2 (all ON): A2 MTG_DUEL_REAL_HAND_REFRESH (RealHandScope drops turn-start real-hand cards now in a public zone), A3-sync MTG_DUEL_OWNER_SYNC (owner-choice discards use the owner's policy on its real hand), A1 MTG_DUEL_PICK_K (the duel discard pick takes the side's K; tie-break nck::RankSumCost); AIEngine.cpp, NcK.h, OpponentDiscard.h, DuelChannel.h, DuelRunner.cpp, DuelZoneWire.cpp, tests, doc |
 | idea-s2-delver | e394c09b77 | 482179af64 | C2 MTG_EXCH_MODAL_COUNTERS (ON): modal counters (Cryptic, Sublime) at the exchange's deeper nodes; DuelRunner WindowSpace marks a cast_def / chain copy item as a Spell and an S1 point's object 0 as Triggered |
 | | 5e83d06d4c | 12267a533c | C3 MTG_DUEL_TRIG_COUNTER_ABILITY (ON): S1 trigger points open only when the responder holds a castable Sublime Epiphany (TriggerResponses.inc); GenericWindowY's gate ORs the trigger mask |
 | | 1bd3a41822 | 65448548ba | C4 MTG_DUEL_GEARHULK_OBJECTS (OFF): Gearhulk's recast as its own follow-up object |
@@ -157,7 +158,7 @@ separate lines), DuelChannel.{h,cpp}, DuelLandForecast.cpp, AIEngine.cpp, TurnSo
 ## Flag defaults (9e201dfc89 vs int13k-f tip)
 
 Whole-tree scan of every `EnvOn/EnvInt/EnvDouble("MTG_...", default)` under src/ at both commits
-(`build/scratch/int13kf/flags2.py` over `git archive` extracts): 2850 flags at int13k-e, 2901 at int13k-f. 51 additions,
+(`build/scratch/int13kf/flags2.py` over `git archive` extracts): 2850 flags at int13k-e, 2904 at int13k-f. 54 additions,
 one changed default, no removals. Cross-checked against every `"MTG_..."` literal added in the diff: the only extra
 literals are existing flags (MTG_DUEL_CF_TRACE, MTG_DUEL_PRUNE_STATS) and the existing getenv diagnostic MTG_FOV_FC_MS.
 HeuristicArm gains slots NCK_ADAPT_PAIRED and DUEL_NC_UNSPENT (both read as `heurarm::Flag(slot, env)` with env OFF).
@@ -190,6 +191,9 @@ HeuristicArm gains slots NCK_ADAPT_PAIRED and DUEL_NC_UNSPENT (both read as `heu
 | MTG_DUEL_OWNER_ART_ALT | OpponentDiscard.h OwnerArtAltOn (flipped in 1696dbb771) | 8rack B3 |
 | MTG_DUEL_OWNER_MODEL_GENERIC | SpellEffects.h ChooseNonCleanupDiscardIndex (flipped in 1696dbb771) | 8rack B4 |
 | MTG_8RACK_LOCK_PIECES | EightRackDuel.cpp (flipped in 1696dbb771) | 8rack |
+| MTG_DUEL_REAL_HAND_REFRESH | DuelZoneWire.cpp RealHandRefreshOn | 8rack A2 |
+| MTG_DUEL_OWNER_SYNC | OpponentDiscard.h | 8rack A3-sync |
+| MTG_DUEL_PICK_K | AIEngine.cpp BlindChooseOutcome | 8rack A1 |
 | MTG_EXCH_MODAL_COUNTERS | OpponentResponses.cpp ExchModalCountersOn | delver C2 |
 | MTG_DUEL_TRIG_COUNTER_ABILITY | TriggerResponses.inc (needs MTG_EXCH_MODAL_COUNTERS too) | delver C3 |
 
@@ -235,6 +239,12 @@ rc=1 2027-01-02T11:18:25Z). Both errors were single-branch defects, not combinat
 EightRackDuel.cpp, the OpponentDiscard.h and SpellEffects.h TUs (8 Rack flag flip), test_delver_stage2.cpp,
 OpponentResponses.cpp (delver C2-C4, TriggerResponses.inc), DuelRunner.cpp): **`SYNTAX DONE bad=0`**
 (rc=0 2027-01-02T11:22:26Z, logs `build/scratch/int13kf/logs/syntax2/`).
+
+**Run 3** (8 Rack round 2, a6af90ea68 -> 9a120deaee: test_8rack_stage2.cpp, DuelZoneWire.cpp, the NcK.h / OpponentDiscard.h /
+DuelChannel.h TUs, DuelRunner.cpp, AIEngine.cpp): **`SYNTAX DONE bad=0`** (rc=0 2027-01-02T11:29:37Z, logs
+`build/scratch/int13kf/logs/syntax3/`). New out-of-line functions duel::RealHandRefreshOn / duel::PruneDepartedRealHand
+(DuelChannel.h) are defined in DuelZoneWire.cpp inside `namespace duel` only (external linkage); nck::RankSumCost and the
+OpponentDiscard.h additions are header inline; the test helpers are anonymous.
 
 Struct-size asserts compiled clean in run 1: the Dominance.h TU (Player 256, GameState 2264 with both
 duel_exch_casts_this_turn and lib_searches, Permanent 344) and DuelWire.cpp (StackEntry 424, Card 136, ManaPool 44); no later
@@ -311,7 +321,12 @@ Current set: EE, Stompy, Merfolk, Cyclone, MBurn. Everything new is OFF except t
      (Wrench Mind); B4 only a side whose list reads the opponent's hand while modelling the opponent's discard; lock pieces
      only the 8 Rack provider. None of the five lists holds an opponent-discard card or a Bridge (checked: cards.json
      oracle text of every card in the five .cod lists, regex `target/each player|opponent ... discards`), so expected
-     inert for the current set; 8 Rack duels and discard-casting decks move.
+     inert for the current set; 8 Rack duels and discard-casting decks move. The round-2 levers (REAL_HAND_REFRESH,
+     OWNER_SYNC, PICK_K, all ON) act the same way: PICK_K only inside BlindChooseOutcome while
+     `blindsearch::t_nowin_tiebreak` is set, which only the DuelPick chooser (a reveal-and-choose discard resolved on the
+     opponent's revealed real hand) sets; OWNER_SYNC only on an owner-choice discard record; REAL_HAND_REFRESH only inside
+     a real-hand scope (a side whose list reads the opponent's hand, `duel_send_zones & kZoneHand`). None of the five
+     lists casts discard or reads hands: identity expected.
   6. **Delver C2/C3 (ON), identity expected for the current 5** (coordinator / author): modal counter options exist only
      for a modal card with a counter mode (Cryptic Command, Sublime Epiphany) and the S1 trigger points open only for a
      held, castable Sublime Epiphany; none of the five lists holds one. The ungated WindowSpace kind marking (a cast_def /
@@ -336,10 +351,9 @@ Unit tests to run on the integration build (TEST_CASE name prefixes, case counts
 ## Not yet included
 
 Nothing outstanding at the time of writing: every branch in the table is in at the tip shown (late arrivals wip/idea-nck
-c820931db0, wip/idea-s2-delver ef8fcd13ca, wip/idea-s2-8rack 4975718868, wip/idea-s2-wknights f356975c4c, wip/idea-xdeck
+c820931db0, wip/idea-s2-delver 4937fb6cc9, wip/idea-s2-8rack 4975718868, wip/idea-s2-wknights f356975c4c, wip/idea-xdeck
 4b7675653d, and the final idea-mburn e970fdd97f / idea-cyclone 3aaace6f15; fix tips idea-fcfid 557f74d4a6, idea-s2-mill
-4260f581f0, idea-s2-8rack dd8f697220). wip/idea-s2-8rack: later commits (A2, A3-sync, A1) were announced and are NOT in
-(not pushed when the picks finished). Tips re-checked 2027-01-02T11:24Z: every branch's origin tip equals the tip picked.
+4260f581f0, idea-s2-8rack a6af90ea68 after dd8f697220). wip/idea-s2-8rack's round 2 (A2, A3-sync, A1: a6af90ea68) is in. Tips re-checked 2027-01-02T11:24Z: every branch's origin tip equals the tip picked.
 
 ## Open USER questions carried from the picked records
 
