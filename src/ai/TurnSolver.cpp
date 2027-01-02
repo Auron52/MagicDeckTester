@@ -15235,7 +15235,7 @@ static bool SubsetPayableWithFiltersWalk(const GameState& state, const std::vect
             { PushEtbPutPhantoms(cp, state, *def, /*with_reducers=*/false); }
             // ...and its resolution: the ETB untap, after the creature's own payment.
             if (untapper)
-            { EtbUntapLands(cp, cp.active_player_index, def->params.etb_untap_lands, /*log_ledger=*/false); }
+            { EtbUntapLands(cp, cp.active_player_index, def->params.etb_untap_lands, /*log_ledger=*/false, !def->card.IsCreature()); }
             if (is_etb_treasure)   // the maker's ETB Treasure (not the body) funds later casts
             {
                 CreateTreasureTokens(cp, cp.active_player_index, def->params.etb_creates_treasures,
@@ -17104,7 +17104,7 @@ static bool SeqWalkFixedOrderImpl(const GameState& state, const std::vector<Acti
         // exact unsoundness that removed the flat-pool credit (see the a.ritual_float note in
         // EnumeratePlans and SeqEtbUntapEnabled in EngineFlags.h). Scratch state -> no viewer ledger.
         if (def.params.etb_untap_lands > 0)
-        { EtbUntapLands(cp, cp.active_player_index, def.params.etb_untap_lands, /*log_ledger=*/false); }
+        { EtbUntapLands(cp, cp.active_player_index, def.params.etb_untap_lands, /*log_ledger=*/false, !def.card.IsCreature()); }
         // A LAND AURA is a same-turn mana PRODUCER too ("enchanted land taps for an additional {G}"),
         // and this walk was the one payability path that did not know it. SubsetPayableWithFilters
         // has carried the credit for a while; this function -- the MTG_EXEC_FEAS rescue, and the one
@@ -183287,7 +183287,7 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
                 else                 { fl.wild      += amt; }
             }
             if (pc.def->params.etb_untap_lands > 0)
-            { EtbUntapLands(cp, cp.active_player_index, pc.def->params.etb_untap_lands, /*log_ledger=*/false); }
+            { EtbUntapLands(cp, cp.active_player_index, pc.def->params.etb_untap_lands, /*log_ledger=*/false, !pc.def->card.IsCreature()); }
         }
         return true;
     };
@@ -184051,7 +184051,7 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
                     {
                         EtbUntapLands(cp, cp.active_player_index,
                                       pending[k].def->params.etb_untap_lands,
-                                      /*log_ledger=*/false);
+                                      /*log_ledger=*/false, !pending[k].def->card.IsCreature());
                     }
                     if (deals_opponent_damage(*pending[k].def)) { spec = true; }
                     paid[k] = true; --left; prog = true; break;

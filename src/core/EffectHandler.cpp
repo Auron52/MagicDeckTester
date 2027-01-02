@@ -2155,7 +2155,7 @@ void ResolveCipherSpellEffect(GameState& state, int controller, const CardDefini
             for (int bi : picked)
             { Permanent& p = state.battlefield[static_cast<std::size_t>(bi)]; p.tapped = !p.tapped; }
         }
-        else { EtbUntapLands(state, controller, pp.etb_untap_lands); }
+        else { EtbUntapLands(state, controller, pp.etb_untap_lands, /*log_ledger=*/true, /*tie_by_colour=*/true); }
     }
     if (pp.copy_token_target_artifact_creature)
     {

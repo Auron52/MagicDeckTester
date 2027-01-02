@@ -11,6 +11,7 @@
 #include "core/SpellEffects.h"
 #include "runner/GoldFishRunner.h"
 
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -363,6 +364,28 @@ TEST_CASE("Cast order: one slot per card")
         const int a = prov.CastOrderRank(s, CiDef(want[i - 1])), b = prov.CastOrderRank(s, CiDef(want[i]));
         CHECK_MESSAGE((a < b || (a == b && want[i - 1] < want[i])), want[i - 1], " before ", want[i]);
     }
+}
+
+TEST_CASE("Hidden Strings breaks a yield tie by the colour still needed, then by the land making more colours")
+{
+    // Three Islands came down before the Forest: battlefield order returned two Islands and no green (2027-01-02).
+    const auto untapped = [](const std::vector<std::string>& lands, const std::vector<std::string>& hand)
+    {
+        GameState s = CiState();
+        for (const std::string& l : lands) { s.battlefield[static_cast<std::size_t>(CiPut(s, l))].tapped = true; }
+        for (const std::string& h : hand) { s.players[0].hand.push_back(CiCard(h)); }
+        ResolveCipherSpellEffect(s, 0, CiDef("Hidden Strings"), 0);
+        std::vector<std::string> up;
+        for (const Permanent& p : s.battlefield) { if (!p.tapped) { up.push_back(p.card.m_name.str()); } }
+        std::sort(up.begin(), up.end());
+        return up;
+    };
+    const auto names = [](const std::vector<std::string>& v) { std::string o; for (const auto& x : v) { o += x + ","; } return o; };
+    CHECK(names(untapped({ "Island", "Island", "Island", "Forest" }, { "Silhana Ledgewalker" })) == "Forest,Island,");
+    CHECK(names(untapped({ "Island", "Island", "Forest" }, { "Invisible Stalker" })) == "Island,Island,");
+    CHECK(names(untapped({ "Island", "Island", "Breeding Pool" }, {})) == "Breeding Pool,Island,");
+    // Yield is never traded for colour: the bounceland's two mana come back first.
+    CHECK(names(untapped({ "Island", "Island", "Simic Growth Chamber", "Forest" }, { "Silhana Ledgewalker", "Silhana Ledgewalker" })) == "Forest,Simic Growth Chamber,");
 }
 
 TEST_CASE("The second main opens only when an encoded Hidden Strings could attack")
