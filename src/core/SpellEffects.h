@@ -7844,6 +7844,34 @@ inline void PerformTutorToBattlefield(GameState& state, int controller, const Ca
     if (pp.tutor_shuffle_after) { ShuffleAfterSearch(state, controller); }
 }
 
+// S2 (duel-stage2-dragonstorm.md; CR 702.40a, 707.10): A COUNTERED STORM SPELL'S COPIES STILL RESOLVE. Storm is a cast
+// trigger: its copies go on the stack above the spell and resolve whatever happens to the original, so a counter on
+// Dragonstorm costs us ONE Dragon, not all of them. The engine resolves a storm spell as one put of `storm_count`
+// Dragons (PerformTutorToBattlefield), so every COUNTERED branch of a storm spell (GameEngine's after-cast window, the
+// forecast counter replay and the control injection; apply_one's real window and Hexcatcher prediction) calls this to
+// put the copies' `storm_count - 1`. Approximations, stated: the copies resolve after the counter decision rather than
+// before it (the count is the same -- a counter on any one object of the storm stack removes one Dragon), and a counter
+// aimed at an individual copy is not offered. `storm_count` = the count fixed at the cast (StackEntry::storm_count /
+// apply_one's storm_at_cast), the original included. MTG_STORM_COPIES_SURVIVE_COUNTER (DEFAULT ON, a rules fix); =0 =
+// the old "a countered Dragonstorm puts nothing". Returns whether anything was put (the caller runs its SBA check).
+inline bool StormCopiesSurviveCounterOn()
+{
+    static const bool s_on = EnvOn("MTG_STORM_COPIES_SURVIVE_COUNTER", true);
+    return s_on;
+}
+inline bool ResolveStormCopiesOfCountered(GameState& state, int controller, const CardDefinition& def, int storm_count)
+{
+    if (!def.params.tutor_to_battlefield || storm_count <= 1 || !StormCopiesSurviveCounterOn()) { return false; }
+    if (g_play_event_sink)   // nulled by RevealLogPause during search/rollout -> byte-identical
+    {
+        EmitPlayEvent(state.turn_number, "trigger",
+                      def.card.m_name.str() + " was countered: its " + std::to_string(storm_count - 1)
+                          + " storm cop" + (storm_count - 1 == 1 ? "y" : "ies") + " still resolve");
+    }
+    PerformTutorToBattlefield(state, controller, def.params, storm_count - 1, /*preferred=*/{}, def.card.m_name.str());
+    return true;
+}
+
 // Exalted (Ignoble Hierarch): "Whenever a creature you control attacks ALONE, that creature
 // gets +1/+1 until end of turn" -- once per Exalted ability the controller has. Returns the
 // total +1/+1 bonus to apply to a lone attacker = the number of Exalted permanents controlled.

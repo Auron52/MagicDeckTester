@@ -88463,9 +88463,13 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         _sba.committed = true;   // committed to the stack: the executor resolves it, then runs its SBA
         // A RIPPLE cast (rip_precast) was counted at its cast by the ripple handler -- PushFreeCast's
         // bookkeeping, the executor twin -- so none of this block runs again for it.
+        // S1 (duel-stage2-dragonstorm.md): a storm spell's count, fixed here at its cast (StormCount: every caster's
+        // spells), so a response in the real after-cast window below does not raise it. -1 = not a storm spell.
+        int storm_at_cast = -1;
         if (!rip_precast)
         {
         ++state.spells_cast_this_turn;
+        if (def.params.tutor_to_battlefield) { storm_at_cast = StormCount(state); }
         state.mv_cast_this_turn += PrintedSpellManaValue(def);   // CFT damage accumulator (lockstep pair)
         // The main-2 stager stamp (GameState::m2_stage_turn): a no-op unless this is a stages_cards cast
         // in the post-combat main of a deck whose provider restricts main 2. Lockstep twin:
@@ -89302,6 +89306,11 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         if (remand_countered)
         {
             /* X is back in hand: nothing resolves (see the REMAND block) */
+            // S2 (duel-stage2-dragonstorm.md): a storm spell countered by the other side (the real after-cast window
+            // above or the Hexcatcher prediction; not our own Remand chain) -- its copies still resolve. Executor twin:
+            // GameEngine::ResolveStack's countered branches.
+            if (!remand_countered0 && storm_at_cast >= 0)
+            { (void)ResolveStormCopiesOfCountered(state, state.active_player_index, def, storm_at_cast); }
             if (hex_countered)
             {
                 // Countered by the Hexcatcher: X to its owner's graveyard (CR 701.6a; a flashback cast is exiled,
@@ -90770,7 +90779,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             // already counts Dragonstorm itself = storm copies + the original = the put count. Empty
             // preferred = provider (TutorCandidates) order, identical to EffectHandler (lockstep).
             PerformTutorToBattlefield(state, state.active_player_index, def.params,
-                                      state.spells_cast_this_turn, /*preferred=*/{},
+                                      storm_at_cast >= 0 ? storm_at_cast : StormCount(state), /*preferred=*/{},
                                       def.card.m_name.str());
         }
         else if (def.params.impulse_exile > 0)
@@ -96708,6 +96717,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
     state.pending_incinerator_damage.clear();
     CrossManaBoundary(state, state.active_player_index);
     state.spells_cast_this_turn   = 0;             // STORM counter resets each turn (lockstep w/ GameEngine::UntapStep)
+    state.duel_exch_casts_this_turn = 0;           // S1 (duel-stage2-dragonstorm.md): reset with it (lockstep w/ UntapStep)
     state.mv_cast_this_turn       = 0;             // CFT damage accumulator resets with its pair
     DrainPendingZeroToughness(state);              // safety net (lockstep w/ UntapStep): a 0/0 Ballista entrant
     DrainPendingSelfBounces(state);                // safety net (lockstep w/ UntapStep): off-cascade bounces land by turn start
@@ -125663,6 +125673,8 @@ static void FoldPhysicalCards(TranspositionTable::Key& k, const GameState& state
         }
         if (state.duel_fc_src != GameState::kFcSrcMain)   // S10FIX FORECAST item 4: the line's forecast source, value-gated
         { mix((0x464353ull << 20) | static_cast<std::uint64_t>(static_cast<std::uint16_t>(state.duel_fc_src))); }
+        if (state.duel_exch_casts_this_turn != 0)   // S1 (duel-stage2-dragonstorm.md): the exchange's casts (storm), value-gated
+        { mix((0x5745CAull << 20) | static_cast<std::uint64_t>(static_cast<std::uint16_t>(state.duel_exch_casts_this_turn))); }
         if (state.scripted_mihail_pay_choice.IsPinned() || state.scripted_mihail_pay_choice.PaySpare() || state.scripted_mihail_trigger_ordinal > 0)
         {
             mix(0x1A63000000ull);
@@ -127162,6 +127174,8 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
     }
     if (state.duel_fc_src != GameState::kFcSrcMain)   // S10FIX FORECAST item 4: the line's forecast source, value-gated
     { Fold(k, (0x464353ull << 20) | static_cast<std::uint64_t>(static_cast<std::uint16_t>(state.duel_fc_src))); }
+    if (state.duel_exch_casts_this_turn != 0)   // S1 (duel-stage2-dragonstorm.md): the exchange's casts (storm), value-gated
+    { Fold(k, (0x5745CAull << 20) | static_cast<std::uint64_t>(static_cast<std::uint16_t>(state.duel_exch_casts_this_turn))); }
     Fold(k, state.on_the_play ? 1u : 0u);
     if (state.opponent_plays_lands) { Fold(k, 0x0A11D5u); }
     Fold(k, state.opponent_lost_life_this_turn ? 1u : 0u);
@@ -130725,6 +130739,8 @@ static TranspositionTable::Key BuildDedupKeyBeforeLandSearchPins(const GameState
     }
     if (state.duel_fc_src != GameState::kFcSrcMain)   // S10FIX FORECAST item 4: the line's forecast source, value-gated
     { Fold(k, (0x464353ull << 20) | static_cast<std::uint64_t>(static_cast<std::uint16_t>(state.duel_fc_src))); }
+    if (state.duel_exch_casts_this_turn != 0)   // S1 (duel-stage2-dragonstorm.md): the exchange's casts (storm), value-gated
+    { Fold(k, (0x5745CAull << 20) | static_cast<std::uint64_t>(static_cast<std::uint16_t>(state.duel_exch_casts_this_turn))); }
     if (state.deck_has_turn_gods)
     {
         Fold(k, 0x474F44530000ull + (state.keranos_first_own_draw_seen ? 1ull : 0ull));
@@ -154316,6 +154332,8 @@ static TranspositionTable::Key BuildBreakpointKey(const GameState& state, bool i
     }
     if (state.duel_fc_src != GameState::kFcSrcMain)   // S10FIX FORECAST item 4: the line's forecast source, value-gated
     { Fold(k, (0x464353ull << 20) | static_cast<std::uint64_t>(static_cast<std::uint16_t>(state.duel_fc_src))); }
+    if (state.duel_exch_casts_this_turn != 0)   // S1 (duel-stage2-dragonstorm.md): the exchange's casts (storm), value-gated
+    { Fold(k, (0x5745CAull << 20) | static_cast<std::uint64_t>(static_cast<std::uint16_t>(state.duel_exch_casts_this_turn))); }
     // Shadowborn's demon-trigger pin (Reaper end step + Overlord next upkeep): the axis skips the variant
     // equal to the inherited pin, so a memoised list under one pin is not another's. Value-gated.
     if (fold_upkeep_pins && state.scripted_demon_trigger >= 0)

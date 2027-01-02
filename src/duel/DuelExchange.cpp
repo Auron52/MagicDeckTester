@@ -4,6 +4,7 @@
 #include "../ai/BoardIdentity.h"
 #include "../ai/duel/OpponentResponses.h"
 #include "../core/DuelHooks.h"
+#include "../core/EnvFlags.h"   // S1: MTG_DUEL_STORM_ANY_CASTER
 #include "../core/GameLogger.h"   // RevealLogPause
 #include "../core/SpellEffects.h"  // SbaKillDeadCreatures
 
@@ -31,6 +32,14 @@ bool CastToStack(GameState& g, int p, int number)
         return true;
     }
     return false;
+}
+
+bool NoteExchangeCast(GameState& x, const Option& o)
+{
+    static const bool s_on = EnvOn("MTG_DUEL_STORM_ANY_CASTER", true);   // DEFAULT ON: a rules fix (CR 702.40a)
+    if (!s_on || (o.spell_def == nullptr && o.cast_def == nullptr)) { return false; }
+    if (x.duel_exch_casts_this_turn < 32767) { ++x.duel_exch_casts_this_turn; }
+    return true;
 }
 
 bool LeaveCasting(GameState& g, int p, int number, int dest)
@@ -405,6 +414,8 @@ void Exchange::Act(GameState& x, GameState* y, Node& n, const OptPtr& o, int who
         // something is queued (TargetTriggerPending): every other target keeps the old shape exactly.
         for (int tn : op.target_numbers) { if (TargetTriggerPending(x, tn)) { trig.push_back(tn); } }
     }
+    // S1: a spell cast through the exchange counts for storm in the active side's state (either side's cast).
+    (void)NoteExchangeCast(x, op);
     ExObj e;
     e.opt = o;
     e.ctrl = who;

@@ -193,6 +193,7 @@ GameState ImportScratch(const wire::PublicExport& e, const Decklist& deck, std::
     s.phase = static_cast<decltype(s.phase)>(e.phase);
     s.step = static_cast<decltype(s.step)>(e.step);
     s.spells_cast_this_turn = e.spells_cast;
+    s.duel_exch_casts_this_turn = static_cast<std::int16_t>(e.exch_casts);   // S1: the storm count's exchange part
     s.search_count = e.search_count;
     if (s.deck_has_type_statics) { RefreshTypeStatics(s); }
     return s;

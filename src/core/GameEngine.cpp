@@ -719,6 +719,7 @@ void GameEngine::UntapStep(GameState& state)
     state.pending_incinerator_damage.clear();
     CrossManaBoundary(state, state.active_player_index);
     state.spells_cast_this_turn = 0;    // STORM counter resets each turn (lockstep w/ SimulateEndAndStartNextTurn); no-op for non-storm decks
+    state.duel_exch_casts_this_turn = 0;   // S1 (duel-stage2-dragonstorm.md): the exchange's casts reset with it (same lockstep)
     state.mv_cast_this_turn     = 0;    // CFT damage accumulator resets with its pair
     DrainPendingZeroToughness(state);   // safety net: a 0/0 Walking Ballista entrant (lockstep w/ the rollout)
     DrainPendingSelfBounces(state);     // safety net: an off-cascade bounce (e.g. off-suspend Dragon) lands by turn start
@@ -3088,6 +3089,9 @@ void GameEngine::ResolveStack(GameState& state)
             && entry.controller_index == state.active_player_index && duelhook::t_fc_cast_record(state, entry))
         {
             m_ai.DropCommittedLineForCtrlInject();
+            // S2 (duel-stage2-dragonstorm.md): a countered storm spell's copies still resolve.
+            (void)ResolveStormCopiesOfCountered(state, entry.controller_index, *def,
+                                                entry.storm_count >= 0 ? entry.storm_count : StormCount(state));
             CheckStateBasedActions(state);
             continue;
         }
@@ -3101,7 +3105,14 @@ void GameEngine::ResolveStack(GameState& state)
             site.spell = &entry;
             if (duelhook::t_priority(state, site)) { m_ai.DropCommittedLineForCtrlInject(); responded_to_spell = true; }
             if (duelhook::TurnOver()) { return; }   // the response ended the game (CR 704.5a): nothing more resolves
-            if (site.countered) { continue; }
+            if (site.countered)
+            {
+                // S2 (duel-stage2-dragonstorm.md): a countered storm spell's copies still resolve (CR 702.40a, 707.10).
+                if (ResolveStormCopiesOfCountered(state, entry.controller_index, *def,
+                                                  entry.storm_count >= 0 ? entry.storm_count : StormCount(state)))
+                { CheckStateBasedActions(state); }
+                continue;
+            }
             // WP10e: the EtbTrigger window (core/DuelResponseHooks.h) -- a creature spell whose card has its own enters
             // trigger: the responder's priority while that trigger waits. The part of a response that acts on the
             // entering creature runs right after the resolution below (t_after_resolve).
@@ -3127,6 +3138,9 @@ void GameEngine::ResolveStack(GameState& state)
         if (ctrlinject::Armed() && !m_ai.InRolloutForCtrlInject() && ctrlinject::OnSpellResolving(state, entry))
         {
             m_ai.DropCommittedLineForCtrlInject();
+            // S2 (duel-stage2-dragonstorm.md): a countered storm spell's copies still resolve.
+            (void)ResolveStormCopiesOfCountered(state, entry.controller_index, *def,
+                                                entry.storm_count >= 0 ? entry.storm_count : StormCount(state));
             CheckStateBasedActions(state);
             continue;
         }

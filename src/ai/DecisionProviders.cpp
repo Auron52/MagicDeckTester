@@ -20489,7 +20489,8 @@ int DragonstormProvider::ExtraLethalDamage(const GameState& s,
     // Storm count -> Dragons put. spells_cast_this_turn is ++'d per cast; this plan adds casting.size()
     // spells and Dragonstorm (cast last by CastOrderRank) puts that many, capped at the library inventory.
     // Reuse the picker for the EXACT ordered put-list execution will use (lockstep, ping-maximising order).
-    const int projected_storm = s.spells_cast_this_turn + static_cast<int>(casting.size());
+    // S1 (duel-stage2-dragonstorm.md): StormCount adds the duel exchange's casts (0 outside a duel: byte-identical).
+    const int projected_storm = StormCount(s) + static_cast<int>(casting.size());
     const std::vector<std::string> put = TutorToBattlefieldPutOrder(s, me, storm->params, projected_storm);
     for (const std::string& nm : put)
     {

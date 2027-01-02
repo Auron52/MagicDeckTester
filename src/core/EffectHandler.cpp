@@ -854,9 +854,10 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                     // executor and the rollout (apply_one) pass empty, so they put the identical
                     // Dragons in the identical order (lockstep). The DragonstormProvider / viewer
                     // multi-pick (later steps) supply an explicit order via the `preferred` arg.
+                    // S1: the storm count fixed at the cast (every caster's spells; -1 = unstamped -> live).
                     PerformTutorToBattlefield(state, entry.controller_index, def.params,
-                                              state.spells_cast_this_turn, /*preferred=*/{},
-                                              def.card.m_name.str());
+                                              entry.storm_count >= 0 ? entry.storm_count : StormCount(state),
+                                              /*preferred=*/{}, def.card.m_name.str());
                 }
                 // Apex of Power: "Exile the top seven cards of your library. Until end of turn, you may
                 // cast spells from among them. If this spell was cast from your hand, add ten mana of any
@@ -1836,6 +1837,8 @@ bool EffectHandler::PushFreeCast(GameState& state, const Card& card, int control
     // storm-count divergence, where ResolveCascade pushed a bare StackEntry that no counter or
     // cast trigger ever saw.)
     ++state.spells_cast_this_turn;
+    // S1 (duel-stage2-dragonstorm.md): a storm spell's count is fixed at its cast (StormCount; CastSpellFromHand's twin).
+    if (def->params.tutor_to_battlefield) { e.storm_count = static_cast<std::int16_t>(std::min(StormCount(state), 32767)); }
     state.mv_cast_this_turn += PrintedSpellManaValue(*def);   // CFT damage accumulator (lockstep pair)
     if (state.casts_remaining_this_turn > 0) { --state.casts_remaining_this_turn; }
     if (def->params.max_casts_after >= 0)

@@ -343,6 +343,14 @@ struct StackEntry
                                         // all see it), but it is still not a card, so it ceases to exist when it
                                         // leaves the stack (CR 704.5e): MoveToGraveyard and BounceTargetSpellAt skip
                                         // it. Set by EffectHandler::PushFreeCast(cast_copy = true).
+    std::int16_t        storm_count = -1;     // STORM (CR 702.40a; Dragonstorm, duel-stage2-dragonstorm.md S1): the
+                                        // spells cast this turn BY ANY PLAYER up to and including this one, fixed
+                                        // at its cast (StormCount below, stamped by CastSpellFromHand / PushFreeCast
+                                        // for a storm spell). A spell the other side casts in response to it does
+                                        // not count (CR 702.40a: "spells cast before it"). -1 = not stamped (every
+                                        // other spell): the resolver reads the live StormCount. In the 2 pad bytes
+                                        // after the two bools (sizeof(StackEntry) unchanged -- DuelWire.cpp's assert;
+                                        // carried on the wire as "storm").
     // Resolve dispatch is added in Phase 1.2 when CardDatabase provides ability implementations.
     // Complete memberwise equality (the mana oracle shares identical boards; see BoardsEqual).
     bool operator==(const StackEntry&) const = default;
@@ -2347,6 +2355,14 @@ struct GameState
     // on a search / rollout copy, so -1 in every real state and on every goldfish, control and mulligan state. GAME STATE
     // of the line, so FOLDED (value-gated: only when not -1) wherever duel_fc_ctr is.
     std::int16_t              duel_fc_src = -1;
+    // STORM ACROSS PLAYERS (CR 702.40a: storm counts every spell cast this turn, by ANY player; duel-stage2-dragonstorm.md
+    // S1). The spells cast this turn through the duel EXCHANGE (duel/DuelExchange.cpp Exchange::Act: the other side's
+    // response spells, and the active side's answer spells), which the shared cast sites behind spells_cast_this_turn
+    // never see. Written only on a duel state (MTG_DUEL_STORM_ANY_CASTER, DEFAULT ON), reset at both turn starts with
+    // spells_cast_this_turn, so 0 on every goldfish, control and mulligan state. Read only through StormCount (below) by
+    // the storm resolution (Dragonstorm). GAME STATE while nonzero, so FOLDED value-gated wherever duel_fc_src is. In
+    // the padding after duel_fc_src (sizeof(GameState) unchanged; Dominance.h's assert).
+    std::int16_t              duel_exch_casts_this_turn = 0;
     static constexpr std::int16_t kFcSrcMain = -1;
     static constexpr std::int16_t kFcSrcRemovalCf = -2;
     // P27-X gap 1 (core/SpellEffects.h, "THE ENTRY TAIL"): Confusion in the Ranks' exchange choices for the entries AFTER
@@ -2937,6 +2953,15 @@ struct GameState
     }
     bool operator==(const GameState&) const = default;
 };
+
+// THE STORM COUNT NOW (CR 702.40a; duel-stage2-dragonstorm.md S1): every spell cast this turn, by either player --
+// the shared cast sites' count (spells_cast_this_turn) plus the spells cast through the duel exchange
+// (duel_exch_casts_this_turn, 0 outside a duel). A storm spell reads it at its cast (StackEntry::storm_count; the
+// rollout's apply_one keeps a local), so a spell cast in response to it is not counted.
+inline int StormCount(const GameState& s)
+{
+    return s.spells_cast_this_turn + static_cast<int>(s.duel_exch_casts_this_turn);
+}
 
 // Can WHERE in a plan the land drop happens change the outcome? When a cast can put a permanent
 // that watches the land's entry (landfall), its play (Horn of Greed), or a scry watcher whose

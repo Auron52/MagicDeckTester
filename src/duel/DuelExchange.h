@@ -102,6 +102,13 @@ struct Limits
 enum Dest : int { kGraveyard = 0, kHand = 1, kLibraryTop = 2, kExile = 3, kNowhere = -1 };
 // hand -> Player::casting of player `p` in `g`. False (nothing moved) when the card is not in that hand.
 bool CastToStack(GameState& g, int p, int number);
+// S1 (duel-stage2-dragonstorm.md; CR 702.40a: storm counts every spell cast this turn, by ANY player). The option `o`
+// acted in the ACTIVE side's state `x` is a spell being cast (Option::spell_def or cast_def set: a response or an answer
+// spell; an ability, a put, a special action and a copy leave both null): count it in x.duel_exch_casts_this_turn, the
+// part of the storm count the shared cast sites never see. Nothing else reads the field (StormCount), so the Irencrag
+// budget (casts_remaining_this_turn) and every spells_cast_this_turn reader are untouched. MTG_DUEL_STORM_ANY_CASTER
+// (DEFAULT ON, a rules fix); =0 = no count. Returns whether it counted.
+bool NoteExchangeCast(GameState& x, const Option& o);
 // Player::casting -> `dest` (a Dest) for player `p` in `g`; kNowhere = the card ceases to exist. A library-top card is
 // public knowledge (m_public_known under duelhook::t_track_public, as Memory Lapse's answer). False when not there.
 bool LeaveCasting(GameState& g, int p, int number, int dest);
