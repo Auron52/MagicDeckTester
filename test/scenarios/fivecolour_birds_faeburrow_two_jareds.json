@@ -1,0 +1,41 @@
+{
+  "_comment": [
+    "USER 2027-01-02: 'birds -> Faeburrow elder -> Jared +1 -> New Jared and both -3 + attack with Faeburrow would be a lethal case.'",
+    "T3 Faeburrow attacks for 2, Jared +1; T4 both -3: Kavu 13/13 + Faeburrow 9/9 = 22. One Jared: 17 by T4."
+  ],
+  "deck": "decks/Five Colour/Five Colour.cod",
+  "on_the_play": true,
+  "active_life": 20,
+  "depth": 5,
+  "budget_ms": 100,
+  "library_size": 30,
+  "max_turns": 9,
+  "turn": 3,
+  "opponent_life": 20,
+  "battlefield": [
+    {
+      "name": "Stomping Ground",
+      "controller": 0
+    },
+    {
+      "name": "Godless Shrine",
+      "controller": 0
+    },
+    {
+      "name": "Birds of Paradise",
+      "controller": 0
+    },
+    {
+      "name": "Faeburrow Elder",
+      "controller": 0
+    }
+  ],
+  "hand": [
+    "Breeding Pool",
+    "Steam Vents",
+    "Jared Carthalion",
+    "Jared Carthalion"
+  ],
+  "library_filler": "Island",
+  "expect_win_turn": 4
+}

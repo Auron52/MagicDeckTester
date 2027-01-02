@@ -4623,6 +4623,9 @@ static bool DuplicateCastHasUpside(const GameState& s, int controller,
         // this creature" -- ANY spell, so a second Thrun / Silvos (or a second Garruk) cast under a resident Ancient
         // grows it before the legend rule removes a copy: never board-null.
         if (watcher->params.any_spell_cast_self_plus_counters > 0) { return true; }
+        // Mana Cannons (Five Colour, USER 2027-01-02: "even Cosmic Spider-Man has a use in that situation"): "Whenever you cast
+        // a multicolored spell, ... deals X damage", X = its colours. A second Spider-Man is five damage before the legend rule.
+        if (watcher->params.multicolor_cast_damage_per_color && def.card.ColorCount() >= 2) { return true; }
         if (watcher->params.cast_trigger_creates_tokens <= 0
             || watcher->params.cast_trigger_subtype.empty()) { continue; }
         if (CardHasSubtype(def.card, watcher->params.cast_trigger_subtype)) { return true; }
@@ -17291,6 +17294,11 @@ Kind Of(const GameState& s, std::size_t i)
         const CardDefinition* d = CardDatabase::Instance().LookupCached(hand[i]);
         if (d != nullptr && DuplicateEntryOrDeathHasUpside(s, s.active_player_index, *d)) { return Kind::Weak; }
     }
+    // "There are likely also cases with Mana Cannons ... even Cosmic Spider-Man has a use in that situation" (USER): weak, not
+    // dead, while a Cannons of ours is in play (five damage for the cast).
+    static const InternedName spider("Cosmic Spider-Man"), cannons("Mana Cannons");
+    if (n == spider && std::any_of(s.battlefield.begin(), s.battlefield.end(), [&](const Permanent& p)
+        { return p.controller_index == s.active_player_index && p.card.m_name == cannons; })) { return Kind::Weak; }
     return List()[k].kind;
 }
 }   // namespace secondlegend
