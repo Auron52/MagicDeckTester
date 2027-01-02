@@ -92,8 +92,9 @@ mid-main draw had nothing to continue under. Fix written in `patch53.py` (not ap
 growth of scaled dorks past the flat credit (Wellwisher 4 -> 1), Marwyn's growth in the payment walk and the tap order.
 `patch53.py` adds: Nature's Lore / Three Visits finding a shock land credits its mana (Keep Mana, Last Stand).
 Elves' 6 remaining ENUM-GAP flags are smaller-X twins of Genesis Wave lines the menu already holds: not worth work.
-Open: Selesnya Lifegain, 3 APPLY-DROP-ORDER in 40 games. `ElvesBaseProvider::ArrangeCastOrder`'s ladder picks an order
-that taps the Priest before the last two elves on a board with no mana to spare (seed 7310038 T3, seed 7310009 T3).
+Open: Selesnya Lifegain, 3 APPLY-DROP-ORDER in 40 games. The deck has its own provider with no cast order, so its casts ran in
+hand order. 13 goldfish decks are in that state; drafts for all of them, with results, await the user's review in
+`docs/design/cast-order-drafts-2027-01-02.md` (branch `wip/order-drafts-20270102`). With the drafts the check finds none.
 
 **Deferred, suite-wide stock-take (USER 2027-01-01):** "At some point we should take stock of where we are across the
 suite, but we'll wait a few days for some of the other agents to start finishing up their work. Only a few decks remain
