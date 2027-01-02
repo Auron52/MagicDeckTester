@@ -26,17 +26,18 @@ plus the proposed Delver Counterspell, 8 Rack, Dragonstorm, Mill and White Knigh
   opponent's after-cast, after-attackers and end-step windows, with every recast choice as its own searched option.
   It is behind `MTG_DUEL_GEARHULK_FLASH` (default OFF), with a unit test.
 * **Three more built-but-closed gaps hit this deck.** (1) Sublime Epiphany's "counter target activated or triggered
-  ability" never opens: `opresp::TriggerWindowKinds` returns 0 for every list, so Craterhoof's ETB, Hedron Crab
-  landfall, Vial activations and cycling are never answerable. (2) Cryptic Command and Sublime Epiphany are missing
-  from exchange levels 3 and deeper: `opresp::ExchangeMenu` skips modal counters, so a counter war that starts with
-  Counterspell cannot continue with Cryptic. (3) The tax-answer prune (USER-owned U2 / R-2) still limits Spell Pierce
-  as the active side's answer.
+  ability" never opened: `opresp::TriggerWindowKinds` returned 0 for every list. **Coded (C3, default ON):** the
+  trigger points open only for a responder holding a castable Sublime; none of the current five decks holds one.
+  (2) Cryptic Command and Sublime Epiphany were missing from exchange levels 3 and deeper. **Coded (C2, default
+  ON):** `ExchangeModalCounters`. (3) The tax-answer prune (USER-owned U2 / R-2) still limits Spell Pierce as the
+  active side's answer.
+* **R7-lite coded too (C4, default OFF):** the Gearhulk's recast as its own follow-up object, so the other side can
+  answer it separately.
 * **Provider:** a stub today. Section 4 gives the design: six USER-owned drafts (DC-0..DC-6, defaults in force) plus
   one ORDER coded here (DC-3, Mystic Sanctuary's top-set order with an unflipped Delver; `MTG_DELVER_SANCTUARY_ORDER`,
   default OFF).
-* **Top 3 next items** (section 7): R7-lite, which turns C1's collapsed composite into Gearhulk, then trigger, then
-  recast, so a noncreature answer can hit the recast. Then TriggerWindowKinds for Sublime. Then modal counters
-  deeper in the exchange.
+* **All three top items are now coded** (C2, C3, C4; section 5). Next (section 7): build and run the unit tests on the
+  combined branch, then the Delver sanity games with the C1 + C4 levers on.
 
 ## 1. Card table (cards.json at int13ke; oracle and params read from the file, not memory)
 
@@ -123,9 +124,42 @@ Heuristic proposals up front (the stage-3 step the USER asked for, each with its
 |---|---|---|---|---|
 | **C1** Torrential Gearhulk flash on the opponent's turn with a searched recast | `src/ai/duel/OpponentResponses.cpp`: `PutUnsupported` split into `PutUnsupportedOtherThanRecast` + the recast clause (byte-identical for every existing caller); new `GearhulkFlashOn / IsGearhulkCard / GearhulkWindows / GearhulkRecasts / GearhulkFlashOptions`; wired into `MenuCore` and `opresp::Windows` | `MTG_DUEL_GEARHULK_FLASH` (OFF) | `test/unit/test_delver_stage2.cpp` (3 cases: off = no option; end step = decline + non-counter Cryptic plans, recast exiled, pending record dropped, active-side tap; after-cast = counter recasts only, each `Counter::Graveyard`) | completeness (a legal line that was unfindable); per the repo rules it ships with no lever once validated |
 | **DC-3** Sanctuary top-set order with an unflipped Delver | `src/ai/duel/DelverCounterspellDuel.{h,cpp}` | `MTG_DELVER_SANCTUARY_ORDER` (OFF) | same file (2 cases: helpers; the reorder is a permutation, decline last, Counterspell first) | ORDER (USER-owned draft DC-3) |
+| **C2** modal counters at exchange levels >= 3 (commit e394c09b77) | `OpponentResponses.cpp` `ExchModalCountersOn` / `ExchangeModalCounters`, wired into `ExchangeMenu`; `DuelRunner.cpp` deeper items: a spell option without `spell_def` (an answer's `cast_def`, a Chain Lightning copy) is tagged Spell, and an S1 point's object 0 is tagged Triggered | `MTG_EXCH_MODAL_COUNTERS` (**ON**) | 3 cases: the responder's Cryptic at X's counter (level 3, every counter plan, the card through `casting`, unpayable = none); X's Cryptic at Y's counters; Sublime's counter-ability mode at an Activated object (a hand Counterspell never targets it), and at an S1 root only when the site is counterable and the trigger is X's | completeness: adds legal options only |
+| **C3** S1 trigger points for a castable Sublime Epiphany (commit 5e83d06d4c) | `TriggerResponses.inc` `TriggerWindowKinds`; `DuelRunner.cpp` `GenericWindowY` S1 gate reads `DuelExchangeKinds() \| trig_mask` | `MTG_DUEL_TRIG_COUNTER_ABILITY` (**ON**) | 1 case: Counterspell / Cryptic = no kinds; Sublime with 5 lands = none; 6 untapped = both kinds; one tapped = none | completeness; cost below |
+| **C4** R7-lite: the Gearhulk's recast as its own object (commit 1bd3a41822) | `OpponentResponses.cpp` `GearhulkObjectsOn` / `GearhulkEnters` / `GearhulkRecastObjects`, a branch in `GearhulkFlashOptions` | `MTG_DUEL_GEARHULK_OBJECTS` (OFF; needs `MTG_DUEL_GEARHULK_FLASH`) | 1 case: one Gearhulk option without a counter; its follow-ups (after a cast: the counter recasts, each a Spell with `counter_target` 0, `Leave::ExileIfGraveyard`, its pay moves the card graveyard -> `casting`); at the end step the 3 non-counter Cryptic plans | completeness (the other side could not answer the recast) |
 
-CMake: `test/unit/test_delver_stage2.cpp` added after `test_spell_pierce.cpp`. Syntax check: clean (all three files,
-2027-01-02; see section 9).
+CMake: `test/unit/test_delver_stage2.cpp` added after `test_spell_pierce.cpp`. Syntax check: see section 9.
+
+**C2 semantics.** For each opposing object on the exchange's stack, every modal card in the holder's hand with the
+matching counter mode (CounterSpell for a spell object, CounterAbility for an Activated / Triggered one), payable at
+the node's state, offers every `EnumerateModalPlans` plan holding that mode, with `counter_target` = the object. The
+active side resolves the other modes in its own state (`ModalAnswerOptions`' shape; no draw at the responder, the
+same stated partial as level 2). The responder splits them across the two states exactly as `ModalOptions` does. The
+card moves through `Player::casting` (`card_number`). Stated gaps, never an illegal option: a plan that counters two
+objects at once (Sublime's spell and ability modes: one Option has one `counter_target`), Dawn Charm's "spell that
+targets you", and {X} modal cards. Moves play only for decks holding a modal counter, and only in a counter war that
+reaches level 3.
+
+**C3 semantics and cost.** `TriggerWindowKinds(own)` is read on the responder's state before the active side's turn.
+It names CastTrigger | InlineTrigger when the hand holds a modal card with a CounterAbility mode (Sublime Epiphany is
+the only one in cards.json) whose cost is payable then. The in-process S1 gate now reads `trig_mask` too (the W3-TRIG
+design's rule; before, only the split's GAP notes read it). The root menu at the point is `ExchangeMenu`, where only
+C2's Sublime plans can act on a Triggered object, and only where `PrioritySite::counterable` is set (a site that skips
+a countered trigger). **Cost for the current five decks:** zero windows. None of Enchanted Evening, Stompy Surprise,
+Merfolk, Unpredictable Cyclone or Midrange Burn holds Sublime Epiphany (grep of the decklists: only Delver
+Counterspell, Counterspells and Hinata do), so their mask stays 0 and the gate is unchanged for them. For the three
+Sublime decks a window opens at each of the active side's counterable trigger points on a turn that starts with Sublime
+castable (six untapped lands). **Risk:** this is the first time the S1 exchange path runs in a game (it was built in
+W3-R3 and stayed unreachable), so the Delver sanity games are its first exercise. In the split (viewer) route an S1
+point with a set mask stays the named GAP `trigger_window` (the wire does not carry the site yet).
+
+**C4 semantics.** Section 5's C1 shape with the collapse lifted: one Gearhulk option (no counter), and its resolution
+pushes the recast as an exchange follow-up, a choice node of ours over {decline, each C1 recast choice}. A chosen
+recast is a Spell object (so the other side receives priority and may counter it with anything that counters a spell).
+Its `pay` moves the card from our graveyard into `casting` (the driver's `CastToStack` reads the hand only), and it
+leaves with `Leave::ExileIfGraveyard`. The hold walk (`DuelHold.cpp` H3b) already applies follow-ups, so the reaction
+fan sees the same shape. Simplification: the enters trigger is not an object of its own (Sublime cannot counter the
+trigger), and a counter recast targets the window's object only.
 
 **C1 semantics, precisely.**
 * **Windows.** AfterCast (the active side's spell on the stack) offers the COUNTER recasts only: a graveyard
@@ -148,9 +182,9 @@ CMake: `test/unit/test_delver_stage2.cpp` added after `test_spell_pierce.cpp`. S
   * Fact or Fiction (the recast entry carries no pile pin);
   * a TAX recast (Spell Pierce);
   * steal and counter-ability plans;
-  * exchange levels >= 3.
+  * exchange levels >= 3 (the Gearhulk is a window option; C2 covers the hand modal counters there).
 * **Model approximation (in our favour):** the active side can answer only the Gearhulk spell. A noncreature-only
-  answer (Spell Pierce, Hexcatcher) cannot hit the recast. R7-lite removes this.
+  answer (Spell Pierce, Hexcatcher) cannot hit the recast. C4 (R7-lite, `MTG_DUEL_GEARHULK_OBJECTS`) removes this.
 * **Expected play moves** once on: duel only, and only for decks with Torrential Gearhulk (Delver Counterspell,
   Counterspells). Goldfish and every other duel deck are byte-identical. `GearhulkWindows` is 0 without a Gearhulk
   in hand, and `PutUnsupported`'s value is unchanged for every other caller.
@@ -171,7 +205,7 @@ Sources: `docs/design/duel-control-response-architecture.md` (R0-R10), `duel-hol
 | **R1** caster-aware cost (C1) | **BUILT** for every builder (`EffectiveSpellCostFor(def, own, 0)`). No `CastSource` struct in opresp: hand and graveyard builders price separately (the graveyard flashback family in `XSpellWindow.inc`). | `ManaPayment.cpp`; `DuelBase::PaymentHoldUp` |
 | **R2** tier-1/2 counters | **BUILT**: Dismiss draw, Spell Snare MV, Tax (Miscalculation / Spell Pierce), LibraryTop (Memory Lapse), Force of Will pitch, Perplex (DiscardHand). | `CtrKind` `OpponentResponses.cpp:1730` |
 | **R3** the exchange | **BUILT**: `Player::casting`, `ExStack`, `SearchExchange`, tax as a choice node, transposition memo, per-decider pricing (D4), census, the redundant-second-counter fold (`MTG_EXCH_REDUNDANT_COUNTER_FOLD`, ON). | `src/duel/DuelExchange.{h,cpp}` (1,665 lines) |
-| **R3b** special sites | **PARTIAL.** `FovCounterStep` is an exchange but stays **cap 2** (NAMED DEFERRAL R5-FOV: our answer to EE's Force is never itself answered). The active side's after-blockers put is also cap 2. **S1 trigger points are closed for every list** (`TriggerWindowKinds` returns 0). | `DuelRunner.cpp:1549`, `:3020`; `TriggerResponses.inc:18` |
+| **R3b** special sites | **PARTIAL.** `FovCounterStep` is an exchange but stays **cap 2** (NAMED DEFERRAL R5-FOV: our answer to EE's Force is never itself answered). The active side's after-blockers put is also cap 2. **S1 trigger points were closed for every list** (`TriggerWindowKinds` returned 0); **C3 on this branch** opens them for a castable Sublime. | `DuelRunner.cpp:1549`, `:3020`; `TriggerResponses.inc:18` |
 | **R4** split wire | **BUILT**: `window_x_op` (draw / lib_top / lib_bottom), `WindowXLibSync`. | `src/duel/DuelXOp.{h,cpp}`; `DuelRunner.cpp` WindowXLibSync |
 | **R5** uncap + depth waves | **BUILT** for engine and human sides (`Limits::Uncapped`, `MTG_DUEL_EXCH_LEAF_FLOOR_MS` default 1 ms, a price, inert at b0). `SearchResponse` is deleted. **Gaps:** deeper menus (`ExchangeMenu`) offer hand counters (not the modal ones) plus battlefield taxes, and the responder's own-action families only at re-priority. The tax-answer prune (U2) is unchanged, still the USER's. | `DuelRunner.cpp:1215`, `:3344`; `OpponentResponses.cpp:5408-5481` |
 | **R6** modal shape | **BUILT**: `modal_modes`, `EnumerateModalPlans`, `ResolveModalSpell` (executor and rollout lockstep); duel `ModalOptions` at every window of 8.4, `ModalAnswerOptions`; the 8.3 sound folds. | `core/ModalSpell.h`, `ModalPlan.h`; `OpponentResponses.cpp:3840`, `:4041` |
@@ -188,29 +222,28 @@ Sources: `docs/design/duel-control-response-architecture.md` (R0-R10), `duel-hol
 | **H5** counter counterfactuals | **BUILT** (`ForecastCounterAlts`; graveyard counters too: `MTG_DUEL_HOLD_GY_REPLAY` ON; replay price `MTG_DUEL_CTR_REPLAY_CHARGE` ON; `MTG_DUEL_CTR_RESUME` OFF until its identity holds). | `DuelChannel.h`, `DuelHold.cpp` |
 | **H6** Counterspells cards into the reaction menu | **BUILT by construction** (the walk reads the same `DuelResponseMenu`, so FoF / Cryptic / Sublime flow in; C1's Gearhulk options flow in too once on). The deck orders (DC-0 / DC-5) are not written. | `DuelHold.h` header |
 
-**So for Delver the counter war is playable today,** with four holes: the Gearhulk (C1 here), modal counters at
-level >= 3, Sublime on abilities, and the tax-answer prune. The two hold questions are **valuation** ones (whether
+**So for Delver the counter war is playable today,** with four holes on int13ke: the Gearhulk (C1 + C4 here), modal
+counters at level >= 3 (C2 here), Sublime on abilities (C2 + C3 here), and the tax-answer prune (the USER's). The two hold questions are **valuation** ones (whether
 a held counter is worth anything in the window leaf and the forecast playout), and their levers are built and
 waiting for an A/B (H4, `MTG_DUEL_LEAF_HELD_COUNTER`). Which of the two is the cross-deck owner's: section 8.
 
 ## 7. What remains, in order (Delver-specific)
 
-1. **Build + unit test C1 and DC-3 on the combined branch; the current-5 duel default identity** (no Gearhulk in any
-   of them).
+1. **Build + unit test C1-C4 and DC-3 on the combined branch; the current-5 duel default identity.** No Gearhulk,
+   no modal counter and no Sublime in any of the five, so C2 and C3 (default ON) must leave their duels
+   byte-identical: that identity is C2/C3's adoption check for them.
 2. **Delver stage-2 sanity** (the prepared 10-game manifest, regenerated at the combined tip; d5 b20, nc K=8, both
-   seats vs the current 5) **with `MTG_DUEL_GEARHULK_FLASH=1`**. Read the checklist in section 9. Target: no
-   `unsupported:` duel lines and no aborts.
-3. **R7-lite: the Gearhulk as two objects** (Gearhulk spell, then the recast spell as an `on_resolve_push`
-   follow-up whose choice node is ours). This lets the active side answer the recast separately (Pierce,
-   Hexcatcher), allows a FoF recast (with a pile pin), and allows a token copy's re-trigger. The exchange's follow-up
-   machinery exists; only the builder is missing. Lift C1's collapse then.
-4. **Modal counters in `ExchangeMenu`** (level >= 3). For the active side, reuse `ModalAnswerOptions`' shape with
-   `counter_target` = the opposing object. For the responder, reuse `ModalOptions`' two-state split over the tracked
-   `owner` state. A unit test: Counterspell -> Remand -> Cryptic (counter + draw) resolves to the Cryptic.
-5. **`TriggerWindowKinds` light-up for Sublime Epiphany** (CastTrigger | InlineTrigger when Sublime is in hand and
-   {4}{U}{U} is payable). The builder exists (`ModalOptions` `s1_trigger`). Each engine site must read
-   `site.countered` (the InlineTrigger sites do not yet: C9-OPEN). The split needs the S1 site on the wire: today it
-   is a counted GAP `trigger_window`.
+   seats vs the current 5) **with `MTG_DUEL_GEARHULK_FLASH=1`, and a second pass with `MTG_DUEL_GEARHULK_OBJECTS=1`
+   too**. Read the checklist in section 9. Target: no `unsupported:` duel lines, no aborts (in particular no
+   `[duel-exch] FATAL: a card is still in a casting zone`), and the first S1 windows (C3) reading sensibly.
+3. **C4 follow-ons (R7 proper):** a FoF recast (needs the recast to carry a pile pin), a token-copy recast with its
+   re-trigger, the enters trigger as an object of its own (Sublime on the trigger), and a counter recast aimed at a
+   deeper object. Then make C4 the only Gearhulk shape (delete C1's collapse).
+4. **C2 follow-ons:** a plan that counters two objects (needs two counter targets per Option); Dawn Charm's "spell
+   that targets you" (the exchange item needs its player targets).
+5. **C3 follow-ons:** the S1 site on the split's wire (today a counted GAP `trigger_window`); the InlineTrigger sites
+   that do not set `counterable` yet (no counter is offered there, so they are a completeness gap, not a soundness
+   one); G1 activation points (Sublime on Vial / cycling outside a trigger).
 6. **DC-0..DC-6 provider drafts** once the USER rules (section 10), each behind its own flag, plus Delver's
    threat-tier row.
 7. **A Delver `PaymentHoldUp`** (UU before U) if H4's `MTG_DUEL_HOLD_PAY` A/B is adopted.
@@ -220,8 +253,8 @@ waiting for an A/B (H4, `MTG_DUEL_LEAF_HELD_COUNTER`). Which of the two is the c
 | Item | Why Delver forces it | Owner | Status |
 |---|---|---|---|
 | Tax-answer prune (U2 / R-2 / Counterspells Q1) | Spell Pierce as our answer; Hexcatcher / Miscalculation | USER decision; then whoever owns the exchange | open, default = prune stays |
-| Modal counters at exchange level >= 3 | Cryptic / Sublime in a war (vs Mill, Cyclone, the Counterspells deck) | exchange owner (W3) | missing (item 4 above) |
-| S1 trigger points / `TriggerWindowKinds` | Sublime vs Craterhoof, Crabs, Cyclone cycling | W3-TRIG owner | closed for every list |
+| Modal counters at exchange level >= 3 | Cryptic / Sublime in a war (vs Mill, Cyclone, the Counterspells deck) | exchange owner (W3) | **coded here (C2, ON)**; the exchange owner should review it |
+| S1 trigger points / `TriggerWindowKinds` | Sublime vs Craterhoof, Crabs, Cyclone cycling | W3-TRIG owner | **coded here for counter-ability cards (C3, ON)**; the split wire is still owed |
 | G1 activation points | Sublime vs Vial, cycling outside Cyclone's site, Lavamancer | stack-priority S1/G1 | not built |
 | R5-FOV: our counter to EE's Force is final | EE's pitched Force on our Gearhulk / Medallion / Sublime | EE owner | named deferral |
 | FOF-RESPONDER-CAST: the opponent separates our end-step FoF | FoF is our main draw-go | W3-MODAL owner | named deferral |
@@ -234,9 +267,10 @@ waiting for an A/B (H4, `MTG_DUEL_LEAF_HELD_COUNTER`). Which of the two is the c
 
 ## 9. Review prep: the first games, per pairing
 
-Syntax check of the touched files: CLEAN (`g++ -fsyntax-only`, int13k compile_commands, 2027-01-02). The first
-pass caught `players[0].exile` (exile is the shared `GameState::exile`), fixed in the follow-up commit. Not built or run:
-the unit tests still have to run on the combined branch.
+Syntax check of the touched files (`g++ -fsyntax-only`, int13k compile_commands, through `scripts/box_lane.sh`):
+C1 / DC-3 CLEAN 2027-01-02 (the first pass caught `players[0].exile`: exile is the shared `GameState::exile`, fixed in
+ef8fcd13ca). C2-C4 (`OpponentResponses.cpp`, `DuelRunner.cpp`, the test file at the C4 tip): CLEAN 2027-01-02 11:12 UTC (all three files, 0 errors; the run compiled the on-disk C4 tip 1bd3a41822).
+Not built or run: the unit tests still have to run on the combined branch.
 
 **Every pairing:**
 * No `unsupported:` duel line and no abort. An `[duel-exch]` path with more than 2 acts appears somewhere (the war is
@@ -247,6 +281,15 @@ the unit tests still have to run on the combined branch.
 * With `MTG_DUEL_GEARHULK_FLASH=1`: at least one end-step Gearhulk where we have 6 open mana and hold it. A countered
   Gearhulk leaves the recast card in our graveyard. An after-cast Gearhulk plus Counterspell counters the spell,
   exiles the Counterspell, and (with Baral) offers the loot.
+* C2 (ON): a war of 3+ acts where Cryptic or Sublime answers a counter; the Cryptic's card leaves `casting` (no
+  `FATAL: a card is still in a casting zone`), and a Cryptic countered back goes to the graveyard.
+* C3 (ON): with Sublime castable at the start of the opponent's turn, `[duel-exch]` windows at the opponent's
+  counterable triggers (the native cast triggers and the attack-trigger sites that set `counterable`, e.g. Goblin
+  Guide; an enters trigger such as Craterhoof's is not one yet), each with pass and
+  the Sublime counter-ability plans only; a countered cast trigger does not resolve.
+* C4 (`MTG_DUEL_GEARHULK_OBJECTS=1` with the C1 flag): the Gearhulk resolves, then a `duel_follow_up` node of ours
+  (decline + the recasts); the opponent may counter the recast; a countered recast is exiled, not left in the
+  graveyard.
 * FoF at the opponent's end step: the pile decision is P8's prediction (known deferral); note the split taken.
 * Hand size at cleanup: draw-go cards drawn at the opponent's end step skip one cleanup.
 
