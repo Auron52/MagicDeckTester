@@ -330,6 +330,15 @@ forecast's attacks. If a review ever traces a loss to it: untap X's projections 
 code is header-inline (`duel::fcfid`, no anonymous namespace), and the two call sites are inside the files' existing
 `namespace duel` scopes; nothing is declared in one TU and defined in another.
 
+### 8.1 Result
+
+PENDING when this doc was committed: the lane job (box_lane pid 1664973 / ticket 1664975) was 21st in the queue behind
+a 2-slot build and two 1-slot replays holding all 4 slots. Its output lands in
+`build/scratch/idea-fcfid/syntax.out` (`SYNTAX DONE bad=<n>`, per-file logs in `build/scratch/idea-fcfid/syn/`). The
+diff was reviewed by hand for the usual failures (names in scope at both call sites: `tf`, `main`, `kMirror`, `t`,
+`atk` inside the lookahead's `one_turn`; `CreatureNow`, `IsProjection`, `kProjBase` in `CaptureHook`; `ctrlblock::Plan`
+construction as the surrounding code does it). The parent's integration build is the authoritative compile.
+
 ## 9. Questions for the USER
 
 **Q1 (the gate, I2).** Once the audit's first census is clean, should the regression tier run its duel rows with the
