@@ -25,6 +25,7 @@
 #ifdef __linux__
 #include <sched.h>
 #endif
+#include <climits>
 #include <cstddef>
 #include <cstdio>
 #include <memory>
@@ -97,6 +98,128 @@ void FoldRemovalZones(std::vector<ForecastRemoval>& removed)
         if (r.dest == 2) { r.dest = 0; r.pos = 0; }        // exiled from the board -> to the graveyard
         else if (r.dest == 5) { r.dest = 4; r.pos = 0; }   // a hidden card exiled -> discarded
     }
+}
+
+// IDEA-REUSE COPY FOLD (DuelChannel.h CfCopyFoldOn: the waste, the fold, why it is default OFF). Not per job: like the zone
+// fold's premise, the forecast's reader decides on the process environment.
+bool CfCopyFoldOn() { static const bool v = EnvOn("MTG_DUEL_CF_COPY_FOLD") || EnvOn("MTG_DUEL_CF_COPY_FOLD_VERIFY"); return v; }   // DEFAULT OFF
+bool CfCopyFoldVerifyOn() { static const bool v = EnvOn("MTG_DUEL_CF_COPY_FOLD_VERIFY"); return v; }   // DIAGNOSTIC, DEFAULT OFF
+namespace
+{
+struct CopyFoldTotals
+{
+    std::atomic<long long> reads{ 0 };       // reads whose set was renamed
+    std::atomic<long long> renamed{ 0 };     // renamed entries made (= set games the fold did not play, lever on)
+    std::atomic<long long> verified{ 0 };    // verify mode: renamed entries compared with the line's own game
+    std::atomic<long long> same{ 0 };        // ... whose renamed output AND units equal it
+    std::atomic<long long> same_out{ 0 };    // ... whose renamed output equals it (units may differ)
+    ~CopyFoldTotals()
+    {
+        if (reads.load() == 0) { return; }
+        std::fprintf(stderr, "[cf-copyfold] reads=%lld renamed=%lld verified=%lld same=%lld same_out=%lld verify=%d\n",
+                     reads.load(), renamed.load(), verified.load(), same.load(), same_out.load(), CfCopyFoldVerifyOn() ? 1 : 0);
+    }
+};
+CopyFoldTotals g_copyfold;
+}  // namespace
+std::vector<int> CfCopyPool(const GameState& s, const Permanent& p)
+{
+    std::vector<int> pool;
+    if (p.is_token || !p.copy_printed_name.empty() || IsProjection(p.card.m_number)) { return pool; }
+    const InternedName& name = p.card.m_name;
+    auto take = [&](const Card& c)
+    {
+        if (c.m_number > 0 && !IsProjection(c.m_number) && c.m_name == name) { pool.push_back(c.m_number); }
+    };
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.is_token || !q.copy_printed_name.empty()) { continue; }
+        take(q.card);
+    }
+    const Player& me = s.players[0];
+    for (const Card& c : me.hand) { take(c); }
+    for (const Card& c : me.graveyard) { take(c); }
+    for (std::size_t i = 0; i < me.library.size(); ++i) { take(me.library.RawAt(i)); }
+    for (const Card& c : s.exile) { take(c); }
+    std::sort(pool.begin(), pool.end());
+    pool.erase(std::unique(pool.begin(), pool.end()), pool.end());
+    return pool;
+}
+CfRename CfCopyCanonicalize(std::vector<ForecastRemoval>& added, std::vector<PubPerm>& added_proj,
+                            const std::vector<std::vector<int>>& pools, const std::vector<int>& ours_present)
+{
+    CfRename ren;
+    const std::size_t n = added.size();
+    if (n == 0 || added_proj.size() != n || pools.size() != n) { return ren; }
+    std::vector<char> done(n, 0);
+    for (std::size_t i0 = 0; i0 < n; ++i0)
+    {
+        if (done[i0] != 0) { continue; }
+        // The group: every addition sharing added[i0]'s pool (a pool is one card name's copies, so equal pools = one name).
+        std::vector<std::size_t> grp;
+        for (std::size_t i = i0; i < n; ++i)
+        {
+            if (done[i] == 0 && pools[i] == pools[i0]) { grp.push_back(i); done[i] = 1; }
+        }
+        const std::vector<int>& pool = pools[i0];
+        if (pool.empty()) { continue; }   // not poolable (a copy, a token): left as it is
+        // Every member must be a copy of the pool that the forecast state does not hold already; otherwise leave the group.
+        bool ok = true;
+        for (const std::size_t i : grp)
+        {
+            const int raw = added[i].num - kProjBase;
+            if (added[i].dest != 8 || raw <= 0 || !std::binary_search(pool.begin(), pool.end(), raw)
+                || std::binary_search(ours_present.begin(), ours_present.end(), raw)
+                || added_proj[i].perm.card.m_number != added[i].num)
+            { ok = false; break; }
+        }
+        if (!ok) { continue; }
+        // Canonical order: entry round, projection key (pos holds both: at << 24 | FcAddKey), then the number.
+        std::sort(grp.begin(), grp.end(), [&](std::size_t a, std::size_t b)
+                  { return added[a].pos != added[b].pos ? added[a].pos < added[b].pos : added[a].num < added[b].num; });
+        std::size_t j = 0;
+        for (const int c : pool)
+        {
+            if (j == grp.size()) { break; }
+            if (std::binary_search(ours_present.begin(), ours_present.end(), c)) { continue; }
+            const std::size_t i = grp[j++];
+            const int raw = added[i].num - kProjBase;
+            if (c == raw) { continue; }
+            added[i].num = kProjBase + c;
+            added_proj[i].perm.card.m_number = kProjBase + c;
+            ren.emplace_back(c, raw);
+        }
+    }
+    std::sort(ren.begin(), ren.end());
+    return ren;
+}
+void CfRemapTurns(std::vector<ForecastTurn>& turns, const CfRename& ren)
+{
+    if (ren.empty()) { return; }
+    auto map = [&ren](int& x)
+    {
+        if (x == 0) { return; }
+        const auto it = std::lower_bound(ren.begin(), ren.end(), std::make_pair(x, INT_MIN));
+        if (it != ren.end() && it->first == x) { x = it->second; }
+    };
+    auto view = [&](PublicView& v)
+    {
+        for (PubPerm& pp : v.perms)
+        {
+            map(pp.perm.aura_attached_to);
+            map(pp.perm.equipped_to);
+            map(pp.perm.islandize_target);
+        }
+    };
+    std::function<void(ForecastTurn&)> turn = [&](ForecastTurn& ft)
+    {
+        view(ft.combat);
+        view(ft.end);
+        for (ForecastEvent& e : ft.events) { for (ForecastHit& h : e.hits) { map(h.number); } }
+        for (ForecastHit& h : ft.hits_other) { map(h.number); }
+        for (ForecastTurn& x : ft.extra) { turn(x); }
+    };
+    for (ForecastTurn& ft : turns) { turn(ft); }
 }
 
 // addcf-bound (DuelChannel.h "THE BLIND FOLD"; logs/duel/addcf-bound.md). A SOUND identity fold of the addition
@@ -851,6 +974,25 @@ const std::vector<ForecastTurn>* RemovalCounterfactual(const GameState& s, const
     for (const int n : fc.start_mana) { consider(n); }
     for (const ForecastAlt& fa : fc.alt) { consider(fa.num); }
     removed.insert(removed.end(), hand.begin(), hand.end());
+    // IDEA-REUSE COPY FOLD (DuelChannel.h CfCopyFoldOn; DEFAULT OFF): renumber the additions to their canonical copies
+    // before the set is keyed, so sets equal up to a renaming of interchangeable copies share one key and one game. The
+    // read below renames the game's output back (CfRemapTurns). `copy_real` keeps the line's own additions (the verify
+    // mode plays them).
+    CfRename copy_ren;
+    std::vector<ForecastRemoval> copy_real;
+    std::vector<PubPerm> copy_real_proj;
+    if (!added.empty() && CfCopyFoldOn() && fc.removal->ours_present_set)
+    {
+        std::vector<std::vector<int>> pools(added.size());
+        for (std::size_t i = 0; i < added.size(); ++i)
+        {
+            const int bi = FindOnBf(s, added[i].num - kProjBase);
+            if (bi >= 0) { pools[i] = CfCopyPool(s, s.battlefield[static_cast<std::size_t>(bi)]); }
+        }
+        copy_real = added;
+        copy_real_proj = added_proj;
+        copy_ren = CfCopyCanonicalize(added, added_proj, pools, fc.removal->ours_present);
+    }
     removed.insert(removed.end(), added.begin(), added.end());   // S9FIX CYCGAP: the additions ride in the same set
     // S9SLOW-CYC ZONE FOLD: before the key is built, so both reads share one entry and play one game.
     if (fc.removal->zone_blind && CfZoneFoldOn()) { FoldRemovalZones(removed); }
@@ -987,6 +1129,7 @@ const std::vector<ForecastTurn>* RemovalCounterfactual(const GameState& s, const
             }
         }
     };
+    if (added.empty()) { copy_ren.clear(); }   // IDEA-REUSE COPY FOLD: an admission above dropped the additions
     // duel-cfcost (DuelCfPrefetch.h): a DRY TWIN's read. It never opens a canonical entry (it only looks one up) and never
     // waits: the prefetched game when played, else nothing (the line reads as if it had removed nothing).
     if (cfpf::DryOn())
@@ -998,6 +1141,9 @@ const std::vector<ForecastTurn>* RemovalCounterfactual(const GameState& s, const
         }
         fill_adds();
         const std::vector<ForecastTurn>* got = cfpf::DryRead(fc, key, std::move(removed), canonical);
+        // IDEA-REUSE COPY FOLD: the twin posts the canonical set (so the real read's Claim matches it) but reads nothing of
+        // a renamed one (its output names the canonical copies): a twin's reads are discarded; only its postings matter.
+        if (!copy_ren.empty()) { got = nullptr; }
         if (read != nullptr) { read->id = got; read->units = 0; read->add = !added.empty(); }
         return got;
     }
@@ -1060,6 +1206,75 @@ const std::vector<ForecastTurn>* RemovalCounterfactual(const GameState& s, const
     });
     if (played_here && afford_budget != nullptr) { FcastAffordCharge(afford_budget, entry->units); }   // pay on play
     if (cf_allow_charge) { t_cf_allow.spent += entry->units; }   // s12fix-cf item 2: the set's own units, on its first read
+    // IDEA-REUSE COPY FOLD: a renamed set reads the canonical game's output with our numbers renamed back, made once per
+    // (game, renaming) and kept with the entry. Its CfRead id is that renamed copy, so a charge (R1, ADD_CF_CHARGE) pays
+    // once per decision and line set, as with the lever off. VERIFY: the line's own set game is played (the maker, a pure
+    // function of `removed`) and KEPT -- the run is the lever-off run -- and the renamed canonical output is compared.
+    if (!copy_ren.empty())
+    {
+        g_copyfold.reads.fetch_add(1, std::memory_order_relaxed);
+        std::shared_ptr<const std::vector<ForecastTurn>> got;
+        long long got_units = entry->units;
+        {
+            std::lock_guard<std::mutex> lock(entry->rmu);
+            ForecastRemovalAlt::Entry::Renamed& rslot = entry->renamed[copy_ren];
+            std::shared_ptr<const std::vector<ForecastTurn>>& slot = rslot.turns;
+            if (!slot)
+            {
+                auto mapped = std::make_shared<std::vector<ForecastTurn>>(entry->turns);
+                CfRemapTurns(*mapped, copy_ren);
+                if (CfCopyFoldVerifyOn() && (ra.make_u || ra.make))
+                {
+                    // The line's own set: `removed` with each renamed addition given back its number and projection.
+                    fill_adds();   // every addition's projection (this read may not have built the canonical game)
+                    std::vector<ForecastRemoval> own = removed;
+                    for (ForecastRemoval& r : own)
+                    {
+                        if (r.dest != 8) { continue; }
+                        for (std::size_t i = 0; i < added.size() && i < copy_real.size(); ++i)
+                        {
+                            if (added[i].num != r.num || added[i].pos != r.pos) { continue; }
+                            r.num = copy_real[i].num;
+                            r.add = std::make_shared<const Permanent>(copy_real_proj[i].perm);
+                            break;
+                        }
+                    }
+                    std::sort(own.begin(), own.end(), [](const ForecastRemoval& a, const ForecastRemoval& b)
+                              { return a.num != b.num ? a.num < b.num : a.dest < b.dest; });
+                    long long own_units = 0;
+                    auto own_turns = std::make_shared<std::vector<ForecastTurn>>(
+                        ra.make_u ? ra.make_u(own, &own_units) : ra.make(own));
+                    const bool same_out = CfOutputSig(*own_turns) == CfOutputSig(*mapped);
+                    const bool same = same_out && own_units == entry->units;
+                    g_copyfold.verified.fetch_add(1, std::memory_order_relaxed);
+                    if (same) { g_copyfold.same.fetch_add(1, std::memory_order_relaxed); }
+                    if (same_out) { g_copyfold.same_out.fetch_add(1, std::memory_order_relaxed); }
+                    std::string rs;
+                    for (const auto& [c, l] : copy_ren) { rs += std::to_string(c) + ">" + std::to_string(l) + ","; }
+                    std::fprintf(stderr, "[cf-copyfold] verify same=%d same_out=%d units=%lld/%lld ren=%s line_turn=%d fc=%p\n",
+                                 same ? 1 : 0, same_out ? 1 : 0, entry->units, own_units, rs.c_str(), s.turn_number,
+                                 static_cast<const void*>(&ra));
+                    slot = own_turns;   // the lever-off read
+                    rslot.units = own_units;
+                }
+                else
+                {
+                    slot = mapped;
+                    rslot.units = entry->units;
+                    g_copyfold.renamed.fetch_add(1, std::memory_order_relaxed);
+                }
+            }
+            got = slot;
+            got_units = rslot.units;
+        }
+        if (read != nullptr)
+        {
+            read->id = got.get();
+            read->units = got_units;
+            read->add = true;
+        }
+        return got.get();   // kept by the entry (never erased while the forecast lives)
+    }
     if (read != nullptr)
     {
         read->id = entry.get();   // the set's one game (entries are never erased while the forecast lives)
