@@ -827,7 +827,7 @@ std::vector<int> RecursionProvider::BottomShedOrder(const GameState& s)
         // USER 2027-01-02, bottoming only: "You need the three buckets Recurring, land and draw/discard cards."; "Ideally we
         // probably would keep even two recurring creatures prioritizing keeping Squee or Master of Death to put above
         // Krovikans."; "Technically Buried Alive takes a recurring spot in the starting hand."
-        // 112 + 1: the second recurring card ahead of the fourth mana; 2: the second draw/discard card ahead of the second
+        // 112 + 1: the second recurring card ahead of the third mana; 8 (control): four mana ahead of both second cards; 2: the second draw/discard card ahead of the second
         // recurring one; 4: the second recurring card is a Horror when it can be.
         static const InternedName kCavalier("Cavalier of Flame");
         const int v = trial - 112;
@@ -845,10 +845,11 @@ std::vector<int> RecursionProvider::BottomShedOrder(const GameState& s)
         lands_to(2, false); lands_to(2, true);                                    // Reliquary Tower only to reach two
         const auto second_recurring = [&]() { if (!((v & 4) && k.TakeNamed(kHorror) >= 0)) { creature(); } };
         const auto second_draw = [&]() { if (!whole_hand()) { small_one(); } };
-        lands_to((v & 1) ? 3 : 4, false);
-        if (v & 2) { second_draw(); second_recurring(); } else { second_recurring(); }
+        // USER: "We should definitely not prioritize all 4 lands over other effects."
+        if (v & 8) { lands_to(4, false); } else if (!(v & 1)) { lands_to(3, false); }
+        if (v & 2) { second_draw(); second_recurring(); }
+        else       { second_recurring(); lands_to(3, false); second_draw(); }
         lands_to(4, false);
-        if (!(v & 2)) { second_draw(); }
         lands_to(6, true);
         return k.Shed();
     }
