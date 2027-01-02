@@ -4459,3 +4459,36 @@ TEST_CASE("Cantrips MTG_CANTRIPS_KAROO_MULL: a hand whose only lands are bouncel
     CHECK(heurarm::SlotOf("MTG_CANTRIPS_KAROO_MULL") == heurarm::CANTRIPS_KAROO_MULL);
     CHECK(heurarm::SlotOf("MTG_CANTRIPS_BUCKET_BC") == heurarm::CANTRIPS_BUCKET_BC);
 }
+
+// MTG_PREP_TRUNC_EXACT: a completed preparation walk of a lone native window reports no truncation and no budget bind
+// once the budget is spent, and its list is the same list either way. The old report refused every rollout-memo store.
+TEST_CASE("Cantrips window walk: a completed lone window reports no cut on a spent budget")
+{
+    HumanPlaySuppress autonomous;
+    CBArm arm(true,true,true,true);
+    for (bool pre : {false,true})
+    {
+        CAPTURE(pre);
+        const auto state = CMSPaidSpell(pre);
+        const greedywindow::Frame search_window(1);
+        const TurnSolver::MainContinuationScope continuation(state.turn_number,true,nullptr);
+        const auto run = [&](int exact, long long limit, unsigned long long& binds)
+        {
+            heurarm::t_arm[heurarm::PREP_TRUNC_EXACT] = static_cast<std::int8_t>(exact);
+            TurnSolver::ClearPerGameCaches(); BeginMainPreparationDecisionForTest();
+            SearchBudget budget(limit);
+            const auto b0 = budgetbind::t_binds;
+            auto plans = TurnSolver::EnumerateMainPreparationForTest(state,pre,limit ? &budget : nullptr);
+            binds = budgetbind::t_binds - b0;
+            heurarm::t_arm[heurarm::PREP_TRUNC_EXACT] = -1;
+            return plans;
+        };
+        unsigned long long b_free = 0, b_old = 0, b_new = 0;
+        const auto unlimited = run(1,0,b_free), old = run(0,1,b_old), now = run(1,1,b_new);
+        REQUIRE(unlimited.size() == 1);
+        REQUIRE(now.size() == 1); REQUIRE(old.size() == 1);
+        CHECK(now[0] == unlimited[0]); CHECK(now[0] == old[0]);
+        CHECK(b_old > 0);
+        CHECK(b_new == 0);
+    }
+}
