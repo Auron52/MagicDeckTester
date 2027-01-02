@@ -61,3 +61,8 @@ keep policy or to the play settings.
   40.2 / 56.7, z0281 9.0 / 11.7. Same win turn in all four. Units move by about 2% where both were logged (z0123), as expected from a later priced ceiling.
 - RUNNING: `probe2.sh` (`q1`, `q2`, `boot.py`) on `binLean`, 6 threads. The `chainX` runs are paused again (`kill -CONT 1869041 1869042 1869045`; 1869043 and
   1869044 have been paused since 04:26).
+- **`probe2.sh` (05:50 UTC, `binLean`): budget stop + Loam fix, no dredge change: 0.33x Hinata CPU (90% 0.21-0.52)**, 120 Gods games and 60 Hinata, fresh seeds
+  710000+i; 0.39x units. Under the 0.65x bar on this sample; the formal gate (wall, standard rows) is still to run.
+- The USER-rule half died at 48 of 120 games: RSS 10.7 GB against the 10 GB cap, with game 43 in flight for 41 s (plan pools only 0.46 GB, so the memory is
+  elsewhere). Interim 0.64x (0.28-1.21), unfit to use: the worst game is missing. Slowest: games 4 (177 s, 1.11M units) and 11 (102 s, 0.88M).
+  `probe3.sh` (`q3`) plays the rest without 43; `prule.sh` profiles 43, 4 and 11.
