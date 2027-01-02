@@ -60,7 +60,18 @@ void NoteTopFreeCast(const GameState& state, int card_number)
 static void AuditApply(GameState& s, const TurnSolver::Plan& plan, bool pre)
 {
     const TurnSolver::AuditApplyScope ends_at_windows;
-    TurnSolver::ApplyPlan(s, plan, pre);
+    // A script that stops at a FRONTIER inside the plan's owned preparation (a Bauble crack in response, Firebreathing)
+    // makes the apply throw: past its frontier the hook pays nothing, so the preparation's next response menu no longer
+    // matches. The frontier is good (its board was captured where the script stopped), so the caller reads it like
+    // any other. A COMPLETE script whose payments change the menu still throws: it is no realisation of this plan.
+    try { TurnSolver::ApplyPlan(s, plan, pre); }
+    catch (const std::logic_error& e)
+    {
+        const bool prep = std::strcmp(e.what(), "invalid owned main preparation") == 0
+            || std::strcmp(e.what(), "invalid continuation main preparation") == 0;
+        if (!prep || t_hook == nullptr || t_hook->target != &s || !t_hook->frontier || !t_hook->tap_error.empty())
+        { throw; }
+    }
 }
 
 void RouteLinkApply(GameState& s, const TurnSolver::Plan& plan, bool in_dfs)
@@ -5428,6 +5439,8 @@ Realization Realize(const GameState& root, const TurnSolver::Plan& plan, bool pr
                 g_act_drop_sink          = &act_drops;
                 const long long ta0 = g_tap_ahead_calls;
                 const long long uc0 = g_untap_choice_calls;
+                const GameState* saved_ta_watch = g_tap_ahead_watch;
+                g_tap_ahead_watch = &copy;
                 // The {T}-cost activation sources the apply resolved on this copy -- the plan's AND its
                 // continuations' (a breakpoint continuation's Voldaren Estate Blood) -- for the unscripted check.
                 std::vector<int> act_tap_srcs;
@@ -5452,6 +5465,7 @@ Realization Realize(const GameState& root, const TurnSolver::Plan& plan, bool pr
                 auto restore_apply_sinks = [&]
                 {
                     t_hook = nullptr;
+                    g_tap_ahead_watch = saved_ta_watch;
                     g_endm1_sweep_tap_sink    = saved_sweep_sink;
                     g_endm1_sweep_tap_target  = saved_sweep_target;
                     g_perm_ability_tap_target = saved_tap_target;

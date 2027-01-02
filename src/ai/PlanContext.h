@@ -87,6 +87,14 @@ struct PlanTraits
     bool casts_scaler_food     = false;  // plan casts a creature matching a board subtype-scaler's
                                          // subtype (Priest of Titania + Elves in the plan): the
                                          // scaler's burst GROWS if it taps after those casts
+    // WHICH casts feed it (MTG_SCALER_LAST_FOOD): each fed name, its casts in the plan and its copies in hand when the
+    // traits were built, so the payer can tell the LAST one's bill (ScalerFoodStillToCome). Mixed into the hash only
+    // when present.
+    static constexpr int kMaxScalerFood = 8;
+    const std::string* scaler_food_name[kMaxScalerFood] = {};
+    int  scaler_food_plan_n[kMaxScalerFood]              = {};
+    int  scaler_food_hand0[kMaxScalerFood]               = {};
+    int  scaler_food_count                               = 0;      // -1: more names than slots (never "last")
     bool casts_scaled_sink     = false;  // plan casts a SCALED count sink (a multikicker / squad cast with
                                          // K > 0, an X-put spell with X > 0: Joraga Warcaller, Galadhrim
                                          // Brigade, Genesis Wave). Read only by ElvesBaseProvider's

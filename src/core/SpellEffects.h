@@ -1945,7 +1945,11 @@ inline void EtbUntapTapAheadIntoFloat(GameState&, int controller, int count,
 // tapped into the float ahead of an untap effect, a heuristic choice of which ones -- this thread has
 // run. The oracle drives the cast-site tap-aheads itself; a count that moves under one of its applies
 // is a tap-ahead it did not choose, so it reports that outcome UNMODELED. No game logic reads it.
+// While the oracle's apply runs, g_tap_ahead_watch is its board: a tap-ahead on any OTHER board (a payability walk or a
+// nested solve on a scratch copy, made while the apply picks a continuation) spends no mana of the audited line.
 inline thread_local long long g_tap_ahead_calls = 0;
+inline thread_local const GameState* g_tap_ahead_watch = nullptr;
+inline bool TapAheadWatched(const GameState& s) { return g_tap_ahead_watch == nullptr || g_tap_ahead_watch == &s; }
 // DIAGNOSTIC (read only by the mana oracle), the same shape: how many untap EFFECTS this thread has
 // resolved with a real CHOICE of what comes back -- more tapped candidates than the count, and not all
 // the same card. Which ones return is a heuristic (yield order) the oracle does not branch on, so a
@@ -1953,7 +1957,7 @@ inline thread_local long long g_tap_ahead_calls = 0;
 inline thread_local long long g_untap_choice_calls = 0;
 inline void NoteUntapChoice(const GameState& state, const std::vector<int>& candidate_bis, int count)
 {
-    if (static_cast<int>(candidate_bis.size()) <= count) { return; }
+    if (static_cast<int>(candidate_bis.size()) <= count || !TapAheadWatched(state)) { return; }
     for (int bi : candidate_bis)
     {
         if (state.battlefield[bi].card.m_name.str() != state.battlefield[candidate_bis[0]].card.m_name.str())
@@ -47276,7 +47280,7 @@ inline bool RitualTapAheadIntoFloat(GameState& state, int chosen_x,
     const ManaCost* remaining_line = nullptr, std::vector<LiteralManaTap>* realized = nullptr)
 {
     if (!SpasmUntapLiteralOn() || chosen_x <= 0) { return true; }
-    ++g_tap_ahead_calls;
+    if (TapAheadWatched(state)) { ++g_tap_ahead_calls; }
     const int active = state.active_player_index;
     // Validate the entire immutable recipe before mutating. A source already
     // tapped by an earlier cast is simply unused; it cannot activate again here.
@@ -59911,7 +59915,7 @@ inline void EtbUntapTapAheadIntoFloat(GameState& state, int controller, int coun
                                       const ManaCost* line_cost)
 {
     if (count <= 0) { return; }
-    ++g_tap_ahead_calls;   // diagnostic (the mana oracle's unscripted-tap check)
+    if (TapAheadWatched(state)) { ++g_tap_ahead_calls; }   // diagnostic (the mana oracle's unscripted-tap check)
     // COMBO MODE is scoped to a live loop (g_in_blink_loop), never to a plain ETB-untap cast.
     const bool combo = RefloatComboOn() && g_in_blink_loop;
     // The {C} pip the NEXT activation needs, so step 0 can protect it. Read off the outlet actually

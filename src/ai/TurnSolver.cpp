@@ -73573,7 +73573,11 @@ static int MintHeroismBonus(const Action& a, int heroism_copies, int heroism_bod
 // A Lens cast in this main can add one ordinary (non-snow) mana when each
 // remaining land with the imprinted name taps. This is an upper bound until the
 // sequential payment walk chooses which lands paid for the Lens itself.
-static ManaPool SameLineLensBonus(const GameState& state, int imprint_number)
+// `lens_bill` > 0 (with `supply`, every mana the line can make before the bonus): the lands that must tap for the Lens
+// itself earn none, so they are left out (MTG_LENS_BONUS_SPENT). The rest of the supply pays the Lens first and the
+// imprinted land -- exiled either way -- next, so this stays an upper bound. Firebreathing T3, Lens + Bauble off three
+// lands: both Mountains pay for the Lens and no bonus is left, yet the pair was on the menu with every copy of it.
+static ManaPool SameLineLensBonus(const GameState& state, int imprint_number, int lens_bill = 0, int supply = 0)
 {
     ManaPool bonus;
     const Permanent* imprint = nullptr;
@@ -73583,6 +73587,23 @@ static ManaPool SameLineLensBonus(const GameState& state, int imprint_number)
             && p.card.m_number == imprint_number) { imprint = &p; break; }
     }
     if (imprint == nullptr) { return bonus; }
+    int spent = 0;   // matching lands other than the imprinted one that the Lens's own bill taps
+    static const bool s_spent = EnvOn("MTG_LENS_BONUS_SPENT", true);   // DEFAULT ON; =0 every matching land earns it
+    if (s_spent && lens_bill > 0 && !state.deck_has_mana_untapper)
+    {
+        const int full = static_cast<int>(AvailableManaPool(state).Total());
+        int most = 0;
+        for (const Permanent& p : state.battlefield)
+        {
+            if (p.controller_index != state.active_player_index || p.tapped || !p.card.IsLand()
+                || p.card.m_name != imprint->card.m_name) { continue; }
+            const int y = full - static_cast<int>(AvailableManaPool(state, &p).Total());
+            supply -= y;
+            most = std::max(most, y);
+        }
+        const int owed = lens_bill - std::max(0, supply);
+        if (owed > 0 && most > 0) { spent = std::max(0, (owed + most - 1) / most - (imprint->tapped ? 0 : 1)); }
+    }
     for (const Permanent& p : state.battlefield)
     {
         if (&p == imprint || p.controller_index != state.active_player_index || p.tapped
@@ -73591,6 +73612,7 @@ static ManaPool SameLineLensBonus(const GameState& state, int imprint_number)
         if (d == nullptr) { continue; }
         const auto& produces = EffectiveProducesFor(state, p.controller_index, *d, &p);
         if (produces.empty()) { continue; }
+        if (spent > 0) { --spent; continue; }
         const Color made = produces.size() == 1 ? produces.front() : Color::Colorless;
         AddLensMana(bonus, state, p, *d, made, 1);
     }
@@ -84179,10 +84201,31 @@ PlanTraits TurnSolver::ComputePlanTraits(const GameState& state, const std::vect
         }
         if (n_scalers > 0)
         {
-            for (int s = 0; s < n_scalers && !t.casts_scaler_food; ++s)
+            bool fed = false;
+            for (int s = 0; s < n_scalers && !fed; ++s) { fed = CastGrowsScaledDork(*scalers[s], *scaler_body[s], *d); }
+            if (fed)
             {
-                if (CastGrowsScaledDork(*scalers[s], *scaler_body[s], *d))
-                { t.casts_scaler_food = true; }
+                t.casts_scaler_food = true;
+                if (ScalerLastFoodOn() && t.scaler_food_count >= 0)
+                {
+                    const CardDefinition* base = d->params.kicked_base_name.empty()
+                        ? d : CardDatabase::Instance().Lookup(d->params.kicked_base_name);
+                    const std::string* nm = base != nullptr ? &base->card.m_name.str() : nullptr;
+                    int k = 0;
+                    while (k < t.scaler_food_count && nm != nullptr && *t.scaler_food_name[k] != *nm) { ++k; }
+                    if (nm == nullptr || k == PlanTraits::kMaxScalerFood) { t.scaler_food_count = -1; }
+                    else
+                    {
+                        if (k == t.scaler_food_count)
+                        {
+                            t.scaler_food_name[k] = nm;
+                            for (const Card& c : state.players[static_cast<std::size_t>(active)].hand)
+                            { if (c.m_name.str() == *nm) { ++t.scaler_food_hand0[k]; } }
+                            ++t.scaler_food_count;
+                        }
+                        ++t.scaler_food_plan_n[k];
+                    }
+                }
             }
         }
     }
@@ -112291,7 +112334,13 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
             }
             if (lens_j >= 0 && cands[lens_j].chosen_x > 0 && pool.CanPay(cands[lens_j].cost))
             {
-                const ManaPool bonus = SameLineLensBonus(state, cands[lens_j].chosen_x);
+                // The Lens's own bill, less every reduction the subset's combined cost took (never over-stated).
+                int lens_bill = cands[lens_j].cost.ManaValue();
+                for (int j : sel) { lens_bill -= cands[static_cast<std::size_t>(j)].cost.ManaValue(); }
+                lens_bill = sacfod.live ? 0
+                    : std::min(cands[lens_j].cost.ManaValue(), lens_bill + combined.ManaValue());
+                const ManaPool bonus = SameLineLensBonus(state, cands[lens_j].chosen_x, lens_bill,
+                                                         static_cast<int>((credited ? eff : pool).Total()));
                 if (bonus.Total() > 0)
                 { eff.AddPool(bonus); eff_nc.AddPool(bonus); credited = true; }
             }

@@ -390,6 +390,38 @@ TEST_CASE("Firebreathing enumerates Lens into Skyship Stalker off five Snow Moun
     CHECK(found);
 }
 
+TEST_CASE("Lens bonus leaves out the lands that pay for the Lens itself")
+{
+    // Three Snow Mountains all tap for the Lens, so no land is left to earn its bonus and a Bauble beside it is not
+    // payable. With a fourth the spare land makes two and the pair is on the menu.
+    Load();
+    static const FirebreathingProvider firebreathing;
+    for (int lands = 3; lands <= 4; ++lands)
+    {
+        GameState s;
+        s.m_provider = &firebreathing;
+        s.turn_number = lands;
+        for (int i = 0; i < lands; ++i) { Put(s, "Snow-Covered Mountain", 100 + i); }
+        s.players[0].hand.push_back(Copy("Extraplanar Lens", 200));
+        s.players[0].hand.push_back(Copy("Wayfarer's Bauble", 201));
+        bool lens_alone = false, both = false;
+        for (const auto& plan : TurnSolver::EnumerateMainPlans(s, true))
+        {
+            bool lens = false, bauble = false;
+            for (const Action& a : plan.actions)
+            {
+                if (a.card_name == "Extraplanar Lens" && a.chosen_x > 0) { lens = true; }
+                if (a.card_name == "Wayfarer's Bauble") { bauble = true; }
+            }
+            lens_alone = lens_alone || (lens && !bauble);
+            both = both || (lens && bauble);
+        }
+        INFO("lands " << lands);
+        CHECK(lens_alone);
+        CHECK(both == (lands == 4));
+    }
+}
+
 TEST_CASE("Extra Turns Horn draws on a played land and not a put land")
 {
     Load();
