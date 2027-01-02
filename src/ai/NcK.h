@@ -2293,6 +2293,118 @@ inline bool AdaptStepAffordable(long long limit, int k0, long long base_extra, l
     return (spent + step_cost) * 100 <= base * static_cast<long long>(cost_pct);
 }
 
+// ==== spd-adaptk (docs/design/duel-spd-adaptk.md): SCALING FUTURES -- the EARLY STOP below the side's K ==================
+// USER (2027-01-02): "So if we test some number of futures (4? 6?) and they generally agree maybe we don't need to do more
+// futures. But if they disagree then we scale it up to ensure that we aren't led astray by an outlier." This relaxes the
+// K >= 8 floor (USER 12-30) ONLY for the agreeing case: a disagreement restores the floor (the side's K), and the adaptive
+// futures above (MTG_NCK_ADAPT_K, 12-31 "16 only without reliable consensus") take a close vote on from there.
+//
+// MTG_NCK_EARLY (heurarm NCK_EARLY, DEFAULT OFF until its A/B and the USER's call): stage 1 runs on worlds 0..K0-1 first
+// (MTG_NCK_EARLY_K0, default 4). World k depends on k alone (its blind view key Mix(Key, 0x4B53414D50 + k), the opponent's
+// determinisation k, forecast k), so these ARE the first K0 of today's K worlds (the prefix property). When every one of
+// them found a win inside max_turns and all propose the same root plan (EarlyAgree), that plan is played exactly as
+// today's all-agree shortcut plays it, with K = K0; the forecasts of worlds K0..K-1 are never played (S8FIX LAZYFC). Else
+// stage 1 goes on over worlds K0..K-1 (their own searches only: nothing already searched is redone) and the decision is
+// today's. Measured on set9-11 (2,973 decisions, the doc section 2): K0 = 4 stops 38% of decisions, the early pick is the
+// K = 8 pick in 94%, and the split-sample check puts the cost at -0.04 % world-win rate per stopped decision.
+// THE IDLE GUARD (MTG_NCK_EARLY_IDLE_GUARD, DEFAULT ON with the lever): an agreement on the idle pass or a land-only plan
+// (IdleShape != 0) never stops early -- USER 12-31 night: "do nothing should usually lose out ... If the 8 futures are
+// telling us something that seems bad we need to ... try additional futures to corroborate or refute".
+// MTG_NCK_EARLY_VOTE (heurarm NCK_EARLY_VOTE, DEFAULT OFF; needs MTG_NCK_EARLY): when the first K0 worlds propose two or
+// more plans, the vote runs on those K0 worlds and stops there only when its lead is reliable (EarlyVoteReliable); else
+// the adaptive futures' loop adds worlds K0..K-1 in ONE step (EarlyNextK: stage 1 on each, every candidate scored on them,
+// every value already scored kept) and goes on from K exactly as with the lever off.
+// Both are inert on the parallel-worlds route (its lanes are sized to K when the vote starts): the caller gates them.
+inline bool EarlyOn()
+{
+    static const bool env = EnvOn("MTG_NCK_EARLY");   // DEFAULT OFF until its A/B and the USER's call
+    return heurarm::Flag(heurarm::NCK_EARLY, env);
+}
+inline bool EarlyVoteOn()
+{
+    static const bool env = EnvOn("MTG_NCK_EARLY_VOTE");   // DEFAULT OFF until its A/B (needs MTG_NCK_EARLY)
+    return heurarm::Flag(heurarm::NCK_EARLY_VOTE, env);
+}
+inline bool EarlyIdleGuardOn() { static const bool v = EnvOn("MTG_NCK_EARLY_IDLE_GUARD", true); return v; }
+// K0: MTG_NCK_EARLY_K0 (value-carrying, default 4); the per-job slot NCK_EARLY_K6 (MTG_NCK_EARLY_K6, DEFAULT OFF) makes it 6,
+// so one pooled batch can carry a K0 = 4 arm and a K0 = 6 arm (the manifest's per-job flags are booleans).
+inline int EarlyK0()
+{
+    static const int v = EnvInt("MTG_NCK_EARLY_K0", 4);
+    static const bool k6 = EnvOn("MTG_NCK_EARLY_K6");
+    return heurarm::Flag(heurarm::NCK_EARLY_K6, k6) ? 6 : v;
+}
+// The worlds stage 1 starts with for a side whose K is `k`: `k0` clamped to [2, k]. k itself (no early stop) for k <= 2.
+inline int EarlyStart(int k, int k0)
+{
+    if (k <= 2) { return k; }
+    return std::max(2, std::min(k0, k));
+}
+// THE STAGE-1 AGREEMENT: each of the first `k0` worlds' own searches found a win (a key other than "<none>", win turn
+// within max_turns) and all propose the same root plan. A world that found no win does NOT abstain here (today's K = 8
+// shortcut lets it abstain when its top adds no new key): with so few worlds a no-win world is evidence of disagreement.
+inline bool EarlyAgree(const std::vector<std::string>& own, const std::vector<int>& win_turn, int max_turns, int k0)
+{
+    if (k0 <= 0 || own.size() < static_cast<std::size_t>(k0) || win_turn.size() < static_cast<std::size_t>(k0)) { return false; }
+    for (int k = 0; k < k0; ++k)
+    {
+        const std::size_t kk = static_cast<std::size_t>(k);
+        if (own[kk] == "<none>" || win_turn[kk] > max_turns || win_turn[kk] < 0) { return false; }
+        if (own[kk] != own[0]) { return false; }
+    }
+    return true;
+}
+// The number of distinct proposals (keys other than "<none>") among the first `k0` worlds.
+inline int EarlyDistinct(const std::vector<std::string>& own, int k0)
+{
+    std::vector<std::string> seen;
+    for (int k = 0; k < k0 && static_cast<std::size_t>(k) < own.size(); ++k)
+    {
+        const std::string& o = own[static_cast<std::size_t>(k)];
+        if (o == "<none>" || std::find(seen.begin(), seen.end(), o) != seen.end()) { continue; }
+        seen.push_back(o);
+    }
+    return static_cast<int>(seen.size());
+}
+// THE PREFIX VOTE'S RELIABILITY (MTG_NCK_EARLY_VOTE): the leader (Aggregate / Better over the kept candidates, as
+// HasContenderPaired) is reliable when NO other kept candidate (a) has a paired posterior P(its win rate >= the leader's)
+// >= alpha (RivalPosterior on the discordant worlds), or (b) wins exactly the same worlds as the leader. (b) is the
+// difference from the K >= 8 escalation test, which ignores such a rival (only win turns differ, and more worlds would not
+// make that a win-probability difference): on 4 worlds two plans that win the same worlds (often NONE of them) carry no
+// evidence either way, and the split-sample check found that ignoring them played a worse plan (doc section 2.4). At
+// K0 = 4 this needs every rival to lose at least 2 of the leader's worlds and win none of its own (2-0: P = 0.125).
+inline bool EarlyVoteReliable(const std::vector<std::vector<int>>& values, const std::vector<char>& keep, int max_turns,
+                              double alpha)
+{
+    int lead = -1;
+    Agg la;
+    for (std::size_t c = 0; c < values.size() && c < keep.size(); ++c)
+    {
+        if (keep[c] == 0) { continue; }
+        const Agg a = Aggregate(values[c], max_turns);
+        if (lead < 0 || Better(a, la)) { lead = static_cast<int>(c); la = a; }
+    }
+    if (lead < 0) { return false; }
+    const std::vector<int>& lv = values[static_cast<std::size_t>(lead)];
+    for (std::size_t c = 0; c < values.size() && c < keep.size(); ++c)
+    {
+        if (keep[c] == 0 || static_cast<int>(c) == lead) { continue; }
+        int b = 0, d = 0;
+        Discordant(lv, values[c], max_turns, b, d);
+        if (b == 0 && d == 0) { return false; }
+        if (RivalPosterior(b, d) + 1e-12 >= alpha) { return false; }
+    }
+    return true;
+}
+// THE WORLD SCHEDULE: the world count one escalation step reaches from `k`. Below the floor (the side's K), the floor at
+// once (a disagreement restores today's worlds in one step, so the completeness rounds and the pick see exactly today's
+// world set); at or above it, the adaptive futures' step up to the cap. Never below k, never above max(cap, floor).
+inline int EarlyNextK(int k, int floor, int cap, int step)
+{
+    if (k < floor) { return floor; }
+    return std::max(k, std::min(cap, k + std::max(1, step)));
+}
+
 // ==== s11fix-vote (logs/duel/s11fix-vote.md) ===========================================================================
 // ITEM 1 -- THE NO-WIN WORLDS' TOP PROPOSALS (MTG_NCK_NOWIN_TOPS, heurarm NCK_NOWIN_TOPS, DEFAULT ON: completeness, it
 // adds candidates and removes none). When at least one world's own search wins, the vote's candidates were only the

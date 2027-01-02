@@ -1285,6 +1285,9 @@ enum Slot : int
     DUEL_STOMPY_NO_VICTIM_FOLD,    // MTG_DUEL_STOMPY_NO_VICTIM_FOLD  spd-pruneaggro: Natural Order's victims -- functionally identical one-drop elves (Llanowar / Fyndhorn / Elvish Mystic) in field-identical state are ONE victim. SOUND identity fold: DEFAULT ON; =0 -> one per name
     DUEL_MBURN_FIREBLAST_HOLD,     // MTG_DUEL_MBURN_FIREBLAST_HOLD  spd-pruneaggro (USER 2027-01-02 ~13:20Z "holding fireblast until we project lethal or to avoid control effects stopping it"): Fireblast's casts are not offered unless the optimistic projection is lethal, a counter deck is tapped out / empty-handed, a discard deck holds a card, or a must-kill creature dies to it (duel/AggroPrunes.h). LOSSY: DEFAULT OFF
     DUEL_STOMPY_NO_VICTIM,         // MTG_DUEL_STOMPY_NO_VICTIM  spd-pruneaggro: Natural Order sacrifices only from the cheapest class (mana value <= 1 or a token) while one exists. LOSSY: DEFAULT OFF
+    NCK_EARLY,                // MTG_NCK_EARLY  spd-adaptk (docs/design/duel-spd-adaptk.md; USER 2027-01-02 "if we test some number of futures (4? 6?) and they generally agree maybe we don't need to do more futures"): SCALING FUTURES -- stage 1 runs on worlds 0..MTG_NCK_EARLY_K0-1 (default 4; a prefix of today's K worlds, world k depends on k alone) and plays their plan when all of them found a win with the same plan (not the idle pass / a land-only plan: MTG_NCK_EARLY_IDLE_GUARD, default on); else worlds K0..K-1 run and the decision is today's. Sequential route only. DEFAULT OFF until its A/B and the USER's call
+    NCK_EARLY_VOTE,           // MTG_NCK_EARLY_VOTE  spd-adaptk: with MTG_NCK_EARLY, a split first K0 worlds vote on those K0 worlds and stop there only when the lead is reliable (nck::EarlyVoteReliable: paired test at MTG_NCK_ADAPT_ALPHA_PCT, a same-worlds rival counts as unresolved); else worlds K0..K-1 are added in one step (every scored value kept) and the vote goes on as today. DEFAULT OFF until its A/B
+    NCK_EARLY_K6,             // MTG_NCK_EARLY_K6  spd-adaptk: with MTG_NCK_EARLY, K0 = 6 instead of MTG_NCK_EARLY_K0 (default 4), so a K0 = 4 and a K0 = 6 arm share one pooled batch. DEFAULT OFF
     COUNT
 };
 
@@ -2514,6 +2517,9 @@ inline const char* Name(int slot)
         "MTG_DUEL_STOMPY_NO_VICTIM_FOLD",
         "MTG_DUEL_MBURN_FIREBLAST_HOLD",
         "MTG_DUEL_STOMPY_NO_VICTIM",
+        "MTG_NCK_EARLY",
+        "MTG_NCK_EARLY_VOTE",
+        "MTG_NCK_EARLY_K6",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

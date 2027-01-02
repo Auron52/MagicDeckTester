@@ -6258,7 +6258,17 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             }
                             nck::InstallSample(K - 1);   // this thread as the sequential loop leaves it (world K-1's forecast)
                         }
-                        for (int k = 1; k < K && !pw; ++k)
+                        // spd-adaptk (NcK.h EarlyOn, MTG_NCK_EARLY, DEFAULT OFF; docs/design/duel-spd-adaptk.md): SCALING FUTURES.
+                        // Stage 1 runs on worlds 1..k_s1-1 first (k_s1 = MTG_NCK_EARLY_K0, a prefix of today's K worlds: world k
+                        // depends on k alone); the block after the loop either stops there (the first k_s1 worlds agree), votes
+                        // there (MTG_NCK_EARLY_VOTE), or runs worlds k_s1..K-1 as well. Sequential route only (the lanes are sized
+                        // to K). Off: k_s1 = K, this loop and everything after it exactly as before.
+                        const int k_floor = K;   // the side's K: the floor a disagreement restores (USER 12-30: K >= 8)
+                        const bool early_on = !pw && nck::EarlyOn();
+                        const int k_s1 = early_on ? nck::EarlyStart(K, nck::EarlyK0()) : K;
+                        int early_floor = 0;      // > K while the prefix vote (MTG_NCK_EARLY_VOTE) may still escalate to the floor
+                        const char* early_why = "off";   // [nc-k]   early (log only)
+                        auto s1_world = [&](int k)
                         {
                             const duelmodel::Snap mdl_w0 = mdl_on ? mdl_take() : duelmodel::Snap{};   // spd-model (log only)
                             nck::InstallSample(k);
@@ -6278,7 +6288,51 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             depths.push_back(kd);
                             own_fdepth.push_back(nck::t_fit_depth);
                             own_rec_take(m_lookahead_depth, kd, n3_tr0, n3_bd0);   // idea N3's check (log only)
-                            if (mdl_on) { mdl_cost.push_back(duelmodel::Delta(mdl_w0, mdl_take())); }
+                            // spd-model (log only), merged with spd-adaptk's s1_world: world k's cost lands at INDEX k
+                            // (world 0's at 0 above), whatever order the early-stop route runs the worlds in; a gap reads
+                            // as -1 (not traced) at the [mdl-w] print.
+                            if (mdl_on)
+                            {
+                                const std::size_t mk = static_cast<std::size_t>(k);
+                                if (mdl_cost.size() <= mk)
+                                {
+                                    duelmodel::Snap gap;
+                                    gap.units = gap.cpu_us = gap.fc_us = gap.fc_games = gap.fc_units = -1;
+                                    mdl_cost.resize(mk + 1, gap);
+                                }
+                                mdl_cost[mk] = duelmodel::Delta(mdl_w0, mdl_take());
+                            }
+                        };
+                        for (int k = 1; k < k_s1 && !pw; ++k) { s1_world(k); }
+                        if (early_on && k_s1 < K)
+                        {
+                            // THE EARLY DECISION on the first k_s1 worlds (NcK.h): agree -> stop (K = k_s1: the all-agree shortcut
+                            // below plays world 0's line); a split with MTG_NCK_EARLY_VOTE -> vote on k_s1 worlds, the adaptive loop
+                            // restores the floor unless the lead is reliable; anything else (a no-win world, an idle agreement
+                            // under the guard, a split without the vote lever) -> worlds k_s1..K-1 now, today's decision.
+                            std::vector<std::string> own_pre(static_cast<std::size_t>(k_s1));
+                            std::vector<int> wt_pre(static_cast<std::size_t>(k_s1));
+                            for (int k = 0; k < k_s1; ++k)
+                            {
+                                const std::size_t kk = static_cast<std::size_t>(k);
+                                own_pre[kk] = nck::RootKey(lines[kk], &views[kk]);
+                                wt_pre[kk] = lines[kk].win_turn;
+                            }
+                            const bool agree = nck::EarlyAgree(own_pre, wt_pre, m_max_turns, k_s1);
+                            const bool idle = agree && nck::EarlyIdleGuardOn()
+                                && (lines[0].phases.empty() || nck::IdleShape(lines[0].phases.front().plan) != 0);
+                            if (agree && !idle) { K = k_s1; early_why = "agree"; }
+                            else if (!agree && nck::EarlyVoteOn() && nck::EarlyDistinct(own_pre, k_s1) >= 2)
+                            {
+                                K = k_s1;
+                                early_floor = k_floor;
+                                early_why = "vote";
+                            }
+                            else
+                            {
+                                early_why = idle ? "idle" : "split";
+                                for (int k = k_s1; k < K; ++k) { s1_world(k); }
+                            }
                         }
                         pclk.Lap(1);   // [nc-k-wall] s1 (the wait for worlds 1..K-1 after world 0)
                         std::vector<std::string> own(static_cast<std::size_t>(K));
@@ -6371,7 +6425,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         // dissenter whose own line is past max_turns. Set7-10: 28 of 3,696 decisions; the vote kept the
                         // majority plan in 24 and played a plan winning the same worlds in the other 4.
                         int smaj_k = -1;
-                        if ((n_prop > 1 || lone) && n_nwtop == 0 && nck::SuperMajOn())
+                        if ((n_prop > 1 || lone) && n_nwtop == 0 && nck::SuperMajOn() && K >= k_floor)   // spd-adaptk: never on a prefix
                         {
                             std::vector<int> own_wt;
                             for (const TurnSolver::SearchLine& ol : lines) { own_wt.push_back(ol.win_turn); }
@@ -7039,16 +7093,27 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                 // discordant-world test under MTG_NCK_ADAPT_PAIRED, else the margin test as before) and each step
                                 // must fit MTG_NCK_ADAPT_COST_PCT of the vote's base units (a re-price; 0 = no bound, unlimited =
                                 // always admitted). The base is fixed here, before the first step.
-                                const int adapt_k0 = K;
-                                const long long adapt_base_extra = extra;
+                                // spd-adaptk (MTG_NCK_EARLY_VOTE): below the floor (early_floor > K: the vote ran on the first K0
+                                // worlds) the test is nck::EarlyVoteReliable, or the suspect trigger, and the step goes straight to
+                                // the floor (nck::EarlyNextK) without a cost bound (the floor is today's world count); the cost
+                                // bound's base is then taken at the floor. Lever off: early_floor = 0, the loop exactly as before.
+                                int adapt_k0 = K;
+                                long long adapt_base_extra = extra;
                                 const long long adapt_limit = DecisionBudget().Unlimited() ? -1 : DecisionBudget().Limit();
-                                while (K < k_cap && ((nck::AdaptKOn() && nck::NoReliableConsensus(values, kept(), m_max_turns))
-                                                     || suspect())
-                                       && nck::AdaptStepAffordable(adapt_limit, adapt_k0, adapt_base_extra, extra, K,
-                                                                   std::min(k_cap, K + nck::AdaptStep()) - K, nck::AdaptCostPct()))
+                                const double early_alpha = nck::AdaptAlphaPct() / 100.0;
+                                auto adapt_more = [&]() -> bool
+                                {
+                                    if (K < early_floor)
+                                    { return !nck::EarlyVoteReliable(values, kept(), m_max_turns, early_alpha) || suspect(); }
+                                    return ((nck::AdaptKOn() && nck::NoReliableConsensus(values, kept(), m_max_turns)) || suspect())
+                                        && nck::AdaptStepAffordable(adapt_limit, adapt_k0, adapt_base_extra, extra, K,
+                                                                    nck::EarlyNextK(K, early_floor, k_cap, nck::AdaptStep()) - K,
+                                                                    nck::AdaptCostPct());
+                                };
+                                while (K < k_cap && adapt_more())
                                 {
                                     const int k_old = K;
-                                    const int k_new = std::min(k_cap, K + nck::AdaptStep());
+                                    const int k_new = nck::EarlyNextK(K, early_floor, k_cap, nck::AdaptStep());
                                     for (int k = k_old; k < k_new; ++k)   // stage 1 on world k (as the loop above)
                                     {
                                         nck::InstallSample(k);
@@ -7092,7 +7157,14 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                     if (pool >= 0) { pool = static_cast<long long>(K) * DecisionBudget().Limit(); }
                                     ++adapt_steps;
                                     score(0);   // only the cells not yet known: the new worlds, and the new candidates everywhere
+                                    if (k_old < early_floor && K >= early_floor)   // spd-adaptk: the floor reached -- the cost base
+                                    {
+                                        adapt_k0 = K;
+                                        adapt_base_extra = extra;
+                                        early_why = "vote-floor";
+                                    }
                                 }
+                                if (early_floor > 0 && K < early_floor) { early_why = "vote-stop"; }
                             }
                             pclk.Lap(2);   // [nc-k-wall] s2
                             // Budget-staged completeness rounds (see above).
@@ -8448,7 +8520,9 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             }
                             else
                             {
-                                fn.note = "NC-K: all " + std::to_string(K) + " worlds proposed the same plan; PLAYED {" + own[0] + "}";
+                                fn.note = "NC-K: all " + std::to_string(K) + " worlds proposed the same plan; PLAYED {" + own[0] + "}"
+                                        + (K < k_floor ? " (scaling futures: stopped at " + std::to_string(K) + " of "
+                                                         + std::to_string(k_floor) + " worlds)" : std::string());
                             }
                             roottrace::t_fd_sink->push_back(std::move(fn));
                         }
@@ -8459,6 +8533,37 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             std::fprintf(stderr, "[nc-k]   adapt seed=%llu T%d k0=%d K=%d steps=%d smaj=%d cgate=%d suspect=%d job=%s\n",
                                          static_cast<unsigned long long>(state.game_seed), state.turn_number, s_nck, K,
                                          adapt_steps, smaj_k, n_cgate, n_suspect,
+                                         heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-");
+                        }
+                        // spd-adaptk (log only, printed only while MTG_NCK_EARLY is on): the early decision. why = agree (stopped
+                        // at k0), idle (an idle / land-only agreement the guard sent on to the floor), split (the first k0 worlds
+                        // disagree or one found no win: worlds k0..K-1 ran), vote-stop (the prefix vote was reliable), vote-floor
+                        // (it was not: the floor's worlds were added). K = the worlds the decision ended with.
+                        // ...and its SHADOW CENSUS (MTG_NCK_EARLY_CENSUS, LOG ONLY, lever off): what the stage-1 early stop would
+                        // have done on this K-world decision -- stop (the first k0 worlds found a win with one plan, not idle),
+                        // idle (the guard), split -- and whether the played plan is that prefix plan. A set run with the lever OFF
+                        // so yields the stop rate and agreement of sim.py's S1 (doc section 2) on the live binary, for free.
+                        static const bool s_early_census = EnvOn("MTG_NCK_EARLY_CENSUS");
+                        if (s_early_census && !early_on && K >= 3)
+                        {
+                            const int k0 = nck::EarlyStart(K, nck::EarlyK0());
+                            std::vector<int> wt(static_cast<std::size_t>(K));
+                            for (int k = 0; k < K; ++k) { wt[static_cast<std::size_t>(k)] = lines[static_cast<std::size_t>(k)].win_turn; }
+                            const bool agree = nck::EarlyAgree(own, wt, m_max_turns, k0);
+                            const bool idle = agree && (lines[0].phases.empty() || nck::IdleShape(lines[0].phases.front().plan) != 0);
+                            const std::string played = vote_on ? cand[static_cast<std::size_t>(picked)]
+                                                     : smaj_k >= 0 ? own[static_cast<std::size_t>(smaj_k)] : own[0];
+                            std::fprintf(stderr, "[nc-k]   early-census seed=%llu T%d pre=%d k0=%d K=%d would=%s same=%d voted=%d job=%s\n",
+                                         static_cast<unsigned long long>(state.game_seed), state.turn_number,
+                                         is_pre_combat_main ? 1 : 0, k0, K, !agree ? "split" : idle ? "idle" : "stop",
+                                         (agree && played == own[0]) ? 1 : 0, vote_on ? 1 : 0,
+                                         heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-");
+                        }
+                        if (early_on)
+                        {
+                            std::fprintf(stderr, "[nc-k]   early seed=%llu T%d pre=%d k0=%d floor=%d K=%d why=%s job=%s\n",
+                                         static_cast<unsigned long long>(state.game_seed), state.turn_number,
+                                         is_pre_combat_main ? 1 : 0, k_s1, k_floor, K, early_why,
                                          heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-");
                         }
                         line = std::move(chosen);
