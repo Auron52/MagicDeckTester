@@ -281,6 +281,9 @@ struct Job
         // life-danger curves' duel slice). -1 = unset = the starting life, byte-identical. The rules' starting life total
         // is unchanged (a side at 8 is a side that has lost 12).
         int              a_start_life = -1, b_start_life = -1;
+        // "a_force_mulligan" / "b_force_mulligan": the goldfish "force_mulligan" spec for one side (duel::SideConfig::
+        // fm_count; docs/design/duel-idea-winprob.md 6.2, the keep counterfactual). "" = unset = the side's own policy.
+        std::string      a_force_mull, b_force_mull;
         // "stop_after_round": DIAGNOSTIC, end the duel unfinished after round N (duel::DuelConfig::stop_after_round); 0 = off.
         int              stop_after_round = 0;
         // "b_flags": {"MTG_X": bool, ...} -- per-job lever overrides for SIDE B (the job's "flags" block is side A's).
@@ -1400,6 +1403,17 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
         ds.b_start_life = dj.value("b_start_life", -1);
         if (ds.a_start_life == 0 || ds.b_start_life == 0 || ds.a_start_life < -1 || ds.b_start_life < -1)
         { throw std::runtime_error("manifest job \"" + j.name + "\": duel a_start_life / b_start_life must be > 0 (or omitted)"); }
+        ds.a_force_mull = dj.value("a_force_mulligan", std::string());
+        ds.b_force_mull = dj.value("b_force_mulligan", std::string());
+        for (const std::string* fm : { &ds.a_force_mull, &ds.b_force_mull })
+        {
+            if (fm->empty()) { continue; }
+            int cnt = -1;
+            std::vector<int> bot;
+            try { ParseForcedMulliganSpec(*fm, cnt, bot); } catch (const std::exception&) { cnt = -1; }
+            if (cnt < 0 || cnt > 7 || static_cast<int>(bot.size()) != cnt)
+            { throw std::runtime_error("manifest job \"" + j.name + "\": duel a_force_mulligan / b_force_mulligan must be \"<count>:<count card numbers>\" (got \"" + *fm + "\")"); }
+        }
         // "b_flags" is the ONE side-B lever key. An older WP-A build (ac2f001ea, never landed) spelled it
         // "duel": {"flags"}; a manifest written for it would otherwise run side B on its env defaults without a word,
         // i.e. the control arm silently played as the treatment. Refuse it.
@@ -3220,6 +3234,7 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                         dc.a.starting_life = jb.starting_life;
                         dc.a.self_life = ds.a_start_life;
                         dc.a.other_life = ds.b_start_life;
+                        if (!ds.a_force_mull.empty()) { ParseForcedMulliganSpec(ds.a_force_mull, dc.a.fm_count, dc.a.fm_bottom); }
                         dc.a.provider = ds.a_prov;
                         if (!jb.duel_mull_key_a.empty())
                         {
@@ -3227,7 +3242,8 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                                            + std::to_string(global_gi) + "|mt=" + std::to_string(jb.max_turns)
                                            + "|ab=" + std::to_string(jb.abandon_units)
                                            + (ds.a_nc ? "|nc=1" : "")
-                                           + LifeKey(ds.a_start_life, ds.b_start_life);   // seat lives (unset: no key)
+                                           + LifeKey(ds.a_start_life, ds.b_start_life)    // seat lives (unset: no key)
+                                           + duel::ForceMullKey(ds.a_force_mull);          // forced keep (unset: no key)
                         }
                         dc.b.name = "B";
                         dc.b.deck = &ds.deck;
@@ -3266,6 +3282,7 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                         dc.b.starting_life = jb.starting_life;
                         dc.b.self_life = ds.b_start_life;
                         dc.b.other_life = ds.a_start_life;
+                        if (!ds.b_force_mull.empty()) { ParseForcedMulliganSpec(ds.b_force_mull, dc.b.fm_count, dc.b.fm_bottom); }
                         dc.b.flags = ds.b_flags;   // "b_flags" (unset = B's env defaults, as before)
                         dc.b.provider = ds.b_prov;
                         if (ds.share_mulligan)
@@ -3280,7 +3297,8 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                                            + "|prov=" + (ds.b_prov != nullptr ? ds.b_prov->DuelMulliganKey() : std::string("goldfish"))
                                            + (ds.b_nc ? "|nc=1" : "")
                                            + (ds.b_flags_key.empty() ? std::string() : "|bf=" + ds.b_flags_key)
-                                           + LifeKey(ds.b_start_life, ds.a_start_life);
+                                           + LifeKey(ds.b_start_life, ds.a_start_life)
+                                           + duel::ForceMullKey(ds.b_force_mull);
                         }
                         dc.game_index = global_gi;
                         dc.max_turns = jb.max_turns;

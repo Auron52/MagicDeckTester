@@ -4167,6 +4167,7 @@ std::shared_ptr<const MullEntry> ComputeMulligan(const SideConfig& c, int gi, in
         {
             AIEngine ai(*c.profile, c.depth, c.budget_ms);
             ai.SetSearchPostCombat(c.second_main);
+            if (c.fm_count >= 0) { ai.SetForcedMulligan(c.fm_count, c.fm_bottom); }   // SideConfig::fm_count (6.2)
             GameEngine eng(ai);
             // A traced duel's mulligan is logged in full (its trace shows the mulligan); the digest is the same.
             GameLogger lg{ /*digest_only=*/trace_id == nullptr };
@@ -4179,6 +4180,7 @@ std::shared_ptr<const MullEntry> ComputeMulligan(const SideConfig& c, int gi, in
             e->cause = gamework::t_cause;
             gamework::End();
             eng.SetLogger(nullptr);
+            if (c.fm_count >= 0) { ai.ClearForcedMulligan(); }   // the directive is the mulligan's only: never copied on
             e->ai.emplace(ai);
             e->ai->SetLogger(nullptr);
             e->log = lg;
@@ -8113,6 +8115,9 @@ DuelResult RunDuel(const DuelConfig& cfg)
             if (c.provider != nullptr) { x.st.m_provider = c.provider; }   // WP11: the duel provider, before the mulligan
             x.ai.emplace(*c.profile, c.depth, c.budget_ms);
             x.ai->SetSearchPostCombat(c.second_main);
+            // SideConfig::fm_count (the keep counterfactual, 6.2). Set on the side's own engine too, for the route that
+            // mulligans on the side thread (no shared key); a shared mulligan replaces this engine with its own (begin(), below).
+            if (c.fm_count >= 0 && c.human == nullptr) { x.ai->SetForcedMulligan(c.fm_count, c.fm_bottom); }
             if (c.human != nullptr)   // stage 1c: before the mulligan
             {
                 c.human->InstallOnThread(*x.ai, x.st);
@@ -8200,6 +8205,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
             else
             {
                 x.engine->BeginDuelGame(x.st, cfg.max_turns);   // the mulligan, on the goldfish state
+                if (c.fm_count >= 0 && c.human == nullptr) { x.ai->ClearForcedMulligan(); }   // the mulligan's only
             }
             for (const Card& h : x.st.players[0].hand) { x.hand += (x.hand.empty() ? "" : ",") + std::to_string(h.m_number); }
             // nckeep (duel-nc.md 7.9; duelhook::t_track_keep only): the kept hand and the public facts of the keep.
