@@ -5371,6 +5371,45 @@ bool DuelAddResumeCheckForTest(const SideConfig& ycfg, const AIEngine& yai, cons
     return ok;
 }
 
+// TEST ENTRY (test_idea_reuse.cpp): THE COPY FOLD's premise on one fixture (DuelChannel.h CfCopyFoldOn). On a thread prepared
+// as the maker prepares its scratch thread, Y's forecast game from `st` is played twice: once with `a` added at round `at`,
+// once with `b` (the same projection under another number) added at round `at`. sig[0] = the `a` game's output renamed to
+// `b`'s number (CfRemapTurns: what the fold would hand the `b` line), sig[1] = the `b` game's own output (CfOutputSig);
+// units[0] / units[1] their game units. The fold's premise on this fixture: sig[0] == sig[1] and units[0] == units[1].
+void DuelCopyFoldCheckForTest(const SideConfig& ycfg, const AIEngine& yai, const GameState& st, int turns, std::uint64_t seed,
+                              int gi, const Permanent& a, const Permanent& b, int at, std::uint64_t sig[2], long long units[2])
+{
+    std::thread t([&]
+    {
+        auto add = [at](const Permanent& p)
+        {
+            ForecastRemoval r;
+            r.num = p.card.m_number;
+            r.dest = 8;
+            r.at = at;
+            r.pos = (at << 24) | FcAddKey(p);
+            r.add = std::make_shared<const Permanent>(p);
+            return r;
+        };
+        const std::vector<ForecastRemoval> adds_a = { add(a) }, adds_b = { add(b) };
+        long long ua[3] = { 0, 0, 0 }, ub[3] = { 0, 0, 0 };
+        PrepareForecastThread(ycfg, gi);
+        std::vector<ForecastTurn> ra = PlayForecast(ycfg, yai, st, turns, seed, 0, 0, ua, nullptr, nullptr, nullptr, nullptr,
+                                                    nullptr, -1, &adds_a);
+        TurnSolver::ClearPerGameCaches();
+        PrepareForecastThread(ycfg, gi);
+        const std::vector<ForecastTurn> rb = PlayForecast(ycfg, yai, st, turns, seed, 0, 0, ub, nullptr, nullptr, nullptr,
+                                                          nullptr, nullptr, -1, &adds_b);
+        TurnSolver::ClearPerGameCaches();
+        CfRemapTurns(ra, { { a.card.m_number - kProjBase, b.card.m_number - kProjBase } });
+        sig[0] = CfOutputSig(ra);
+        sig[1] = CfOutputSig(rb);
+        units[0] = ua[2];
+        units[1] = ub[2];
+    });
+    t.join();
+}
+
 // TEST ENTRY (test_duel_wave_attack.cpp): the active side's after-blockers priority (ActiveAfterBlockersPut) on `s`,
 // with the window mask read as RunDuel reads it and no scorer side installed (the leaf scorer is FovLeafScore). Returns
 // whether X acted; `line` receives the window's log line ("active after-blockers: ...").
@@ -5757,6 +5796,24 @@ static void FillForecast(Forecast& fc, const SideConfig* ycp, const AIEngine& ya
             const SideConfig* ycfg = ycp;
             auto ra = std::make_shared<ForecastRemovalAlt>();
             ra->zone_blind = ForecastZoneBlind(st0);   // S9SLOW-CYC ZONE FOLD (RemovalCounterfactual reads the lever)
+            // IDEA-REUSE COPY FOLD (DuelChannel.h CfCopyCanonicalize): every card of the other side's (a projection number
+            // here) the frozen state holds, in any zone, so a canonical copy number never collides with one. Recorded
+            // whatever the lever says (the reading side's thread decides whether to fold).
+            {
+                std::vector<int>& op = ra->ours_present;
+                auto take = [&op](int n) { if (IsProjection(n)) { op.push_back(n - kProjBase); } };
+                for (const Permanent& p : st0.battlefield) { take(p.card.m_number); }
+                for (const Player& pl : st0.players)
+                {
+                    for (const Card& c : pl.hand) { take(c.m_number); }
+                    for (const Card& c : pl.graveyard) { take(c.m_number); }
+                    for (std::size_t i = 0; i < pl.library.size(); ++i) { take(pl.library.RawAt(i).m_number); }
+                }
+                for (const Card& c : st0.exile) { take(c.m_number); }
+                std::sort(op.begin(), op.end());
+                op.erase(std::unique(op.begin(), op.end()), op.end());
+                ra->ours_present_set = true;
+            }
             // int13i-split (MTG_DUEL_FC_ADD_CF_AFFORD): this forecast's own game units, the price estimate of a counterfactual
             // game of it (every one replays this game with a different set). Recorded whatever the lever says.
             ra->base_units = main_stats[2];

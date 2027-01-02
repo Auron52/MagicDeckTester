@@ -1230,6 +1230,17 @@ struct ForecastRemovalAlt
         std::once_flag once;
         std::vector<ForecastTurn> turns;
         long long units = 0;   // FCOST R1: the game's units (0 when the maker is unmetered)
+        // IDEA-REUSE COPY FOLD (MTG_DUEL_CF_COPY_FOLD; CfCopyCanonicalize below): the reads of THIS (canonical) game by
+        // sets that equal it up to a renaming of interchangeable copies of our additions. Keyed by the renaming
+        // (canonical raw number -> the line's raw number); the value is the game's output with our card numbers renamed
+        // back (or, under MTG_DUEL_CF_COPY_FOLD_VERIFY, the line's own set game). Never erased while the forecast lives.
+        struct Renamed
+        {
+            std::shared_ptr<const std::vector<ForecastTurn>> turns;
+            long long units = 0;   // the units a read reports (the canonical game's; VERIFY: the line's own game's)
+        };
+        std::mutex rmu;
+        std::map<std::vector<std::pair<int, int>>, Renamed> renamed;
     };
     // make(removed): the forecast played without `removed`. A unit test may set its own.
     std::function<std::vector<ForecastTurn>(const std::vector<ForecastRemoval>&)> make;
@@ -1246,6 +1257,12 @@ struct ForecastRemovalAlt
     // hand-built forecast.
     bool zone_blind = false;
     // Keyed by (num, dest, pos) of every removal, sorted. Entries are never erased (the returned turns stay valid).
+    // IDEA-REUSE COPY FOLD (CfCopyCanonicalize): the raw numbers of every card of OURS (the other side's) present anywhere in
+    // the forecast's frozen state (battlefield, either player's hand / graveyard / library, exile), sorted. A canonical
+    // number is never one of them, so a renamed addition can never collide with a card the forecast state already holds.
+    // Set by MakeForecast; `ours_present_set` false (a hand-built forecast) = the fold never applies.
+    std::vector<int> ours_present;
+    bool ours_present_set = false;
     mutable std::mutex mu;
     mutable std::map<std::vector<std::array<int, 3>>, std::shared_ptr<Entry>> cache;
     mutable std::atomic<long long> made{ 0 };   // instrumentation: distinct sets played
@@ -1574,6 +1591,37 @@ bool HandCfOn();
 bool CfZoneFoldOn();                              // MTG_DUEL_CF_ZONE_FOLD, DEFAULT ON; =0 disables
 bool ForecastZoneBlind(const GameState& st0);     // the premise, on the forecast side's frozen state (player 0)
 void FoldRemovalZones(std::vector<ForecastRemoval>& removed);   // exile (2 / 5) -> graveyard (0 / 4)
+// IDEA-REUSE COPY FOLD (docs/design/duel-idea-reuse.md item R1; MTG_DUEL_CF_COPY_FOLD, DEFAULT OFF until its verify mode
+// shows the same outputs on the repros -- USER 2027-01-02: "If these give us the same decisions with less time then sure";
+// MTG_DUEL_CF_COPY_FOLD_VERIFY plays the line's own set game too, compares, and keeps the line's own: a diagnostic whose
+// run is byte-identical to the lever off).
+// THE WASTE: an addition counterfactual is keyed by our added card's NUMBER, so two lines that added different physical
+// copies of the same card in the same state (Enchantress's Presence #8 in one line, #11 in another: the draw engine draws
+// different copies in different lines) play two forecast games whose inputs differ only in that number. s12fix-cf r1 / r1s
+// and duel-prunes (EE vs Cyclone, CF_TRACE with fc=): 10 / 10 / 17 such extra games, 12-13% of the set-game units; all 24
+// pairs found gave the same output up to the renaming, with equal units.
+// THE FOLD: before the set is keyed, the additions of each card name are renumbered to a CANONICAL choice of copies --
+// sorted by (entry round, projection key, number), they take that name's lowest copy numbers that the forecast state does
+// not already hold (ForecastRemovalAlt::ours_present) -- so renamed sets share one key and one game; the reader gets that
+// game's output with our numbers renamed back (CfRemapTurns). The canonical set is itself a set a line could have read, and
+// a group whose copies the fold cannot pool (a copy effect, a card already held by the forecast state) is left as it is.
+// NOT PROVABLY BYTE-IDENTICAL: the forecast side's TT key folds every permanent's card number on a board with an
+// attachment (TurnSolver BuildSimKeyBase; Enchanted Evening's land Auras), so the two games' TT placement differs; hence
+// default OFF and the verify mode.
+bool CfCopyFoldOn();         // MTG_DUEL_CF_COPY_FOLD (DEFAULT OFF)
+bool CfCopyFoldVerifyOn();   // MTG_DUEL_CF_COPY_FOLD_VERIFY (DIAGNOSTIC, DEFAULT OFF; implies the fold's bookkeeping)
+using CfRename = std::vector<std::pair<int, int>>;   // (canonical raw number, the line's raw number), canonical != line's
+// The raw numbers of every nontoken card of ours in `s` (the reading side's state, player 0 = us) whose name is `p`'s,
+// sorted: battlefield, hand, graveyard, library, exile. Empty when `p` is a copy (copy_printed_name) or a token.
+std::vector<int> CfCopyPool(const GameState& s, const Permanent& p);
+// Renumber `added` / `added_proj` (parallel; dest-8 entries with projection numbers) in place to the canonical copies.
+// `pools[i]`: CfCopyPool of added[i]'s permanent. `ours_present`: sorted raw numbers the forecast state holds. Returns the
+// renaming applied (only the entries whose number changed), sorted by canonical number.
+CfRename CfCopyCanonicalize(std::vector<ForecastRemoval>& added, std::vector<PubPerm>& added_proj,
+                            const std::vector<std::vector<int>>& pools, const std::vector<int>& ours_present);
+// Rename our card numbers in a forecast game's output: every hit (ForecastHit::number) and every link of the forecast
+// side's permanents (aura_attached_to, equipped_to, islandize_target) naming a canonical number gets the line's number.
+void CfRemapTurns(std::vector<ForecastTurn>& turns, const CfRename& ren);
 
 // ---- W3-LDF: OPPONENT ZONES ON THE WIRE (control decks, W3 table: "Opponent graveyard / hand / emblems / player-auras") ----
 // Each side is player 0 in its own state and holds only the other side's PUBLIC BATTLEFIELD (Project erases the rest).
