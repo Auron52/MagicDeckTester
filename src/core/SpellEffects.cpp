@@ -4799,7 +4799,7 @@ static void ScaledFedColourOrder(const GameState& state, const ManaCost& cost, C
     int hand[5] = { 0, 0, 0, 0, 0 };
     for (const Card& c : state.players[state.active_player_index].hand)
     {
-        const ManaCost& m = c.m_mana_cost;
+        const ManaCost& m = ZoneCard(c).m_mana_cost;
         hand[0] += m.white; hand[1] += m.blue; hand[2] += m.black; hand[3] += m.red; hand[4] += m.green;
     }
     std::stable_sort(cols, cols + 5, [&](Color a, Color b) {

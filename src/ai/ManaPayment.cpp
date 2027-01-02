@@ -10942,7 +10942,7 @@ static std::uint64_t PayloadReserveMask(const GameState& state)
     int payload_mv = 0;
     for (const Card& c : state.players[active].hand)
     {
-        if (c.IsLand()) { continue; }
+        if (CleanupDiscardIsLand(c)) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
         if (!d) { continue; }
         if (d->params.damage <= 0 && d->params.modal_damage_per_choice <= 0) { continue; }
@@ -13664,7 +13664,7 @@ static void LumpColourOrder(const GameState& state, const ManaCost& cost_in, int
     int hand[5] = { 0, 0, 0, 0, 0 };
     for (const Card& c : state.players[state.active_player_index].hand)
     {
-        const ManaCost& m = c.m_mana_cost;
+        const ManaCost& m = ZoneCard(c).m_mana_cost;
         hand[0] += m.white; hand[1] += m.blue; hand[2] += m.black; hand[3] += m.red; hand[4] += m.green;
     }
     std::uint64_t key[5];
