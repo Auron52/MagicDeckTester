@@ -74,7 +74,29 @@ No cap was added. Option 2 (abandon a game above N entries) is the USER's decisi
 2. Tutor fan x put-back fan (Idyllic Tutor + Brainstorm): eager == lazy.
 3. Ponder keep-vs-shuffle pair x put-back fan (Cyclone provider, arm `CYCLONE_PONDER_KEEPSHUFFLE=1`): eager == lazy.
 
-RESULTS: (pending; the build comes from the coordinator's incremental build)
+RESULTS.
+- **First run: FAILED, because of a defect in the TEST.** mtg-test-int13kd, `-tc="memspike*"`, 3 of 3 cases failed with
+  290 failing CHECKs, all at the list comparison.
+  - `SameListMs` compared every member with `operator==`, including `Plan::putback_group`. The eager and lazy
+    enumerations draw that id from one per-thread counter (`t_pb_group_counter`) that a test cannot rewind.
+  - So exactly the plans carrying a put-back id differed, and exactly the ones without one passed: the pass plan and its
+    hold variant in the hold test, the pass plan in the Ponder test. Failing indices: 28 of 30 (hold), 254 (tutor), 8 of
+    9 (Ponder).
+  - Every structural REQUIRE/CHECK passed: clones > 2, clone hold variants > 1, tutor variants and their clones, the
+    keep/shuffle pair and its clones, and `lazy_n == clones`. The run also printed
+    `[pb-lazy-cands] attack-hold fans held lazily=1`.
+- **Fix (in this branch):** `putback_group` is compared up to a consistent one-to-one relabelling (0 <-> 0, a bijection),
+  which is what MTG_PB_LAZY_CANDS_VERIFY does for `dig_group` / `bounce_group`. Every other member is still compared with
+  `operator==`.
+- **Fix verification: PARTIAL.**
+  - The fixed TU compiles cleanly (full -O3 compile, not only -fsyntax-only) against the int13kd headers
+    (`git archive 8a6672e432 src`).
+  - A read-only relink against the int13kd mtg-test objects was abandoned. The ctl-int13k build dir was being rebuilt
+    for int13k-e (55 objects newer than the int13kd build, and its ninja file already listed int13k-e tests), so no run
+    of the fixed test exists yet.
+  - The coordinator cherry-picks the fix onto int13k-e and rebuilds that one TU, and the real check happens there.
+- The full suite was not run here (the int13k-d validator runs it: `build/scratch/int13kd/VALIDATION.md`). Expect the
+  3 memspike cases to fail there until the fix is picked.
 
 ## Identity replays (round 1, `stop_after_round` 1, 1 thread, one 1-slot box_lane job each)
 
