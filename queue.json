@@ -1,3 +1,12 @@
 {
- "entries": []
+ "entries": [
+  {
+   "branch": "wip/cantrips-order-20270101",
+   "head_since": "2027-01-02T10:20:31Z",
+   "host": "839667a3a15d",
+   "id": "839667a3a15d:wip/cantrips-order-20270101",
+   "joined": "2027-01-02T10:20:31Z",
+   "note": "mana fixes (Gemstone Mine, Cipher, Wild Pair) + Lotus Bloom suspend"
+  }
+ ]
 }
