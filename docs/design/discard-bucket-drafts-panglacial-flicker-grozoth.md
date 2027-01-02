@@ -384,6 +384,25 @@ yet). It replaces keep lines 4, 7, 8, 11 and 16 and the creature rows of the she
   then Myojin). Otherwise Terastodon, then Grozoth, then Void Winnower, then Apex Altisaur. In the shed order the first
   Grozoth therefore moves from row 5 to between Void Winnower and Terastodon. A second Grozoth still goes early.
 
+**Lockdown (USER 2027-01-02, verbatim):** *"As a side note, we should have lockdown cards like Iona considered. We probably
+should have a way for her lockdown to be considered if it isn't already. Cards like Iona and Apex Altisaur are what make
+this combination strong."*
+
+What the engine does today. A locked opponent turn is a free turn for us (`MTG_FREE_TURNS`, default on;
+`opponent-lockdown-free-turns.md`). It needs the opponent to have no lands or no castable nonland in hand, AND no creatures.
+* **Iona: counted.** Cards of her colour in the opponent's hand don't count as castable. The colour is the one that blocks the most
+  nonland cards in the opponent's list (USER 2026-12-25 ruling, on the card's note).
+* **Apex Altisaur: NOT counted.** Both fights are no-ops. The card's note says killing creatures is worthless, which was
+  written before free turns existed. Opposing creatures appear in about 8 of 10 games and each one breaks the lock, so
+  Iona usually earns nothing here. TO BUILD: the enter fight and the enrage fights, damage on both bodies, offered where a
+  lock is possible.
+* **Void Winnower: NOT counted.** The opponent can't cast even mana values, so those cards should not count as castable either.
+  TO BUILD: in the same hand count as Iona.
+* **Check while there:** Terastodon's note says the opponent controls no noncreature permanents, but the opponent has
+  had lands since 2026-11-17. Destroying them can meet the land half of the lock, at the price of 3/3 Elephants.
+
+Order of work: these first, then the keep order, since Iona and Apex Altisaur should rank higher once their lock counts.
+
 **Still open:** the USER's view of the remaining rows. Not built.
 
 ---
