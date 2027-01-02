@@ -4574,7 +4574,7 @@ TEST_CASE("Cantrips native-window memo: same pick, same win turn, same units")
 {
     HumanPlaySuppress autonomous;
     CBArm arm(true,true,true,true);
-    for (int variant : {0,1,2})
+    for (int variant : {0,1,2,3})
     for (int depth : {1,2})
     {
         CAPTURE(variant); CAPTURE(depth);
@@ -4583,6 +4583,9 @@ TEST_CASE("Cantrips native-window memo: same pick, same win turn, same units")
         s.players[0].hand = {CC("Opt",501),CC("Ponder",502),CC("Lightning Bolt",503)};
         if (variant == 1) { s.players[0].hand.push_back(CC("Brainstorm",504)); }
         if (variant == 2) { s.players[1].life = 9; }
+        // A bounceland in hand with the drop open: a plan that holds it back for after its casts reaches the same announced
+        // board as one that does not, and only the second's continuation may play a land (winmemo::Frame, "reserve").
+        if (variant == 3) { s.players[0].hand.push_back(CC("Izzet Boilerworks",505)); s.players[0].lands_played_this_turn = 0; }
         CL(s.players[0].library,{CC("Island",601),CC("Lightning Bolt",602),CC("Mountain",603),CC("Opt",604),
                                  CC("Island",605),CC("Lightning Bolt",606),CC("Island",607),CC("Mountain",608)});
         const auto run = [&](int memo, int& win, long long& used)

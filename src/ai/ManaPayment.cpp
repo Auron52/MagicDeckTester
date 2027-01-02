@@ -647,6 +647,12 @@ static thread_local bool t_wf_bazaar_suspend_bank = false;
 static thread_local bool t_wf_double_song_island_bank = false;
 static thread_local bool t_wf_ponder_double_blue_bank = false;
 static thread_local bool t_wf_ponder_fetched_vents_blue = false;
+unsigned WorldfireBankBits();   // declared at its use site (the native-window memo's key, TurnSolver.cpp)
+unsigned WorldfireBankBits()
+{
+    return (t_wf_bazaar_suspend_bank ? 1u : 0u) | (t_wf_double_song_island_bank ? 2u : 0u)
+         | (t_wf_ponder_double_blue_bank ? 4u : 0u) | (t_wf_ponder_fetched_vents_blue ? 8u : 0u);
+}
 static bool TapDbgReal() { return (g_real_resolution && t_refine_probe == 0) || g_tapdbg_oracle_apply > 0; }
 
 // A MIRRORED BONUS'S SHARE OF `available` (Mirari's Wake on a land that chooses its type): AddSourceToPool

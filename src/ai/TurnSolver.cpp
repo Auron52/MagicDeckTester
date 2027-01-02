@@ -91843,6 +91843,7 @@ struct Memo
 };
 }   // namespace atkrel
 
+unsigned WorldfireBankBits();   // ManaPayment.cpp: the four Worldfire bank scopes's state (winmemo)
 // THE NATIVE-WINDOW MEMO (MTG_WINDOW_MEMO, heurarm slot WINDOW_MEMO; DEFAULT OFF while it is measured). A cast that leaves
 // the stack non-empty on an owned-stack deck opens a native priority window: the rest of this main is searched from the
 // announced board and applied, and the apply ends there (NativeMainCompleted). In one decision the same announced board
@@ -91872,28 +91873,6 @@ inline bool On()
     static const bool s_env = EnvOn("MTG_WINDOW_MEMO");   // DEFAULT OFF while it is measured
     return VerifyOn() || heurarm::Flag(heurarm::WINDOW_MEMO, s_env);
 }
-// The work a stored window did that a re-run of it would not (misses of the per-decision endpoint memos).
-struct Tally { long long units = 0; atkrel::Work w; };
-static thread_local Tally t_cold;
-static thread_local int t_depth = 0;   // recording windows open on this thread
-static void AddWork(atkrel::Work& a, const atkrel::Work& b, long long sign)
-{
-    for (int k = 0; k < workctr::kKinds; ++k) { a.n[k] += sign * b.n[k]; }
-    a.priced += sign * b.priced;
-    a.gw_used += sign * b.gw_used; a.dw_used += sign * b.dw_used;
-}
-struct Cold
-{
-    const bool on = t_depth > 0;
-    Tally c0; atkrel::Work w0;
-    Cold() { if (on) { c0 = t_cold; w0 = atkrel::Work::Now(); } }
-    void Stored()   // the memo this work filled will answer next time
-    {
-        if (!on) { return; }
-        t_cold = c0;
-        AddWork(t_cold.w, atkrel::Work::Delta(w0, atkrel::Work::Now()), 1);
-    }
-};
 // The channels a host reads after the apply, as absolute values. Compared at entry too (Ctx), so a recorded exit value is
 // what a run from THIS entry leaves.
 struct Chan
@@ -91945,13 +91924,56 @@ struct Mono
     Mono Since(const Mono& a) const { Mono d; for (int i = 0; i < kN; ++i) { d.v[i] = v[i] - a.v[i]; } return d; }
     void Add() const { Each([&](int i, auto& x) { x = static_cast<std::remove_reference_t<decltype(x)>>(static_cast<std::uint64_t>(x) + v[i]); }); }
 };
+// The work a stored window did that a re-run of it would not (misses of the per-decision endpoint memos).
+struct Tally { atkrel::Work w; Mono m; };
+static thread_local Tally t_cold;
+static thread_local int t_depth = 0;   // recording windows open on this thread
+// Endpoint searches that left another value in an output channel (or the leaf's) than they found. A re-run answers them
+// from the memo and leaves the old value, so a window holding one is not stored; its next run, warm, is.
+static thread_local std::uint64_t t_dirty = 0;
+static void AddWork(atkrel::Work& a, const atkrel::Work& b, long long sign)
+{
+    for (int k = 0; k < workctr::kKinds; ++k) { a.n[k] += sign * b.n[k]; }
+    a.priced += sign * b.priced;
+    a.gw_used += sign * b.gw_used; a.dw_used += sign * b.dw_used;
+}
+struct Cold
+{
+    const bool on = t_depth > 0;
+    Tally c0; atkrel::Work w0; Mono m0; Chan ch0; long long tb0 = 0, life0 = 0; int inf0 = -1; std::uint64_t d0 = 0;
+    Cold()
+    {
+        if (!on) { return; }
+        c0 = t_cold; w0 = atkrel::Work::Now(); m0.Take(); ch0.Take(); d0 = t_dirty;
+        tb0 = leafeval::t_tb; life0 = leafeval::t_life; inf0 = leafeval::t_inf;
+    }
+    void Stored()   // the memo this work filled will answer next time
+    {
+        if (!on) { return; }
+        t_cold = c0;
+        AddWork(t_cold.w, atkrel::Work::Delta(w0, atkrel::Work::Now()), 1);
+        Mono m1; m1.Take(); const Mono d = m1.Since(m0);
+        for (int i = 0; i < Mono::kN; ++i) { t_cold.m.v[i] += d.v[i]; }
+        Chan ch1; ch1.Take();
+        t_dirty = d0 + (ch1 == ch0 && leafeval::t_tb == tb0 && leafeval::t_life == life0 && leafeval::t_inf == inf0 ? 0 : 1);
+    }
+};
 // The enclosing apply's own locals that a continuation run inside it can read.
+// kKey of them are the key; the last one is compared for the verify report only (see the site for why it cannot matter).
 struct Frame
 {
-    static constexpr int kN = 8;   // reserve, section, names, deferred, nesting, acts, pins, preplan
+    static constexpr int kN = 8, kKey = 7;   // reserve, names, deferred, nesting, pins, preplan, published, (unread)
     std::uint64_t v[kN] = {};
     bool operator==(const Frame& o) const
-    { if (LooseOn()) { return true; } for (int i = 0; i < kN; ++i) { if (v[i] != o.v[i]) { return false; } } return true; }
+    { if (LooseOn()) { return true; } for (int i = 0; i < kKey; ++i) { if (v[i] != o.v[i]) { return false; } } return true; }
+};
+// Locals of the enclosing apply it publishes as it unwinds (the dig and put-back folds' channels).
+struct Pub { bool dug = false; int pb_w = -1, pb_i = -1, top = -1, second = -1; bool operator==(const Pub&) const = default; };
+struct PubRef
+{
+    bool* dug = nullptr; int *pb_w = nullptr, *pb_i = nullptr, *top = nullptr, *second = nullptr;
+    Pub Get() const { return Pub{*dug, *pb_w, *pb_i, *top, *second}; }
+    void Put(const Pub& p) const { *dug = p.dug; *pb_w = p.pb_w; *pb_i = p.pb_i; *top = p.top; *second = p.second; }
 };
 struct Ctx
 {
@@ -91972,6 +91994,7 @@ struct Ent
     Ctx ctx;
     GameState entry, end;
     Chan out;
+    Pub pub;
     Mono mono;
     bool leaf_written = false;
     long long tb = 0, life = 0; int inf = -1;
@@ -92004,6 +92027,7 @@ static std::pair<const std::uint64_t*, std::size_t> TlsBlock() { return {nullptr
 #endif
 static std::mutex g_diag_mu;
 static std::vector<std::array<long long, 4>> g_tls_diff;   // per word: differed in an agreeing / board / channel / unit re-run
+static std::vector<long long> g_tls_out;                   // per word: a re-run without endpoint misses changed it
 static std::size_t Cap() { static const std::size_t v = static_cast<std::size_t>(std::max(1, EnvInt("MTG_WINDOW_MEMO_N", 1024))); return v; }
 struct Memo
 {
@@ -92015,16 +92039,16 @@ struct Memo
 };
 static thread_local Memo t_memo;
 static void ClearPerGame() { t_memo.Clear(); t_memo.epoch = ~std::uint64_t{0}; }
-inline std::atomic<long long> g_look{0}, g_inel{0}, g_hit{0}, g_limit{0}, g_store{0}, g_refuse{0}, g_hit_units{0};
+inline std::atomic<long long> g_look{0}, g_inel{0}, g_hit{0}, g_limit{0}, g_store{0}, g_refuse{0}, g_cold{0}, g_hit_units{0};
 inline std::atomic<long long> g_v{0}, g_v_board{0}, g_v_mono{0}, g_v_chan{0}, g_v_units{0}, g_v_work{0}, g_v_du{0}, g_v_unrun{0};
-inline std::atomic<long long> g_v_kind[workctr::kKinds]{}, g_v_kind_net[workctr::kKinds]{}, g_v_cm[14]{}, g_v_fr[Frame::kN][4]{}, g_v_same[4]{};
+inline std::atomic<long long> g_v_kind[workctr::kKinds]{}, g_v_kind_net[workctr::kKinds]{}, g_v_cm[16]{}, g_v_mm[Mono::kN]{}, g_v_fr[Frame::kN][4]{}, g_v_same[4]{};
 struct Dumper
 {
     ~Dumper()
     {
         if (!StatsOn() && !VerifyOn()) { return; }
-        std::fprintf(stderr, "[winmemo] lookups=%lld ineligible=%lld hits=%lld hit_units=%lld at_limit=%lld stores=%lld refused=%lld\n",
-                     g_look.load(), g_inel.load(), g_hit.load(), g_hit_units.load(), g_limit.load(), g_store.load(), g_refuse.load());
+        std::fprintf(stderr, "[winmemo] lookups=%lld ineligible=%lld hits=%lld hit_units=%lld at_limit=%lld stores=%lld refused=%lld cold=%lld\n",
+                     g_look.load(), g_inel.load(), g_hit.load(), g_hit_units.load(), g_limit.load(), g_store.load(), g_refuse.load(), g_cold.load());
         if (VerifyOn())
         {
             std::fprintf(stderr, "[winmemo] verify: compared=%lld board_bad=%lld counters_bad=%lld channels_bad=%lld units_differ=%lld"
@@ -92033,7 +92057,8 @@ struct Dumper
             std::string s;
             for (int k = 0; k < workctr::kKinds; ++k)
             { if (g_v_kind[k]) { s += std::string(" ") + workctr::KindName(k) + "=" + std::to_string(g_v_kind[k].load()) + "(net " + std::to_string(g_v_kind_net[k].load()) + ")"; } }
-            s += " | channel members:"; for (int k = 0; k < 14; ++k) { if (g_v_cm[k]) { s += " " + std::to_string(k) + "=" + std::to_string(g_v_cm[k].load()); } }
+            s += " | channel members:"; for (int k = 0; k < 16; ++k) { if (g_v_cm[k]) { s += " " + std::to_string(k) + "=" + std::to_string(g_v_cm[k].load()); } }
+            s += " | counters:"; for (int k = 0; k < Mono::kN; ++k) { if (g_v_mm[k]) { s += " c" + std::to_string(k) + "=" + std::to_string(g_v_mm[k].load()); } }
             s += " | frame same: n/board/chan/units " + std::to_string(g_v_same[0].load()) + "/" + std::to_string(g_v_same[1].load()) + "/" + std::to_string(g_v_same[2].load()) + "/" + std::to_string(g_v_same[3].load());
             for (int k = 0; k < Frame::kN; ++k)
             { if (g_v_fr[k][0]) { s += " f" + std::to_string(k) + " " + std::to_string(g_v_fr[k][0].load()) + "/" + std::to_string(g_v_fr[k][1].load()) + "/" + std::to_string(g_v_fr[k][2].load()) + "/" + std::to_string(g_v_fr[k][3].load()); } }
@@ -92041,7 +92066,8 @@ struct Dumper
             for (std::size_t i = 0; i < g_tls_diff.size(); ++i)
             {
                 const auto& d = g_tls_diff[i];
-                if (d[1] + d[2] + d[3] > 0) { std::fprintf(stderr, "[winmemo-tls] %zx %lld %lld %lld %lld\n", i * 8, d[0], d[1], d[2], d[3]); }
+                if (d[0] + d[1] + d[2] + d[3] > 0) { std::fprintf(stderr, "[winmemo-tls] %zx %lld %lld %lld %lld\n", i * 8, d[0], d[1], d[2], d[3]); }
+                if (i < g_tls_out.size() && g_tls_out[i] > 0) { std::fprintf(stderr, "[winmemo-out] %zx %lld 0 0 0\n", i * 8, g_tls_out[i]); }
             }
         }
     }
@@ -92072,7 +92098,7 @@ static bool CrossesLimit(const SearchBudget* b, const Ent& e)
         || (decisionwork::t_pr_limit > 0 && workctr::t_priced + e.w.priced - decisionwork::t_pr_start >= decisionwork::t_pr_limit)
         || (gamework::t_limit > 0 && gamework::t_used + n >= gamework::t_limit);
 }
-static void Serve(GameState& state, const Ent& e, SearchBudget* b)
+static void Serve(GameState& state, const Ent& e, SearchBudget* b, const PubRef& pub)
 {
     state = e.end;
     TurnSolver::NoteChargingSubsearch();   // as the window's own solves would have noted
@@ -92080,7 +92106,7 @@ static void Serve(GameState& state, const Ent& e, SearchBudget* b)
     workctr::t_priced += e.w.priced;
     ConsumeAtN(b, unitsite::kCacheHit, e.units, /*bill=*/false);
     e.mono.Add();
-    e.out.Put();
+    e.out.Put(); pub.Put(e.pub);
     if (e.leaf_written) { leafeval::t_tb = e.tb; leafeval::t_life = e.life; leafeval::t_inf = e.inf; }
 }
 // One window's recording, live across the continuation. The continuation ends by NativeMainCompleted (its own windows
@@ -92095,13 +92121,14 @@ struct Window
     std::size_t slot = 0; std::uint64_t serial = 0;
     Mono m0; atkrel::Work w0; long long u0 = 0; Tally c0;
     std::size_t diag0 = 0;
+    PubRef pub; std::uint64_t dirty0 = 0;
     long long tb0 = 0, life0 = 0; int inf0 = -1;
     std::unique_ptr<Ent> expect;
     Ctx c_now;   // verify only: this run's context
-    void Begin(GameState& s, SearchBudget* b, std::uint64_t h, const Ctx& c, const Ent* known)
+    void Begin(GameState& s, SearchBudget* b, std::uint64_t h, const Ctx& c, const Ent* known, const PubRef& pr)
     {
         Memo& m = t_memo;
-        state = &s; budget = b; live = true;
+        state = &s; budget = b; live = true; pub = pr; dirty0 = t_dirty;
         if (known != nullptr) { expect = std::make_unique<Ent>(*known); have = true; c_now = c; }
         slot = m.pos; m.pos = (m.pos + 1) % m.keys.size();
         serial = ++m.serial;
@@ -92121,7 +92148,8 @@ struct Window
     void End()
     {
         Mono m1; m1.Take();
-        const Mono dm = m1.Since(m0);
+        Mono dm = m1.Since(m0);   // what a warm run adds: the endpoint searches' share comes off, as for the units
+        for (int i = 0; i < Mono::kN; ++i) { dm.v[i] -= t_cold.m.v[i] - c0.m.v[i]; }
         atkrel::Work dw = atkrel::Work::Delta(w0, atkrel::Work::Now());
         const long long du = budget->Used() - u0;
         const long long cold = t_cold.w.gw_used - c0.w.gw_used;
@@ -92131,7 +92159,11 @@ struct Window
             Bump(g_v);
             const Ent& x = *expect;
             Chan out; out.Take();
-            const bool board = boardid::BoardsEqual(x.end, *state), chan = out == x.out;
+            const bool leaf = x.leaf_written ? leafeval::t_tb == x.tb && leafeval::t_life == x.life && leafeval::t_inf == x.inf
+                                             : leafeval::t_tb == tb0 && leafeval::t_life == life0 && leafeval::t_inf == inf0;
+            const bool pub_ok = pub.Get() == x.pub, warm_run = t_dirty == dirty0;
+            if (!warm_run) { Bump(g_v_unrun); }   // an endpoint memo was evicted in between: this run is not the one a hit stands for
+            const bool board = boardid::BoardsEqual(x.end, *state), chan = !warm_run || (out == x.out && leaf && pub_ok);
             const long long warm = du - cold;
             if (!board) { Bump(g_v_board); }
             if (!chan) { Bump(g_v_chan); }
@@ -92146,7 +92178,9 @@ struct Window
                                   out.cont_depth != y.cont_depth, out.scoped != y.scoped, out.canon_drop != y.canon_drop,
                                   out.has_empty != y.has_empty || out.pb_ok != y.pb_ok || out.interrupted != y.interrupted,
                                   out.lens != y.lens, out.pb != y.pb };
-            for (int k = 0; k < 14; ++k) { if (cd[k]) { Bump(g_v_cm[k]); } }
+            if (warm_run)
+            { for (int k = 0; k < 14; ++k) { if (cd[k]) { Bump(g_v_cm[k]); } } if (!leaf) { Bump(g_v_cm[14]); } if (!pub_ok) { Bump(g_v_cm[15]); } }
+            for (int i = 0; i < Mono::kN; ++i) { if (dm.v[i] != x.mono.v[i]) { Bump(g_v_mm[i]); } }
             bool fd = false;
             for (int k = 0; k < Frame::kN; ++k)
             {
@@ -92163,6 +92197,11 @@ struct Window
                 std::lock_guard<std::mutex> lk(g_diag_mu);
                 if (g_tls_diff.size() < now.size()) { g_tls_diff.resize(now.size()); }
                 for (std::size_t i = 0; i < now.size(); ++i) { if (now[i] != x.tls[i]) { ++g_tls_diff[i][static_cast<std::size_t>(cls)]; } }
+                if (cold == 0 && warm_run)
+                {
+                    const auto [q, n] = TlsBlock(); g_tls_out.resize(now.size());
+                    for (std::size_t i = 0; i < n && i < now.size(); ++i) { if (q[i] != now[i]) { ++g_tls_out[i]; } }
+                }
             }
             if (cls != 0 && s_n[cls].fetch_add(1) < 10)
             {
@@ -92188,8 +92227,9 @@ struct Window
         if (!named || budget->ExhaustedQuiet() != e.ctx.exhausted || budget->OverrunQuiet() || gamework::Abandoned()
             || (e.ctx.live != 0 && dm.v[2] != 0))
         { Bump(g_refuse); return; }
+        if (t_dirty != dirty0) { Bump(g_cold); return; }
         AddWork(dw, c0.w, 1); AddWork(dw, t_cold.w, -1);
-        e.end = *state; e.out.Take(); e.mono = dm; e.tb = leafeval::t_tb; e.life = leafeval::t_life; e.inf = leafeval::t_inf;
+        e.end = *state; e.out.Take(); e.pub = pub.Get(); e.mono = dm; e.tb = leafeval::t_tb; e.life = leafeval::t_life; e.inf = leafeval::t_inf;
         e.leaf_written = dm.v[Mono::kN - 1] != 0 || e.tb != tb0 || e.life != life0 || e.inf != inf0;
         e.units = du - cold; e.w = dw; e.ready = true;
         if (DiagOn()) { e.diag = t_diag.size() >= diag0 ? t_diag.substr(diag0) : std::string("?"); }
@@ -100233,13 +100273,17 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         {
             SearchBudget* const wm_budget = TurnSolver::DecisionBudget();
             winmemo::Bump(winmemo::g_look);
+            const winmemo::PubRef wm_pub{&apd_dug, &apd_pb_w, &apd_pb_i, &apd_pb_top, &apd_pb_second};
             const int wm_live = linepay::LiveTop();   // 0 no payer above, 1 one that may restart, 2 pins or other state in play
             if (wm_budget == nullptr || !t_main_continuation.live || greedywindow::t_depth < 0 || out_breakpoint != nullptr
                 || bp_capture != nullptr || bp_resume != nullptr || passive_complete != nullptr || passive_events != nullptr
                 || t_native_main_test_events != nullptr || g_apply_logger != nullptr || g_reveal_logger != nullptr
                 || g_play_dropped_cast_sink != nullptr || g_play_dropped_reason_sink != nullptr || g_enum_drop_names != nullptr
                 || g_line_order_capture != nullptr || g_dredge_probe_offer != nullptr || g_dredge_singleton_record != nullptr
-                || g_keranos_probe_offer != nullptr || !plan.bp_pre.empty() || state.m2_tail || wm_live > 1)
+                || g_keranos_probe_offer != nullptr || !plan.bp_pre.empty() || state.m2_tail || wm_live > 1
+                || m2_seen_out != nullptr || pbtbl_want || g_live_d0_inline || in_deferred_cont || orchard_working_plan || s_human_play
+                || atkpay::t_hold != nullptr || manaoracle::t_hook != nullptr || workctr::t_mute != 0 || g_plan_trail_flips.n > 0
+                || g_plan_soulbond_decline || cont_land.pending)
             { winmemo::Bump(winmemo::g_inel); }
             else
             {
@@ -100262,30 +100306,44 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                     const auto mixv = [](std::uint64_t h, const auto& v)
                     { h = boardid::Mix(h, v.size()); for (const auto& x : v) { h = boardid::Mix(h, static_cast<std::uint64_t>(x)); } return h; };
                     std::uint64_t* const f = c.frame.v;
-                    f[0] = (karoo_deferred ? 1u : 0u) | (cont_land.pending ? 2u : 0u) | (land_after_deferred ? 4u : 0u);
-                    f[1] = mixv(mixv(1, hand_at_section), gyeq_at_section);
-                    f[1] = boardid::Mix(boardid::Mix(f[1], static_cast<std::uint64_t>(top_at_section)), static_cast<std::uint64_t>(spell_top_at_section));
-                    f[1] = boardid::Mix(boardid::Mix(f[1], static_cast<std::uint64_t>(drops_at_section)), g_hand_entry_seq != seq_at_section ? 1u : 0u);
-                    f[2] = boardid::Mix(mixv(2, plan_cast_names), reinterpret_cast<std::uintptr_t>(canon_arm));
-                    f[3] = mixv(3, deferred_hand_before);
+                    // THE OUTER PLAN'S RESERVED LAND: bp_play_searched_land refuses the continuation's own land while the
+                    // plan's bounceland (or positioned land) waits for its casts, so the same board ends differently.
+                    f[0] = karoo_deferred ? 1u : 0u;
+                    // Read by CantripOrderScope only, and only under one of these two.
+                    const bool names = BpClassifyActive(state) || BpNewOnlyActive(state);
+                    f[1] = names ? mixv(2, plan_cast_names) : 0;
+                    f[2] = mixv(3, deferred_hand_before);
                     for (const bool b : { deferred_cantrip_resolve, deferred_top_rearm, deferred_drop_rearm, deferred_nest_rearm, deferred_self_return,
                                           deferred_hand_pinned, deferred_trick_armed, deferred_equip_armed, deferred_put_armed })
+                    { f[2] = f[2] * 2 + (b ? 1 : 0); }
+                    f[2] = boardid::Mix(f[2], reinterpret_cast<std::uintptr_t>(deferred_cantrip_site));
+                    f[3] = boardid::Mix(4, static_cast<std::uint64_t>(cycle_chain_depth));
+                    for (const bool b : { main_trailing_done, cont_canon_cast_section, cascade_free, suppress_cast_record, ripple_precast, lo_pending_set })
                     { f[3] = f[3] * 2 + (b ? 1 : 0); }
-                    f[3] = boardid::Mix(boardid::Mix(f[3], static_cast<std::uint64_t>(deferred_cont_base)), reinterpret_cast<std::uintptr_t>(deferred_cantrip_site));
-                    f[4] = boardid::Mix(boardid::Mix(4, static_cast<std::uint64_t>(cont_apply_depth)), static_cast<std::uint64_t>(apply_one_nest) * 64 + static_cast<std::uint64_t>(cycle_chain_depth));
-                    for (const bool b : { main_trailing_done, cont_canon_cast_section, cascade_free, suppress_cast_record, ripple_precast, lo_pending_set, apd_dug })
-                    { f[4] = f[4] * 2 + (b ? 1 : 0); }
-                    f[4] = boardid::Mix(f[4], static_cast<std::uint64_t>(ripple_cast_number));
-                    f[5] = boardid::Mix(5, pending_cont_acts.size());
-                    if (line_section_acts != nullptr)
-                    { for (const Action& a : *line_section_acts) { f[5] = boardid::Mix(f[5], static_cast<std::uint64_t>(a.kind) * 131 + static_cast<std::uint64_t>(a.cast_card_number + 1) + std::hash<std::string>{}(a.card_name.str())); } }
-                    f[6] = 6;
-                    for (const int x : { g_scripted_looktake_choice, g_endm1_sweep_pin, g_line_reducer_credit, g_line_keep_bound, g_line_noncreature_mv,
-                                         g_line_noncreature_left, g_line_seq != nullptr ? 1 : 0, plan.landfall_target_choice, plan.tapmode_choice })
-                    { f[6] = boardid::Mix(f[6], static_cast<std::uint64_t>(x + 2)); }
-                    f[7] = mixv(mixv(7, pre_plan_keys), pre_plan_acts);
+                    f[3] = boardid::Mix(f[3], static_cast<std::uint64_t>(ripple_cast_number));
+                    // The plan's pins RunNativeMainContinuation's MainPreparationContextScope does not neutralise.
+                    f[4] = 6;
+                    for (const long long x : { static_cast<long long>(g_scripted_looktake_choice), static_cast<long long>(g_endm1_sweep_pin),
+                                               static_cast<long long>(LandfallTargetPinFor(state)), static_cast<long long>(CastTriggerTargetPinFor(state)),
+                                               static_cast<long long>(g_cast_trigger_target_pin_base), static_cast<long long>(WorldfireBankBits()) })
+                    { f[4] = boardid::Mix(f[4], static_cast<std::uint64_t>(x + 2)); }
+                    f[5] = names ? mixv(mixv(7, pre_plan_keys), pre_plan_acts) : 0;
+                    f[6] = boardid::Mix(boardid::Mix(boardid::Mix(boardid::Mix(apd_dug ? 9 : 8, static_cast<std::uint64_t>(apd_pb_w + 1)), static_cast<std::uint64_t>(apd_pb_i + 1)),
+                                                     static_cast<std::uint64_t>(apd_pb_top + 1)), static_cast<std::uint64_t>(apd_pb_second + 1));
+                    // NOT KEYED, reported by the verify mode. The section snapshots are read only after the plan's own cast
+                    // section, which a window never returns to. The invoking line's actions only reduce the outer hold,
+                    // which the neutral scope has zeroed. The nesting counts serve the live d0 inline arm and the deferred
+                    // loop, both ineligible above.
+                    f[7] = 0;
+                    if (winmemo::DiagOn() || winmemo::LooseOn())
+                    {
+                        f[7] = mixv(mixv(1, hand_at_section), gyeq_at_section);
+                        f[7] = boardid::Mix(boardid::Mix(f[7], static_cast<std::uint64_t>(top_at_section)), static_cast<std::uint64_t>(drops_at_section));
+                        f[7] = boardid::Mix(boardid::Mix(f[7], static_cast<std::uint64_t>(cont_apply_depth)), static_cast<std::uint64_t>(apply_one_nest));
+                        if (line_section_acts != nullptr)
+                        { for (const Action& a : *line_section_acts) { f[7] = boardid::Mix(f[7], static_cast<std::uint64_t>(a.kind) * 131 + static_cast<std::uint64_t>(a.cast_card_number + 1)); } }
+                    }
                 }
-                c.in.Take();
                 const std::uint64_t h = boardid::Mix(boardid::Mix(boardid::BoardHash(state), static_cast<std::uint64_t>(c.depth)), c.sfx) | 1;
                 winmemo::Ent* const e = winmemo::Find(h, state, c);
                 const bool at_limit = e != nullptr && winmemo::CrossesLimit(wm_budget, *e);
@@ -100293,9 +100351,9 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 if (e != nullptr && !at_limit)
                 {
                     winmemo::Bump(winmemo::g_hit); winmemo::Bump(winmemo::g_hit_units, e->units);
-                    if (!winmemo::VerifyOn()) { winmemo::Serve(state, *e, wm_budget); throw NativeMainCompleted{}; }
+                    if (!winmemo::VerifyOn()) { winmemo::Serve(state, *e, wm_budget, wm_pub); throw NativeMainCompleted{}; }
                 }
-                wm_window.Begin(state, wm_budget, h, c, at_limit ? nullptr : e);
+                wm_window.Begin(state, wm_budget, h, c, at_limit ? nullptr : e, wm_pub);
             }
         }
         const bool recording = out_breakpoint && response_sink;
