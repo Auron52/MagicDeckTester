@@ -194,3 +194,49 @@ TECTONIC / MANA / FEATURES off), both pinned per job.
 No slower game, so nothing to take to d8 b0; every deck's net is <= 0. Work moved where SEARCH now opens
 what the placeholder read had closed (dragons 1.037, minotaur 1.019, mirrorwing 1.008, melira 1.007, bruna
 1.006); 22 decks are unit-identical.
+
+## The guard (2027-01-02)
+
+The class came back: the 2026-10-29 audit was by hand, and 2027-01-02 an order audit found Curses shedding every land
+first, Planeswalkers calling a Reflecting Pool beside a held Forest dead, and Extra Turns with no land bucket at all. Their
+unit tests passed because they filled the hand with definition cards.
+
+* **`test/lib/zone_card_read_check.py`** scans `src/ai` and `src/core` (about 10 s) and fails on a type, cost, colour,
+  keyword, subtype or P/T read straight off a hand / library / graveyard / exile card. It follows `zone[i].X`, references,
+  copies, iterators, range-for and algorithm lambdas, a zone card passed to a helper that reads its `Card` argument raw
+  (transitively), and a zone card placed as a `Permanent`'s card. It runs its own self-test first. `test/regression.sh`
+  runs it before every tier and refuses the tier on a finding.
+* **A legitimate read** (an identity key, a card with no definition) carries `// zone-read-ok: <why>` on its line, or on the
+  function's signature when the whole function reads identity.
+* **It is not a proof.** It does not follow a card through a struct field, a `const Card*` list, or a function's return value.
+* **Tests** fill hands and libraries with `NameOnly(name, number)` (`test/unit/name_only.h`), never with `def.card`.
+
+What the first run found and fixed, by deck (no lever: each is a plain misread):
+
+| Deck | Site | The empty read |
+|---|---|---|
+| Curses | `CleanupDiscardShedOrder` | no land line ever filled, a held Forest was no Sprawl host: every hand land was shed first |
+| Curses | `CursesProjectKill` | the library held no Curse, so every later Misfortunes fetch was missing from the projection (the land-wipe gate's N = 4 / N = 5 was measured that way) |
+| Planeswalkers | `HandSource` | a held land never backed a Pool or a Sanctuary |
+| Planeswalkers | `EtbDigCandidates`, the own-sacrifice pick, `PwOwnNoncreatureDestroyHeld` | held lands and held walkers not counted |
+| Extra Turns | `CleanupDiscardCandidates`, the chain's mana bound | no land bucket; the next land drop not counted |
+| Creature Burn, Midrange Burn | the Magma Jet scry rule | looked and held lands ranked as spells; held Mountains not counted |
+| Midrange Burn | `OffersPaidFireblastCast` | the land drop not counted |
+| Keep Mana | `CastTriggerTargetFixedOrder` | "a land in hand" always false |
+| Flicker | `EndStepBlinkOptions`, the Channeler Bird clock | "needs cards" always true; held creatures' power not in the slack |
+| Last Stand | `LastStandArborTargetNeeded` | a held creature never counted as the target Last Stand needs |
+| Spirits | `SpiritsSoulsBlackAccess` | a Flooded Strand never found a black land |
+| Buyback | the Birds-over-Sprawl rule, the put-back key | a held Forest-type land never counted |
+| Coin Flip | the route's `Inventory` / `LandChoices` | the route never tried a land drop |
+| Shrines | `ProvenNoWinThrough` | a held second copy of a controlled Shrine counted (looser, still sound) |
+| Accomplished Alchemist | the wish census | Forests in hand not counted |
+| Maze's End | two default-OFF levers | lands in hand not counted |
+| Cantrips | the forecast board | kept lands placed without their types |
+| Green Stompy | `HideawayRanking` | lands not ranked last, mana value not read |
+| Cipher | `CopyTokenCandidates` | Stolen Identity could never copy a permanent cast earlier in the same plan |
+| Zombies | Fleshbag Marauder's sacrifice pick | a creature cast earlier in the same plan was never offered |
+| Wild Pair | the tap-damage pre-check | a library creature was never seen as a possible fetch |
+| Storage Lands | the surge check | a land in hand counted as a co-cast |
+| any | the sequential-walk supply bound | a fetched land was never audited |
+| any, at d0 | the executor's second-pass request | a land the plan put into hand did not ask for it |
+| any | two colour orders (`LumpColourOrder`, `ScaledFedColourOrder`) | the hand's pips tie-break was always 0 |
