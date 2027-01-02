@@ -134,7 +134,7 @@ Branch `wip/coinflip-perf-20270102-claude`. Gods has not been started.
   falls back to `SolveWithLookahead` on the identical board with a fresh budget. Its pass 1 plays the same rollouts
   and hits the same ceiling (450,009 then 450,073 units). The fallback repeats are 38% of seed 276000043's units.
 - **Lowering the ceiling for everything is not safe:** at 5x, 1v1 game 96 wins on T5 instead of T4.
-- **Built, not yet compiled or measured:** `MTG_REPEAT_ABORT_CROSS` (default OFF). The fallback does not start a pass the
+- **Tried and deleted (added nothing once the cause was fixed):** `MTG_REPEAT_ABORT_CROSS` (default OFF). The fallback does not start a pass the
   full search of that same board just aborted. Inert at an unlimited budget. It is a play change, so its default is
   the USER's call after a held-out comparison.
 - **Being screened:** `MTG_FIRST_PASS_STAGE` on the 12 slowest finished games. It was rejected on Last Stand (0.72x units, +6
@@ -149,7 +149,10 @@ Branch `wip/coinflip-perf-20270102-claude`. Gods has not been started.
   the window are still searched in full, so nothing becomes unfindable at a large budget.
 - **The 12 slow games** (development seeds): 16.88M -> 1.00M units, 13,798 -> 905 CPU s, win-turn sum 59 -> 54, four games
   sooner, none later.
-- `MTG_REPEAT_ABORT_CROSS` changed nothing on top of it (identical results) and `MTG_FIRST_PASS_STAGE` was worse. Drop the first.
+- `MTG_REPEAT_ABORT_CROSS` changed nothing on top of it (identical results), so it is deleted. `MTG_FIRST_PASS_STAGE` was worse.
 - **Running:** paired comparison on new seeds (277,000,000 and 278,000,000) for Coin Flip, Unpredictable Cyclone, Merfolk Turns,
   Storage Lands, Keep Mana, CMC Burn, Blood Sun and Planeswalkers.
+- **Partial reading, 14:31 UTC:** Coin Flip 1v1 297 games -10 turns at 26% of the units, 2HG 150 games -1 at 24%. Unpredictable
+  Cyclone 1v1 +2 in 100 and Blood Sun 1v1 +2 in 30, so those two get a larger new sample (279,000,000+) and every slower game
+  is replayed at depth 8 with no budget (`ab2` in the shrines-land scratch folder).
 - **Next look:** seed 276000036 still takes 238-324 CPU s for 27,614 units, so it has work the budget doesn't count.
