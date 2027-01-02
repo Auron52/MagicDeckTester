@@ -287,8 +287,8 @@ decision of a duel side it prints:
 [mdl-dec] job= T= pre= K= voted= played=<16 hex> cells= s2_units= s2_cpu_ms= s2_fc_ms= s2_fc_g=
 ```
 
-- World 0's cost runs from the decision's start to the vote's entry (`duelmodel::t_dec0`, set in `TakeTurn` beside
-  `_dcost`).
+- World 0's cost runs from the decision's start to the vote's entry (a local snapshot `mdl_dec0`, taken in `TakeTurn`
+  beside `_dcost`; a local so that a nested TakeTurn on the same thread cannot move it).
 - Worlds 1..K-1 are measured around their own search in the sequential stage-1 loop. The parallel lanes print -1 because
   their scratch threads are not traced.
 - `key` is the FNV-1a 64 hash of the world's `nck::RootKey` ("<none>" = no win) and `played` is the played plan's hash,
