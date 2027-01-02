@@ -651,7 +651,9 @@ inline bool FireblastOffered(const GameState& s, int me, const duelprov::Opponen
         if (q.card.IsLand() && !q.tapped) { opp_untapped_land = true; }
         const std::string n = deckprune::PrintedName(q);
         if (n == "Vodalian Hexcatcher") { board_counter = true; }
-        if (IsCreatureNow(q) && deckprune::BurnMustKillName(n) && q.EffectiveToughness() - q.damage <= 4) { mustkill = true; }
+        // s12fix-levers #45 (b): a Wave holding a fade counter does not die to it (it exiles itself in response).
+        if (IsCreatureNow(q) && deckprune::BurnMustKillName(n) && deckprune::BurnMustKillAdmitsNow(q, n)
+            && q.EffectiveToughness() - q.damage <= 4) { mustkill = true; }
     }
     if (mustkill) { return say("mustkill"); }
     if (ListHasCounterspell(opp) && !board_counter && (!opp_untapped_land || O.hand.empty())) { return say("counter-window"); }

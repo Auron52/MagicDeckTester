@@ -41,6 +41,8 @@ bool AdmitOwnTurnUse(const GameState& s, int me, const CardDefinition& d, Use u,
     return false;
 }
 
+bool WalkHitEndStepCastable(const CardDefinition& d) { return opresp::WalkHitOffTurnCastable(d); }
+
 double WalkHitChance(const GameState& s, int me, bool (*stop)(const CardDefinition&), bool (*want)(const CardDefinition&))
 {
     const Player& pl = s.players[static_cast<std::size_t>(me)];

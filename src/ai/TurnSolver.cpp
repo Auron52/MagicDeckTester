@@ -137398,7 +137398,8 @@ int TurnSolver::ChooseRealResolutionSuspendBurn(const GameState& state, int cont
     if (depth <= 0) { return -1; }
     const CardDefinition* def = CardDatabase::Instance().LookupCached(card);
     if (def == nullptr || def->tmpl != CardTemplate::DirectDamage) { return -1; }
-    const int width = static_cast<int>(FixedBurnCandidates(state, controller, *def, false, true).size());
+    // s12fix-levers #45: the cast's own menu (SuspendBurnCandidates: the must-kill list and the blink-dodge rule apply).
+    const int width = static_cast<int>(SuspendBurnCandidates(state, controller, *def).size());
     if (width <= 1) { return -1; }
     static const bool s_trace = EnvOn("MTG_SUSPEND_BURN_NODE_TRACE");   // diagnostic only
     if (nck_k > 1 && sample_view != nullptr && *sample_view)
@@ -137409,7 +137410,7 @@ int TurnSolver::ChooseRealResolutionSuspendBurn(const GameState& state, int cont
         const int rank = ChooseResolutionNodeOverSamples(
             state, controller, width, nck_k, *sample_view,
             [&](const GameState& v)
-            { return static_cast<int>(FixedBurnCandidates(v, controller, *def, false, true).size()); },
+            { return static_cast<int>(SuspendBurnCandidates(v, controller, *def).size()); },
             [&](GameState& ce, int /*view*/, int r)
             {
                 ce.scripted_suspend_burn_cursor = at;

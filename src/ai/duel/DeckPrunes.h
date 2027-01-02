@@ -390,11 +390,12 @@ inline std::vector<std::string> StompyTutorShortlist(const GameState& s, int me,
 // burn (Bolt, Chain Lightning, Skewer, Rift Bolt, Magma Jet, Fireblast) only when it is on this list. Searing Blaze
 // (Targeting::Multi: it needs a creature) keeps every creature target; planeswalkers are untouched. PROPOSED LIST
 // (a USER question, logs/duel/prunes-deck.md item 4), by opponent:
-//   Stompy:   Elvish Archdruid, Priest of Titania (the mana engines that make the turn-3 Natural Order / Hoof); and a
-//             1-mana elf while it is the only mana creature and Stompy has <= 2 lands (BurnCreatureTargetAdmitted);
+//   Stompy:   Elvish Archdruid, Priest of Titania (the mana engines that make the turn-3 Natural Order / Hoof); and
+//             any mana creature while Stompy has <= 2 lands (BurnCreatureTargetAdmitted; s12fix-levers #45 (a));
 //   Merfolk:  Lord of Atlantis, Master of the Pearl Trident, Merfolk Mistbinder, Vodalian Hexcatcher (each pumps every
 //             other Merfolk; Hexcatcher also taxes our burn) -- and a Phantasmal Image copying one of them;
-//   EE:       an animated Parallax Wave (the exile lock) or Enchantress's Presence (the draw engine) -- Opalescence bodies;
+//   EE:       an animated Parallax Wave with NO fade counter (one with a counter exiles itself in response:
+//             s12fix-levers #45 (b)) or Enchantress's Presence (the draw engine) -- Opalescence bodies;
 //   Burn:     Grim Lavamancer (repeatable 2 damage to us or our creatures);
 //   Cyclone:  none (Curator of Mysteries is the USER's own "very bad idea" example; Street Wraith cycles; the Eldrazi
 //             cannot die to burn).
@@ -411,25 +412,41 @@ inline bool BurnMustKillName(const std::string& n)
 }
 // An opposing creature `p` (the caster's state: usually a projection) is an admitted burn target. An Image copy reads as
 // the copied name (PrintedName), so an Image copying a lord is admitted and one copying Silvergill is not.
-// EARLY MANA DENIAL (agent addition, a USER question): a mana creature (template ManaDork: Llanowar / Fyndhorn Elves,
-// Elvish Mystic) is admitted too while it is the opponent's ONLY mana creature and the opponent controls at most two
-// lands -- set10 MBurn-Stompy seq 24, r2 Skewer on Stompy's only Llanowar, which the reviewer called "the textbook elf
-// kill"; leaving it out would make that line unfindable.
+// s12fix-levers #45 (set11 bMK, AB-analysis-2 Q5 (a)-(c); the flag and its default are unchanged, MTG_DUEL_MBURN_MUSTKILL
+// DEFAULT OFF):
+//   (a) EARLY MANA DENIAL: ANY mana creature (a ManaDork-template creature or any creature whose card produces mana) is
+//       admitted while the opponent controls at most two lands. The old clause admitted only the opponent's ONLY mana
+//       creature, and it refused the elf kill in both Stompy games where it applied: Stompy__MBurn__00 r3 seq25 (2 dorks +
+//       2 Forests -- the kill denies the turn-3 World War Hulk; Burn passed with its only Mountain unused) and
+//       MBurn__Stompy__00 r2 seq19. set10 MBurn-Stompy seq 24 (the "textbook elf kill" on a lone Llanowar) stays admitted.
+//   (b) PARALLAX WAVE only with NO fade counter: a Wave holding one exiles itself in response (no mana, no tap) and the
+//       burn is countered for an illegal target (EE__MBurn__01 r5 seq80, a wasted Fireblast). Enchantress's Presence and
+//       the rest of the list are unchanged. (FixedBurnCandidates' blink-dodge rule, DEFAULT ON, drops such a Wave from
+//       every single-target burn menu anyway; this keeps the list itself honest, e.g. for the end-step window filter.)
+//   (c) SUSPENDED RIFT BOLT is covered now: SpellEffects.h SuspendBurnCandidates applies this list to the cast off
+//       suspend and to TurnSolver's suspended-burn node (it used FixedBurnCandidates(all_legal) and skipped it).
+inline bool BurnMustKillAdmitsNow(const Permanent& p, const std::string& name)
+{
+    if (name == "Parallax Wave") { return p.fade_counters < 1; }   // (b)
+    return BurnMustKillName(name);
+}
+inline bool BurnManaCreature(const Permanent& q)
+{
+    if (!(q.card.IsCreature() || q.is_animated) || q.card.IsLand()) { return false; }
+    const CardDefinition* qd = CardDatabase::Instance().Lookup(PrintedName(q));
+    return qd != nullptr && (qd->tmpl == CardTemplate::ManaDork || !qd->params.produces.empty());
+}
 inline bool BurnCreatureTargetAdmitted(const GameState& s, int caster, const Permanent& p)
 {
-    if (BurnMustKillName(PrintedName(p))) { return true; }
-    const CardDefinition* d = CardDatabase::Instance().Lookup(PrintedName(p));
-    if (d == nullptr || d->tmpl != CardTemplate::ManaDork) { return false; }
-    int lands = 0, dorks = 0;
+    const std::string name = PrintedName(p);
+    if (BurnMustKillName(name)) { return BurnMustKillAdmitsNow(p, name); }
+    if (!BurnManaCreature(p)) { return false; }
+    int lands = 0;
     for (const Permanent& q : s.battlefield)
     {
-        if (q.controller_index == caster) { continue; }
-        if (q.card.IsLand()) { ++lands; continue; }
-        if (!(q.card.IsCreature() || q.is_animated)) { continue; }
-        const CardDefinition* qd = CardDatabase::Instance().Lookup(PrintedName(q));
-        if (qd != nullptr && qd->tmpl == CardTemplate::ManaDork) { ++dorks; }
+        if (q.controller_index != caster && q.card.IsLand()) { ++lands; }
     }
-    return dorks == 1 && lands <= 2;
+    return lands <= 2;   // (a)
 }
 
 // ==== ITEM 11: BURN'S TURN-1 LAND =====================================================================================

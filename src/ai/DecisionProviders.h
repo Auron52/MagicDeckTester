@@ -4987,6 +4987,11 @@ bool CycloneBucketKeepNeedOn();
 // from the bucket model when MTG_CYCLONE_BUCKET_KEEPNEED is on OR, in a DUEL, when the duel lever is on
 // (CycloneProvider::DuelPutBackBuckets). Lever-off: exactly CycloneBucketKeepNeedOn().
 bool CycloneBucketKeepNeedLive(const GameState& s, int me);
+// s12fix-levers #46 (MTG_DUEL_CYC_PB_SHUFFLE, DEFAULT OFF; an amendment of MTG_DUEL_CYC_PB_BUCKETS): true when the duel
+// put-back bucket needs are live for `me` AND the shuffle-aware Eldrazi demotion is armed. Goldfish: always false.
+bool CyclonePbShuffleLive(const GameState& s, int me);
+// The Eldrazi keep need under the shuffle amendment (the second-Eldrazi bucket need: below Remand 20, above a far land 8).
+constexpr int kCycPbShuffleEldraziNeed = 12;
 // prunes-cyc item 3 (MTG_CYCLONE_KEEP_LAST_CYCLONE, DEFAULT OFF; USER 2026-12-31 prune item 6): drops the cycle source
 // that would discard the LAST Unpredictable Cyclone in hand while no Cyclone of ours is on the battlefield. `names` =
 // SearchedCycleSources' list (distinct names). Returns true when it dropped one. Inert in human play and with the lever
@@ -5003,6 +5008,9 @@ struct CycloneWindowFacts { bool win_now = false; bool end_step_offers = true; }
 CycloneWindowFacts CycloneInstantWindowFacts(const GameState& s, int me, const CardDefinition& d, bool cycle);
 // SearchedCycleSources' filter (cycles only): drops each cycle source the category restricts. True when it dropped one.
 bool CycloneInstantWindowCycleFilter(const GameState& s, int me, std::vector<std::string>& names);
+// s12fix-levers #44: the Ponder hint gives no verdict (the searched pick stands) when a shuffle would recover a known-bottomed
+// live answer (a creature sweep vs an opposing creature) or the opponent's board projects lethal within two turns.
+bool CycPonderHintDistrusted(const GameState& s, int me, const std::vector<Card>& looked);
 
 // The drafted Cyclone cast/cycle orders, exposed for the unit tests (test_cyclone_cast_order.cpp).
 // CycloneCastOrderRankOf: the param rank (-1 = a card the order does not name). CycloneCycleOrderKey: the

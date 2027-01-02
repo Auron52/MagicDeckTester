@@ -821,6 +821,7 @@ void PutOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, st
                             // AF alone declines the optional ETB fight; every chain pins all its Enrage links too.
                             Option base;
                             base.label = "Aether Vial -> Phantasmal Image (" + label + ")";
+                            base.untap_restored = true;   // s12fix-levers #42: the Vial's tap untaps; the card is deployed
                             base.pay = [vial, hn, face](GameState& g)
                             {
                                 const int vi = BfIndex(g, vial);
@@ -869,6 +870,7 @@ void PutOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, st
                             o.label = "Aether Vial -> " + h.m_name.str() + " (" + label + ")"
                                 + (tut0.empty() ? std::string() : " (tutor " + tut0 + ")")
                                 + (hold_mask != 0 ? " (hold " + std::to_string(hold_mask) + ")" : std::string());
+                            o.untap_restored = true;   // s12fix-levers #42 (Option::untap_restored)
                             o.pay = [vial, hn, face, copy, tut, kx](GameState& g)
                             {
                                 const int vi = BfIndex(g, vial);
@@ -894,6 +896,7 @@ void PutOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, st
                     Option o;
                     o.label = "Aether Vial -> " + h.m_name.str() + (tut.empty() ? std::string() : " (tutor " + tut + ")")
                             + (kx > 0 ? " (choice " + std::to_string(kx) + ")" : std::string());
+                    o.untap_restored = true;   // s12fix-levers #42 (Option::untap_restored)
                     o.pay = [vial, hn, tut, kx](GameState& g)
                     {
                         const int vi = BfIndex(g, vial);
@@ -3511,6 +3514,7 @@ void EotUntapVariants(const GameState& own, const GameState& after, const Option
 bool EotUntapAfterCast(const GameState& own, const CardDefinition* d);
 
 }  // namespace (reopened below: duel-speed7's two helpers are declared in OpponentResponses.h)
+bool WalkHitOffTurnCastable(const CardDefinition& d) { return !FreeCastUnsupported(d); }   // s12fix-levers #43
 bool SacDrawLandSurplus(int lands_after, int hand_max_mv) { return lands_after >= std::max(2, hand_max_mv); }
 bool SacDrawSurplusOn()
 {
@@ -3595,6 +3599,9 @@ void OwnActionOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusab
             {
                 Option o;
                 o.label = "cycle " + h.m_name.str();
+                // s12fix-levers #42: a mana-only cycle spends only what the untap restores (the card replaces itself);
+                // a life part (Street Wraith's 2 life) does not untap.
+                o.untap_restored = d->params.cycling_life_cost <= 0;
                 const bool human = c.human;   // W3-EOT review [W1-1]: a typecycler's find is an OwnerChoose (below)
                 const PayBody body = [hn, cost, unusable, human](GameState& g)
                 {
@@ -3666,6 +3673,9 @@ void OwnActionOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusab
                 Option o;
                 o.label = dk > 0 ? h.m_name.str() + " (delve " + std::to_string(dk) + ")" : h.m_name.str();
                 o.spell_def = d;   // a spell: the active side's counterspells may answer it
+                // s12fix-levers #42: an instant DRAW (Brainstorm, Brainsurge) paid with mana alone spends only what the
+                // untap restores (it replaces itself); a delve exiles graveyard cards, which do not come back.
+                o.untap_restored = dk == 0 && EotKindOf(d) == EotKind::Draw;
                 o.spell_number = hn;
                 const bool human = c.human;
                 // WP-C3: the cast (`pay`) and the resolution (`resolve_own`, skipped when the active side counters it)

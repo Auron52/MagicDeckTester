@@ -326,4 +326,9 @@ int ReturnCounterThreatScore(const GameState& active, const StackEntry& spell, c
 // prunes-cyc item 4 (ai/duel/InstantWindows.h): is `d` a card the end-step window casts as an instant DRAW (the W3-EOT
 // classifier's Draw class: Brainstorm, Brainsurge, ...)? The shared instant-window category's scope for spells.
 bool EndStepDrawCard(const CardDefinition& d);
+// s12fix-levers #43: would an off-turn window (the opponent's end step, a response) TAKE Cyclone's free cast of the walk's
+// hit `d`? False for the FreeCastUnsupported shapes (THE PRUNES above: a cast or enter trigger acting on the other side --
+// both Ulamogs -- or a nested resolution choice), which the window declines to the bottom instead. The instant-window
+// category reads it to tell whether deferring a walk cycle to the end step keeps the same use (CycloneInstantWindowFacts).
+bool WalkHitOffTurnCastable(const CardDefinition& d);
 }  // namespace opresp

@@ -50,4 +50,9 @@ bool AdmitOwnTurnUse(const GameState& s, int me, const CardDefinition& d, Use u,
 double WalkHitChance(const GameState& s, int me, bool (*stop)(const CardDefinition&), bool (*want)(const CardDefinition&));
 // The share the USER's "decent chance" is read at (an agent default, USER-owned).
 constexpr double kDecentChance = 1.0 / 3.0;
+// s12fix-levers #43 (set11 cIW, Stompy__Cyclone__00 r6 seq78 -> seq88/91): would the opponent's end-step window CAST this
+// walk hit (opresp::WalkHitOffTurnCastable)? Both Ulamogs are not: their cast triggers act on the other side, so the
+// window declines them to the bottom. A creature cycle under a live Cyclone whose walk may stop on such a hit therefore has
+// NO equivalent end-step use (E4), and the main phase keeps it (where the Ulamog also gets its cast trigger and a blocker).
+bool WalkHitEndStepCastable(const CardDefinition& d);
 }  // namespace instwin

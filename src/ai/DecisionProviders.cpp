@@ -43315,6 +43315,22 @@ void CycloneGoOff(const GameState& s, int me, CantripReadiness& r)
             r.keep_need[static_cast<std::size_t>(i)] = need;
             if (need == kCycDead) { ++dead; }
         }
+        // s12fix-levers #46 (MTG_DUEL_CYC_PB_SHUFFLE, DEFAULT OFF; set11 cPB, Stompy__Cyclone__01 r5 seq65 /
+        // Cyclone__Merfolk__00 r3 seq39 / MBurn__Cyclone__01 r2 seq31 kept an Eldrazi and put back a live card): the bucket
+        // order keeps a dead Eldrazi over Remand / Long-Term Plans / a live Deluge, which is right only while the put-back
+        // cards will be REDRAWN. With a shuffle reachable after this cantrip (shuffle_after, computed above), "put back the
+        // Eldrazi, then shuffle" keeps the live card and loses nothing: the Eldrazi goes into the library, where the walk
+        // finds it. So each Eldrazi's need drops to the second-Eldrazi need (below Remand, above a far land).
+        if (r.shuffle_after && CyclonePbShuffleLive(s, me))
+        {
+            for (int i = 0; i < hn; ++i)
+            {
+                const CardDefinition* d = defs[static_cast<std::size_t>(i)];
+                if (d == nullptr || !CycIsEldrazi(*d)) { continue; }
+                int& need = r.keep_need[static_cast<std::size_t>(i)];
+                need = std::min(need, kCycPbShuffleEldraziNeed);
+            }
+        }
         // MTG_DUEL_DELUGE_PUTBACK_GUARD reads this turn's castability, which the bucket model does not: a guarded
         // Deluge keeps its guard need under the bucket needs too.
         if (deluge_guard)
@@ -43550,7 +43566,7 @@ bool CycloneProvider::CantripOrderKey(const GameState& s, int controller, std::v
         // MTG_DUEL_CYC_PB_BUCKETS: prunes-cyc item 2); the known top is not read.
         const CycloneBucketOpts o = CycloneBucketOptsNow(s, controller);
         key.push_back(0xB0C70000ull | 4u | (o.dig_putback_first_after_cyclone ? 1u : 0u) | (o.eldrazi2_over_remand ? 2u : 0u)
-                      | (o.eldrazi2_shuffle_early ? 8u : 0u));
+                      | (o.eldrazi2_shuffle_early ? 8u : 0u) | (CyclonePbShuffleLive(s, controller) ? 16u : 0u));
     }
     // MTG_DUEL_DELUGE_RANKS: the Deluge's keep need reads the OPPONENT's board (CycloneDuel's power read), which no
     // word above covers -- its level is the input.
@@ -44102,6 +44118,7 @@ namespace
 {
 bool CycWalkStop(const CardDefinition& d) { return d.card.IsCreature(); }
 bool CycWalkExtraTurn(const CardDefinition& d) { return d.params.cast_trigger_extra_turns > 0; }
+bool CycWalkEndStepUncastable(const CardDefinition& d) { return d.card.IsCreature() && !instwin::WalkHitEndStepCastable(d); }
 }   // namespace
 CycloneWindowFacts CycloneInstantWindowFacts(const GameState& s, int me, const CardDefinition& d, bool cycle)
 {
@@ -44115,6 +44132,17 @@ CycloneWindowFacts CycloneInstantWindowFacts(const GameState& s, int me, const C
             // cast trigger is the extra turn ("so the opponent doesn't get to go again").
             f.win_now = CycIsCreatureCycler(d)
                      && instwin::WalkHitChance(s, me, &CycWalkStop, &CycWalkExtraTurn) >= instwin::kDecentChance;
+            // s12fix-levers #43 (set11 cIW misfire, Stompy__Cyclone__00 r6 seq78 -> seq88/91: the deferred Curator cycle
+            // walked into Ulamog, the Infinite Gyre at Stompy's end step; the window could not cast it, the Ulamog went to
+            // the bottom and the deal flipped from a Cyclone win to a loss). The end step is an equivalent route for the
+            // walk only if it would cast every hit the walk can stop on. So while the walk's first creature may be one the
+            // end-step window declines (both Ulamogs: WalkHitEndStepCastable), the end step offers NO equivalent use (E4)
+            // and the main-phase cycle stays searched. Chosen over widening E1 to "any Eldrazi at >= 1/3": that keeps a
+            // 1-in-4 Ulamog walk deferred, still losing the Ulamog a quarter of the time, so it is lossy by construction;
+            // this shape defers only when the window provably takes every possible hit (a known castable first creature, or
+            // no window-declined creature left in the library). The search still branches main vs end step vs pass.
+            if (CycIsCreatureCycler(d) && instwin::WalkHitChance(s, me, &CycWalkStop, &CycWalkEndStepUncastable) > 0.0)
+            { f.end_step_offers = false; }
             return f;
         }
         // No Cyclone out: the end step offers no cycle while MTG_DUEL_CYCLE_NEEDS_REPLACER (OwnActionOptions) is on.
@@ -44178,6 +44206,46 @@ bool CycEldraziUsableSoon(const CantripReadiness& r) { return !r.missing_piece &
 constexpr int kCycNeedNow = 100;
 }   // namespace
 
+// s12fix-levers #44 (set11 cPH, Stompy__Cyclone__00 r3 seq29): two board facts under which the Ponder hint's goldfish
+// readiness verdict is not trusted, so it gives NO verdict and the searched pick stands. Set 11's one event: Cyclone kept
+// Brainstorm / Island / Emrakul ("needed" land / Eldrazi) against Priest + Llanowar with Craterhoof in Stompy's list,
+// while it knew a Toxic Deluge sat at the bottom (bottomed at its mulligan, seq2); the search's shuffle was the only way
+// back to that answer, and Stompy's Craterhoof killed the keep line at r4.
+//   (a) A KNOWN-BOTTOMED LIVE ANSWER only the shuffle recovers: a card in the library's known bottom block
+//       (Library::KnownBottom / BottomPlaced -- a mulligan / scry / walk bottom since the last shuffle; the owner knows
+//       the set) that is live
+//       against the opponent's board now (a creature sweep -- Toxic Deluge's pay_x_life_all_creatures_minus_x -- while
+//       they control a creature), with no live copy in hand or in the look. A keep leaves it under the whole library.
+//   (b) A SHORT OPPOSING CLOCK: the opponent's board projects lethal within two of their turns -- 2 x the combat power of
+//       their creatures (CombatPowerOf: lords, animated enchantments, counters counted) >= our life. The goldfish
+//       readiness read does not price the race; the search does.
+// Both read public information only (our own bottom block, the visible board): no clairvoyance.
+bool CycPonderHintDistrusted(const GameState& s, int me, const std::vector<Card>& looked)
+{
+    const Player& pl = s.players[static_cast<std::size_t>(me)];
+    int opp_power = 0;
+    bool opp_creature = false;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index == me || !(q.card.IsCreature() || q.is_animated)) { continue; }
+        opp_creature = true;
+        opp_power += std::max(0, CombatPowerOf(q, s));
+    }
+    if (pl.life > 0 && 2 * opp_power >= pl.life) { return true; }                                   // (b)
+    if (!opp_creature) { return false; }
+    auto sweep = [](const Card& c)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        return d != nullptr && d->params.pay_x_life_all_creatures_minus_x;
+    };
+    for (const Card& c : pl.hand) { if (!c.m_is_staged && sweep(c)) { return false; } }
+    for (const Card& c : looked)  { if (sweep(c)) { return false; } }
+    const std::size_t n = pl.library.size();
+    const std::size_t kb = std::min(n, std::max(pl.library.KnownBottom(), pl.library.BottomPlaced()));
+    for (std::size_t i = n - kb; i < n; ++i) { if (sweep(pl.library.RawAt(i))) { return true; } }   // (a)
+    return false;
+}
+
 // THE KNOWN TOP WE CARE ABOUT (end-of-turn fetch rule, MTG_FETCH_HOLD_KNOWN_TOP). Hold the fetch when a known card is
 // one the deck wants to draw: an Eldrazi the walk can use soon (the SETUP put-back's whole point: S10__MBurn__Cyclone__01
 // seq 92-94 had Ulamog on top and Emrakul second with Cyclone + Street Wraith in hand), or any card at or above the
@@ -44204,6 +44272,7 @@ bool CycloneProvider::KnownTopWorthHolding(const GameState& s, int controller, c
 int CycloneProvider::PonderHintVerdict(const GameState& s, int controller, const std::vector<Card>& looked) const
 {
     if (looked.empty()) { return -1; }
+    if (CycPonderHintDistrusted(s, controller, looked)) { return -1; }   // s12fix-levers #44
     CantripReadiness r;
     CycloneGoOff(s, controller, r);
     bool needed = false, all_bottom = true;
@@ -44670,6 +44739,13 @@ bool CycloneBucketKeepNeedLive(const GameState& s, int me)
 {
     if (CycloneBucketKeepNeedOn()) { return true; }
     if (!CycloneBucketDiscardOn()) { return false; }
+    const CycloneProvider* cp = dynamic_cast<const CycloneProvider*>(&ResolveProvider(s));
+    return cp != nullptr && cp->DuelPutBackBuckets(s, me);
+}
+bool CyclonePbShuffleLive(const GameState& s, int me)
+{
+    static const bool on = EnvOn("MTG_DUEL_CYC_PB_SHUFFLE");   // DEFAULT OFF (s12fix-levers #46; USER-owned order)
+    if (!heurarm::Flag(heurarm::DUEL_CYC_PB_SHUFFLE, on) || !CycloneBucketDiscardOn()) { return false; }
     const CycloneProvider* cp = dynamic_cast<const CycloneProvider*>(&ResolveProvider(s));
     return cp != nullptr && cp->DuelPutBackBuckets(s, me);
 }

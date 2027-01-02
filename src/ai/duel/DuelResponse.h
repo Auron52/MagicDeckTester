@@ -165,6 +165,13 @@ struct Option
     // keeps "pass wins every tie". Set ONLY by a deck rule the USER gave (Enchanted Evening's loop sweep: "eliminate
     // creatures at the first chance"); the search still decides -- a strictly better pass or option beats it.
     bool wins_ties = false;
+    // s12fix-levers #42 (MTG_DUEL_ENDSTEP_USE_TIE, DEFAULT OFF; a USER tie-break question): the option spends ONLY what
+    // our untap restores -- mana and the tap of an untapping permanent (Aether Vial's put of a creature from hand: the
+    // card is deployed, not spent; an instant draw or a mana-only cycle: the card replaces itself). No life, no
+    // sacrifice, no pitch, no delve, no card spent without a draw. Set by the menu builders (OpponentResponses.cpp: the
+    // Vial puts, the mana-only cycles, the end-step Draw-class instants at delve 0) from the option's printed shape, never
+    // from hidden cards. Read only by the end-step root rule (exch::RootRules::untap_use); every other reader ignores it.
+    bool untap_restored = false;
     // WP10e, AfterCast / EtbTrigger: after an option moves permanents, the pending spell's permanent targets --
     // battlefield indices -- are re-found by card number (DuelRunner GenericWindow). A target in
     // drop_spell_targets that left stays illegal even if a trigger returned that card number as a new object.

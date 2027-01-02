@@ -1288,6 +1288,8 @@ enum Slot : int
     NCK_EARLY,                // MTG_NCK_EARLY  spd-adaptk (docs/design/duel-spd-adaptk.md; USER 2027-01-02 "if we test some number of futures (4? 6?) and they generally agree maybe we don't need to do more futures"): SCALING FUTURES -- stage 1 runs on worlds 0..MTG_NCK_EARLY_K0-1 (default 4; a prefix of today's K worlds, world k depends on k alone) and plays their plan when all of them found a win with the same plan (not the idle pass / a land-only plan: MTG_NCK_EARLY_IDLE_GUARD, default on); else worlds K0..K-1 run and the decision is today's. Sequential route only. DEFAULT OFF until its A/B and the USER's call
     NCK_EARLY_VOTE,           // MTG_NCK_EARLY_VOTE  spd-adaptk: with MTG_NCK_EARLY, a split first K0 worlds vote on those K0 worlds and stop there only when the lead is reliable (nck::EarlyVoteReliable: paired test at MTG_NCK_ADAPT_ALPHA_PCT, a same-worlds rival counts as unresolved); else worlds K0..K-1 are added in one step (every scored value kept) and the vote goes on as today. DEFAULT OFF until its A/B
     NCK_EARLY_K6,             // MTG_NCK_EARLY_K6  spd-adaptk: with MTG_NCK_EARLY, K0 = 6 instead of MTG_NCK_EARLY_K0 (default 4), so a K0 = 4 and a K0 = 6 arm share one pooled batch. DEFAULT OFF
+    DUEL_CYC_PB_SHUFFLE,      // MTG_DUEL_CYC_PB_SHUFFLE  s12fix-levers #46 (set11 cPB caveat, AB-analysis-2 Q2): an AMENDMENT of MTG_DUEL_CYC_PB_BUCKETS (inert unless that is live): while a shuffle is reachable after the cantrip (CantripReadiness::shuffle_after: an open land drop + a fetch in hand, a ready Myriad Landscape, Long-Term Plans), an Eldrazi's bucket keep need drops to the second-Eldrazi need (12), below Remand / the dig slots / a live Deluge -- "put back the Eldrazi, then shuffle" keeps the live card and loses nothing (the shuffled Eldrazi stays reachable by the walk). A provider ORDER (USER-owned): DEFAULT OFF. Read on the deciding side's thread
+    DUEL_ENDSTEP_USE_TIE,     // MTG_DUEL_ENDSTEP_USE_TIE  s12fix-levers #42 (set11 F1, AB-analysis-2 Q4; a USER tie-break question): in the opponent's END-STEP response window, on an EXACT tie with the pass (equal window keys), an option that spends only resources our untap restores (mana, an untap-refreshing activation such as Aether Vial's, an instant draw paid with mana) is taken instead of the pass. Everything else (non-ties, other windows, options that spend cards or life beyond the draw) is unchanged. DEFAULT OFF until the USER rules
     COUNT
 };
 
@@ -2520,6 +2522,8 @@ inline const char* Name(int slot)
         "MTG_NCK_EARLY",
         "MTG_NCK_EARLY_VOTE",
         "MTG_NCK_EARLY_K6",
+        "MTG_DUEL_CYC_PB_SHUFFLE",
+        "MTG_DUEL_ENDSTEP_USE_TIE",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
