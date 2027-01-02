@@ -15,6 +15,13 @@
    "id": "8854e545ddab:gods-return-20270102",
    "joined": "2027-01-02T14:39:21Z",
    "note": "Gods back in the suite: dredge rule, budget stop, cost 0.40x / 0.55x 2HG"
+  },
+  {
+   "branch": "wip/orders2-20270102-claude",
+   "host": "550a08fdc1f3",
+   "id": "550a08fdc1f3:wip/orders2-20270102-claude",
+   "joined": "2027-01-02T14:47:47Z",
+   "note": "Order rulings (Hulk, Coronet, second legends), both walker copies act, Atsushi's trigger, Recursion bottoming"
   }
  ]
 }
