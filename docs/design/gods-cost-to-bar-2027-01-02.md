@@ -66,3 +66,32 @@ keep policy or to the play settings.
 - The USER-rule half died at 48 of 120 games: RSS 10.7 GB against the 10 GB cap, with game 43 in flight for 41 s (plan pools only 0.46 GB, so the memory is
   elsewhere). Interim 0.64x (0.28-1.21), unfit to use: the worst game is missing. Slowest: games 4 (177 s, 1.11M units) and 11 (102 s, 0.88M).
   `probe3.sh` (`q3`) plays the rest without 43; `prule.sh` profiles 43, 4 and 11.
+
+## Memory under rule 15 with the leak closed (2027-01-02, 06:30 UTC)
+
+- The rule-15 half of probe 2 was killed by the 10 GB cap twice (games 43, then 53/55/62 in flight). Its partial
+  ratios are unusable: the worst games are missing.
+- Game 43 alone peaks at 8.6 GB. It is not a build-up: RSS jumps to ~7.5 GB and drops to ~0.4 GB again and again.
+  Shrinking the continuation cache or the malloc arenas changes nothing. Page-fault stacks put ~all of it on the
+  Loam target fan in `AppendSubdecisionAxes` (the plan copy per offered land set), called from the decision root.
+- Cause: `GodsProvider::LoamTargetSearchCandidates` merges same-name land copies EXCEPT when the full search root
+  has a Magus of the Bazaar. Then every physical copy counts: 16 lands in the graveyard = up to 696 sets per plan.
+- Under test: `MTG_GODS_LOAM_SAME_NAME_MAGUS` (default ON) merges there too. Copies in a graveyard are identical, so
+  every distinct return stays offered. Scratch: `build/scratch/claude/gods-cost/{mem,memB}.sh`, binary `binFold`.
+
+## Loam probe fix: quality check (2027-01-02, 06:32 UTC)
+
+400 fresh games (seeds 720000+i), budget stop on both arms, `MTG_LOAM_PROBE_LEAN` 1 vs 0: win turn identical in all
+400, play identical in 397, CPU 7.6 -> 6.0 s/game, units 1.002x. Clean.
+
+## Full probe with the land merge (2027-01-02, 08:50 UTC): the whole package is under the bar
+
+`q4.out`: 120 Gods (710000+i) + 60 Hinata, one batch, 3 threads, `binFold`, no game missing, no cap hit.
+Rule 15 + leak closed + guard 3 + budget stop + Loam fix + land merge = **0.33x Hinata CPU (90% 0.20-0.57)**, wall 0.33x,
+units 0.43x, turn 5.417, worst games 121 / 65 / 49 s. Not the formal gate, which is still to run.
+
+- Land merge per game: 43 8.6 -> 0.33 GB and 264 -> 62 s; 11 148 -> 70 s; 4 155 -> 30 s. Win turns 43 T7 -> T8, 4 T7 -> T6.
+- Merge vs none under rule 15: 0.0000 (SE 0.0238, n=60; 1 slower, 1 faster; heaviest games underrepresented).
+- Rule 15 vs rule 4, both with the stop, normal play: -0.0833 (SE 0.0562, n=120; 6 slower, 16 faster).
+- Merge under rule 4: 400 games running (`foldq.sh`, `l4-fold.out`, `foldcmp.py`).
+- Trap: `./build.sh profile -- -j3` drops the default targets and builds every unit test. Pass `--target mtg` too.
