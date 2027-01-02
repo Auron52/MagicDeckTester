@@ -1960,6 +1960,7 @@ struct GameState
     // DiesTuckPinScope (SpellEffects.h): the cast that causes the death (both cast paths, from Action::dies_tuck),
     // the spell's resolution (StackEntry::dies_tuck, EffectHandler::Resolve) and the attack put's legend rule
     // (Plan::attack_put_choice's tuck bit). Back to 0 at every node boundary, so nothing folds it.
+    // Atsushi's modal death trigger (CardParams::dies_choice_*) reads the same pin: 1 = Treasures, 2 = exile.
     std::int8_t              dies_tuck_pin = 0;
     // THE TURN'S SEARCHED LEGEND-RULE KEEP (CR 704.5j; Boars LK, 2026-11-13): Plan::legend_keep_turn, the keep for
     // every legend rule of THIS turn that no name-scoped rider pins (LegendKeepPinScope: the cast / attack-put twins of

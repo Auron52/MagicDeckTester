@@ -1,0 +1,51 @@
+{
+  "_comment": [
+    "A second Atsushi for its death trigger's two exiled cards, playable until the end of our next turn.",
+    "T4: attack for 4, cast Atsushi with four of five Mountains, exile the two Bolts, cast one with the fifth. T5: attack for 4, cast the other:",
+    "4 + 3 + 4 + 3 = 14. The Treasures leave the Bolts in the library: one is drawn by T5, 11 damage."
+  ],
+  "deck": "decks/Dragons/Dragons.cod",
+  "on_the_play": true,
+  "active_life": 20,
+  "depth": 5,
+  "budget_ms": 100,
+  "library_size": 30,
+  "max_turns": 9,
+  "turn": 4,
+  "opponent_life": 14,
+  "battlefield": [
+    {
+      "name": "Mountain",
+      "controller": 0
+    },
+    {
+      "name": "Mountain",
+      "controller": 0
+    },
+    {
+      "name": "Mountain",
+      "controller": 0
+    },
+    {
+      "name": "Mountain",
+      "controller": 0
+    },
+    {
+      "name": "Mountain",
+      "controller": 0
+    },
+    {
+      "name": "Atsushi, the Blazing Sky",
+      "controller": 0
+    }
+  ],
+  "hand": [
+    "Atsushi, the Blazing Sky"
+  ],
+  "library_top": [
+    "Lightning Bolt",
+    "Lightning Bolt"
+  ],
+  "library_filler": "Utvara Hellkite",
+  "expect_win_turn": 5
+}

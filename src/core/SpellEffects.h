@@ -21028,6 +21028,51 @@ inline void ResolveDiesToLibraryPosition(GameState& state, int dead_controller, 
     }
 }
 
+// "When Atsushi dies, choose one -- exile the top N cards of your library, until the end of your next turn you may
+// play those cards; or create M Treasure tokens." (CardParams::dies_choice_exile_play / dies_choice_treasures; Dragons,
+// 2027-01-02.) A modal TRIGGER (CR 603.6c / 700.2 / 700.4); a token copy dies too, so the caller does not ask for a card.
+// In practice the legend rule is the killer (CR 704.5j): a second copy is cast and one of the two goes to the graveyard.
+//   * MODE: the cast that caused the death pins it (GameState::dies_tuck_pin, 1 = Treasures, 2 = exile -- both
+//     branched, Action::dies_tuck); unpinned (the playout beyond the horizon, the d0 runner) the provider's
+//     DiesChoiceTreasures; human play is asked (attack_mode: 0 = exile, 1 = Treasures, the printed order).
+//   * EXILE: the cards are staged into hand with the end-of-our-next-turn expiry (the Light Up the Stage model).
+//     "Play", so a land among them may be the land drop (m_impulse_no_land stays false).
+//   * TREASURES: usable at once (fresh_hold_exempt, the other triggered Treasures' rule).
+// Either way the cast arms the put-in-hand breakpoint (site 10), so the rest of the phase is planned again.
+inline void ResolveDiesChoice(GameState& state, int controller, const Card& dead_card, const CardParams& dp)
+{
+    const int pin = state.dies_tuck_pin;
+    bool treasures = pin == 1 ? true
+                   : pin == 2 ? false
+                   : ResolveProvider(state).DiesChoiceTreasures(state, controller, dead_card);
+    if (g_play_attack_mode_chooser != nullptr && !g_tap_speculating)   // real human resolution only
+    {
+        const int pick = (*g_play_attack_mode_chooser)(state, controller, dead_card.m_name.str(), treasures ? 1 : 0);
+        if (pick == 0 || pick == 1) { treasures = pick == 1; }
+    }
+    std::string what;
+    if (treasures)
+    {
+        CreateTreasureTokens(state, controller, dp.dies_choice_treasures, /*fresh_hold_exempt=*/true);
+        what = "create " + std::to_string(dp.dies_choice_treasures) + " Treasures";
+    }
+    else
+    {
+        what = "exile the top " + std::to_string(dp.dies_choice_exile_play) + ", playable until the end of our next turn:";
+        Player& pl = state.players[static_cast<std::size_t>(controller)];
+        for (int k = 0; k < dp.dies_choice_exile_play && !pl.library.empty(); ++k)
+        {
+            Card c = pl.library.DrawTop();
+            c.m_is_staged     = true;
+            c.m_staged_expiry = state.TurnSeq() + 1;
+            what += (k > 0 ? ", " : " ") + c.m_name.str();
+            EnterHand(state, controller, std::move(c), HandEntryReason::Stage);
+        }
+    }
+    if (g_play_event_sink && !g_tap_speculating)
+    { EmitPlayEvent(state.turn_number, "trigger", dead_card.m_name.str() + " died -- chose: " + what); }
+}
+
 // "When Sin dies, put its counters on target creature you control, then shuffle this card into its owner's
 // library." (CardParams::dies_put_counters_on_own_creature_shuffle_self; Sin, Unending Cataclysm, 2026-11-18.)
 // A TARGETED dies trigger (CR 603.6c / 700.4), resolved in the shared OnCreatureDies, so the executor and the rollout
@@ -21287,6 +21332,13 @@ inline void OnCreatureDies(GameState& state, int dead_controller, const Card& de
         if (dd && dd->params.dies_to_library_position > 0)
         { ResolveDiesToLibraryPosition(state, dead_controller, dead_card, dd->params.dies_to_library_position,
                                        gy_owner); }
+    }
+    // Atsushi, the Blazing Sky's modal death clause (ResolveDiesChoice). Only a CREATURE dies (CR 700.4).
+    if (dead_card.IsCreature())
+    {
+        const CardDefinition* dd = CardDatabase::Instance().LookupCached(dead_card);
+        if (dd && dd->params.dies_choice_treasures > 0 && DiesChoiceOn())
+        { ResolveDiesChoice(state, dead_controller, dead_card, dd->params); }
     }
     // Sin, Unending Cataclysm's death clause: its counters onto target creature we control, then it shuffles itself
     // into its owner's library (ResolveDiesCountersToOwnCreature). Only a CREATURE dies (CR 700.4); a token copy

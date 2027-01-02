@@ -637,6 +637,7 @@ def CheckExistingCoverage(card_names: list[str], cards_json: Path,
         if ("end of your next turn" in oracle or "your next turn" in oracle) \
                 and "exile" in oracle.lower() \
                 and not params.get("stages_cards") \
+                and not params.get("dies_choice_exile_play") \
                 and not is_d("next turn") and not is_d("staged"):
             gaps.append("Staged exile in oracle text but stages_cards not set")
 

@@ -4769,6 +4769,14 @@ struct CardParams
     // human play asks through the `dig` yes/no. The EXILE half ("or is put into exile from the battlefield") is not
     // wired (D3 PROVISIONAL: nothing in Boars can exile our permanent).
     int  dies_to_library_position = 0;
+    // Atsushi, the Blazing Sky's death clause (Dragons, 2027-01-02): "When Atsushi dies, choose one -- exile the top N
+    // cards of your library, until the end of your next turn you may play those cards; or create M Treasure tokens."
+    // A modal dies TRIGGER (CR 603.6c / 700.4 / 700.2), resolved in OnCreatureDies (SpellEffects.h, ResolveDiesChoice),
+    // shared by both worlds. dies_choice_exile_play = N, dies_choice_treasures = M; both set or neither (the loader
+    // throws otherwise). The MODE is SEARCHED on the cast that causes the death (Action::dies_tuck: odd = Treasures,
+    // even = exile); human play is asked through the attack_mode chooser. 0 / 0 = no such clause.
+    int  dies_choice_exile_play = 0;
+    int  dies_choice_treasures = 0;
     // Sin, Unending Cataclysm's death clause (Sea Creatures, 2026-11-18): "When Sin dies, put its counters on target
     // creature you control, then shuffle this card into its owner's library." A TARGETED dies TRIGGER (CR 603.6c /
     // 700.4), resolved in OnCreatureDies (SpellEffects.h, ResolveDiesCountersToOwnCreature), shared by both worlds.

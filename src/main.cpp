@@ -6218,6 +6218,17 @@ static void WriteAttackModeDecisionJson(std::ostream& os, const GameState& s,
         d.Note("reply 0 for the +1/+1 counter mode or 1 for the life-gain mode.");
         return;
     }
+    // Atsushi's modal DEATH trigger (dies_choice_*), asked from ResolveDiesChoice when the legend rule kills a copy.
+    if (src_def != nullptr && src_def->params.dies_choice_treasures > 0)
+    {
+        os << "  \"trigger\":\"dies\",\n";
+        os << "  \"options\":[{\"index\":0,\"text\":\"Exile the top " << src_def->params.dies_choice_exile_play
+           << " cards of your library; you may play them until the end of your next turn\"},"
+           << "{\"index\":1,\"text\":\"Create " << src_def->params.dies_choice_treasures << " Treasure tokens\"}],\n";
+        EmitRevealsField(os, reveals);
+        d.Note("reply 0 to exile the cards and play them, or 1 for the Treasures.");
+        return;
+    }
     // Aether Channeler's modal ENTER trigger (Flicker int#4, etb_choose_one): "choose one -- Bird token / return another
     // target nonland permanent to its owner's hand / draw a card", asked from ChooseEtbChooseOneInstance once per trigger
     // INSTANCE (Panharmonicon). Mode ids 0 token, 1 bounce, 2 draw; the bounce mode is listed only while a legal target
