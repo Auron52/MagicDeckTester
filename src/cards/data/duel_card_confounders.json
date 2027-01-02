@@ -1,0 +1,919 @@
+{
+ "schema": 1,
+ "about": [
+  "DUEL CARD CONFOUNDERS (spd-prunefw, 2027-01-02; docs/design/duel-spd-prunefw.md): per-CARD facts the duel prune categories",
+  "read to decide whether a confounder REOPENS a prune or SWITCHES it to an alternative canonical order. ONE reader:",
+  "src/ai/duel/Confounders.{h,cpp} (duelconf::Find / Build). Judgement data for prunes and orders only, never rules (rules stay",
+  "in cards.json). A card absent from this table is UNKNOWN: an opponent list holding one makes every category keep its full menu.",
+  "Sibling of duel_card_roles.json (roles / ranking); kept in its own file so the two can be edited in parallel.",
+  "Complete for the 10 decks (current 5 + next 5, USER 2027-01-02) plus the USER-named punishers Blood Sun, Burgeoning, Land Tax,",
+  "Wasteland, Strip Mine, Force of Will. Sources: cards.json oracle_text + parameters, checked per card."
+ ],
+ "vocabulary": {
+  "speed": [
+   "sorcery",
+   "instant",
+   "flash",
+   "permanent",
+   "land"
+  ],
+  "tags": [
+   "counter",
+   "free",
+   "removal_instant",
+   "removal_noncreature",
+   "burn_face",
+   "flash_blocker",
+   "trick",
+   "sweeper_creature",
+   "sweeper_noncreature",
+   "discard",
+   "hand_punish",
+   "land_drop_punish",
+   "search_punish",
+   "nonbasic_punish",
+   "land_ability_punish",
+   "island_punish",
+   "swamp_punish",
+   "land_hate",
+   "graveyard_hate",
+   "mill",
+   "attack_lock"
+  ],
+  "self": [
+   "land_subtype",
+   "landfall",
+   "land_count"
+  ],
+  "counter": [
+   "none",
+   "hard",
+   "tax",
+   "tempo",
+   "conditional"
+  ],
+  "land": [
+   "none",
+   "basic",
+   "fast",
+   "check",
+   "shock",
+   "triome",
+   "tapland",
+   "horizon",
+   "filter",
+   "fetch",
+   "bounce",
+   "depletion",
+   "storage",
+   "utility",
+   "manland",
+   "mdfc"
+  ],
+  "land_rules.affects": [
+   "fetch",
+   "nonbasic",
+   "basic",
+   "island_typed",
+   "swamp_typed",
+   "searches_library",
+   "nonmana_ability",
+   "utility"
+  ],
+  "land_rules.act": [
+   "reopen",
+   "promote",
+   "demote"
+  ],
+  "land_rules.sev": [
+   "tempo",
+   "value",
+   "game"
+  ]
+ },
+ "fields": {
+  "speed": "when the card can act: sorcery / instant / flash (a flash permanent) / permanent (static, triggered or activated on the battlefield) / land",
+  "tags": "what the card can do TO THE OTHER PLAYER (its controller's opponent); a prune reads the opponent's copies on board / known in hand / unseen",
+  "self": "what the card wants from ITS OWN controller's choices (an own-side confounder): land_subtype (self_subtype names it), landfall (a fetch is two landfall events), land_count",
+  "counter": "counter kind; a counter implies the counter tag. tax = a tax counter's generic tax (USER 12-30: mana is extra only past the largest tax)",
+  "land": "the land's canonical CLASS (basic..fetch narrowable; bounce..mdfc always kept)",
+  "searches": "the land's play or activation searches the library (Archive Trap / Cosi's Trickster read it)",
+  "nonmana": "the land has a non-mana activated ability (Blood Sun strips it)",
+  "land_rules": "rules this card imposes on the OTHER player's land choice: affects = which land options, act = reopen the menu / promote the class (play it first) / demote it (play it last while another land remains), sev = tempo / value / game (USER 12-30 severity)"
+ },
+ "cards": {
+  "Accorder Paladin": {
+   "speed": "permanent"
+  },
+  "Adeline, Resplendent Cathar": {
+   "speed": "permanent"
+  },
+  "Aether Vial": {
+   "speed": "permanent",
+   "tags": [
+    "flash_blocker"
+   ]
+  },
+  "Apex Altisaur": {
+   "speed": "permanent"
+  },
+  "Apex of Power": {
+   "speed": "sorcery"
+  },
+  "Archive Trap": {
+   "speed": "instant",
+   "tags": [
+    "mill",
+    "search_punish",
+    "free"
+   ],
+   "land_rules": [
+    {
+     "affects": "searches_library",
+     "act": "demote",
+     "sev": "game"
+    }
+   ]
+  },
+  "Baral, Chief of Compliance": {
+   "speed": "permanent"
+  },
+  "Basri, Tomorrow's Champion": {
+   "speed": "permanent"
+  },
+  "Benalish Marshal": {
+   "speed": "permanent"
+  },
+  "Blood Crypt": {
+   "speed": "land",
+   "land": "shock"
+  },
+  "Blood Sun": {
+   "speed": "permanent",
+   "tags": [
+    "land_ability_punish"
+   ],
+   "land_rules": [
+    {
+     "affects": "fetch",
+     "act": "promote",
+     "sev": "value"
+    }
+   ]
+  },
+  "Botanical Sanctum": {
+   "speed": "land",
+   "land": "fast"
+  },
+  "Brainstorm": {
+   "speed": "instant"
+  },
+  "Brainsurge": {
+   "speed": "instant"
+  },
+  "Burgeoning": {
+   "speed": "permanent",
+   "tags": [
+    "land_drop_punish"
+   ]
+  },
+  "Call of the Wild": {
+   "speed": "permanent",
+   "tags": [
+    "flash_blocker"
+   ]
+  },
+  "Calming Verse": {
+   "speed": "sorcery",
+   "tags": [
+    "sweeper_noncreature"
+   ]
+  },
+  "Cascade Bluffs": {
+   "speed": "land",
+   "land": "filter"
+  },
+  "Chain Lightning": {
+   "speed": "sorcery"
+  },
+  "Chandra's Incinerator": {
+   "speed": "permanent"
+  },
+  "Chandra, Torch of Defiance": {
+   "speed": "permanent"
+  },
+  "Cosi's Trickster": {
+   "speed": "permanent",
+   "tags": [
+    "search_punish"
+   ],
+   "land_rules": [
+    {
+     "affects": "searches_library",
+     "act": "demote",
+     "sev": "tempo"
+    }
+   ]
+  },
+  "Counterspell": {
+   "speed": "instant",
+   "counter": "hard"
+  },
+  "Craterhoof Behemoth": {
+   "speed": "permanent"
+  },
+  "Cryptic Command": {
+   "speed": "instant",
+   "tags": [
+    "removal_instant",
+    "attack_lock"
+   ],
+   "counter": "hard"
+  },
+  "Curator of Mysteries": {
+   "speed": "permanent"
+  },
+  "Dakmor Salvage": {
+   "speed": "land",
+   "land": "utility"
+  },
+  "Darkslick Shores": {
+   "speed": "land",
+   "land": "fast"
+  },
+  "Dauntless Bodyguard": {
+   "speed": "permanent",
+   "tags": [
+    "trick"
+   ]
+  },
+  "Delver of Secrets": {
+   "speed": "permanent"
+  },
+  "Desperate Ritual": {
+   "speed": "instant"
+  },
+  "Dismember": {
+   "speed": "instant",
+   "tags": [
+    "removal_instant",
+    "free"
+   ]
+  },
+  "Dismiss": {
+   "speed": "instant",
+   "counter": "hard"
+  },
+  "Dragonlord Kolaghan": {
+   "speed": "permanent"
+  },
+  "Dragonstorm": {
+   "speed": "sorcery"
+  },
+  "Drown in the Loch": {
+   "speed": "instant",
+   "tags": [
+    "removal_instant"
+   ],
+   "counter": "conditional"
+  },
+  "Drowned Catacomb": {
+   "speed": "land",
+   "land": "check"
+  },
+  "Dwarven Hold": {
+   "speed": "land",
+   "land": "storage",
+   "nonmana": true
+  },
+  "Elderscale Wurm": {
+   "speed": "permanent"
+  },
+  "Elvish Archdruid": {
+   "speed": "permanent"
+  },
+  "Elvish Mystic": {
+   "speed": "permanent"
+  },
+  "Emrakul, the Aeons Torn": {
+   "speed": "permanent"
+  },
+  "Enchanted Evening": {
+   "speed": "permanent"
+  },
+  "Enchantress's Presence": {
+   "speed": "permanent"
+  },
+  "Ensnaring Bridge": {
+   "speed": "permanent",
+   "tags": [
+    "attack_lock"
+   ]
+  },
+  "Exploration": {
+   "speed": "permanent"
+  },
+  "Fact or Fiction": {
+   "speed": "instant"
+  },
+  "Fatal Push": {
+   "speed": "instant",
+   "tags": [
+    "removal_instant"
+   ]
+  },
+  "Fiery Islet": {
+   "speed": "land",
+   "land": "horizon",
+   "nonmana": true
+  },
+  "Fireblast": {
+   "speed": "instant",
+   "tags": [
+    "burn_face",
+    "free"
+   ]
+  },
+  "Force of Vigor": {
+   "speed": "instant",
+   "tags": [
+    "removal_noncreature",
+    "free"
+   ]
+  },
+  "Force of Will": {
+   "speed": "instant",
+   "tags": [
+    "free"
+   ],
+   "counter": "hard"
+  },
+  "Forest": {
+   "speed": "land",
+   "land": "basic"
+  },
+  "Fractured Sanity": {
+   "speed": "sorcery",
+   "tags": [
+    "mill"
+   ]
+  },
+  "Fyndhorn Elves": {
+   "speed": "permanent"
+  },
+  "Ghalta, Stampede Tyrant": {
+   "speed": "permanent"
+  },
+  "Glimpse the Unthinkable": {
+   "speed": "sorcery",
+   "tags": [
+    "mill"
+   ]
+  },
+  "Grim Lavamancer": {
+   "speed": "permanent",
+   "tags": [
+    "removal_instant",
+    "burn_face"
+   ]
+  },
+  "Hedron Crab": {
+   "speed": "permanent",
+   "tags": [
+    "mill"
+   ],
+   "self": [
+    "landfall"
+   ]
+  },
+  "Hero of Bladehold": {
+   "speed": "permanent"
+  },
+  "Hornet Queen": {
+   "speed": "permanent"
+  },
+  "Idyllic Tutor": {
+   "speed": "sorcery"
+  },
+  "Inquisition of Kozilek": {
+   "speed": "sorcery",
+   "tags": [
+    "discard"
+   ]
+  },
+  "Irencrag Feat": {
+   "speed": "sorcery"
+  },
+  "Island": {
+   "speed": "land",
+   "land": "basic"
+  },
+  "Karrthus, Tyrant of Jund": {
+   "speed": "permanent"
+  },
+  "Kinsbaile Cavalier": {
+   "speed": "permanent"
+  },
+  "Knight Exemplar": {
+   "speed": "permanent"
+  },
+  "Kumena's Speaker": {
+   "speed": "permanent"
+  },
+  "Land Tax": {
+   "speed": "permanent",
+   "tags": [
+    "land_drop_punish"
+   ]
+  },
+  "Lathliss, Dragon Queen": {
+   "speed": "permanent"
+  },
+  "Light Up the Stage": {
+   "speed": "sorcery"
+  },
+  "Lightning Bolt": {
+   "speed": "instant",
+   "tags": [
+    "removal_instant",
+    "burn_face"
+   ]
+  },
+  "Liliana of the Veil": {
+   "speed": "permanent",
+   "tags": [
+    "discard"
+   ]
+  },
+  "Llanowar Elves": {
+   "speed": "permanent"
+  },
+  "Long-Term Plans": {
+   "speed": "instant"
+  },
+  "Lord of Atlantis": {
+   "speed": "permanent",
+   "tags": [
+    "island_punish"
+   ],
+   "land_rules": [
+    {
+     "affects": "island_typed",
+     "act": "demote",
+     "sev": "value"
+    }
+   ]
+  },
+  "Lotus Bloom": {
+   "speed": "permanent"
+  },
+  "Magma Jet": {
+   "speed": "instant",
+   "tags": [
+    "removal_instant",
+    "burn_face"
+   ]
+  },
+  "Master of the Pearl Trident": {
+   "speed": "permanent",
+   "tags": [
+    "island_punish"
+   ],
+   "land_rules": [
+    {
+     "affects": "island_typed",
+     "act": "demote",
+     "sev": "value"
+    }
+   ]
+  },
+  "Memory Lapse": {
+   "speed": "instant",
+   "counter": "tempo"
+  },
+  "Mercadian Bazaar": {
+   "speed": "land",
+   "land": "storage",
+   "nonmana": true
+  },
+  "Merfolk Mistbinder": {
+   "speed": "permanent"
+  },
+  "Monastery Swiftspear": {
+   "speed": "permanent"
+  },
+  "Mountain": {
+   "speed": "land",
+   "land": "basic"
+  },
+  "Mutavault": {
+   "speed": "land",
+   "land": "manland",
+   "nonmana": true,
+   "tags": [
+    "flash_blocker"
+   ]
+  },
+  "Myriad Landscape": {
+   "speed": "land",
+   "land": "tapland",
+   "searches": true,
+   "nonmana": true
+  },
+  "Mystic Sanctuary": {
+   "speed": "land",
+   "land": "utility"
+  },
+  "Natural Order": {
+   "speed": "sorcery"
+  },
+  "Oblivion Ring": {
+   "speed": "permanent"
+  },
+  "Oboro, Palace in the Clouds": {
+   "speed": "land",
+   "land": "utility",
+   "nonmana": true
+  },
+  "Opalescence": {
+   "speed": "permanent"
+  },
+  "Pack Rat": {
+   "speed": "permanent"
+  },
+  "Parallax Wave": {
+   "speed": "permanent",
+   "tags": [
+    "removal_instant"
+   ]
+  },
+  "Phantasmal Image": {
+   "speed": "permanent"
+  },
+  "Plains": {
+   "speed": "land",
+   "land": "basic"
+  },
+  "Polluted Delta": {
+   "speed": "land",
+   "land": "fetch",
+   "searches": true,
+   "nonmana": true
+  },
+  "Ponder": {
+   "speed": "sorcery"
+  },
+  "Price of Progress": {
+   "speed": "instant",
+   "tags": [
+    "burn_face",
+    "nonbasic_punish"
+   ],
+   "land_rules": [
+    {
+     "affects": "nonbasic",
+     "act": "demote",
+     "sev": "value"
+    }
+   ]
+  },
+  "Priest of Titania": {
+   "speed": "permanent"
+  },
+  "Pyretic Ritual": {
+   "speed": "instant"
+  },
+  "Raven's Crime": {
+   "speed": "sorcery",
+   "tags": [
+    "discard"
+   ]
+  },
+  "Remand": {
+   "speed": "instant",
+   "counter": "tempo"
+  },
+  "Remote Farm": {
+   "speed": "land",
+   "land": "depletion"
+  },
+  "Rift Bolt": {
+   "speed": "sorcery"
+  },
+  "Rite of Flame": {
+   "speed": "sorcery"
+  },
+  "Ruby Medallion": {
+   "speed": "permanent"
+  },
+  "Ruin Crab": {
+   "speed": "permanent",
+   "tags": [
+    "mill"
+   ],
+   "self": [
+    "landfall"
+   ]
+  },
+  "Sandstone Needle": {
+   "speed": "land",
+   "land": "depletion"
+  },
+  "Sapphire Medallion": {
+   "speed": "permanent"
+  },
+  "Scalding Tarn": {
+   "speed": "land",
+   "land": "fetch",
+   "searches": true,
+   "nonmana": true
+  },
+  "Scourge of Valkas": {
+   "speed": "permanent"
+  },
+  "Searing Blaze": {
+   "speed": "instant",
+   "tags": [
+    "removal_instant",
+    "burn_face"
+   ],
+   "self": [
+    "landfall"
+   ]
+  },
+  "Secluded Courtyard": {
+   "speed": "land",
+   "land": "utility"
+  },
+  "Seething Song": {
+   "speed": "instant"
+  },
+  "Shrieking Affliction": {
+   "speed": "permanent",
+   "tags": [
+    "hand_punish"
+   ]
+  },
+  "Silverblade Paladin": {
+   "speed": "permanent"
+  },
+  "Silvergill Adept": {
+   "speed": "permanent"
+  },
+  "Sink into Stupor": {
+   "speed": "instant",
+   "tags": [
+    "removal_instant"
+   ],
+   "counter": "tempo"
+  },
+  "Skewer the Critics": {
+   "speed": "sorcery"
+  },
+  "Sol Ring": {
+   "speed": "permanent"
+  },
+  "Spell Pierce": {
+   "speed": "instant",
+   "counter": "tax",
+   "tax": 2
+  },
+  "Spreading Seas": {
+   "speed": "permanent",
+   "tags": [
+    "land_hate"
+   ]
+  },
+  "Steam Vents": {
+   "speed": "land",
+   "land": "shock"
+  },
+  "Sterling Grove": {
+   "speed": "permanent"
+  },
+  "Street Wraith": {
+   "speed": "permanent",
+   "tags": [
+    "swamp_punish"
+   ],
+   "land_rules": [
+    {
+     "affects": "swamp_typed",
+     "act": "demote",
+     "sev": "tempo"
+    }
+   ]
+  },
+  "Strip Mine": {
+   "speed": "land",
+   "land": "utility",
+   "nonmana": true,
+   "tags": [
+    "land_hate"
+   ]
+  },
+  "Sublime Epiphany": {
+   "speed": "instant",
+   "tags": [
+    "removal_instant"
+   ],
+   "counter": "hard"
+  },
+  "Sunpetal Grove": {
+   "speed": "land",
+   "land": "check"
+  },
+  "Surgical Extraction": {
+   "speed": "instant",
+   "tags": [
+    "graveyard_hate",
+    "free"
+   ]
+  },
+  "Swamp": {
+   "speed": "land",
+   "land": "basic"
+  },
+  "Swords to Plowshares": {
+   "speed": "instant",
+   "tags": [
+    "removal_instant"
+   ]
+  },
+  "Tasha's Hideous Laughter": {
+   "speed": "sorcery",
+   "tags": [
+    "mill"
+   ]
+  },
+  "Temple Garden": {
+   "speed": "land",
+   "land": "shock"
+  },
+  "Terastodon": {
+   "speed": "permanent",
+   "tags": [
+    "land_hate"
+   ]
+  },
+  "The Rack": {
+   "speed": "permanent",
+   "tags": [
+    "hand_punish"
+   ]
+  },
+  "Thoughtseize": {
+   "speed": "sorcery",
+   "tags": [
+    "discard"
+   ]
+  },
+  "Tide Shaper": {
+   "speed": "permanent",
+   "tags": [
+    "island_punish",
+    "land_hate"
+   ],
+   "land_rules": [
+    {
+     "affects": "island_typed",
+     "act": "demote",
+     "sev": "tempo"
+    }
+   ]
+  },
+  "Torrential Gearhulk": {
+   "speed": "flash",
+   "tags": [
+    "flash_blocker"
+   ],
+   "counter": "conditional"
+  },
+  "Toxic Deluge": {
+   "speed": "sorcery",
+   "tags": [
+    "sweeper_creature"
+   ]
+  },
+  "Turntimber Symbiosis": {
+   "speed": "sorcery"
+  },
+  "Ulamog, the Ceaseless Hunger": {
+   "speed": "permanent",
+   "tags": [
+    "mill"
+   ]
+  },
+  "Ulamog, the Infinite Gyre": {
+   "speed": "permanent"
+  },
+  "Unclaimed Territory": {
+   "speed": "land",
+   "land": "utility"
+  },
+  "Unexpectedly Absent": {
+   "speed": "instant",
+   "tags": [
+    "removal_instant",
+    "removal_noncreature"
+   ]
+  },
+  "Unpredictable Cyclone": {
+   "speed": "permanent"
+  },
+  "Urborg, Tomb of Yawgmoth": {
+   "speed": "land",
+   "land": "utility"
+  },
+  "Utopia Sprawl": {
+   "speed": "permanent",
+   "self": [
+    "land_subtype"
+   ],
+   "self_subtype": "Forest"
+  },
+  "Utvara Hellkite": {
+   "speed": "permanent"
+  },
+  "Vaultborn Tyrant": {
+   "speed": "permanent"
+  },
+  "Venerable Knight": {
+   "speed": "permanent"
+  },
+  "Visions of Beyond": {
+   "speed": "instant"
+  },
+  "Vodalian Hexcatcher": {
+   "speed": "flash",
+   "tags": [
+    "flash_blocker",
+    "free"
+   ],
+   "counter": "tax",
+   "tax": 1
+  },
+  "Wasteland": {
+   "speed": "land",
+   "land": "utility",
+   "nonmana": true,
+   "tags": [
+    "land_hate",
+    "nonbasic_punish"
+   ],
+   "land_rules": [
+    {
+     "affects": "nonbasic",
+     "act": "demote",
+     "sev": "value"
+    }
+   ]
+  },
+  "Waterlogged Grove": {
+   "speed": "land",
+   "land": "horizon",
+   "nonmana": true
+  },
+  "Watery Grave": {
+   "speed": "land",
+   "land": "shock"
+  },
+  "Wild Growth": {
+   "speed": "permanent"
+  },
+  "Windswept Heath": {
+   "speed": "land",
+   "land": "fetch",
+   "searches": true,
+   "nonmana": true
+  },
+  "Wooded Foothills": {
+   "speed": "land",
+   "land": "fetch",
+   "searches": true,
+   "nonmana": true
+  },
+  "World War Hulk": {
+   "speed": "permanent"
+  },
+  "Worldly Tutor": {
+   "speed": "instant"
+  },
+  "Worldspine Wurm": {
+   "speed": "permanent"
+  },
+  "Worthy Knight": {
+   "speed": "permanent"
+  },
+  "Wrench Mind": {
+   "speed": "sorcery",
+   "tags": [
+    "discard"
+   ]
+  },
+  "Xander's Lounge": {
+   "speed": "land",
+   "land": "triome"
+  }
+ }
+}

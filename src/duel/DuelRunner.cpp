@@ -4,6 +4,7 @@
 #include "NcKeepCond.h"
 #include "DuelRunner.h"
 #include "DuelSpeed.h"   // duel-speed: [duel-dcost] forecast-game booking
+#include "../ai/duel/PruneGate.h"   // spd-prunefw: the prune census root
 #include "DuelParWorlds.h"   // duel-parworlds: the NC-K worlds on parallel lanes
 #include "../core/Tier1Ledger.h"   // duel-parworlds: a lane starts from the deciding thread's memory ledger
 #include "DuelWire.h"
@@ -8750,6 +8751,8 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 // TELEPATHY (duel-nc.md 7.8): while Y reveals X's hand, every card in it is seen (and stays known).
                 if (X.cfg->nc) { MarkRevealedHand(X.st, 0); }
                 DuelLifeScope life_rec(X.st);   // WP7: this turn's life events touching Y, for the Diff below
+                // spd-prunefw: the prune census root of X's half-turn (MTG_DUEL_PRUNE_CENSUS; inert when off).
+                duelprune::CensusRoot census_root(&X.st, cfg.job, gi, round, name(X));
                 // The attacker's lookahead models the defender's blocks (RulePlan) only when the defender blocks at
                 // all; with blocks off nothing blocks, in the lookahead and at the real combat (ctrl_block 0).
                 X.st.ctrl_block = Y.cfg->blocks == Blocks::None

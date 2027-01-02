@@ -24,6 +24,8 @@
 #include "DuelResponse.h"
 #include "OpponentResponses.h"
 #include "OpponentProfile.h"
+#include "PruneCategories.h"   // spd-prunefw: shared prune categories (LAND_CANON, EARLY_LAND_TAGS) + the gate
+#include "PruneGate.h"
 #include <algorithm>
 #include <cstdlib>
 #include <cstdio>
@@ -256,6 +258,13 @@ public:
     bool LandDropBeforeIdlePass(const GameState& s) const override { return EarlyLandForced(s) || Base::LandDropBeforeIdlePass(s); }
     bool EarlyLandForced(const GameState& s) const
     {
+        // spd-prunefw CENSUS (MTG_DUEL_PRUNE_CENSUS, log only): the premise at a root-equivalent decision, lever on or off.
+        if (duelprune::CensusOn() && !HumanPlayActive())
+        {
+            std::uint32_t why = 0;
+            const bool pun = OpponentPunishesLandDrop(s, &why);
+            duelprune::NoteEarlyLand(s, duelland::Premise(s, EarlyLandThresholds(s), pun), why);
+        }
         if (!duelland::EarlyLandOn() || HumanPlayActive() || DecisionUnpruned()) { return false; }
         return duelland::Premise(s, EarlyLandThresholds(s), OpponentPunishesLandDrop(s)) == 1;
     }
@@ -269,8 +278,13 @@ public:
         if (opp_card == "Archive Trap" && duelland::TrapPunishFetchOn()) { return duelland::ArchiveTrapPunish(s); }   // M-C5
         return duelland::DefaultPunisher(opp_card);
     }
-    bool OpponentPunishesLandDrop(const GameState& s) const
+    bool OpponentPunishesLandDrop(const GameState& s, std::uint32_t* why = nullptr) const
     {
+        // spd-prunefw EARLY_LAND_TAGS (MTG_DUEL_PC_EARLY_LAND_TAGS, DEFAULT OFF; the deck opts in): the punisher test
+        // from the confounder table's TAGS (duelprune::EarlyLandPunisherByTags), fail safe on an unclassified card.
+        if (duelprune::EarlyLandTagsOn() && duelprune::OptedIn(this->DuelName(), "early_land_tags"))
+        { return duelprune::EarlyLandPunisherByTags(s, s.active_player_index, m_opp, why); }
+        if (why != nullptr) { *why = 0; }
         for (const auto& e : m_opp.decklist)
         { if (e.second > 0 && LandDropPunisher(s, e.first) != duelland::Punish::None) { return true; } }
         return false;
@@ -311,6 +325,15 @@ public:
     // it; NEED's own restriction replaces it. The battlefield fetch's ONE list (its activation and its on-play drop,
     // core/LandSearch.h) gets the same NEED order and width; its memo is declined while live (the order reads the
     // whole state). Order-only decks keep their doctrine's width. Lever off: every hook answers as before.
+    // spd-prunefw LAND_CANON (MTG_DUEL_PC_LAND_CANON, DEFAULT OFF; the deck opts in; census with MTG_DUEL_PRUNE_CENSUS):
+    // the USER's order canonicalisation of WHICH land to drop (2027-01-02), composed AFTER the deck's own restriction
+    // (MidrangeBurnDuel's turn-1 rule calls this through DuelBase). The TurnSolver call site already skips it in human
+    // play and the unpruned audit; the gate checks both again.
+    bool LandPlayOffered(const GameState& s, int controller, const CardDefinition& def) const override
+    {
+        if (!Base::LandPlayOffered(s, controller, def)) { return false; }
+        return duelprune::LandCanonOffered(s, controller, def, m_opp, this->DuelName());
+    }
     std::vector<std::string> FetchSearchCandidates(const GameState& s, int controller, const CardParams& fetch_pp,
                                                    const std::vector<std::string>& ranked) const override
     {

@@ -1,0 +1,29 @@
+{
+ "schema": 1,
+ "about": [
+  "DUEL PRUNE CATEGORY OPT-IN (spd-prunefw, 2027-01-02; docs/design/duel-spd-prunefw.md). USER 2026-12-30: 'prune categories that",
+  "we define and enable for certain decks' and 'Decks opt in with data, not code'. Keys are the duel provider's DuelName().",
+  "A category applies to a deck only when its OWN lever is on (MTG_DUEL_PC_*, all DEFAULT OFF) AND the deck opts in here, so",
+  "this file changes nothing while the levers are off. The census (MTG_DUEL_PRUNE_CENSUS=1) records an opted-in deck's",
+  "would-be prunes with the lever off. Per-deck parameters are USER-owned, like cast orders: every entry below is an agent",
+  "PROPOSAL pending the USER's agreement. A value may be true/false or an object ({\"enabled\": false} opts out).",
+  "Reader: src/ai/duel/PruneGate.cpp (duelprune::OptedIn / OptParam). Override path: MTG_DUEL_PRUNE_OPTIN_FILE."
+ ],
+ "categories": {
+  "land_canon": "WHICH land to drop: canonical class picks (params: keep_fetch 0/1, default 1)",
+  "early_land_tags": "the early land-drop prune's punisher test from card tags (read only under MTG_DUEL_EARLY_LAND)",
+  "target_twin": "field-identical target permanents are one option (sound fold candidate; call sites owed, see the doc)"
+ },
+ "decks": {
+  "EnchantedEveningDuel":   { "land_canon": { "keep_fetch": 1 }, "early_land_tags": true, "target_twin": true },
+  "StompyDuel":             { "early_land_tags": true, "target_twin": true },
+  "MerfolkDuel":            { "land_canon": { "keep_fetch": 1 }, "early_land_tags": true, "target_twin": true },
+  "CycloneDuel":            { "land_canon": { "keep_fetch": 1 }, "early_land_tags": true, "target_twin": true },
+  "MidrangeBurnDuel":       { "land_canon": { "keep_fetch": 1 }, "early_land_tags": true, "target_twin": true },
+  "DelverCounterspellDuel": { "land_canon": { "keep_fetch": 1 }, "early_land_tags": true, "target_twin": true },
+  "EightRackDuel":          { "early_land_tags": true, "target_twin": true },
+  "DragonstormDuel":        { "early_land_tags": true, "target_twin": true },
+  "MillDuel":               { "land_canon": { "keep_fetch": 1 }, "early_land_tags": true, "target_twin": true },
+  "WhiteKnightsDuel":       { "early_land_tags": true, "target_twin": true }
+ }
+}
