@@ -5694,11 +5694,13 @@ struct CardParams
     // DAUNTLESS BODYGUARD (WK-D1, docs/design/duel-idea-wk-engine.md): "As this creature enters, choose another creature
     // you control. Sacrifice this creature: The chosen creature gains indestructible until end of turn." The as-enters
     // choice is a REPLACEMENT (CR 614.12), resolved at the universal enter cascade (EtbChooseGuardedCreature) and
-    // carried per OBJECT in Permanent::guard_chosen (the chosen creature's m_number; a re-entering Bodyguard chooses
-    // afresh, a chosen creature that leaves and returns is a new object the Bodyguard no longer names -- CR 400.7, read
-    // through GuardChosenIndex). The choice is a SEARCHED ETB CHOICE AXIS pin (CastCarriesEtbChoice; no decline: the
-    // choice is mandatory when a candidate exists). The sacrifice is an instant-speed activation (no {T}, usable the turn
-    // it enters) offered only in a duel's response menus (opresp GuardOptions / GuardAnswerOptions / the active side's
+    // carried per OBJECT in Permanent::guard_chosen (the chosen creature's m_number, read through GuardChosenIndex: still
+    // ours, still a creature; a re-entering Bodyguard is a new Permanent and chooses afresh. DISCLOSED GAP: card numbers
+    // persist across zone changes, so a chosen creature that left and was recast reads as chosen again, although CR 400.7
+    // makes it a new object -- soulbond's pair has the same gap). The choice is a SEARCHED ETB CHOICE AXIS pin
+    // (CastCarriesEtbChoice; no decline: the choice is mandatory when a candidate exists), made only in a duel
+    // (GuardChoiceLive, MTG_DUEL_BODYGUARD). The sacrifice is an instant-speed activation (no {T}, usable the turn it
+    // enters) offered only in a duel's response menus (opresp GuardOptions / GuardAnswerOptions / the active side's
     // after-blockers priority) -- in goldfish nothing threatens the chosen creature, so it is never correct.
     bool as_enters_choose_guarded_creature = false;
 
