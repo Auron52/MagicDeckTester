@@ -732,6 +732,7 @@ add_executable(mtg-test
     test/unit/test_wizards_misc.cpp
     test/unit/test_ctl_routing.cpp
     test/unit/test_8rack_cards.cpp
+    test/unit/test_8rack_stage2.cpp
     test/unit/test_boars_fetch_rank.cpp
     test/unit/test_sea_creatures_mana.cpp
     test/unit/test_sea_combat.cpp

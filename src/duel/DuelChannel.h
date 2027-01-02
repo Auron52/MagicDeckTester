@@ -1618,6 +1618,13 @@ enum ZoneBits : std::uint8_t
 // Which zones of its opponent a card reads (0 for every card on this base: each consumer package adds its param here,
 // DuelZoneWire.cpp lists them).
 std::uint8_t ZoneReadsOf(const CardDefinition& d);
+// 8 RACK STAGE 2 (docs/design/duel-stage2-8rack.md B1; MTG_DUEL_BRIDGE_HAND_COUNT): the zones of its OWN side a card
+// needs the OTHER side's state to hold, because its projection there reads them. Ensnaring Bridge's cap is the number of
+// cards in its CONTROLLER's hand: in the other side's state (where that side declares its real attackers) the Bridge is a
+// projection whose controller is players[1], so players[1].hand must be the owner's hand COUNT (the zone view: the count,
+// the public cards and a non-clairvoyant sample of the rest). 0 for every other card; 0 for every card with the lever off.
+std::uint8_t ZoneSendsOwnOf(const CardDefinition& d);
+bool BridgeHandCountOn();
 // The owner's turn view gets its zones (no-op unless `owner` is stamped). Deterministic in the owner's state.
 void FillZoneView(const GameState& owner, PublicView& v);
 // The crossing emblem counters a player holds, by name (empty on this base; see DuelZoneWire.cpp), and their receiving
@@ -1655,6 +1662,7 @@ private:
     std::vector<int> before_;   // the real hand's numbers when the scope opened
 };
 // Record the OWNER-CHOICE discard of `n` cards (Syphon Mind) on the active side's real state (no-op elsewhere).
+// `n` may carry oppdiscard::kOwnerDiscardArtAlt (Wrench Mind: "unless they discard an artifact card"; the owner chooses).
 void RecordOwnerDiscard(GameState& s, int n);
 // W3-ZN: the core resolvers' RealHandScope (core/DuelHooks.h CoreRealHandScope, registered as duelhook::g_real_hand_open /
 // g_real_hand_close by DuelChannel.cpp). Open returns null when the scope is inactive (nothing to close).
