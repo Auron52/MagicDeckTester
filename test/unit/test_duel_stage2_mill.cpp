@@ -84,7 +84,7 @@ void Ours(GameState& own, GameState& X, const std::string& name, int number)
 }
 
 // X's library: `n` Islands numbered from `base` (index 0 = top).
-void Library(GameState& X, int n, int base)
+void FillLibrary(GameState& X, int n, int base)
 {
     for (int i = 0; i < n; ++i) { X.players[0].library.push_back(Real("Island", base + i)); }
 }
@@ -170,7 +170,7 @@ TEST_CASE("S2-MILL M-C2 Archive Trap at the end step: printed cost, free after a
     REQUIRE(opresp::EotArchiveTrapOn());
     GameState X = Fresh();
     GameState own = Fresh();
-    Library(X, 20, 100);
+    FillLibrary(X, 20, 100);
     own.players[0].hand.push_back(Real("Archive Trap", 50));
     // No lands: only the free cast is possible.
     {
@@ -218,7 +218,7 @@ TEST_CASE("S2-MILL M-C3 Fractured Sanity cycled at the end step mills the active
     Load();
     GameState X = Fresh();
     GameState own = Fresh();
-    Library(X, 10, 200);
+    FillLibrary(X, 10, 200);
     own.players[0].library.push_back(Real("Island", 70));   // the cycle's draw
     own.players[0].hand.push_back(Real("Fractured Sanity", 71));
     Ours(own, X, "Island", 72);
