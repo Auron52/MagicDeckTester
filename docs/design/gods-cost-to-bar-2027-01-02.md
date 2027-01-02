@@ -130,3 +130,12 @@ Shipping defaults, `binDef`, the handoff's 2HG seeds (276500000+i): 150 Gods 8.8
 (90% 0.54-1.04), 0.53x units. Was 1.44x before this work. Worst: 107 142 s, 149 107 s, 66 60 s. Gods pays 273 us/unit, Hinata
 190. The formal gate (1v1) passes; the 2HG rows are in the suite, so this is worked on first. `p2h.sh <gi>` profiles one game.
 The defaults match the gate run in 200/200 games; all 52 Gods unit tests pass.
+
+## Two-headed: 0.55x Hinata after three savings (2027-01-02, 10:54 UTC)
+
+Same 150 Gods + 80 Hinata 2HG games, `binE`: **0.55x CPU and wall (90% 0.38-0.75)**, was 0.76x. Win turn identical in all 150.
+- `MTG_DREDGE_SKIP_RECORD` (default ON): no recording pass where every draw follows the one-answer dredge rule live. 8.62 -> 6.19
+  s/game, play identical in 148/150. The earlier "no gain" reading was on a game where the Loam menu hid everything else.
+- `GraveyardCastSpellCost` keeps a per-thread flashback twin instead of copying the definition; the Loam menu is built merged.
+  Play and units identical in 150/150, 8.80 -> 8.62 s/game. Hinata: 80/80 identical.
+- Full stacks need `perf record --call-graph dwarf,65528` (`dw.sh`); `-g` loses ~70% of this engine's callers.

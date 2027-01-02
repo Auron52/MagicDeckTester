@@ -40091,26 +40091,43 @@ std::vector<std::string> GodsProvider::LoamTargetSearchCandidates(
                 { return {}; }
             }
         }
-        const auto all = GraveyardLandTargetSubsets(s, controller, maximum);
-        std::unordered_map<int, std::string> names_by_number;
+        // The physical-copy menu (GraveyardLandTargetSubsets) in its own order, keeping the first set of each land-name
+        // multiset. Built directly on name ids: the full menu is hundreds of strings, rebuilt for every plan that casts Loam.
+        struct GyLand { int number; int name; };
+        std::vector<GyLand> gl;
+        std::vector<InternedName> ids;
         for (const Card& c : s.players[static_cast<std::size_t>(controller)].graveyard)
-        { names_by_number.emplace(c.m_number, c.m_name.str()); }
-        std::set<std::vector<std::string>> seen;
-        std::vector<std::string> out;
-        for (const std::string& target : all)
         {
-            std::vector<std::string> names;
-            std::size_t pos = 1;
-            while (pos < target.size())
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            if (!(d ? d->card.IsLand() : c.IsLand())) { continue; }
+            std::size_t id = 0;
+            while (id < ids.size() && ids[id] != c.m_name) { ++id; }
+            if (id == ids.size()) { ids.push_back(c.m_name); }
+            gl.push_back({c.m_number, static_cast<int>(id) + 1});
+        }
+        std::set<std::array<int, 3>> seen;
+        const auto fresh = [&seen](int a, int b, int c)
+        {
+            std::array<int, 3> k{a, b, c};
+            std::sort(k.begin(), k.end());
+            return seen.insert(k).second;
+        };
+        std::vector<std::string> out{"L"};   // zero targets is legal
+        for (std::size_t x = 0; x < gl.size(); ++x)
+        {
+            const std::string one = "L" + std::to_string(gl[x].number);
+            if (fresh(gl[x].name, 0, 0)) { out.push_back(one); }
+            if (maximum < 2) { continue; }
+            for (std::size_t y = x + 1; y < gl.size(); ++y)
             {
-                const std::size_t end = target.find(',', pos);
-                const int id = std::stoi(target.substr(pos, end == std::string::npos ? end : end - pos));
-                names.push_back(names_by_number.at(id));
-                if (end == std::string::npos) { break; }
-                pos = end + 1;
+                if (fresh(gl[x].name, gl[y].name, 0)) { out.push_back(one + "," + std::to_string(gl[y].number)); }
+                if (maximum < 3) { continue; }
+                for (std::size_t z = y + 1; z < gl.size(); ++z)
+                {
+                    if (fresh(gl[x].name, gl[y].name, gl[z].name))
+                    { out.push_back(one + "," + std::to_string(gl[y].number) + "," + std::to_string(gl[z].number)); }
+                }
             }
-            std::sort(names.begin(), names.end());
-            if (seen.insert(std::move(names)).second) { out.push_back(target); }
         }
         return out;
     };

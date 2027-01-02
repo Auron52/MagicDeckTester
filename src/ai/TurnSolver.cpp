@@ -135174,7 +135174,14 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
     // Replay each prefix at its real resolution state, then branch on the
     // first unanswered draw. This builds the complete adaptive choice tree
     // for draws inside this plan, including draws in breakpoint continuations.
-    if (state.deck_has_dredge && !HumanPlayActive() && g_dredge_probe_offer == nullptr)
+    // MTG_DREDGE_SKIP_RECORD (DEFAULT ON; acts only with MTG_DREDGE_UNPINNED_POLICY): where the deck's rule has ONE
+    // answer for every draw, a draw without a pin takes that answer live (UnpinnedDredgePick), from the same rule at
+    // the same state, so recording the answers as pins adds nothing (and a pin whose card has left the graveyard draws
+    // normally, which the live rule never does). The recording is an extra apply of every plan in every list, nested
+    // lists included, none of it billed to the budget: 7-20% of Gods' slowest two-headed games.
+    static const bool s_dredge_live_rule = EnvOn("MTG_DREDGE_UNPINNED_POLICY", true) && EnvOn("MTG_DREDGE_SKIP_RECORD", true);
+    const bool dredge_answers_live = s_dredge_live_rule && state.deck_has_dredge && DredgeSearchSingletonPolicy(state);
+    if (state.deck_has_dredge && !dredge_answers_live && !HumanPlayActive() && g_dredge_probe_offer == nullptr)
     {
         auto dredge_mem_trace = [&](const char* stage)
         {

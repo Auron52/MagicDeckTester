@@ -5255,9 +5255,23 @@ ManaCost GraveyardCastSpellCost(const CardDefinition& def, const GameState& stat
     if (!def.params.flashback_cost.has_value()) { cost = EffectiveSpellCostImpl(def, state, copies, nullptr); }
     else
     {
-        CardDefinition pay_def = def;
-        pay_def.card.m_mana_cost = *def.params.flashback_cost;
-        cost = EffectiveSpellCostImpl(pay_def, state, copies, nullptr);
+        // A CardDefinition is large and this runs per graveyard card per payment (5-6% of Gods' slowest games was this
+        // copy). A database definition never changes, so its flashback-cost twin is built once per thread; a caller's
+        // temporary definition still gets its own copy.
+        static thread_local std::unordered_map<const CardDefinition*, std::unique_ptr<CardDefinition>> t_twins;
+        const auto twin = [&def]
+        {
+            auto d = std::make_unique<CardDefinition>(def);
+            d->card.m_mana_cost = *def.params.flashback_cost;
+            return d;
+        };
+        if (CardDatabase::Instance().LookupCached(def.card) == &def)
+        {
+            std::unique_ptr<CardDefinition>& kept = t_twins[&def];
+            if (kept == nullptr || kept->card.m_name != def.card.m_name) { kept = twin(); }
+            cost = EffectiveSpellCostImpl(*kept, state, copies, nullptr);
+        }
+        else { cost = EffectiveSpellCostImpl(*twin(), state, copies, nullptr); }
     }
     // Patrician Geist: "Spells you cast from your graveyard cost {1} less" -- per Geist the CASTER
     // controls, generic only, one more floored reduction (max(0, max(0, g - a) - b) == max(0, g - a - b),
