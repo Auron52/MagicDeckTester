@@ -4459,3 +4459,73 @@ TEST_CASE("Cantrips MTG_CANTRIPS_KAROO_MULL: a hand whose only lands are bouncel
     CHECK(heurarm::SlotOf("MTG_CANTRIPS_KAROO_MULL") == heurarm::CANTRIPS_KAROO_MULL);
     CHECK(heurarm::SlotOf("MTG_CANTRIPS_BUCKET_BC") == heurarm::CANTRIPS_BUCKET_BC);
 }
+
+// MTG_PREP_TRUNC_EXACT: a completed preparation walk of a lone native window reports no truncation and no budget bind
+// once the budget is spent, and its list is the same list either way. The old report refused every rollout-memo store.
+TEST_CASE("Cantrips window walk: a completed lone window reports no cut on a spent budget")
+{
+    HumanPlaySuppress autonomous;
+    CBArm arm(true,true,true,true);
+    for (bool pre : {false,true})
+    {
+        CAPTURE(pre);
+        const auto state = CMSPaidSpell(pre);
+        const greedywindow::Frame search_window(1);
+        const TurnSolver::MainContinuationScope continuation(state.turn_number,true,nullptr);
+        const auto run = [&](int exact, long long limit, unsigned long long& binds)
+        {
+            heurarm::t_arm[heurarm::PREP_TRUNC_EXACT] = static_cast<std::int8_t>(exact);
+            TurnSolver::ClearPerGameCaches(); BeginMainPreparationDecisionForTest();
+            SearchBudget budget(limit);
+            const auto b0 = budgetbind::t_binds;
+            auto plans = TurnSolver::EnumerateMainPreparationForTest(state,pre,limit ? &budget : nullptr);
+            binds = budgetbind::t_binds - b0;
+            heurarm::t_arm[heurarm::PREP_TRUNC_EXACT] = -1;
+            return plans;
+        };
+        unsigned long long b_free = 0, b_old = 0, b_new = 0;
+        const auto unlimited = run(1,0,b_free), old = run(0,1,b_old), now = run(1,1,b_new);
+        REQUIRE(unlimited.size() == 1);
+        REQUIRE(now.size() == 1); REQUIRE(old.size() == 1);
+        CHECK(now[0] == unlimited[0]); CHECK(now[0] == old[0]);
+        CHECK(b_old > 0);
+        CHECK(b_new == 0);
+    }
+}
+
+// MTG_NATIVE_WINDOW_TWIN_FOLD: candidates announcing the same board are scored once; the pick is the unfolded loop's.
+TEST_CASE("Cantrips native-window twins: the fold keeps the pick and the win turn and spends less")
+{
+    HumanPlaySuppress autonomous;
+    CBArm arm(true,true,true,true);
+    bool saved = false;
+    for (int variant : {0,1,2})
+    for (int depth : {1,2})
+    {
+        CAPTURE(variant); CAPTURE(depth);
+        auto s = CBOnline(); s.stack_rules_observable = true;
+        s.phase = Phase::PreCombatMain; s.step = Step::MainPhase;
+        s.players[0].hand = {CC("Opt",501),CC("Ponder",502),CC("Lightning Bolt",503)};
+        if (variant == 1) { s.players[0].hand.push_back(CC("Brainstorm",504)); }
+        if (variant == 2) { s.players[1].life = 9; }
+        CL(s.players[0].library,{CC("Island",601),CC("Lightning Bolt",602),CC("Mountain",603),CC("Opt",604),
+                                 CC("Island",605),CC("Lightning Bolt",606),CC("Island",607),CC("Mountain",608)});
+        const auto run = [&](int fold, int& win, long long& used)
+        {
+            heurarm::t_arm[heurarm::NATIVE_WINDOW_TWIN_FOLD] = static_cast<std::int8_t>(fold);
+            TurnSolver::ClearPerGameCaches(); BeginMainPreparationDecisionForTest();
+            SearchBudget budget(0);
+            auto plan = TurnSolver::SolveWithLookahead(s,true,depth,s.turn_number + 3,&budget,true,false,nullptr,&win);
+            used = budget.Used();
+            heurarm::t_arm[heurarm::NATIVE_WINDOW_TWIN_FOLD] = -1;
+            return plan;
+        };
+        int w0 = 0, w1 = 0; long long u0 = 0, u1 = 0;
+        const auto off = run(0,w0,u0), on = run(1,w1,u1);
+        CHECK(w0 == w1);
+        CHECK(off == on);
+        CHECK(u1 <= u0);
+        saved |= u1 < u0;
+    }
+    CHECK(saved);
+}

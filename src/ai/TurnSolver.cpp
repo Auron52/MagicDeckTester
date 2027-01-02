@@ -36478,6 +36478,119 @@ static bool NativeWindowClosesOfferProbe()
 }
 static void RunNativeMainContinuation(const GameState& state, bool pre,
     const std::function<void(const TurnSolver::Plan&)>& apply);
+
+// THE NATIVE-WINDOW TWIN FOLD (MTG_NATIVE_WINDOW_TWIN_FOLD, heurarm slot NATIVE_WINDOW_TWIN_FOLD, DEFAULT ON; =0 scores
+// every candidate). On an owned-stack deck a cast that leaves the stack non-empty opens a native priority window:
+// RunNativeMainContinuation searches the rest of this main from the announced board and the apply ends with
+// NativeMainCompleted, so NO later action of the plan that announced the cast ever runs. Two candidates of one list whose
+// applies reach the same announced board are therefore one line: {Ponder}, {Ponder, Opt} and {Ponder, Opt, Bolt} all
+// announce Ponder, and each used to walk its whole cast chain again. Where stack_rules_observable is set (Cantrips) every
+// cast opens a window, so a 2^k subset list holds about k distinct lines.
+// IDENTITY, by state, not by plan: the key is the window board's own identity (PrepPriorityKey, what the preparation walk
+// and its endpoint memo key on) plus the post-apply dedup key, so a plan whose later casts changed how the first one was
+// paid keeps its own line. MainPreparationContextScope neutralises every plan-carried pin and hold before the
+// continuation runs. The first candidate to reach a board is scored; a later one takes ITS score through the same
+// tie-break (plan.value included), so the pick is the unfolded loop's. A twin that could win a tie the first one's
+// tightened rollout did not answer is run in full. No option is removed; nothing differs at an unlimited budget.
+// MTG_NATIVE_WINDOW_TWIN_VERIFY=1 (diagnostic): run every twin and compare its post-apply state with the first one's.
+namespace nwtwin
+{
+inline bool On()
+{
+    static const bool s_env = EnvOn("MTG_NATIVE_WINDOW_TWIN_FOLD", true);   // DEFAULT ON; =0 disables
+    return heurarm::Flag(heurarm::NATIVE_WINDOW_TWIN_FOLD, s_env);
+}
+inline bool VerifyOn() { static const bool v = EnvOn("MTG_NATIVE_WINDOW_TWIN_VERIFY"); return v; }
+struct Entry
+{
+    std::size_t ci = 0;          // the candidate whose apply owns this board
+    bool applied = false;        // ...and that apply ended on this window (no payment restart re-made it)
+    bool exact = false;          // its score below answers every later twin (scored at the running best's own cutoff)
+    int win = 0, inf = -1;
+    long long tb = 0, life = 0;
+    std::size_t boundary = 0;    // its boundary pins, in the host's list
+    TranspositionTable::Key post{};   // verify mode: its post-apply state
+};
+struct KeyHash { std::size_t operator()(const TranspositionTable::Key& k) const { return static_cast<std::size_t>(k.h1 ^ (k.h2 * 0x9E3779B97F4A7C15ULL)); } };
+struct KeyEq { bool operator()(const TranspositionTable::Key& a, const TranspositionTable::Key& b) const { return a.h1 == b.h1 && a.h2 == b.h2; } };
+using Map = std::unordered_map<TranspositionTable::Key, Entry, KeyHash, KeyEq>;
+struct Arm
+{
+    Map* map = nullptr;
+    std::size_t ci = 0;
+    int depth = 0;               // the g_apd_depth of the candidate's own apply
+    bool ties = false;           // this candidate could take a tie from the running best
+    int meets = 0;               // windows its apply opened (more than one: a payment restart re-made the line)
+    bool twin = false;
+    Entry* entry = nullptr;
+    Entry* expect = nullptr;     // verify mode
+};
+static thread_local Arm* t_arm = nullptr;
+struct ArmScope
+{
+    Arm* const saved;
+    explicit ArmScope(Arm* a) : saved(t_arm) { t_arm = a; }
+    ~ArmScope() { t_arm = saved; }
+};
+inline std::atomic<long long> g_windows{0}, g_twins{0}, g_rerun{0}, g_ok{0}, g_bad{0}, g_bad_cut{0};
+inline bool StatsOn() { static const bool v = EnvOn("MTG_NATIVE_WINDOW_STATS"); return v; }
+// MTG_NATIVE_WINDOW_STATS=1 (print-only): per remaining depth (0 = the horizon playout), the windows opened, how many
+// repeated a board already met in this decision at the same depth, and the units spent inside each (outermost of its
+// depth; repeats: outermost repeat).
+struct Row { std::atomic<long long> n{0}, rep{0}, units{0}, rep_units{0}; };
+inline Row g_row[8];
+static thread_local int t_open[8] = {};
+static thread_local int t_rep_open = 0;
+static thread_local std::unordered_set<TranspositionTable::Key, KeyHash, KeyEq> t_seen;
+static thread_local std::uint64_t t_seen_epoch = ~std::uint64_t{0};
+struct Dumper
+{
+    ~Dumper()
+    {
+        if (!StatsOn() && !VerifyOn()) { return; }
+        std::fprintf(stderr, "[nwtwin] candidate windows=%lld twins=%lld rerun=%lld verify ok=%lld bad=%lld bad_cut=%lld\n",
+                     g_windows.load(), g_twins.load(), g_rerun.load(), g_ok.load(), g_bad.load(), g_bad_cut.load());
+        for (int d = 0; d < 8; ++d)
+        {
+            if (g_row[d].n.load() == 0) { continue; }
+            std::fprintf(stderr, "[nwtwin] depth=%d windows=%lld repeats=%lld units=%lld repeat_units=%lld\n", d,
+                         g_row[d].n.load(), g_row[d].rep.load(), g_row[d].units.load(), g_row[d].rep_units.load());
+        }
+    }
+};
+inline Dumper g_dumper;
+}
+static bool NativeWindowTwinMeet(const GameState& state, bool pre);   // after PrepPriorityKey
+static TranspositionTable::Key NativeWindowKey(const GameState& state, bool pre);
+struct NativeWindowStat
+{
+    int d = -1; bool rep = false; long long u0 = 0;
+    NativeWindowStat(const GameState& state, bool pre)
+    {
+        if (!nwtwin::StatsOn()) { return; }
+        d = std::clamp(greedywindow::t_depth, 0, 7);
+        if (nwtwin::t_seen_epoch != g_decision_epoch) { nwtwin::t_seen.clear(); nwtwin::t_seen_epoch = g_decision_epoch; }
+        TranspositionTable::Key k = NativeWindowKey(state, pre);
+        k.h1 ^= 0x9E3779B97F4A7C15ULL * static_cast<std::uint64_t>(d + 1);
+        rep = !nwtwin::t_seen.insert(k).second;
+        u0 = gamework::t_used;
+        ++nwtwin::t_open[d]; if (rep) { ++nwtwin::t_rep_open; }
+    }
+    ~NativeWindowStat()
+    {
+        if (d < 0) { return; }
+        nwtwin::Row& r = nwtwin::g_row[d];
+        const long long u = gamework::t_used - u0;
+        r.n.fetch_add(1, std::memory_order_relaxed);
+        if (--nwtwin::t_open[d] == 0) { r.units.fetch_add(u, std::memory_order_relaxed); }
+        if (rep)
+        {
+            r.rep.fetch_add(1, std::memory_order_relaxed);
+            if (--nwtwin::t_rep_open == 0) { r.rep_units.fetch_add(u, std::memory_order_relaxed); }
+        }
+    }
+};
+
 // Test-only observer; disabled during speculative solves and null in all play.
 static thread_local std::vector<TurnSolver::PassiveBreakpointEvent>* t_native_main_test_events = nullptr;
 
@@ -99736,6 +99849,11 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         // An offer probe with no horizon to search the rest of this main under (NativeWindowClosesOfferProbe): its
         // answer is complete here, so its scratch apply ends as the continuation would have ended it.
         if (NativeWindowClosesOfferProbe()) { throw NativeMainCompleted{}; }
+        // A sibling candidate already announced this board: the rest of the main is its line (see nwtwin).
+        if (nwtwin::t_arm != nullptr && nwtwin::t_arm->depth == g_apd_depth && out_breakpoint == nullptr
+            && NativeWindowTwinMeet(state, is_pre_combat)) { throw NativeMainCompleted{}; }
+        const nwtwin::ArmScope nwt_hush(nullptr);      // the continuation's own windows are not the candidate's
+        const NativeWindowStat nwt_stat(state, is_pre_combat);
         const bool recording = out_breakpoint && response_sink;
         if (recording) { bp_sink_push(response_sink); }
         const auto run_continuation = [&]
@@ -141600,6 +141718,41 @@ static TranspositionTable::Key PrepPriorityKey(const GameState& board, bool pre)
     return key;
 }
 
+// The announced board's identity at a native window (see nwtwin).
+static TranspositionTable::Key NativeWindowKey(const GameState& state, bool pre)
+{
+    TranspositionTable::Key k = PrepPriorityKey(state, pre);
+    const TranspositionTable::Key d = BuildDedupKey(state);
+    Fold(k, d.h1); Fold(k, d.h2);
+    Fold(k, (t_rollout_narrow ? 1u : 0u) | (g_rollout_nest > 0 ? 2u : 0u));   // contexts that reshape the search
+    return k;
+}
+static bool NativeWindowTwinMeet(const GameState& state, bool pre)
+{
+    nwtwin::Arm& a = *nwtwin::t_arm;
+    ++a.meets;
+    a.entry = nullptr; a.expect = nullptr;
+    if (state.m2_tail) { return false; }   // a plan-carried post-combat tail is not in the board's identity
+    nwtwin::g_windows.fetch_add(1, std::memory_order_relaxed);
+    const auto [it, fresh] = a.map->try_emplace(NativeWindowKey(state, pre));
+    nwtwin::Entry& e = it->second;
+    if (!fresh && e.ci != a.ci && e.applied)
+    {
+        if (nwtwin::VerifyOn()) { a.expect = &e; return false; }
+        if (e.exact || !a.ties)
+        {
+            nwtwin::g_twins.fetch_add(1, std::memory_order_relaxed);
+            a.entry = &e; a.twin = true;
+            return true;
+        }
+        nwtwin::g_rerun.fetch_add(1, std::memory_order_relaxed);
+    }
+    e = nwtwin::Entry{};
+    e.ci = a.ci;
+    a.entry = &e;
+    return false;
+}
+
 static bool PrepClosedHere(const GameState& state, bool pre)
 {
     if (!t_prep_closed.on || t_prep_closed.pre != pre) { return false; }
@@ -144673,7 +144826,16 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
                 }
                 else { ++census.visited_dup; }
             }
-            if (has_complete && budget && (budget->Exhausted() || budget->Overrun()))
+            // A CUT IS REPORTED ONLY WHEN SOMETHING IS LEFT TO CUT (MTG_PREP_TRUNC_EXACT, DEFAULT ON; =0 the old test).
+            // After the last child of the last node the walk is complete, and its list is the unlimited budget's. The
+            // old test still bumped g_fs_trunc_events (and the budget's bind count) there once the budget was spent, so
+            // every lone native window of an over-budget pass told its enclosing rollouts they had been cut, and the
+            // leaf table, its no-win half and the per-game rollout map all refused to store them (Cantrips 2027-01-02:
+            // 1,289,488 of 1,443,605 walks reported a cut; none had a node or a child left). The list is the same.
+            static const bool s_trunc_exact_env = EnvOn("MTG_PREP_TRUNC_EXACT", true);
+            const bool left_to_cut = !pending.empty() || std::next(it) != menu.rend()
+                                  || !heurarm::Flag(heurarm::PREP_TRUNC_EXACT, s_trunc_exact_env);
+            if (has_complete && left_to_cut && budget && (budget->Exhausted() || budget->Overrun()))
             { ++g_fs_trunc_events; ++census.calls_trunc; stop = true; break; }
         }
         if (stop) { break; }
@@ -171410,6 +171572,13 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                               || (stf.on && (stf.is_base[i] != 0 || stf.base_of[i] >= 0));
                       });
         }
+        // THE NATIVE-WINDOW TWIN FOLD (see nwtwin). Not where another fold reads this apply's post-state (a mid-window
+        // board is not one) and not under a trace / census that scores every candidate.
+        nwtwin::Map nwt_map;
+        std::vector<BoundaryChoice> nwt_boundary;
+        const bool nwt_here = nwtwin::On() && state.HasOwnedStackRules() && !HumanPlayActive() && out_observed == nullptr
+                           && !trace_this && !DomActive() && !DedupCensusOn() && !put_fold.on && !etb_fold.on
+                           && !etbc_fold.on && !stf.on && !ttf.on;
         // ...and the dig fold (see DigFoldMemo), on the same condition.
         DigFoldMemo dig_fold;
         dig_fold.on = bp_variants_here && DigSearchedChoiceOn();
@@ -171778,6 +171947,54 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                 std::fprintf(stderr, "\n");
             }
         }
+        // THE PICK RULE (one body for a scored candidate and for a native-window twin taking its sibling's score).
+        const auto la_better = [&](const Plan& plan, int win_turn, long long leaf_tb, int leaf_inf, bool fb_strict)
+        {
+            const bool tb_live = leafeval::Active()
+                              && leaf_tb      != leafeval::kInvalid
+                              && pass_best_tb != leafeval::kInvalid
+                              && win_turn == pass_best_win;
+            if (!pass_has_best)                      { return true; }
+            else if (win_turn != pass_best_win)      { return win_turn < pass_best_win; }
+            else if (fb_strict)                      { return false; }   // a flip never takes a tie
+            else if (plan.atk_dork_release == 4)     { return false; }   // ...nor a Soulstoke-hold twin
+            else if (leafeval::InfWinTie() && win_turn <= max_turns
+                     && (leaf_inf >= 0) != (pass_best_inf >= 0))
+            { return leaf_inf >= 0; }
+            return (tb_live && leaf_tb != pass_best_tb)
+                       ? leaf_tb < pass_best_tb
+                       : plan.value > pass_best.value;
+        };
+        // After a candidate's apply: true = it is a twin of an earlier one (see nwtwin) and is settled here, by that
+        // one's score through the pick rule. Otherwise it owns the board it announced.
+        const auto nwt_settle = [&](nwtwin::Arm& arm, const Plan& plan, std::size_t ci, const GameState& applied)
+        {
+            if (!arm.twin)
+            {
+                if (arm.entry != nullptr && arm.meets == 1)
+                {
+                    arm.entry->applied = true;
+                    if (nwtwin::VerifyOn()) { arm.entry->post = BuildDedupKey(applied); }
+                }
+                if (arm.expect != nullptr && arm.meets == 1)   // MTG_NATIVE_WINDOW_TWIN_VERIFY
+                {
+                    const bool same = BuildDedupKey(applied) == arm.expect->post;
+                    const bool cut = budget != nullptr && (budget->ExhaustedQuiet() || budget->OverrunQuiet());
+                    (same ? nwtwin::g_ok : cut ? nwtwin::g_bad_cut : nwtwin::g_bad).fetch_add(1, std::memory_order_relaxed);
+                }
+                return false;
+            }
+            const nwtwin::Entry& e = *arm.entry;
+            if (e.exact && la_better(plan, e.win, e.tb, e.inf, false))
+            {
+                pass_best_win = e.win; pass_best = plan;
+                RecordBoundaryChoice(pass_best, nwt_boundary[e.boundary]);
+                pass_best_tb = e.tb; pass_best_life = e.life; pass_best_inf = e.inf;
+                pass_has_best = true;
+                esc_pool.push_back(EscEntry{static_cast<int>(ci), e.win, false});
+            }
+            return true;
+        };
         for (std::size_t ci = 0; ci < n_cands; ++ci)
         {
             if (EtChainTrialBudgetExceeded())
@@ -172274,6 +172491,15 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             // ...and the same one-apply-measures-it convention for the no-breakpoint gate.
             cand_index = ci;
             // MTG_BP_DEV_SEQ: a wave-0 variant's own apply (a shared combat-pin state applies nothing).
+            nwtwin::Arm nwt_arm;
+            const bool nwt_this = nwt_here && cp_shared == nullptr && (cp_is_base.empty() || cp_is_base[cp_i] == 0)
+                               && !PlanHasCombatPin(plan) && plan.fb_hold_choice < 0 && plan.atk_dork_release < 0
+                               && plan.prep_ply_depth <= 0;
+            if (nwt_this)
+            {
+                nwt_arm.map = &nwt_map; nwt_arm.ci = ci; nwt_arm.depth = g_apd_depth + 1;
+                nwt_arm.ties = !pass_has_best || plan.value > pass_best.value;
+            }
             la_dvs = la_devseq && plan.bp_choice >= 0 && !plan.bp_all && cp_shared == nullptr;
             if (la_dvs) { g_bp_seen_last = 0; g_bp_seen_latent = 0; g_bp_scoped_mask = 0; g_bp_canon_drop_mask = 0; }
             any_before = g_bp_any_last;   // DELTA, not a reset -- see g_bp_any_last
@@ -172319,7 +172545,8 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                     PrePlanShareArm(la_pps, copy);   // `copy` is a fresh copy of `state` (no cp_shared)
                     tutunread::Watch tuf_w(tuf_here && plan.tutor_choice < 0 && plan.bp_choice < 0);   // see tutunread
                     const pofold::Harvest po_h = pofold::ApplyMeasured(
-                        po_arm_base(plan), po_arm_r0(plan), po_ci, [&] { pb_fold.ArmTable(plan); ApplyPlanDirect(copy, plan, true); });
+                        po_arm_base(plan), po_arm_r0(plan), po_ci, [&] { const nwtwin::ArmScope _nwt(nwt_this ? &nwt_arm : nullptr);
+                                                               pb_fold.ArmTable(plan); ApplyPlanDirect(copy, plan, true); });
                     TutorUnreadRecord(tuf_w.Close(), ci, copy, plan);   // see tutunread
                     etbc_fold.Record(cp_i, ec_w0, budget != nullptr ? budget->Used() : 0, false,
                                      [&] { return BuildDedupKey(copy); });
@@ -172361,6 +172588,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                 { BounceFoldMemo::CountVerify(BuildDedupKey(copy) == *bounce_expect); }
                 w0len_record(plan);
                 la_dvs_record(plan);   // MTG_BP_DEV_SEQ
+                if (nwt_this && nwt_settle(nwt_arm, plan, ci, copy)) { ++candidates_done; continue; }
                 if (candcensus::On())
                 {
                     candcensus::g_cands[census_slot].fetch_add(1, std::memory_order_relaxed);
@@ -172632,7 +172860,8 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                 {
                     tutunread::Watch tuf_w(tuf_here && plan.tutor_choice < 0 && plan.bp_choice < 0);   // see tutunread
                     const pofold::Harvest po_h = pofold::ApplyMeasured(
-                        po_arm_base(plan), po_arm_r0(plan), po_ci, [&] { pb_fold.ArmTable(plan); ApplyPlanDirect(copy, plan, false); });
+                        po_arm_base(plan), po_arm_r0(plan), po_ci, [&] { const nwtwin::ArmScope _nwt(nwt_this ? &nwt_arm : nullptr);
+                                                               pb_fold.ArmTable(plan); ApplyPlanDirect(copy, plan, false); });
                     TutorUnreadRecord(tuf_w.Close(), ci, copy, plan);   // see tutunread
                     etbc_fold.Record(cand_index, ec_w0, budget != nullptr ? budget->Used() : 0, false,
                                      [&] { return BuildDedupKey(copy); });
@@ -172655,6 +172884,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                 { BounceFoldMemo::CountVerify(BuildDedupKey(copy) == *bounce_expect); }
                 w0len_record(plan);
                 la_dvs_record(plan);   // MTG_BP_DEV_SEQ
+                if (nwt_this && nwt_settle(nwt_arm, plan, ci, copy)) { ++candidates_done; continue; }
                 // Moraug: the additional combats this main-2 candidate queued run before its win test.
                 RunPostMain2ExtraCombats(copy);
                 if (OpponentHasLost(copy)) { report(state.turn_number, depth - 1); return plan; }
@@ -172964,19 +173194,13 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             // -- provably the same predicate when neither candidate carries an inf stamp (t_inf
             // is -1 for every deck without the loop detection), so every other deck is
             // byte-identical by construction.
-            bool better;
-            if (!pass_has_best)                      { better = true; }
-            else if (win_turn != pass_best_win)      { better = win_turn < pass_best_win; }
-            else if (fb_strict)                      { better = false; }   // a flip never takes a tie
-            else if (plan.atk_dork_release == 4)     { better = false; }   // ...nor a Soulstoke-hold twin
-            else if (leafeval::InfWinTie() && win_turn <= max_turns
-                     && (leaf_inf >= 0) != (pass_best_inf >= 0))
-            { better = leaf_inf >= 0; }
-            else
+            const bool better = la_better(plan, win_turn, leaf_tb, leaf_inf, fb_strict);
+            if (nwt_arm.entry != nullptr && nwt_arm.entry->applied)   // this board's line, answered (see nwtwin)
             {
-                better = (tb_live && leaf_tb != pass_best_tb)
-                           ? leaf_tb < pass_best_tb
-                           : plan.value > pass_best.value;
+                nwtwin::Entry& e = *nwt_arm.entry;
+                e.exact = !fb_strict && cand_cutoff == pass_best_win;
+                e.win = win_turn; e.tb = leaf_tb; e.life = leaf_life; e.inf = leaf_inf;
+                e.boundary = nwt_boundary.size(); nwt_boundary.push_back(sla_bc);
             }
             if (better)
             {
