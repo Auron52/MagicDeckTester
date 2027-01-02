@@ -5165,6 +5165,72 @@ int LookaheadAttackMill(GameState& s, const std::vector<Card>& attackers)
     return total;
 }
 
+// IDEA-REUSE R2 CENSUS (docs/design/duel-idea-reuse.md section 4; MTG_DUEL_BLOCK_MEMO_CENSUS, LOG ONLY, DEFAULT OFF): how
+// often the lookahead's plain block search (LookaheadOpponentCombatImpl's searched branch) meets an input it already scored
+// in the same decision on the same thread -- the hit rate a block-search memo would have. The key is what that call reads
+// of its inputs: the mirror's battlefield (Permanent's defaulted operator==, exact), both players' life and poison, the
+// turn, the attackers, the budget mode, and our Waves (number, counters; the cards they hold in exile are not compared, so
+// the census may over-count there). Per thread and decision epoch, at most kCap keys (a full census stops storing).
+// Changes nothing: it only compares and counts. "[block-memo-census] ..." at exit.
+namespace blkcensus
+{
+struct Key
+{
+    int turn = 0, l0 = 0, l1 = 0, p0 = 0, p1 = 0;
+    bool unlimited = false;
+    std::vector<int> atk;
+    std::vector<std::pair<int, int>> waves;
+    std::vector<Permanent> bf;
+    bool operator==(const Key& o) const
+    {
+        return turn == o.turn && l0 == o.l0 && l1 == o.l1 && p0 == o.p0 && p1 == o.p1 && unlimited == o.unlimited
+            && atk == o.atk && waves == o.waves && bf == o.bf;
+    }
+};
+constexpr std::size_t kCap = 512;
+struct Tls { std::uint64_t epoch = ~0ULL; std::vector<std::pair<Key, int>> seen; };
+inline thread_local Tls t_tls;
+struct Totals
+{
+    std::atomic<long long> calls{ 0 }, repeat{ 0 }, decl{ 0 }, repeat_decl{ 0 }, same_plan{ 0 }, full{ 0 };
+    ~Totals()
+    {
+        if (calls.load() == 0) { return; }
+        std::fprintf(stderr, "[block-memo-census] calls=%lld repeat=%lld decl=%lld repeat_decl=%lld same_cands=%lld full=%lld\n",
+                     calls.load(), repeat.load(), decl.load(), repeat_decl.load(), same_plan.load(), full.load());
+    }
+};
+inline Totals g_tot;
+bool On() { static const bool v = EnvOn("MTG_DUEL_BLOCK_MEMO_CENSUS"); return v; }   // LOG ONLY, DEFAULT OFF
+void Note(const GameState& t, const std::vector<int>& atk, bool unlimited, const std::vector<std::pair<int, int>>& waves,
+          int cands)
+{
+    Tls& z = t_tls;
+    const std::uint64_t ep = TurnSolver::DecisionEpoch();
+    if (z.epoch != ep) { z.seen.clear(); z.epoch = ep; }
+    g_tot.calls.fetch_add(1, std::memory_order_relaxed);
+    g_tot.decl.fetch_add(cands, std::memory_order_relaxed);
+    Key k;
+    k.turn = t.turn_number;
+    k.l0 = t.players[0].life; k.l1 = t.players[1].life;
+    k.p0 = t.players[0].poison_counters; k.p1 = t.players[1].poison_counters;
+    k.unlimited = unlimited;
+    k.atk = atk;
+    k.waves = waves;
+    k.bf = t.battlefield;
+    for (const auto& [sk, sc] : z.seen)
+    {
+        if (!(sk == k)) { continue; }
+        g_tot.repeat.fetch_add(1, std::memory_order_relaxed);
+        g_tot.repeat_decl.fetch_add(cands, std::memory_order_relaxed);
+        if (sc == cands) { g_tot.same_plan.fetch_add(1, std::memory_order_relaxed); }
+        return;
+    }
+    if (z.seen.size() >= kCap) { g_tot.full.fetch_add(1, std::memory_order_relaxed); return; }
+    z.seen.emplace_back(std::move(k), cands);
+}
+}  // namespace blkcensus
+
 static bool LookaheadOpponentCombatImpl(GameState& s);
 bool LookaheadOpponentCombat(GameState& s)
 {
@@ -5642,6 +5708,7 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
                 t_leaf_waves = saved;
                 cfg.cands += bs.cands;
                 cfg.pruned += bs.pruned;
+                if (blkcensus::On()) { blkcensus::Note(t, atk, cfg.unlimited, wave_nums, bs.cands); }   // IDEA-REUSE R2 (log only)
             }
             if (!atk.empty())
             {
