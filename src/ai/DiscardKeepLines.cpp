@@ -837,27 +837,35 @@ std::vector<int> RecursionProvider::BottomShedOrder(const GameState& s)
         // USER 2027-01-02, bottoming only: "You need the three buckets Recurring, land and draw/discard cards."; "Ideally we
         // probably would keep even two recurring creatures prioritizing keeping Squee or Master of Death to put above
         // Krovikans."; "Technically Buried Alive takes a recurring spot in the starting hand."
-        // 112 + 1: the second recurring card ahead of the third mana; 8 (control): four mana ahead of both second cards; 2: the second draw/discard card ahead of the second
-        // recurring one; 4: lands in the USER's order.
+        // "If we are tight on land looting is indeed better in the first draw/discard spot."; "we might want 1 or 2 lands before
+        // the other two buckets jump in"; "We should definitely not prioritize all 4 lands over other effects."
+        // 112 + 1: the second recurring card ahead of the third mana; 2: the second draw/discard card ahead of the second
+        // recurring one; 4: lands in the USER's order; 8 (control): Reunion first even when tight on land.
         static const InternedName kCavalier("Cavalier of Flame");
         const int v = trial - 112;
         user_lands = (v & 4) != 0;
         const auto creature = [&]() { return take_of(returners) || k.TakeNamed(kHorror) >= 0; };
-        const auto small_one = [&]() { return k.TakeNamed(cyclers[1]) >= 0 || k.TakeNamed(cyclers[0]) >= 0; };   // Reunion first
+        int hand_mana = 0;
+        for (std::size_t i = 0; i < k.Cards().size(); ++i)
+        { hand_mana += k.NameOf(i) == kCarnarium || k.NameOf(i) == kSolRing ? 2 : k.Cards()[i].land ? 1 : 0; }
+        const bool tight = hand_mana < 3 && !(v & 8);
+        const auto small_one = [&]()
+        { return k.TakeNamed(cyclers[tight ? 0 : 1]) >= 0 || k.TakeNamed(cyclers[tight ? 1 : 0]) >= 0; };   // 0 = Looting
         const auto whole_hand = [&]()
         { return k.TakeNamed(wheels[0]) >= 0 || k.TakeNamed(wheels[1]) >= 0 || k.TakeNamed(kCavalier) >= 0; };
         const auto lands_to = [&](int want, bool tower)
         { no_tower = !tower; mana_to(want); no_tower = false; };
         int recurring = 0;
         for (std::size_t i = 0; i < k.Cards().size(); ++i) { recurring += in(returners, k.NameOf(i)) || k.NameOf(i) == kHorror; }
-        if (!(recurring < 4 && k.TakeNamed(kBuried) >= 0)) { creature(); }        // first recurring card
+        // "Maybe 1 land and try to keep looting."
+        lands_to(1, false); lands_to(1, true);
         if (!small_one()) { whole_hand(); }                                       // first draw/discard card
+        if (!(recurring < 4 && k.TakeNamed(kBuried) >= 0)) { creature(); }        // first recurring card
         if (k.TakeNamed(kSolRing) >= 0) { mana += 2; }
         lands_to(2, false); lands_to(2, true);                                    // Reliquary Tower only to reach two
         const auto second_recurring = [&]() { creature(); };
         const auto second_draw = [&]() { if (!whole_hand()) { small_one(); } };
-        // USER: "We should definitely not prioritize all 4 lands over other effects."
-        if (v & 8) { lands_to(4, false); } else if (!(v & 1)) { lands_to(3, false); }
+        if (!(v & 1)) { lands_to(3, false); }
         if (v & 2) { second_draw(); second_recurring(); }
         else       { second_recurring(); lands_to(3, false); second_draw(); }
         lands_to(4, false);
