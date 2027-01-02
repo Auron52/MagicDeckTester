@@ -1461,6 +1461,7 @@ enum Slot : int
     BLOODSUN_BUCKET_BOTTOM,     // MTG_BLOODSUN_BUCKET_BOTTOM: Blood Sun: pre-keep-table bottoms by the USER's B14 buckets (needs MTG_BLOODSUN_BUCKET_DISCARD). DEFAULT ON (USER 2027-01-02); =0 trial games
     SECOND_LEGEND_BUCKET,       // MTG_SECOND_LEGEND_BUCKET: discard orders: a legend's second copy is dead or weak by the USER's list (secondlegend, DecisionProviders.cpp; 2027-01-02). DEFAULT ON; =2 a second Jared goes behind the other live threats (A/B)
     FIVECOLOUR_LEGEND_KEEP,     // MTG_FIVECOLOUR_LEGEND_KEEP: playout / d0 legend rule keeps the fresh Jared over the spent one (USER line 2027-01-02). DEFAULT ON; =0 the oldest
+    WALKER_TWIN_AFTER_ACT,      // MTG_WALKER_TWIN_AFTER_ACT: a plan's cast of a second copy of a legendary planeswalker runs after the resident copy's ability (every deck, 2027-01-02). DEFAULT ON; =0 casts first, the ability is lost
     MODERN_AURAS_CORONET_ENABLER, // MTG_MODERN_AURAS_CORONET_ENABLER: with no Aura in play, the best other Aura is kept ahead of the first Daybreak Coronet (USER 2027-01-02). DEFAULT ON; =2 a lone Coronet stays ahead of Keen Sense / Spirit Link
     STOMPY_HULK_BUCKET,         // MTG_STOMPY_HULK_BUCKET: Stompy Surprise discards: World War Hulk is an enabler behind Natural Order, ahead of it beside Ghalta and another creature (USER 2027-01-02). DEFAULT ON
     GREEN_STOMPY_V2,            // MTG_GREEN_STOMPY_V2: Green Stompy keep lines, second version: two accelerants and Greaves early, cheaper threats higher. DEFAULT OFF; A/B
@@ -2878,6 +2879,7 @@ inline const char* Name(int slot)
         "MTG_BLOODSUN_BUCKET_BOTTOM",
         "MTG_SECOND_LEGEND_BUCKET",
         "MTG_FIVECOLOUR_LEGEND_KEEP",
+        "MTG_WALKER_TWIN_AFTER_ACT",
         "MTG_MODERN_AURAS_CORONET_ENABLER",
         "MTG_STOMPY_HULK_BUCKET",
         "MTG_GREEN_STOMPY_V2",

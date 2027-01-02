@@ -1,0 +1,51 @@
+{
+  "_comment": [
+    "USER 2027-01-02: 'you could also -3 with both Jareds as well'. The old Jared's -3, then the second Jared (the legend rule takes the",
+    "spent copy) and his -3: a 5/5 attacks as a 15/15. Cast first, the second Jared would take the old one's ability with it."
+  ],
+  "deck": "decks/Five Colour/Five Colour.cod",
+  "on_the_play": true,
+  "active_life": 20,
+  "depth": 5,
+  "budget_ms": 100,
+  "library_size": 30,
+  "max_turns": 9,
+  "turn": 4,
+  "opponent_life": 15,
+  "battlefield": [
+    {
+      "name": "Stomping Ground",
+      "controller": 0
+    },
+    {
+      "name": "Godless Shrine",
+      "controller": 0
+    },
+    {
+      "name": "Breeding Pool",
+      "controller": 0
+    },
+    {
+      "name": "Steam Vents",
+      "controller": 0
+    },
+    {
+      "name": "Overgrown Tomb",
+      "controller": 0
+    },
+    {
+      "name": "Jared Carthalion",
+      "controller": 0,
+      "loyalty": 6
+    },
+    {
+      "name": "Cosmic Spider-Man",
+      "controller": 0
+    }
+  ],
+  "hand": [
+    "Jared Carthalion"
+  ],
+  "library_filler": "Island",
+  "expect_win_turn": 4
+}

@@ -1,0 +1,47 @@
+{
+  "_comment": [
+    "USER 2027-01-02: 'There are likely also cases with Mana Cannons ... even Cosmic Spider-Man has a use in that situation.' Attack for 5,",
+    "and the second Spider-Man's cast is 5 from Mana Cannons (the legend rule takes a copy afterwards)."
+  ],
+  "deck": "decks/Five Colour/Five Colour.cod",
+  "on_the_play": true,
+  "active_life": 20,
+  "depth": 5,
+  "budget_ms": 100,
+  "library_size": 30,
+  "max_turns": 9,
+  "turn": 5,
+  "opponent_life": 10,
+  "battlefield": [
+    {
+      "name": "Stomping Ground",
+      "controller": 0
+    },
+    {
+      "name": "Godless Shrine",
+      "controller": 0
+    },
+    {
+      "name": "Breeding Pool",
+      "controller": 0
+    },
+    {
+      "name": "Steam Vents",
+      "controller": 0
+    },
+    {
+      "name": "Mana Cannons",
+      "controller": 0
+    },
+    {
+      "name": "Cosmic Spider-Man",
+      "controller": 0
+    }
+  ],
+  "hand": [
+    "Overgrown Tomb",
+    "Cosmic Spider-Man"
+  ],
+  "library_filler": "Island",
+  "expect_win_turn": 5
+}

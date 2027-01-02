@@ -364,6 +364,9 @@ TEST_CASE("Order fixes: a legend's second copy goes first, or before the other t
     spider.push_back("Cosmic Spider-Man");
     CHECK(First<FiveColourProvider>(OfState({ "Jared Carthalion", "Progenitus", "Garth One-Eye", "Nicol Bolas, Planeswalker" }, jared)) == "Progenitus");
     CHECK(First<FiveColourProvider>(OfState({ "Cosmic Spider-Man", "Progenitus", "Garth One-Eye", "Island", "Mountain" }, spider)) == "Cosmic Spider-Man");
+    // ...but it is five damage with a Mana Cannons in play: behind the surplus land
+    spider.push_back("Mana Cannons");
+    CHECK(First<FiveColourProvider>(OfState({ "Cosmic Spider-Man", "Progenitus", "Garth One-Eye", "Island", "Mountain" }, spider)) != "Cosmic Spider-Man");
 }
 
 // A second legendary Dragon beside a payoff for a Dragon entering is a play the search must be offered (it was for Lathliss
@@ -375,6 +378,9 @@ TEST_CASE("Order fixes: the search is offered a second Inferno beside Lathliss, 
     CHECK_FALSE(DragonsProvider().OfferDuplicateLegendCast(OfState({}, { "Inferno of the Star Mounts" }), 0, inferno));
     for (const char* const payoff : { "Lathliss, Dragon Queen", "Scourge of Valkas", "Dragon Tempest" })
     { CHECK(DragonsProvider().OfferDuplicateLegendCast(OfState({}, { "Inferno of the Star Mounts", payoff }), 0, inferno)); }
+    const CardDefinition& spider = OfDef("Cosmic Spider-Man");
+    CHECK_FALSE(FiveColourProvider().OfferDuplicateLegendCast(OfState({}, { "Cosmic Spider-Man" }), 0, spider));
+    CHECK(FiveColourProvider().OfferDuplicateLegendCast(OfState({}, { "Cosmic Spider-Man", "Mana Cannons" }), 0, spider));
     TurnSolver::SetSearchedPlay(false);
 }
 

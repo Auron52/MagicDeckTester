@@ -103723,7 +103723,18 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
     if (!s_human_play)
     {
         const DecisionProvider& pa_prov = ResolveProvider(state);
-        if (pa_prov.DefersCastsPastActivations())
+        const bool pa_defers = pa_prov.DefersCastsPastActivations();
+        // A SECOND COPY OF A LEGENDARY PLANESWALKER follows the resident copy's ability, for every deck (USER 2027-01-02: both
+        // Jareds' -3 in one turn). Cast first, it takes the resident off the battlefield (CR 704.5j) and the plan's own
+        // activation of it is lost. Not when the cast is pinned to keep the OLD copy (legend_keep 1): that order stands.
+        static const bool s_twin = EnvOn("MTG_WALKER_TWIN_AFTER_ACT", true);   // DEFAULT ON
+        const bool twin_on = heurarm::Flag(heurarm::WALKER_TWIN_AFTER_ACT, s_twin);
+        const auto twin_follows = [&](const CardDefinition& cd, const Action& c, const Action& act)
+        {
+            return twin_on && c.legend_keep != 1 && act.card_name == c.card_name
+                && cd.card.HasType(CardType::Planeswalker) && cd.card.HasSupertype(Supertype::Legendary);
+        };
+        if (pa_defers || twin_on)
         {
             for (const Action& act : plan.actions)
             {
@@ -103732,7 +103743,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 {
                     if (c.kind != Action::Kind::CastFromHand || c.sacrifice_land) { continue; }
                     const CardDefinition* cd = c.def ? c.def : CardDatabase::Instance().LookupInterned(c.card_name);
-                    if (cd == nullptr || !pa_prov.CastFollowsActivation(state, *cd, act)) { continue; }
+                    if (cd == nullptr || !(twin_follows(*cd, c, act) || (pa_defers && pa_prov.CastFollowsActivation(state, *cd, act)))) { continue; }
                     if (post_act_anchor != 0 && post_act_anchor != act.sac_source_id) { continue; }   // one anchor
                     post_act_anchor = act.sac_source_id;
                     if (std::find(post_act_casts.begin(), post_act_casts.end(), &c) == post_act_casts.end())
