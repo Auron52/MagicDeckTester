@@ -8,6 +8,13 @@
    "id": "839667a3a15d:wip/cantrips-order-20270101",
    "joined": "2027-01-02T10:20:31Z",
    "note": "mana fixes (Gemstone Mine, Cipher, Wild Pair) + Lotus Bloom suspend"
+  },
+  {
+   "branch": "wip/linepay-perf-20270102-claude",
+   "host": "550a08fdc1f3",
+   "id": "550a08fdc1f3:wip/linepay-perf-20270102-claude",
+   "joined": "2027-01-02T10:54:04Z",
+   "note": ""
   }
  ]
 }
