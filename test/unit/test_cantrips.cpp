@@ -4561,6 +4561,7 @@ TEST_CASE("Simulation key: card numbers count exactly where a later shuffle can 
     heurarm::t_arm[heurarm::SIMKEY_SHUFFLE_IDS] = 0;
     CHECK(same(a,b,CardDefinition::kShuffles));
     heurarm::t_arm[heurarm::SIMKEY_SHUFFLE_IDS] = -1;
+    CHECK_FALSE(same(a,b,CardDefinition::kShuffles));   // the shipped default
     const auto bits = [](const char* name)
     { const auto* d = CardDatabase::Instance().Lookup(name); REQUIRE(d); return static_cast<int>(d->library_id_bits); };
     CHECK(bits("Ponder") == CardDefinition::kShuffles);
