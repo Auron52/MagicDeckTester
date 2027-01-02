@@ -122,3 +122,20 @@ expected: it is on `wip/suite-shrink-20270102-claude`. Smoke must stay well unde
 with the decks back, so check the timing and tell the USER if it gets tight.
 
 Keep progress in this file.
+
+## Progress: Coin Flip (second machine, started 2027-01-02)
+
+Branch `wip/coinflip-perf-20270102-claude`. Gods has not been started.
+
+- **Where the units go.** In the slow games nearly all units are in a few decisions that run to the 25x overrun ceiling
+  (18,000 -> 450,000 units). Seed 276000043 (1v1): five decisions, over 99% of its 2.26M units. It is the FIRST rollout
+  pass that overruns, and 99.9% of that pass is horizon rollouts (`[p16] ... H1:90007/90003`, traced at a 5x ceiling).
+- **The same pass is then run again.** With no completed pass and no win there is no line to commit, so the executor
+  falls back to `SolveWithLookahead` on the identical board with a fresh budget. Its pass 1 plays the same rollouts
+  and hits the same ceiling (450,009 then 450,073 units). The fallback repeats are 38% of seed 276000043's units.
+- **Lowering the ceiling for everything is not safe:** at 5x, 1v1 game 96 wins on T5 instead of T4.
+- **Built, not yet compiled or measured:** `MTG_REPEAT_ABORT_CROSS` (default OFF). The fallback does not start a pass the
+  full search of that same board just aborted. Inert at an unlimited budget. It is a play change, so its default is
+  the USER's call after a held-out comparison.
+- **Being screened:** `MTG_FIRST_PASS_STAGE` on the 12 slowest finished games. It was rejected on Last Stand (0.72x units, +6
+  turns in 100 games; `first-pass-budget-staging.md`), so it needs Coin Flip's own numbers.
