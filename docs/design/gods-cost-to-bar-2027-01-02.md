@@ -95,3 +95,16 @@ units 0.43x, turn 5.417, worst games 121 / 65 / 49 s. Not the formal gate, which
 - Rule 15 vs rule 4, both with the stop, normal play: -0.0833 (SE 0.0562, n=120; 6 slower, 16 faster).
 - Merge under rule 4: 400 games running (`foldq.sh`, `l4-fold.out`, `foldcmp.py`).
 - Trap: `./build.sh profile -- -j3` drops the default targets and builds every unit test. Pass `--target mtg` too.
+
+## FORMAL COST GATE: PASS, 0.397x Hinata wall (2027-01-02, 09:33 UTC)
+
+Rebased onto origin `e4143cbedb` (branch `gods-return-20270102`), Release. Rule 15 + leak closed + guard 3 + budget stop +
+Loam fix + land merge, set through the environment (not yet the Gods defaults). `suite_gate.py --cost decks/Gods --probe`, default
+wall mode, one batch, fresh seeds 730000+i: 200 Gods 7.14 s/game, 80 Hinata 17.97 s/game = **0.397x wall, 0.397x CPU,
+0.386x units** (bar 0.65x; 90% bootstrap 0.21-0.75). Turn 5.300. Worst games: 118 241 s, 40 141 s. wall/CPU 1.00.
+
+## Land merge: quality is NOT settled
+
+400 games, rule 4, stop on: +0.0250 (SE 0.0158; 7 slower, 4 faster; 0.804x units). Of the 7 slower, at 200 ms: 2 no better than
+before... see `recm.out`: 13 (T9 -> T6), 201 (T7 -> T5) recover, 80 231 257 365 387 do not. Unmerged at 200 ms is also late in 80,
+231, 365. 387 (T5 unmerged, T7 merged, 34k units) is the one to trace. Scratch: `why.sh`, `why0/1.out`.
