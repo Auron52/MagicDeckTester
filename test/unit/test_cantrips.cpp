@@ -4515,8 +4515,9 @@ TEST_CASE("Cantrips native-window twins: the fold keeps the pick and the win tur
             heurarm::t_arm[heurarm::NATIVE_WINDOW_TWIN_FOLD] = static_cast<std::int8_t>(fold);
             TurnSolver::ClearPerGameCaches(); BeginMainPreparationDecisionForTest();
             SearchBudget budget(0);
+            const long long w0 = gamework::t_used;
             auto plan = TurnSolver::SolveWithLookahead(s,true,depth,s.turn_number + 3,&budget,true,false,nullptr,&win);
-            used = budget.Used();
+            used = gamework::t_used - w0;
             heurarm::t_arm[heurarm::NATIVE_WINDOW_TWIN_FOLD] = -1;
             return plan;
         };
@@ -4524,6 +4525,8 @@ TEST_CASE("Cantrips native-window twins: the fold keeps the pick and the win tur
         const auto off = run(0,w0,u0), on = run(1,w1,u1);
         CHECK(w0 == w1);
         CHECK(off == on);
+        CAPTURE(u0); CAPTURE(u1);
+        CHECK(u0 > 0);
         CHECK(u1 <= u0);
         saved |= u1 < u0;
     }

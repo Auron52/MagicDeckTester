@@ -36561,6 +36561,14 @@ struct Dumper
 inline Dumper g_dumper;
 }
 static bool NativeWindowTwinMeet(const GameState& state, bool pre);   // after PrepPriorityKey
+// The library's card numbers in order: what a keyed reshuffle (Library::ShuffleByKey) reads beyond the names.
+static std::uint64_t LibraryNumberDigest(const Player& p)
+{
+    std::uint64_t d = 1469598103934665603ull;
+    for (std::size_t i = 0, n = p.library.size(); i < n; ++i)
+    { d = d * 1099511628211ull + static_cast<std::uint64_t>(static_cast<std::uint32_t>(p.library.RawAt(i).m_number)) + 1; }
+    return d;
+}
 static TranspositionTable::Key NativeWindowKey(const GameState& state, bool pre);
 struct NativeWindowStat
 {
@@ -141725,6 +141733,12 @@ static TranspositionTable::Key NativeWindowKey(const GameState& state, bool pre)
     const TranspositionTable::Key d = BuildDedupKey(state);
     Fold(k, d.h1); Fold(k, d.h2);
     Fold(k, (t_rollout_narrow ? 1u : 0u) | (g_rollout_nest > 0 ? 2u : 0u));   // contexts that reshape the search
+    // Exact copies, not names: a later shuffle orders the library by card number, and a put-back returns a hand card to it.
+    for (const Player& p : state.players)
+    {
+        Fold(k, LibraryNumberDigest(p));
+        for (const Card& c : p.hand) { Fold(k, static_cast<std::uint64_t>(static_cast<std::uint32_t>(c.m_number))); }
+    }
     return k;
 }
 static bool NativeWindowTwinMeet(const GameState& state, bool pre)
@@ -146038,6 +146052,15 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
         // does not widen the carry's reach.
         if (shuffle_keys)
         { for (std::size_t li = 0, ln = p.library.size(); li < ln; ++li) { Fold(k, p.library.RawAt(li).m_name_hash); } }
+        // CARD NUMBERS (MTG_SIMKEY_SHUFFLE_IDS, DEFAULT OFF until measured across the suite). The mid-game reshuffle
+        // orders the library by (seed, m_number), so two libraries with equal names in equal order but different copies
+        // (which Opt was drawn) shuffle into different draws; the name digests above give them one key. Found by
+        // MTG_LEAF_VERIFY on Cantrips (Ponder), 2027-01-02: "KEY HOLE" stale hits with identical boards and hands.
+        if (shuffle_keys)
+        {
+            static const bool s_ids_env = EnvOn("MTG_SIMKEY_SHUFFLE_IDS");   // DEFAULT OFF
+            if (heurarm::Flag(heurarm::SIMKEY_SHUFFLE_IDS, s_ids_env)) { Fold(k, LibraryNumberDigest(p)); }
+        }
 
         Fold(k, 0x4A00 + static_cast<uint64_t>(pi)); // sub-section: hand (ordered; multiset when canon)
         Fold(k, static_cast<uint64_t>(p.hand.size()));

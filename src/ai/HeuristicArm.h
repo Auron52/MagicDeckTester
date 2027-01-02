@@ -1286,6 +1286,7 @@ enum Slot : int
     REPEAT_ABORT_SKIP,        // MTG_REPEAT_ABORT_SKIP: a decision root whose pass k aborted at a ceiling (no anytime rescue) makes later same-turn same-phase decisions of that root kind not start pass k or deeper (ai/RepeatAbortMemory.h). Lossy re-price, inert at an unlimited budget. DEFAULT ON (USER 2026-12-27)
     NATIVE_WINDOW_TWIN_FOLD,  // MTG_NATIVE_WINDOW_TWIN_FOLD: candidates of one list that open the same native priority window (same announced board) are one line, scored once (see nwtwin). SOUND identity fold, DEFAULT ON
     PREP_TRUNC_EXACT,         // MTG_PREP_TRUNC_EXACT: the main-preparation walk reports a truncation only when it cut something; it used to report one after a COMPLETED walk whenever the budget was spent, which refused every rollout-memo store from then on. SOUND fix, DEFAULT ON
+    SIMKEY_SHUFFLE_IDS,       // MTG_SIMKEY_SHUFFLE_IDS: the simulation key folds the library's card numbers in order, which a keyed mid-game shuffle reads (Library::ShuffleByKey); a name-only key served one board's rollout to another that shuffles into different draws. Correctness fix that moves every shuffling deck. DEFAULT OFF until measured
     BOTTOM_ROLLOUTS,          // MTG_BOTTOM_ROLLOUTS: London bottoming plays a trial game per candidate (AIEngine::BottomCards). DEFAULT ON; =0 HeuristicBottomPick decides alone (the generic stopgap). A slot so a pooled bottoming A/B can carry it per job
     BOTTOM_VIA_DISCARD,       // MTG_BOTTOM_VIA_DISCARD: TEST LEVER (USER 2026-12-27, docs/design/bucket-bottoming-test-lever.md): each London bottom is the deck provider's cleanup-discard shed on a pre-game state (no rollouts); a provider without an authored policy (HasCleanupDiscardPolicy) falls back to HeuristicBottomPick. Unset = the deck's SHIP default (DecisionProvider::ShipsBucketBottoming, only when the profile has no keep table: Cantrips ON, every other deck OFF); set = an override in either direction
     BOTTOM_BLIND_ROLLOUTS,    // MTG_BOTTOM_BLIND_ROLLOUTS: TEST LEVER (same doc, arm B): the bottoming trial games play against ONE library re-shuffled from a seed of (game seed, hand) instead of the real order, shared by every candidate of the decision. Removes the clairvoyance, keeps the rollout judgement. DEFAULT OFF
@@ -2666,6 +2667,7 @@ inline const char* Name(int slot)
         "MTG_REPEAT_ABORT_SKIP",
         "MTG_NATIVE_WINDOW_TWIN_FOLD",
         "MTG_PREP_TRUNC_EXACT",
+        "MTG_SIMKEY_SHUFFLE_IDS",
         "MTG_BOTTOM_ROLLOUTS",
         "MTG_BOTTOM_VIA_DISCARD",
         "MTG_BOTTOM_BLIND_ROLLOUTS",
