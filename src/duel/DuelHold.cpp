@@ -333,6 +333,7 @@ void Walk::ApplyInner(const Option& o, GameState& t, int depth)
     if (o.pay_active) { o.pay_active(t); }
     if (o.pay) { o.pay(s_); }
     if (o.card_number != 0) { (void)exch::CastToStack(s_, 0, o.card_number); }
+    (void)exch::NoteExchangeCast(t, o);   // S1 (duel-stage2-dragonstorm.md): a reaction spell counts for the active side's storm
     if (o.pitch_count == 1 && !o.pitch_color.empty()) { Pitch(o.pitch_color); }
     if (o.resolve_with_departures)
     {
@@ -709,6 +710,7 @@ int EndStepPlayout(const duelresp::Responder& r, GameState& active, GameState& o
             if (o.pay_active) { o.pay_active(a2); }
             if (o.pay) { o.pay(o2); }
             if (o.card_number != 0) { (void)exch::CastToStack(o2, 0, o.card_number); }
+            (void)exch::NoteExchangeCast(a2, o);   // S1: storm counts the reaction spell in the active state
             if (o.resolve_with_departures) { std::vector<int> dep; o.resolve_with_departures(a2, dep); }
             else if (o.resolve) { o.resolve(a2); }
             if (o.res_choices)
