@@ -98,7 +98,7 @@ TEST_CASE("8RACK S2 B1: the Bridge owner's send stamp follows the lever; every o
     const std::vector<Card> stompy = { S2Card("Llanowar Elves", 1), S2Card("Forest", 2), S2Card("Natural Order", 3) };
     duel::ArmCrossSide(s, stompy);
     CHECK(((s.duel_send_zones & duel::kZoneHand) != 0) == on);
-    CHECK(s.deck_has_attack_statics);   // GameState default (the own-list stamp is StampDeckTraits')
+    CHECK(static_cast<bool>(s.deck_has_attack_statics));   // GameState default (the own-list stamp is StampDeckTraits')
 }
 
 TEST_CASE("8RACK S2 B1: the mechanism -- an opposing Bridge's cap is the hand players[1] holds in that state")
