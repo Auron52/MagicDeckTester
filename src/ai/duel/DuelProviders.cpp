@@ -1684,3 +1684,36 @@ bool IslandizeIsNoOp(const GameState& s, const Permanent& land)
     return island;
 }
 }  // namespace duelprov
+
+// s12fix-manaland: the early land-drop prune's STANDING MANA (declared and documented in DuelBase.h, namespace duelland).
+// Per source the engine's own reading (ManaDefOf: grants, Living Plane, an opposing Karn; PermanentManaYield: land Auras,
+// depletion / storage lands, Islandized lands, scaled dorks, Arbor Elf's gate), WITHOUT AvailableManaPool's "now" filters
+// (tapped, CanTapNow) and WITHOUT its one-shot supply (sac-for-mana bodies, sac-outlet fodder, on-demand cracks, floating
+// mana). An uncracked fetch land counts 1. A summoning-sick GRANTED body (Brightcap Badger's grant) is still skipped
+// because ManaDefOf asks GrantedBodyCanTap; no small-set deck has a grant.
+namespace duelland
+{
+int StandingMana(const GameState& s, int controller)
+{
+    const ManaGrant grant = LiveManaGrant(s, controller);
+    int n = 0;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != controller) { continue; }
+        const CardDefinition* d = ManaDefOf(s, p, grant);
+        if (d != nullptr && IsBaselineManaSource(*d))
+        {
+            if (d->params.sac_for_mana_amount > 0) { continue; }   // one-shot (Lotus Petal, Treasure, Lotus Bloom)
+            n += std::max(0, PermanentManaYield(s, p, *d));
+            continue;
+        }
+        // An uncracked fetch (Wooded Foothills, Scalding Tarn): no mana ability of its own, but by our next main it is
+        // the land it fetches (the duel cracks it at the opponent's end step at the latest; DuelEotFetchHold).
+        const CardDefinition* real = p.def_absent ? nullptr : CardDatabase::Instance().LookupCached(p.card);
+        if (real != nullptr && p.card.IsLand() && !real->params.fetch_land_types.empty()
+            && real->params.land_search_activation_sacrifice_self)
+        { ++n; }
+    }
+    return n;
+}
+}  // namespace duelland

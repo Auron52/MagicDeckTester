@@ -9,9 +9,12 @@ class EnchantedEveningDuel final : public DuelBase<EnchantedEveningProvider>
 public:
     using DuelBase<EnchantedEveningProvider>::DuelBase;
     const char* DuelName() const override;
-    // s11fix-vote item 3b: the early land-drop prune's thresholds (DuelBase.h duelland; a USER question until adopted):
-    // always make the drop below 3 lands, below 4 unless a land-drop punisher, hold freely from 4 (the engine pieces cost 3-4 (Opalescence, Parallax Wave, Enchantress's Presence), Enchanted Evening 5; Sprawl / Wild Growth add mana).
-    duelland::Thresholds EarlyLandThresholds(const GameState&) const override { return { 3, 4 }; }
+    // s11fix-vote item 3b / s12fix-manaland: the early land-drop prune's thresholds, in MANA (DuelBase.h duelland::StandingMana).
+    // PLACEHOLDER values (s12fix-manaland, 2027-01-02) AWAITING THE USER'S NUMBERS:
+    // always make the drop below 3 mana, below 5 unless a land-drop punisher, hold freely from 5.
+    // Utopia Sprawl / Wild Growth count; Enchantress's Presence 3, Opalescence / Parallax Wave / Calming Verse 4, Enchanted
+    // Evening 5.
+    duelland::Thresholds EarlyLandThresholds(const GameState&) const override { return { 3, 5 }; }
     // COLOUR NEED (MTG_DUEL_COLOUR_NEED, default off; ColourNeed.h): EE's fetch targets stay as the ruled prune leaves
     // them (they are searched); NEED only ORDERS them (the parent brief, 2026-12-22: "EE already searches its fetch
     // targets; for EE, NEED/DANGER may only order them").
