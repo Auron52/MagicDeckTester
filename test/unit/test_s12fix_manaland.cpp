@@ -149,12 +149,12 @@ TEST_CASE("s12fix-manaland: the premise compares the CURRENT mana (no drop) to t
     CHECK_FALSE(duelland::EarlyLandOn());   // DEFAULT OFF: it removes lines (A/B + the USER's call)
 }
 
-TEST_CASE("s12fix-manaland: per-deck thresholds (placeholders awaiting the USER) and the generic default")
+TEST_CASE("s12fix-manaland: per-deck thresholds (Stompy / Merfolk / Midrange Burn USER-set 2027-01-02) and the generic default")
 {
     const duelprov::OpponentProfile opp;
     const GameState s = MlState({ "Forest" }, { "Forest" });
     auto th = [&](const auto& prov) { const duelland::Thresholds t = prov.EarlyLandThresholds(s); return std::vector<int>{ t.always, t.ideal }; };
-    CHECK(th(StompyDuel(opp)) == std::vector<int>{ 3, 4 });
+    CHECK(th(StompyDuel(opp)) == std::vector<int>{ 3, 6 });   // USER 2027-01-02: "increasing it to 6 is best"
     CHECK(th(MerfolkDuel(opp)) == std::vector<int>{ 3, 4 });
     CHECK(th(EnchantedEveningDuel(opp)) == std::vector<int>{ 3, 5 });
     CHECK(th(CycloneDuel(opp)) == std::vector<int>{ 4, 6 });

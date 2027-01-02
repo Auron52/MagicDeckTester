@@ -2,6 +2,7 @@
 #include "../HeuristicArm.h"   // heurarm::t_job_name (the ST3 trace names its batch job)
 #include "../../core/EnvFlags.h"
 #include "DeckPrunes.h"
+#include "AggroPrunes.h"
 #include <cstdio>
 // Stompy Surprise duel overrides (see StompyDuel.h). The out-of-line DuelName() anchors the class's vtable in this file.
 
@@ -154,4 +155,37 @@ int StompyDuel::ThreatTier(const GameState& s, int perm_index, const ThreatCtx& 
     if (p.card.IsLand()) { return 1 * T; }
     if (p.card.IsCreature() || p.is_animated) { return 2 * T + std::min(power, 19); }
     return 0;
+}
+
+// ==== spd-pruneaggro (duel/AggroPrunes.h) ===============================================================================
+// The land menu: Turntimber's land face last (MDFC_LAND_LAST). HumanPlayActive / DecisionUnpruned are checked by the
+// land-menu call site (TurnSolver) already; checked again so a census never counts a human menu.
+bool StompyDuel::LandPlayOffered(const GameState& s, int controller, const CardDefinition& def) const
+{
+    if (!DuelBase<StompyProvider>::LandPlayOffered(s, controller, def)) { return false; }
+    const bool on = aggroprune::MdfcLandLastOn();
+    if ((!on && !aggroprune::CensusOn()) || HumanPlayActive() || DecisionUnpruned()) { return true; }
+    const bool offered = aggroprune::MdfcLandFaceOffered(s, controller, def, Opp());
+    if (!offered) { aggroprune::Census("MDFC_LAND_LAST", "Stompy", 1, 0, on); }
+    return offered || !on;
+}
+
+// Natural Order's victims: the sound fold always with its lever (DEFAULT ON), the class prune with its own (DEFAULT OFF).
+void StompyDuel::SacCostVictimShortlist(const GameState& s, const CardDefinition& spell, std::vector<int>& victims) const
+{
+    DuelBase<StompyProvider>::SacCostVictimShortlist(s, spell, victims);
+    const bool fold = aggroprune::StompyNoVictimFoldOn();
+    const bool prune = aggroprune::StompyNoVictimOn();
+    const bool census = aggroprune::CensusOn();
+    if (!fold && !prune && !census) { return; }
+    const int before = static_cast<int>(victims.size());
+    std::vector<int> v = victims;
+    if (aggroprune::NoVictimShortlist(s, v, fold || census, prune || census))
+    {
+        // The census reports the combined would-be shrink; what is applied is what the levers allow.
+        std::vector<int> applied = victims;
+        const bool changed = aggroprune::NoVictimShortlist(s, applied, fold, prune);
+        aggroprune::Census("STOMPY_NO_VICTIM", "natural-order", before, static_cast<int>(v.size()), changed);
+        if (changed) { victims.swap(applied); }
+    }
 }

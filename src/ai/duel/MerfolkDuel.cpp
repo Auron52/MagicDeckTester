@@ -1,6 +1,7 @@
 #include "MerfolkDuel.h"
 #include "../../core/SpellEffects.h"
 #include "DeckPrunes.h"
+#include "AggroPrunes.h"
 // Merfolk duel overrides (see MerfolkDuel.h). The out-of-line DuelName() anchors the class's vtable in this file.
 
 const char* MerfolkDuel::DuelName() const { return "MerfolkDuel"; }
@@ -170,7 +171,25 @@ int MerfolkDuel::Mer4Rank(const GameState& s, int controller, int num) const
     return 0;
 }
 
+// spd-pruneaggro: the order below, then MTG_DUEL_MERFOLK_ISLAND_SHORTLIST (AggroPrunes.h IslandShortlist) on its result.
+static void MerfolkIslandShortlistAfterOrder(const GameState& s, int controller, std::vector<int>& land_numbers)
+{
+    const bool on = aggroprune::MerfolkIslandShortlistOn();
+    if ((!on && !aggroprune::CensusOn()) || HumanPlayActive() || DecisionUnpruned()) { return; }
+    std::vector<int> v = land_numbers;
+    const int before = static_cast<int>(v.size());
+    if (!aggroprune::IslandShortlist(s, controller, v)) { return; }
+    aggroprune::Census("MERFOLK_ISLAND_SHORTLIST", "islandize", before, static_cast<int>(v.size()), on);
+    if (on) { land_numbers.swap(v); }
+}
+
 void MerfolkDuel::IslandizeHostOrder(const GameState& s, int controller, std::vector<int>& land_numbers) const
+{
+    IslandizeHostOrderImpl(s, controller, land_numbers);
+    MerfolkIslandShortlistAfterOrder(s, controller, land_numbers);
+}
+
+void MerfolkDuel::IslandizeHostOrderImpl(const GameState& s, int controller, std::vector<int>& land_numbers) const
 {
     if (land_numbers.size() < 2) { return; }
     const bool mer4 = duelprov::Mer4On();
@@ -192,6 +211,8 @@ void MerfolkDuel::IslandizeHostOrder(const GameState& s, int controller, std::ve
     IslandizeNoOpLast(s, controller, land_numbers);   // s9fix-rules item 6 (DuelBase.h): after MER4, a stable partition
 }
 
+static void MerfolkHexVictimFilter(const duelresp::MenuCtx& c, std::vector<duelresp::Option>& out);
+
 // ==== prunes-deck item 7: AETHER VIAL WINDOWS BY PURPOSE (duel/DeckPrunes.h; MTG_DUEL_VIAL_WINDOWS, DEFAULT OFF) ========
 bool MerfolkDuel::RestrictsCollectedActions() const
 {
@@ -212,6 +233,7 @@ bool MerfolkDuel::CollectedActionAllowed(const GameState& s, const Action& a, bo
 void MerfolkDuel::DuelResponseMenu(const duelresp::MenuCtx& c, std::vector<duelresp::Option>& out) const
 {
     DuelBase<MerfolkProvider>::DuelResponseMenu(c, out);
+    MerfolkHexVictimFilter(c, out);   // spd-pruneaggro (AggroPrunes.h; MTG_DUEL_MERFOLK_HEX_VICTIM, DEFAULT OFF)
     if (!deckprune::VialWindowsOn() || c.human || c.window != duelhook::Window::EndStep) { return; }
     out.erase(std::remove_if(out.begin(), out.end(), [](const duelresp::Option& o)
     {
@@ -224,4 +246,49 @@ void MerfolkDuel::DuelResponseMenu(const duelresp::MenuCtx& c, std::vector<duelr
         if (!face.empty() && fd == nullptr) { return false; }   // an unknown face: keep (never prune on doubt)
         return !deckprune::VialEndStepPutAllowed(*pd, fd, decline);
     }), out.end());
+}
+
+// ==== spd-pruneaggro (duel/AggroPrunes.h) ===============================================================================
+bool MerfolkDuel::LandPlayOffered(const GameState& s, int controller, const CardDefinition& def) const
+{
+    if (!DuelBase<MerfolkProvider>::LandPlayOffered(s, controller, def)) { return false; }
+    const bool on = aggroprune::MdfcLandLastOn();
+    if ((!on && !aggroprune::CensusOn()) || HumanPlayActive() || DecisionUnpruned()) { return true; }
+    const bool offered = aggroprune::MdfcLandFaceOffered(s, controller, def, Opp());
+    if (!offered) { aggroprune::Census("MDFC_LAND_LAST", "Merfolk", 1, 0, on); }
+    return offered || !on;
+}
+
+// The engine calls this in human play too (TurnSolver: "the search and human viewer retain every target"): checked here.
+void MerfolkDuel::CopyCreatureCandidates(const GameState& s, const CardDefinition& def, std::vector<int>& targets) const
+{
+    DuelBase<MerfolkProvider>::CopyCreatureCandidates(s, def, targets);
+    const bool on = aggroprune::MerfolkImageShortlistOn();
+    if ((!on && !aggroprune::CensusOn()) || HumanPlayActive() || DecisionUnpruned()) { return; }
+    std::vector<int> v = targets;
+    const int before = static_cast<int>(v.size());
+    if (!aggroprune::ImageCopyShortlist(s, s.active_player_index, v)) { return; }
+    aggroprune::Census("MERFOLK_IMAGE_SHORTLIST", "copy", before, static_cast<int>(v.size()), on);
+    if (on) { targets.swap(v); }
+}
+
+// Hexcatcher's victims in the response menu (called from DuelResponseMenu after the Vial-window filter).
+static void MerfolkHexVictimFilter(const duelresp::MenuCtx& c, std::vector<duelresp::Option>& out)
+{
+    const bool on = aggroprune::MerfolkHexVictimOn();
+    if ((!on && !aggroprune::CensusOn()) || c.human) { return; }
+    if (c.window == duelhook::Window::AfterAttackers || c.window == duelhook::Window::AfterBlockers) { return; }
+    std::vector<std::string> labels;
+    labels.reserve(out.size());
+    for (const duelresp::Option& o : out) { labels.push_back(o.label); }
+    const std::vector<std::size_t> drops = aggroprune::HexVictimDrops(labels);
+    if (drops.empty()) { return; }
+    aggroprune::Census("MERFOLK_HEX_VICTIM", duelhook::WindowName(c.window), static_cast<int>(out.size()),
+                       static_cast<int>(out.size() - drops.size()), on);
+    if (!on) { return; }
+    std::vector<duelresp::Option> kept;
+    kept.reserve(out.size() - drops.size());
+    for (std::size_t i = 0; i < out.size(); ++i)
+    { if (!std::binary_search(drops.begin(), drops.end(), i)) { kept.push_back(std::move(out[i])); } }
+    out.swap(kept);
 }

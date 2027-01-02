@@ -1275,6 +1275,16 @@ enum Slot : int
     DUEL_CYC_TAKE_FREE,       // MTG_DUEL_CYC_TAKE_FREE  spd-prunecyc P2: Unpredictable Cyclone's free cast of a walk hit is TAKEN (no decline pin) for every creature / replacer hit, reopened when an Ulamog's trigger would have to take our own permanents or a same-name legend of ours is out (CycloneDuel::FreeCastTakeDominated). A LOSSY provider prune: DEFAULT OFF
     EE_FCAST_WAVE_WINDOWS,    // MTG_EE_FCAST_WAVE_WINDOWS  spd-prunecyc P3: the prunes-ee Wave-windows rule (MTG_EE_WAVE_WINDOWS) applied ONLY inside forecast games (EE as the opponent model the other side forecasts). A LOSSY prune of the forecast model: DEFAULT OFF
     DUEL_CYC_SELF_REMAND,     // MTG_DUEL_CYC_SELF_REMAND  spd-remand (docs/design/duel-spd-remand.md; USER 2027-01-02 "I would probably prune unnecessary uses of remand on your own cards ... The top one would be remanding cyclers when they are cast by Cyclone"): Cyclone's provider refuses every Remand aimed at its OWN spell (hand-cast rider, Remand on Remand, Remand-only cast, take-and-Remand of a walk hit) except a Cyclone walk hit that is a draw cycler and not a surplus Cyclone (CycloneDuel::AdmitRemandRider / AdmitRemandOnRemand / AdmitRemandOnFreeCast). A LOSSY provider prune: DEFAULT OFF until census + A/B + DPE + the USER
+    DUEL_MBURN_BLAZE_SHORTLIST,    // MTG_DUEL_MBURN_BLAZE_SHORTLIST  spd-pruneaggro (USER 01-02 "as many prunes as we can"; item 10's Blaze reading): Searing Blaze's creature target keeps the best 1-damage kill, the best 3-damage kill (landfall possible) and the most valuable creature (duel/AggroPrunes.h). LOSSY: DEFAULT OFF
+    DUEL_MBURN_MOUNTAIN_FIRST,     // MTG_DUEL_MBURN_MOUNTAIN_FIRST  spd-pruneaggro: item 11's Mountain-over-Fiery-Islet order on every drop (below 4 lands, or always vs nonbasic hate). LOSSY: DEFAULT OFF
+    DUEL_MBURN_WINDOW_MUSTKILL,    // MTG_DUEL_MBURN_WINDOW_MUSTKILL  spd-pruneaggro: item 10's face-first rule in Midrange Burn's END-STEP response menu (combat windows untouched). LOSSY: DEFAULT OFF
+    DUEL_MDFC_LAND_LAST,           // MTG_DUEL_MDFC_LAND_LAST  spd-pruneaggro (USER 01-02 order canonicalisation): Stompy / Merfolk do not play an MDFC's land face while another untapped-capable land is in hand (reopen: 2+ copies, hand disruption). LOSSY: DEFAULT OFF
+    DUEL_MERFOLK_ISLAND_SHORTLIST, // MTG_DUEL_MERFOLK_ISLAND_SHORTLIST  spd-pruneaggro: Spreading Seas / kicked Tide Shaper land target: the first two opposing non-Island lands of the deck's order + Aura hosts. LOSSY: DEFAULT OFF
+    DUEL_MERFOLK_IMAGE_SHORTLIST,  // MTG_DUEL_MERFOLK_IMAGE_SHORTLIST  spd-pruneaggro: Phantasmal Image copies our best lord, our best ETB creature or the best opposing body only. LOSSY: DEFAULT OFF
+    DUEL_MERFOLK_HEX_VICTIM,       // MTG_DUEL_MERFOLK_HEX_VICTIM  spd-pruneaggro: Vodalian Hexcatcher's response sacrifices one of the two least valuable Merfolk per counter target (combat windows untouched). LOSSY: DEFAULT OFF
+    DUEL_STOMPY_NO_VICTIM_FOLD,    // MTG_DUEL_STOMPY_NO_VICTIM_FOLD  spd-pruneaggro: Natural Order's victims -- functionally identical one-drop elves (Llanowar / Fyndhorn / Elvish Mystic) in field-identical state are ONE victim. SOUND identity fold: DEFAULT ON; =0 -> one per name
+    DUEL_MBURN_FIREBLAST_HOLD,     // MTG_DUEL_MBURN_FIREBLAST_HOLD  spd-pruneaggro (USER 2027-01-02 ~13:20Z "holding fireblast until we project lethal or to avoid control effects stopping it"): Fireblast's casts are not offered unless the optimistic projection is lethal, a counter deck is tapped out / empty-handed, a discard deck holds a card, or a must-kill creature dies to it (duel/AggroPrunes.h). LOSSY: DEFAULT OFF
+    DUEL_STOMPY_NO_VICTIM,         // MTG_DUEL_STOMPY_NO_VICTIM  spd-pruneaggro: Natural Order sacrifices only from the cheapest class (mana value <= 1 or a token) while one exists. LOSSY: DEFAULT OFF
     COUNT
 };
 
@@ -2494,6 +2504,16 @@ inline const char* Name(int slot)
         "MTG_DUEL_CYC_TAKE_FREE",
         "MTG_EE_FCAST_WAVE_WINDOWS",
         "MTG_DUEL_CYC_SELF_REMAND",
+        "MTG_DUEL_MBURN_BLAZE_SHORTLIST",
+        "MTG_DUEL_MBURN_MOUNTAIN_FIRST",
+        "MTG_DUEL_MBURN_WINDOW_MUSTKILL",
+        "MTG_DUEL_MDFC_LAND_LAST",
+        "MTG_DUEL_MERFOLK_ISLAND_SHORTLIST",
+        "MTG_DUEL_MERFOLK_IMAGE_SHORTLIST",
+        "MTG_DUEL_MERFOLK_HEX_VICTIM",
+        "MTG_DUEL_STOMPY_NO_VICTIM_FOLD",
+        "MTG_DUEL_MBURN_FIREBLAST_HOLD",
+        "MTG_DUEL_STOMPY_NO_VICTIM",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

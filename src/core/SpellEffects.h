@@ -26143,6 +26143,32 @@ inline std::vector<FixedBurnPin> FixedBurnCandidates(const GameState& s, int cas
                 { return pin.paired_controller == caster; }), out.end());
             }
         }
+        // spd-pruneaggro (DecisionProvider::MultiBurnCreatureShortlist; Midrange Burn's MTG_DUEL_MBURN_BLAZE_SHORTLIST):
+        // the provider may narrow the OPPOSING creatures a paired burn takes; every pin pairing a kept creature stays
+        // (each with every player / walker target). Never in human play, unpruned, or on the all-legal check.
+        if (!all_legal && !HumanPlayActive() && !DecisionUnpruned(UnprunedGate::FixedBurnTarget))
+        {
+            std::vector<int> opp_creatures;
+            for (const FixedBurnPin& pin : out)
+            {
+                if (pin.paired_controller == caster || pin.second <= 0) { continue; }
+                if (std::find(opp_creatures.begin(), opp_creatures.end(), pin.second) == opp_creatures.end())
+                { opp_creatures.push_back(pin.second); }
+            }
+            if (opp_creatures.size() > 1)
+            {
+                std::vector<int> kept = opp_creatures;
+                ResolveProvider(s).MultiBurnCreatureShortlist(s, caster, d, kept);
+                if (!kept.empty() && kept.size() < opp_creatures.size())
+                {
+                    out.erase(std::remove_if(out.begin(), out.end(), [&](const FixedBurnPin& pin)
+                    {
+                        return pin.paired_controller != caster && pin.second > 0
+                            && std::find(kept.begin(), kept.end(), pin.second) == kept.end();
+                    }), out.end());
+                }
+            }
+        }
     }
     else if (FixedBurnCreatureOnly(d))
     {
