@@ -263,12 +263,44 @@ void ResampleOpponentHidden(GameState& s, int k)
 }
 
 // ---- the executor's real-hand scope ---------------------------------------------------------------------------------
+// 8 RACK STAGE 2 A2 (docs/design/duel-stage2-8rack.md; MTG_DUEL_REAL_HAND_REFRESH, DEFAULT ON: a correctness fix). The
+// real copy (t_opp_real_hand) is taken at the START of the active side's turn (DuelRunner: y_real_hand; DuelSplit:
+// YBrief::real_hand) and the owner's own state is not touched until that turn ends. A card the owner took out of its
+// hand DURING the turn -- a response cast from hand (a counterspell, Brainstorm, Force of Vigor cast or pitched), an
+// Aether Vial put, a cycled card -- is already in the active side's REAL state as the owner's public card, under the same
+// projection number, while the copy still lists it. The scope then installed it as a hand card a second time (and took
+// a same-named card out of the hidden pool for it): the pick could name a card that is gone (LDF-DISCARD-MISSING in the
+// owner's process) and the hand count was one too many. THE FIX: before installing, drop from the copy every card whose
+// number is on the battlefield, on the stack (a spell), in exile or in a graveyard of this state -- a card cannot be in
+// two zones, so this is exact, and it reads only public zones (no hidden information enters). NOT covered (documented
+// residual): cards the owner DREW in response (they are in its real hand, but only the owner's process knows which).
+bool RealHandRefreshOn()
+{
+    static const bool v = EnvOn("MTG_DUEL_REAL_HAND_REFRESH", true);
+    return v;
+}
+int PruneDepartedRealHand(const GameState& s, std::vector<Card>& real)
+{
+    auto elsewhere = [&](int n)
+    {
+        if (FindOnBfZ(s, n) >= 0 || InCardsZ(s.exile, n)) { return true; }
+        for (const Player& p : s.players) { if (InCardsZ(p.graveyard, n)) { return true; } }
+        for (const StackEntry& e : s.stack)
+        { if (e.type == StackEntry::EntryType::Spell && !e.is_copy && e.source.m_number == n) { return true; } }
+        return false;
+    };
+    const std::size_t before = real.size();
+    real.erase(std::remove_if(real.begin(), real.end(), [&](const Card& c) { return elsewhere(c.m_number); }), real.end());
+    return static_cast<int>(before - real.size());
+}
+
 RealHandScope::RealHandScope(GameState& s, bool revealed)
 {
     if (t_opp_real_hand == nullptr || (s.duel_send_zones & kZoneRecvHand) == 0 || &s != g_duel_life_real) { return; }
     s_ = &s;
     active_ = true;
     revealed_ = revealed;
+    if (RealHandRefreshOn()) { (void)PruneDepartedRealHand(s, *t_opp_real_hand); }   // A2 (see PruneDepartedRealHand)
     Player& opp = s.players[1];
     // Everything players[1] holds hidden here (the sample + the unseen pool) is, as a multiset, the real hand + the real
     // library: take the real hand's cards out of it BY NAME (one each) and the rest is the real library's multiset.

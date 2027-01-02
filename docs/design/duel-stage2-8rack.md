@@ -28,7 +28,10 @@ hole; *missing* = not there; *wrong* = it does the wrong thing today.
 - **The hidden-hand audit (section 5):** non-clairvoyance holds with NC on (the default). Three real defects, none
   clairvoyant: the real Thoughtseize pick is valued on K=1 (USER floor is K>=8); the real hand used for the pick is the
   turn-start copy, never refreshed after an in-turn response; after an owner-choice discard our state keeps the model's
-  card, not the one the owner shed. All three are cross-deck; none is coded here.
+  card, not the one the owner shed. All three are cross-deck. **Round 2 (section 6b) codes all three, default ON**
+  (A1 `MTG_DUEL_PICK_K`, A2 `MTG_DUEL_REAL_HAND_REFRESH`, A3-sync `MTG_DUEL_OWNER_SYNC`).
+- **Integration defaults (set by the coordinator, 2027-01-02):** B1, B3, B4 and the lock pieces go ON; the pick-order
+  tables stay OFF (discard orders are USER-owned).
 
 ## 2. Card table (main deck; the sideboard is game 1 only, see Q8)
 
@@ -117,7 +120,7 @@ Path read: `ArmCrossSide` -> `FillZoneView` / `Project` -> `nck::RootKey` -> `Re
    under `g_duel_life_real` at an executor resolution; a reveal keeps it, otherwise it is resampled. I found no read of
    the real hand outside that scope. With NC OFF the forecast's `det_hand` is a shuffle that ignores reveals, so H2's
    alignment falls back: not clairvoyant, just weaker.
-5. **Defects (not clairvoyance; not coded):**
+5. **Defects (not clairvoyance; A1, A2, A3-sync coded in round 2, section 6b):**
    - **A1, K=1 real pick.** `BlindChooseOutcome` forces K=1 when `t_nowin_tiebreak` is set, and the duel pick sets
      it. The real Thoughtseize pick is therefore valued on ONE world, against the USER's K>=8 floor. Fix: K worlds,
      graded no-win aggregation. Cost: n distinct picks x K searches (+ H3 replays); needs a measurement against the
@@ -151,23 +154,60 @@ Unit tests (`test/unit/test_8rack_stage2.cpp`, registered in `CMakeLists.txt`): 
 ApplyZoneMsg with and without Sol Ring; P1 tables are real cards with no duplicates, Cyclone order, E2 / E3 / E4, lock
 pieces. Not compiled past `-fsyntax-only`, not run.
 
+## 6b. Round 2: A2, A3-sync, A1 (coded, default ON: correctness / the USER's K floor)
+
+| Item | Flag (default) | What | Code | Test |
+|---|---|---|---|---|
+| A2 | `MTG_DUEL_REAL_HAND_REFRESH` (ON) | Before `RealHandScope` installs the real hand, `PruneDepartedRealHand` drops every card of the turn-start copy whose number is now on the battlefield, on the stack as a non-copy spell, in exile or in a graveyard of the real state (the owner responded from hand: a Vial put, a counter, Brainstorm, a Force pitch). A card cannot be in two zones, so the test is exact, and it reads public zones only. | `DuelZoneWire.cpp` PruneDepartedRealHand / RealHandScope ctor | 2 cases: the four departure zones + a copy that must not count; the scope installs `{Silvergill}`, not `{Lord, Silvergill}`, and the hidden multiset stays intact |
+| A3-sync | `MTG_DUEL_OWNER_SYNC` (ON) | At the real resolution of an owner-choice discard (Raven's Crime, Wrench Mind, Liliana +1, Syphon Mind), when the driver installed the OWNER's discard policy (`oppdiscard::t_owner_policy`: its provider, required pieces, card scores, protection scope, copied from its state on the driver thread), the resolution opens the real-hand scope, discards the owner's own pick from its real hand (the unless-artifact branch with `MTG_DUEL_OWNER_ART_ALT`), and closes it: exact Discard ops (kind 1) instead of DiscardOwner, the rest re-sampled. Both states agree for the rest of the turn. Installed in-process for an engine owner only; a human owner and the process split keep the DiscardOwner route (residual, below). | `OpponentDiscard.h` OwnerPolicy / OwnerSyncedDiscard; `DuelRunner.cpp` install beside `t_opp_real_hand` + the thread-context copy | Raven's Crime discards a REAL card with an exact op and sheds it from the copy; Wrench Mind with Sol Ring (1 card when B3 is on, 2 real cards otherwise); no policy = the old model route on the sample |
+| A1 | `MTG_DUEL_PICK_K` (ON) | `BlindChooseOutcome` no longer forces K=1 for the duel hidden-hand pick: it takes the side's K (`nck::t_k`, default 8, cap 16). The revealed hand is known, so every sample view keeps it; worlds differ only in what is hidden (libraries, forecast k). The no-win tie-break aggregates over all K samples: `nck::RankSumCost` (per sample, each option's rank by its graded tie-break, summed), not sample 0 alone. The pick order is otherwise `nck::Pick`'s: samples won first (win%), then summed win turn, later death, the rank sum, the option order. | `AIEngine.cpp` BlindChooseOutcome; `NcK.h` RankSumCost | rank sum = the old rank on one sample; a 3-sample case with won / dead sentinels |
+
+**A1 cost per real pick (estimate, not measured).** Let D = distinct eligible names in the revealed hand after the
+identity fold (`MTG_DUEL_OUTCOME_DUP_FOLD`; typically 3-6), B = the side's decision budget per search (the hidden-hand
+manifests use `budget_ms` 20). Each option on each sample runs `FullSearchLineHybrid`, plus a `SolveWithLookahead` with
+a fresh budget when it finds no win (the usual case for a discard at turns 1-3). So:
+
+- before: D x 1 x 2 x B = 5 x 2 x 20 ms = **0.2 s**;
+- with K=8: D x 8 x 2 x B = 5 x 8 x 2 x 20 ms = **1.6 s** (D=6: 1.9 s; K escalated to 16: 3.8 s).
+
+That is within the ~5 s median target only if a turn holds one such pick, and far from the 60 s ceiling. What can
+break the estimate: a search overrunning its budget (the forecast replays and H3 counterfactuals inside each lookahead
+are charged to it, but overrun is possible), and `BlindValueFrom`'s fresh no-win budget doubling B. If the measurement
+comes back high, `MTG_DUEL_OUTCOME_POOL` (default OFF) already caps the n x K searches in one pool; use it rather than
+cut K (USER: never fewer worlds as a speed lever).
+
+**The repro to measure it:** one job of the `build/scratch/bigq/hiddenhand_on` shape with 8 Rack as side A against
+Stompy (`nc` on, `a_nc_k` 8, `budget_ms` 20, `a_turn_budget_ms` 100, `log` true; e.g. seed 10300001 / game_index 7300),
+run twice, `MTG_DUEL_PICK_K=0` and `=1`, both with `MTG_BLIND_TRACE=1` and `MTG_PGO=0`. Read the `[blind-outcome] ...
+K=` lines at the Thoughtseize / Inquisition resolutions (n, K, pick) and the per-move wall in the game log; the delta
+between the arms at those moves is the cost. Pick a seed where 8 Rack casts a discard spell on turn 1-2 (most keeps
+hold one: 7 of 60 cards are Thoughtseize / Inquisition).
+
+**Residuals (not coded):**
+- A2: cards the owner DREW in response (Brainstorm in our turn) are in its real hand but not in our copy; only the
+  owner's process knows them. Needs the synchronous owner query (the A7 shape).
+- A3-sync: the process split and a human owner keep the DiscardOwner route (and its one-turn staleness). The split
+  needs the owner query over the wire (`t_defender_pick`'s precedent).
+- A2 assumes a response cast into the real state carries the owner card's projection number; a window that
+  materialises a response under another number is not pruned (fails safe: the old behaviour). Check in review (R-A2).
+
 ## 7. What remains, in order
 
-1. **A1, K>=8 for the real reveal-and-pick** (cross-deck: any hand-discard deck). Measure cost first.
-2. **A2, refresh the real hand after an in-turn opponent response** (cross-deck: hidden-hand owner).
-3. **A3, FC-HAND: the Rack clock beyond the next upkeep.** Add `ForecastTurn::hand_end`; at the end of the
+1. ~~A1~~, ~~A2~~, ~~A3-sync~~: coded in round 2 (6b). Next: measure A1 with the repro above.
+2. **A3, FC-HAND: the Rack clock beyond the next upkeep.** Add `ForecastTurn::hand_end`; at the end of the
    `LookaheadOpponentCombat` wrapper, size `players[1].hand` to it. **Pitfall:** H3 compares the hand to `det_hand`
    every round, so a naive resize creates bogus destination 6/7 counterfactual replays. Either diff against the
    previous round's expected hand (`hand_end[k-2]`), or keep a separate GameState delta that only `PkuHandCount`
    reads. The second is smaller and cannot disturb H3.
-4. **A4, Bridge in the damage estimates** (`OpponentVisibleDamageThisTurn`, `BeginCombatProjectedDamage`; R1/S3).
+3. **A4, Bridge in the damage estimates** (`OpponentVisibleDamageThisTurn`, `BeginCombatProjectedDamage`; R1/S3).
    Today these over-count the opponent's attack under our Bridge, so our lookahead fears damage that cannot come.
-5. **A5, G4a: the projected opponent attack can attack our planeswalker** (cross-deck: Midrange Burn's Chandra,
+4. **A5, G4a: the projected opponent attack can attack our planeswalker** (cross-deck: Midrange Burn's Chandra,
    White Knights' Basri are the same code).
-6. **A6, Pack Rat / Mutavault off-turn windows:** a second end-step activation, an after-attackers row, Mutavault
+5. **A6, Pack Rat / Mutavault off-turn windows:** a second end-step activation, an after-attackers row, Mutavault
    animate-to-block (G5).
-7. **A7, owner-choice synchronous query** (A3-sync in section 5; cross-deck with LDF-OWNER-DISCARD).
-8. **A8, Sublime Epiphany's ability counter** (counter a Rack trigger / Liliana activation; cross-deck, Delver owner).
+6. **A7, owner-choice synchronous query for the split / human owner and for in-response draws** (A3-sync covers the
+   in-process engine owner; cross-deck with LDF-OWNER-DISCARD).
+7. **A8, Sublime Epiphany's ability counter** (counter a Rack trigger / Liliana activation; cross-deck, Delver owner).
 
 ## 8. Cross-deck items
 
@@ -176,8 +216,9 @@ pieces. Not compiled past `-fsyntax-only`, not run.
 | B1 hand-zone send for an own-hand reader | yes | hidden-hand / zone-wire owner to review (the `ZoneSendsOwnOf` hook is general: any future own-hand-count card adds a line) |
 | B3 DiscardOwner alt bit | yes | zone-wire owner (wire format change: bit 0x4000 in the recorded count; `number` field of DiscardOwner) |
 | B4 owner model provider | yes | SpellEffects / discard owner |
-| A1 K>=8 real pick | no | hidden-hand owner (+ speed owner for the 60 s cap) |
-| A2 stale real hand | no | hidden-hand owner |
+| A1 K>=8 real pick | yes (round 2) | hidden-hand owner to review; speed owner to measure (repro in 6b) |
+| A2 stale real hand | yes (round 2) | hidden-hand owner to review |
+| A3-sync owner choice in-process | yes (round 2) | hidden-hand owner to review (owner-policy copy in DuelRunner) |
 | A3 FC-HAND | no | forecast owner |
 | A5 walker attacks (G4a) | no | projected-combat owner (Burn, White Knights care too) |
 | A7 owner query | no | hidden-hand owner |
@@ -187,6 +228,8 @@ pieces. Not compiled past `-fsyntax-only`, not run.
 
 For each pairing, read a few games' logs for these (game 1, no sideboard):
 
+- **R-A2:** a response cast from hand in our turn (a counter, a Vial put) appears in our real state under the owner
+  card's projection number (A2's prune keys on it).
 - **All:** the opponent's declared attackers under our Bridge match `power <= our hand size` (needs B1 on; with it
   off, expect NO attacks at all, which is the defect). Each Thoughtseize's real pick is in the real hand
   (no `LDF-DISCARD-MISSING`). Rack / Affliction damage at their upkeep equals max(0, 3 - hand) / 3 if hand <= 1.
@@ -212,7 +255,11 @@ For each pairing, read a few games' logs for these (game 1, no sideboard):
   defect). Check in the opponent's real state and in its forecast.
 - **F2 Vial in response to Thoughtseize.** Merfolk with Aether Vial on 2 and Lord of Atlantis + Silvergill Adept in
   hand; 8 Rack casts Thoughtseize, Merfolk Vials in the Lord. The resolution's pick must come from the CURRENT hand
-  (Silvergill), not the turn-start copy (A2 today: expect a phantom Lord pick or LDF-DISCARD-MISSING).
+  (Silvergill), not the turn-start copy. With A2 on: no Lord among the pick options, no LDF-DISCARD-MISSING. With
+  `MTG_DUEL_REAL_HAND_REFRESH=0`: the old phantom Lord.
+- **F2b Raven's Crime, owner sync.** 8 Rack casts Raven's Crime into a 3-card Merfolk hand; with A3-sync on, the log's
+  "the owner's choice" card must be the card Merfolk's own state loses at the turn's Apply (one Discard op, no
+  DiscardOwner), and 8 Rack's graveyard view of Merfolk must match Merfolk's graveyard for the rest of the turn.
 - **F3 Wrench Mind vs Medallion.** Delver holds Sapphire Medallion + two instants. With B3 on, Delver may discard
   the Medallion alone; both processes must agree on the one card discarded.
 - (Extra, when A3 lands) **F4 Rack vs a dumped hand:** Burn at 3 cards casts two spells in its turn; the lookahead must
@@ -228,8 +275,9 @@ For each pairing, read a few games' logs for these (game 1, no sideboard):
 - **Q3 Early-land thresholds {3, 4} mana** (8R-S4). Default: {3, 4}; inert while the shared prune is off.
 - **Q4 B1 (Bridge cap in the opponent's process) default ON at integration?** It is a correctness fix and will make
   8 Rack's numbers worse (the opponent will attack). Default: recommend ON; OFF on this branch per IDEAS-BRIEF.
-- **Q5 K for the real reveal-and-pick (A1).** K=8 (your floor) costs n picks x 8 searches at each real Thoughtseize.
-  Default: K=8, measured against the 60 s cap before it is turned on.
+- **Q5 K for the real reveal-and-pick (A1).** Coded at the side's K (8; up to 16 under escalation), default ON.
+  Estimated 1.6 s per pick (6b); not measured. Default: stays ON; if measured high, pool the searches
+  (`MTG_DUEL_OUTCOME_POOL`) rather than lower K.
 - **Q6 Lock-piece classification ON?** It makes EE's Force of Vigor and Stompy's Terastodon value our Rack / Bridge /
   Affliction. Default: ON at integration (a classification, not a prune).
 - **Q7 Sublime Epiphany / Stifle-type ability counters (A8):** a cross-deck item; default: Delver's owner takes it.

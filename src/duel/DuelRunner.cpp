@@ -8529,6 +8529,15 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 nck::t_sample_ctx = &nck_ctx;
                 nck::t_view_sample = &ResampleOpponentHidden;   // W3-LDF: no-op without a zone-view hand
                 t_opp_real_hand = y_real_hand_on ? &y_real_hand : nullptr;   // W3-LDF (RealHandScope)
+                // 8 RACK STAGE 2 A3-sync (OpponentDiscard.h OwnerSyncedDiscard; MTG_DUEL_OWNER_SYNC): Y's own discard policy,
+                // so an owner-choice discard in X's real turn is Y's choice on Y's real hand. An engine Y only (a human Y
+                // keeps the DiscardOwner route: its own prompt in its own process). Copied here, as y_real_hand is.
+                oppdiscard::OwnerPolicy y_owner_policy;
+                y_owner_policy.provider = Y.st.m_provider;
+                y_owner_policy.pieces = Y.st.m_required_pieces;
+                y_owner_policy.scores = Y.st.m_card_scores;
+                y_owner_policy.protect = Y.st.m_discard_protect;
+                oppdiscard::t_owner_policy = (y_real_hand_on && Y.cfg->human == nullptr) ? &y_owner_policy : nullptr;
                 // duel-parworlds (DuelParWorlds.h; MTG_DUEL_PAR_WORLDS, DEFAULT 0 = sequential): the lane hooks and the
                 // main forecasts' parallel prefetch, for this real turn only.
                 if (parworlds::Mode()) { TurnSolver::SetPlanPoolPerThreadShare(parworlds::kPlanShare); }   // first set wins
@@ -8557,6 +8566,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
                     X.census_tally.EndTurn();
                 }
                 t_opp_real_hand = nullptr;
+                oppdiscard::t_owner_policy = nullptr;
                 parworlds::t_hooks = nullptr;
                 nck::t_view_sample = nullptr;
                 nck::t_k = 1;
@@ -9068,6 +9078,7 @@ struct ParWorldsCap
     bool leaf_mana = false, leaf_heal = false; int leaf_clock_horizon = -1;
     const LeafBurn* leaf_burn = nullptr; const std::vector<LeafWave>* leaf_waves = nullptr;
     std::vector<Card>* opp_real_hand = nullptr; void (*zone_gap)(const char*) = nullptr;
+    const oppdiscard::OwnerPolicy* owner_policy = nullptr;   // 8 Rack stage 2 A3-sync
     int nck_k = 1; nck::SampleFn sample = nullptr; void* sample_ctx = nullptr; nck::ViewSampleFn view_sample = nullptr;
     int la_trace_k = -1;
     RespCtx* resp = nullptr; ReplayRec* rec = nullptr; AnnihCtx* annih = nullptr; AnnihCtx* zn = nullptr;
@@ -9122,6 +9133,7 @@ std::shared_ptr<void> ParWorldsCapture()
     c->sw = DuelSwitches::Read();
     c->leaf_mana = t_leaf_mana; c->leaf_heal = t_leaf_heal; c->leaf_clock_horizon = t_leaf_clock_horizon;
     c->leaf_burn = t_leaf_burn; c->leaf_waves = t_leaf_waves; c->opp_real_hand = t_opp_real_hand; c->zone_gap = t_zone_gap;
+    c->owner_policy = oppdiscard::t_owner_policy;
     c->nck_k = nck::t_k; c->sample = nck::t_sample; c->sample_ctx = nck::t_sample_ctx; c->view_sample = nck::t_view_sample;
     c->la_trace_k = t_la_trace_k;
     c->resp = t_resp; c->rec = t_rec; c->annih = t_annih; c->zn = t_zn; c->human_devil = t_human_devil;
@@ -9164,6 +9176,7 @@ void ParWorldsInstall(const void* p)
     c.sw.Install();
     t_leaf_mana = c.leaf_mana; t_leaf_heal = c.leaf_heal; t_leaf_clock_horizon = c.leaf_clock_horizon;
     t_leaf_burn = c.leaf_burn; t_leaf_waves = c.leaf_waves; t_opp_real_hand = c.opp_real_hand; t_zone_gap = c.zone_gap;
+    oppdiscard::t_owner_policy = c.owner_policy;
     nck::t_k = c.nck_k; nck::t_sample = c.sample; nck::t_sample_ctx = c.sample_ctx; nck::t_view_sample = c.view_sample;
     t_la_trace_k = c.la_trace_k;
     t_resp = c.resp; t_rec = c.rec; t_annih = c.annih; t_zn = c.zn; t_human_devil = c.human_devil;
