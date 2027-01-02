@@ -197,7 +197,7 @@ TEST_CASE("Stage2 Delver C1: end step -- decline (a flash 5/6) and the non-count
     CHECK(D2OnBattlefield(h, 11));
     CHECK(h.players[0].hand.size() == hand0 + 1);   // the recast's draw
     CHECK_FALSE(D2InZone(h.players[0].graveyard, 14));
-    CHECK(D2InZone(h.players[0].exile, 14));        // Gearhulk's rider: exiled, not to the graveyard
+    CHECK(D2InZone(h.exile, 14));        // Gearhulk's rider: exiled, not to the graveyard
     REQUIRE(ty->resolve);
     GameState x2 = X;
     ty->resolve(x2);
@@ -234,7 +234,7 @@ TEST_CASE("Stage2 Delver C1: after-cast -- the counter recasts only (Counterspel
     cs->pay(g);
     cs->resolve_own(g);
     CHECK(D2OnBattlefield(g, 11));
-    CHECK(D2InZone(g.players[0].exile, 13));   // the recast Counterspell is exiled
+    CHECK(D2InZone(g.exile, 13));   // the recast Counterspell is exiled
     CHECK(D2InZone(g.players[0].graveyard, 14));   // Cryptic untouched
 }
 

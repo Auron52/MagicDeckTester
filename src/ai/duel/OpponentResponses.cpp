@@ -4359,7 +4359,7 @@ void GearhulkFlashOptions(const duelresp::MenuCtx& c, const std::vector<int>& un
                 }
                 if (!g.stack.empty()) { ResolveOwnStack(g); }
                 if (own_draw > 0) { TrickDraw(g, 0, own_draw); }
-                g.players[0].exile.push_back(rc);   // "If that spell would be put into your graveyard, exile it instead."
+                g.exile.push_back(rc);   // "If that spell would be put into your graveyard, exile it instead."
                 (void)SbaKillDeadCreatures(g, "duel response (own state)");
             };
             GameState resolved = after;
