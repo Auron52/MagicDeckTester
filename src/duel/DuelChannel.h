@@ -1063,6 +1063,12 @@ struct ForecastTurn
     // round back). Never nested: an extra turn's own extra turns are appended here. Not reacted to by our reaction axis
     // (W3-HOLD: their spells carry no events for a counter; a stated approximation) and not counterfactual-replayed by H5.
     std::vector<ForecastTurn> extra;
+    // READ-SIDE FIDELITY AUDIT (duel/FcFidelity.h; MTG_DUEL_FC_FID, DEFAULT OFF, print only): the forecast game's own
+    // combat damage to us this turn (its rule blocks; CaptureHook's figure, which `burn` excludes), and -- recorded only
+    // with the audit on -- our card numbers of our untapped creatures at its first combat. Nothing in play reads either.
+    int combat_dmg = 0;
+    std::vector<int> fid_blockers;
+    bool fid_rule = false;   // its combat was blocked by the rule (GameState::ctrl_block != 0), else unblocked
 };
 // HOLD-TIE FIX: the cast recorder's baseline on the FORECAST side's state `s` (player 0 = the forecast side): our
 // permanents there (player 1's projections: number, tapped) and our cards its sources hold in linked exile (number,

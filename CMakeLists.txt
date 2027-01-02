@@ -583,6 +583,7 @@ add_executable(mtg-test
     test/unit/test_s12fix_cf.cpp  # s12fix-cf: addition prefix resume (MTG_DUEL_FC_ADD_RESUME), permissive CF allowance (MTG_DUEL_CF_ALLOW)
     test/unit/test_s12fix_budget.cpp  # s12fix-budget: forecast resume carries the FIT R (MTG_DUEL_FC_CARRY_LEARNED), FIT reuses the calibration's d1 pass (MTG_FIT_CAL_REUSE)
     test/unit/test_s12fix_fullresume.cpp  # s12fix-fullresume: forecast snapshots carry the whole per-game state (MTG_DUEL_FC_FULL_RESUME); resumed == default forecast
+    test/unit/test_fcfid.cpp  # fcfid: the read-side fidelity audit's classifier (MTG_DUEL_FC_FID, print only)
     test/unit/test_s12fix_tiefix.cpp  # s12fix-tiefix: Stompy threat tiers (removal order), land-swap twin fixture (S11__MBurn__EE__00 seq 31)
     test/unit/test_s12fix_fitr.cpp  # s12fix-fitr: forecast games carry the FIT R across half-turns instead of recalibrating (MTG_DUEL_FC_R_CARRY, OFF; _VERIFY)
     test/unit/test_idea_quality_fov.cpp  # idea-quality: pitched Force at a 0-counter Vial needs a majority of the K worlds (MTG_DUEL_FOV_VIAL0_MAJORITY, OFF)
