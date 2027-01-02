@@ -593,6 +593,7 @@ add_executable(mtg-test
     test/unit/test_s12fix_calzero.cpp  # s12fix-calzero: an exhausted FIT R calibration does not pay its rollout half twice (MTG_FIT_CAL_ZERO, OFF)
     test/unit/test_idea_mburn.cpp  # idea-mburn: W1 landfall window hold (OFF), R1 re-entry stop (ON), A window own-turn price (OFF), B no-win land keep (OFF)
     test/unit/test_idea_reuse.cpp  # idea-reuse: the copy fold of addition counterfactual sets (MTG_DUEL_CF_COPY_FOLD, OFF; _VERIFY)
+    test/unit/test_spd_latency.cpp  # spd-latency: the world line cache's frozen read (MTG_DUEL_WORLD_LINE_CACHE, OFF; _VERIFY)
     test/unit/test_idea_cyclone.cpp  # idea-cyclone: cycler conservation tie order (MTG_NCK_CYCLER_CONSERVE, OFF): conservable cycles, hold twins, rival, bound mask
     test/unit/test_s9fix_suspend.cpp  # s9fix-suspend: the upkeep suspended-burn / rebound nodes vote over the duel's K samples (MTG_DUEL_SUSPEND_KVOTE)
     test/unit/test_s10fix_exec.cpp  # s10fix-exec: breakpoint = phase re-search on a blind duel real turn, clean-loop tutor arm, SWL pass 0 never rolled back

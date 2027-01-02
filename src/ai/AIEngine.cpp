@@ -5928,6 +5928,10 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     // duel-cfcost (duel/DuelCfPrefetch.h; MTG_DUEL_CF_PREFETCH, DEFAULT ON with the speculative stage 1): the
                     // vote's prefetch pool and the dry twins that feed it (a discarded set of lanes, joined first), and each
                     // world's "its own search is done" mark (a twin stops between passes once its world's search returned).
+                    // MTG_DUEL_WORLD_LINE_CACHE (DEFAULT OFF; TurnSolver.h "THE WORLD LINE CACHE"): this vote's per-world frozen
+                    // copies of the stage-1 game line caches, read by each world's later searches (cell_search, the completeness
+                    // rounds). Declared BEFORE cf_twin so it outlives every dry-twin task (they copy cell_search, which reads it).
+                    std::shared_ptr<TurnSolver::WorldLineCache> wlc;
                     std::shared_ptr<duel::cfpf::Pool> cf_pool;
                     std::optional<parworlds::Lanes> cf_twin;
                     std::unique_ptr<std::atomic<int>[]> cf_done;
@@ -5952,6 +5956,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     std::vector<TurnSolver::SearchLine> spec_lines;
                     std::vector<int> spec_depths, spec_fdepth;
                     std::vector<nck::RootTopCapture> spec_tops;   // int13k (s11fix-vote item 1)
+                    std::vector<std::shared_ptr<const TurnSolver::GlcSnapshot>> spec_glc;   // MTG_DUEL_WORLD_LINE_CACHE: world k's stage-1 snapshot
                     bool spec = false;
                     auto make_pw_task = [this](const PwCtx& x, std::function<void()> body) -> std::function<void()>
                     {
@@ -5974,7 +5979,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     // Stage 1 of worlds 1..K-1 on the lanes, into the given vectors (index k).
                     auto post_stage1 = [&](const PwCtx& x, std::vector<GameState>& vs, std::vector<TurnSolver::SearchLine>& ls,
                                            std::vector<int>& ds, std::vector<int>& fs,
-                                           std::vector<nck::RootTopCapture>& ts)   // int13k: each world's top root option (s11fix-vote item 1)
+                                           std::vector<nck::RootTopCapture>& ts,   // int13k: each world's top root option (s11fix-vote item 1)
+                                           std::vector<std::shared_ptr<const TurnSolver::GlcSnapshot>>& gs)   // MTG_DUEL_WORLD_LINE_CACHE (sized K)
                     {
                         const std::uint64_t bkey = blindsearch::Key(state, is_pre_combat_main ? 0x46531ull : 0x46532ull, true);
                         for (int k = 1; k < s_nck; ++k)
@@ -5991,6 +5997,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                 std::optional<nck::RootTopScope> sc;
                                 if (nw_tops_on) { sc.emplace(&ts[kk]); }
                                 ls[kk] = run(vs[kk], m_lookahead_depth, &kd);
+                                if (TurnSolver::WorldLineCache::On()) { gs[kk] = TurnSolver::WorldLineCache::Take(); }
                                 sc.reset();
                                 ds[kk] = kd;
                                 fs[kk] = nck::t_fit_depth;
@@ -6049,7 +6056,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                 }));
                             }
                         }
-                        post_stage1(pw_ctx, spec_views, spec_lines, spec_depths, spec_fdepth, spec_tops);
+                        spec_glc.assign(K, nullptr);
+                        post_stage1(pw_ctx, spec_views, spec_lines, spec_depths, spec_fdepth, spec_tops, spec_glc);
                     }
                     // THE VOTE'S PHASE WALL (MTG_DUEL_DCOST=1, LOG ONLY): one "[nc-k-wall]" line per NC-K vote, the wall of
                     // each phase on the deciding thread and the add-counterfactual forecast CPU the deciding thread read in it
@@ -6104,6 +6112,9 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     w0_rec.used = budget.Used(); w0_rec.limit = budget.Limit();
                     w0_rec.trunc = TurnSolver::TruncEvents() - w0_tr0; w0_rec.binds = budgetbind::t_binds - w0_bd0;
                     if (cf_done_p != nullptr) { cf_done_p[0].store(1, std::memory_order_release); }   // duel-cfcost
+                    // MTG_DUEL_WORLD_LINE_CACHE: world 0's stage-1 snapshot (its own search just returned on this thread).
+                    const std::shared_ptr<const TurnSolver::GlcSnapshot> w0_glc = (nck_vote && TurnSolver::WorldLineCache::On())
+                                                                 ? TurnSolver::WorldLineCache::Take() : nullptr;
                     pclk.Lap(0);   // [nc-k-wall] w0
                     // K JOINT SAMPLES PER DECISION (NcK.h, docs/design/duel-nc.md section 7; nck::t_k, set by the duel
                     // runner for a non-clairvoyant side's real turn; 1 = the line above, byte-identical). Each sample k
@@ -6214,6 +6225,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         auto pw_task = [&](std::function<void()> body) -> std::function<void()>
                         { return make_pw_task(pw_ctx, std::move(body)); };
                         long long pw_discard_work = 0;   // speculative cells' game units (the lead phase), not booked
+                        // MTG_DUEL_WORLD_LINE_CACHE: world k's stage-1 snapshot on the non-speculative routes (index k).
+                        std::vector<std::shared_ptr<const TurnSolver::GlcSnapshot>> pw_glc(static_cast<std::size_t>(K)), seq_glc(static_cast<std::size_t>(K));
                         if (pw)
                         {
                             views.resize(static_cast<std::size_t>(K));
@@ -6235,7 +6248,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             else
                             {
                                 std::vector<nck::RootTopCapture> pw_tops(static_cast<std::size_t>(K));   // int13k (s11fix-vote item 1)
-                                post_stage1(pw_ctx, views, lines, depths, own_fdepth, pw_tops);
+                                post_stage1(pw_ctx, views, lines, depths, own_fdepth, pw_tops, pw_glc);
                                 pw->WaitAll();
                                 for (int k = 1; k < K; ++k) { tops.push_back(std::move(pw_tops[static_cast<std::size_t>(k)])); }
                             }
@@ -6257,11 +6270,27 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                 duelspeed::VoteSearchScope _vs(vpool, static_cast<long long>(K - k) + K);
                                 lines.push_back(run_top(views.back(), m_lookahead_depth, &kd));
                             }
+                            if (TurnSolver::WorldLineCache::On()) { seq_glc[static_cast<std::size_t>(k)] = TurnSolver::WorldLineCache::Take(); }
                             depths.push_back(kd);
                             own_fdepth.push_back(nck::t_fit_depth);
                             own_rec_take(m_lookahead_depth, kd, n3_tr0, n3_bd0);   // idea N3's check (log only)
                         }
                         pclk.Lap(1);   // [nc-k-wall] s1 (the wait for worlds 1..K-1 after world 0)
+                        // MTG_DUEL_WORLD_LINE_CACHE: the vote's store. Slot k = the COMMITTED stage-1 search of world k: the
+                        // speculative lane's when the speculation was kept (spec), else the non-speculative lane's (pw) or the
+                        // sequential loop's -- the same search in every case, so the same snapshot on 1 lane and on N. Worlds an
+                        // adaptive escalation adds later have no slot (they read nothing; the same on every lane count).
+                        if (TurnSolver::WorldLineCache::On())
+                        {
+                            std::vector<std::shared_ptr<const TurnSolver::GlcSnapshot>> slots(static_cast<std::size_t>(K));
+                            slots[0] = w0_glc;
+                            for (std::size_t kk = 1; kk < slots.size(); ++kk)
+                            {
+                                const std::vector<std::shared_ptr<const TurnSolver::GlcSnapshot>>& from = spec ? spec_glc : (pw ? pw_glc : seq_glc);
+                                if (kk < from.size()) { slots[kk] = from[kk]; }
+                            }
+                            wlc = std::make_shared<TurnSolver::WorldLineCache>(std::move(slots));
+                        }
                         std::vector<std::string> own(static_cast<std::size_t>(K));
                         for (int k = 0; k < K; ++k)
                         { own[static_cast<std::size_t>(k)] = nck::RootKey(lines[static_cast<std::size_t>(k)], &views[static_cast<std::size_t>(k)]); }
@@ -6463,6 +6492,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                 const std::size_t kk = static_cast<std::size_t>(k);
                                 const long long w0 = gamework::t_used;
                                 nck::FilterScope _f(true, { key }, &views[kk]);
+                                const TurnSolver::WorldLineCacheReadScope _wlc_read(wlc.get(), k);   // MTG_DUEL_WORLD_LINE_CACHE
                                 // idea N1 (MTG_NCK_DIG_TWIN_FOLD / _VERIFY, DEFAULT OFF): a dig base's cell records what its root
                                 // admitted and applied (NcK.h RootFilter::dig_census). Log-only inside the search.
                                 if (nck::DigTwinFoldOn() || nck::DigTwinFoldVerifyOn()) { _f.ArmDigCensus(nck::NoDigTwinKey(key)); }
@@ -7231,6 +7261,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                     {
                                         const std::size_t kk = static_cast<std::size_t>(k);
                                         nck::FilterScope _f(false, xbase, &views[kk]);
+                                        const TurnSolver::WorldLineCacheReadScope _wlc_read(wlc.get(), k);   // MTG_DUEL_WORLD_LINE_CACHE
                                         std::optional<nck::RootTopScope> xsc;   // on this world's lane (t_root_top is thread-local)
                                         if (comp_nwtop) { xsc.emplace(&xtops[kk]); }
                                         int xd = depths[kk];
@@ -7287,6 +7318,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                     if (exec_unpaid_is_drop)
                                     { xkeys.insert(xkeys.end(), m_unexec_keys.begin(), m_unexec_keys.end()); }
                                     nck::FilterScope _f(false, std::move(xkeys), &views[static_cast<std::size_t>(k)]);
+                                    const TurnSolver::WorldLineCacheReadScope _wlc_read(wlc.get(), k);   // MTG_DUEL_WORLD_LINE_CACHE
                                     int xd = depths[static_cast<std::size_t>(k)];
                                     SearchBudget xb = DecisionBudget();
                                     if (fd_rec)
