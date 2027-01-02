@@ -79,7 +79,7 @@ TEST_CASE("Gods search policy ranks physical dredgers and post-draw discards")
     for (int i = 0; i < 12; ++i) { p.library.push_back(MakeCard("Forest", 60 + i)); }
     const std::vector<int> menu{11, 12, 13, 14};
     const int dredge_rule = std::getenv("MTG_GODS_DREDGE_RULE")
-        ? std::atoi(std::getenv("MTG_GODS_DREDGE_RULE")) : 4;
+        ? std::atoi(std::getenv("MTG_GODS_DREDGE_RULE")) : 15;
     if (dredge_rule >= 4)
     {
         CHECK(provider.DredgeHumanDefault(s, 0, menu) == 0);
@@ -130,10 +130,14 @@ TEST_CASE("Gods search policy ranks physical dredgers and post-draw discards")
             s.battlefield.push_back(std::move(land));
         }
         CHECK(DredgeSearchChoices(s, 0, menu) == std::vector<int>{14});
-        while (p.library.size() > 8) { p.library.DrawTop(); }
+        // The default rule (15) keeps 3 cards in the library: Loam's three leave 3 of 6, but only 2 of 5.
+        const std::size_t enough = dredge_rule == 15 ? 6 : 9;
+        while (p.library.size() > enough) { p.library.DrawTop(); }
+        CHECK(DredgeSearchChoices(s, 0, menu) == std::vector<int>{14});
+        p.library.DrawTop();
         CHECK(DredgeSearchChoices(s, 0, menu) == std::vector<int>{0});
         s.battlefield.clear();
-        for (int i = 0; i < 4; ++i) { p.library.push_back(MakeCard("Forest", 90 + i)); }
+        for (int i = 0; p.library.size() < 12; ++i) { p.library.push_back(MakeCard("Forest", 90 + i)); }
     }
 
     for (const char* name : {"Replenish", "Keranos, God of Storms", "Stinkweed Imp",
@@ -191,18 +195,19 @@ TEST_CASE("Gods search policy ranks physical dredgers and post-draw discards")
         add_gy("Mogis, God of Slaughter", 41);
         add_gy("Nylea, God of the Hunt", 42);
         const bool retrieval_dredge = EnvOn("MTG_GODS_RETRIEVAL_DREDGE", true);
-        const int expected = dredge_rule == 5 || (dredge_rule == 4 && retrieval_dredge)
-            ? 11 : 0;
+        // The USER's rule (15): three lands are still short, so the one Loam comes back to hand first.
+        const int expected = dredge_rule == 15 ? 14
+            : dredge_rule == 5 || (dredge_rule == 4 && retrieval_dredge) ? 11 : 0;
         CHECK(DredgeSearchChoices(s, 0, menu) == std::vector<int>{expected});
         const std::vector<int> no_pins;
         std::vector<int> recorded;
         ScriptedDredge chooser(no_pins, nullptr, &recorded);
-        CHECK(chooser.Choose(s, 0, menu) == (expected == 11 ? 1 : 0));
+        CHECK(chooser.Choose(s, 0, menu) == (expected == 14 ? 4 : expected == 11 ? 1 : 0));
         CHECK(recorded == std::vector<int>{expected});
-        // Loam is already available to recover the lands this dredge mills.
+        // Loam is already available to recover the lands this dredge mills: now the biggest dredger.
         p.hand.push_back(MakeCard("Life from the Loam", 71,
                                   CardDatabase::Instance().Lookup("Life from the Loam")));
-        CHECK(DredgeSearchChoices(s, 0, menu) == std::vector<int>{expected});
+        CHECK(DredgeSearchChoices(s, 0, menu) == std::vector<int>{expected == 14 ? 11 : expected});
     }
 }
 
