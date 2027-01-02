@@ -525,11 +525,22 @@ std::vector<int> FirebreathingProvider::BucketShedOrder(const GameState& s)
             if (!take_land() && !take_ramp() && !take_spare()) { break; }
         }
     };
+    // A second Inferno is useless (USER 2027-01-02): no threat, and first to go. The USER named no other legend of this deck.
+    static const bool s_second = EnvOn("MTG_SECOND_LEGEND_BUCKET", true);   // DEFAULT ON
+    static const InternedName kInferno("Inferno of the Star Mounts");
+    std::vector<char> dead(k.Cards().size(), 0);
+    bool have_inferno = CountOurs(s, { kInferno }) > 0;
+    for (std::size_t i = 0; i < k.Cards().size() && heurarm::Flag(heurarm::SECOND_LEGEND_BUCKET, s_second); ++i)
+    {
+        if (k.NameOf(i) != kInferno) { continue; }
+        if (have_inferno) { dead[i] = 1; k.SetRank(i, 5); }
+        have_inferno = true;
+    }
     const auto take_threat = [&](int upto)
     {
         if (threat >= upto) { return false; }
         const bool got = k.Take([&](std::size_t i)
-            { return std::find(threats.begin(), threats.end(), k.NameOf(i)) != threats.end(); }) >= 0;
+            { return dead[i] == 0 && std::find(threats.begin(), threats.end(), k.NameOf(i)) != threats.end(); }) >= 0;
         threat += got ? 1 : 0;
         return got;
     };
@@ -792,7 +803,7 @@ std::vector<int> GreenStompyProvider::BucketShedOrder(const GameState& s)
 {
     static const std::vector<InternedName> order = Intern(BucketShedNames());
     static const InternedName kForest("Forest"), kGreaves("Lightning Greaves"), kRancor("Rancor");
-    static const InternedName kHydra("Primordial Hydra"), kStampede("Overwhelming Stampede");
+    static const InternedName kHydra("Primordial Hydra"), kStampede("Overwhelming Stampede"), kPrimalcrux("Primalcrux");
     static const std::vector<InternedName> accelerants = Intern({ "Arbor Elf", "Wild Growth", "Utopia Sprawl" });
     static const std::vector<InternedName> legends =
         Intern({ "Thrun, the Last Troll", "Silvos, Rogue Elemental", "Garruk, Caller of Beasts" });
@@ -806,10 +817,14 @@ std::vector<int> GreenStompyProvider::BucketShedOrder(const GameState& s)
     const auto in = [](const std::vector<InternedName>& v, const InternedName& n)
     { return std::find(v.begin(), v.end(), n) != v.end(); };
 
+    // TRIAL: the second version's changes one at a time, as bits: 2 the second accelerant before the first threat, 4 Greaves
+    // after the first threat and for a threat of three mana, 8 the threat ranking, 16 the leftovers' order, 32 the Overwhelming
+    // Stampede line, 64 (with 8) Primalcrux stays second. 1 = 2 + 4 + 8 + 16.
     static const bool s_v2 = EnvOn("MTG_GREEN_STOMPY_V2");   // DEFAULT OFF, A/B
-    const bool v2 = heurarm::Flag(heurarm::GREEN_STOMPY_V2, s_v2);
+    const int v2_arm = heurarm::Int(heurarm::GREEN_STOMPY_V2, s_v2 ? 1 : 0);
+    const int v2 = v2_arm == 1 ? 30 : v2_arm;
     KeepLines k(s, order, {});
-    if (v2)   // the second version's shed order: first to go first
+    if (v2 & (8 | 16))   // the second version's shed order: first to go first (the first nine are not threats, as in the draft)
     {
         static const std::vector<InternedName> second = Intern({
             "Exploration", "Mosswort Bridge", "Forest", "Overwhelming Stampede", "Rancor", "Lightning Greaves", "Utopia Sprawl",
@@ -819,7 +834,8 @@ std::vector<int> GreenStompyProvider::BucketShedOrder(const GameState& s)
         for (std::size_t i = 0; i < k.Cards().size(); ++i)
         {
             const auto it = std::find(second.begin(), second.end(), k.NameOf(i));
-            if (it != second.end()) { k.SetRank(i, static_cast<int>(it - second.begin() + 1) * 10); }
+            if (it == second.end() || (v2 & (in(threats, k.NameOf(i)) ? 8 : 16)) == 0) { continue; }
+            k.SetRank(i, (v2 & 64) && k.NameOf(i) == kPrimalcrux ? 195 : static_cast<int>(it - second.begin() + 1) * 10);
         }
     }
     int accel = CountOurs(s, accelerants), greaves = CountOurs(s, { kGreaves });
@@ -846,7 +862,7 @@ std::vector<int> GreenStompyProvider::BucketShedOrder(const GameState& s)
     {
         const int got = k.Take([&](std::size_t i) { return in(threats, k.NameOf(i)) && dead[i] == 0; },
                                [&](std::size_t i) { return big || mv(i) <= sources + 2 ? 1 : 0; });
-        heavy |= got >= 0 && mv(static_cast<std::size_t>(got)) >= (v2 ? 3 : 5);
+        heavy |= got >= 0 && mv(static_cast<std::size_t>(got)) >= ((v2 & 4) ? 3 : 5);
     };
     const auto lands_to = [&](int want)
     {
@@ -865,13 +881,13 @@ std::vector<int> GreenStompyProvider::BucketShedOrder(const GameState& s)
     const auto take_greaves = [&]() { if (greaves == 0 && heavy) { greaves += k.TakeNamed(kGreaves) >= 0 ? 1 : 0; } };
 
     lands_to(lands_first ? 3 : 2);
-    accel_to(ramp || v2 ? 2 : 1);
+    accel_to(ramp || (v2 & 2) ? 2 : 1);
     threat();
-    if (early_greaves || v2) { take_greaves(); }
+    if (early_greaves || (v2 & 4)) { take_greaves(); }
     lands_to(3);
     threat();
     // TRIAL: MTG_GREEN_STOMPY_RAMP does nothing else under V2, so there it carries the Overwhelming Stampede line.
-    if (v2 && ramp) { k.TakeNamed(kStampede); }
+    if ((v2 & 32) || (v2_arm == 1 && ramp)) { k.TakeNamed(kStampede); }
     accel_to(2);
     lands_to(4);
     take_greaves();

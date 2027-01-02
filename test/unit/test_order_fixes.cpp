@@ -3,6 +3,7 @@
 #include <doctest/doctest.h>
 
 #include "ai/DecisionProviders.h"
+#include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
@@ -255,4 +256,124 @@ TEST_CASE("Order fixes: Loran's Escape stays castable for its scry while a refle
     provider.IndestructibleGrantTargetCandidates(s, OfDef("Loran's Escape"), 0, io);
     CHECK(std::find(io.begin(), io.end(), sliver) != io.end());
     CHECK(std::find(io.begin(), io.end(), 900) != io.end());
+}
+
+// USER 2027-01-02: "Hulk is an enabler like Natural order, but likely still worse since dropping a creature from your deck is
+// usually better. The only time it would be better is if we have a good set of things in hand including Ghalta."
+TEST_CASE("Order fixes: Stompy Surprise ranks World War Hulk as an enabler")
+{
+    const auto shed = [](const GameState& s)
+    {
+        Names out;
+        for (int i : StompyProvider().CleanupDiscardCandidates(s, nullptr)) { out.push_back(s.players[0].hand[static_cast<std::size_t>(i)].m_name.str()); }
+        REQUIRE(out.size() == s.players[0].hand.size());
+        return out;
+    };
+    const auto before = [](const Names& v, const std::string& a, const std::string& b)
+    { return std::find(v.begin(), v.end(), a) < std::find(v.begin(), v.end(), b); };
+    const Names lib = { "Craterhoof Behemoth", "Terastodon", "Forest" };
+    const Names two = { "Forest", "Forest" };
+
+    SUBCASE("nothing to cast free: both Hulks go before the mana")
+    {
+        const Names v = shed(OfState({ "World War Hulk", "World War Hulk", "Priest of Titania", "Elvish Archdruid", "Llanowar Elves",
+                                       "Natural Order", "Forest", "Forest" }, two, lib));
+        CHECK(v[0] == "World War Hulk");
+        CHECK(v[1] == "World War Hulk");
+    }
+    SUBCASE("beside a creature one Hulk is kept with it, just behind Natural Order; the second is spare")
+    {
+        const Names v = shed(OfState({ "Natural Order", "World War Hulk", "World War Hulk", "Craterhoof Behemoth", "Terastodon",
+                                       "Priest of Titania", "Llanowar Elves", "Forest" }, two, lib));
+        CHECK(v[0] == "Terastodon");        // the library still holds one
+        CHECK(v[1] == "World War Hulk");
+        CHECK(v[5] == "World War Hulk");    // after the mana, then the Craterhoof it would have cast
+        CHECK(v[6] == "Craterhoof Behemoth");
+        CHECK(v[7] == "Natural Order");
+    }
+    SUBCASE("with Ghalta and another creature in hand the Hulk is the better enabler")
+    {
+        const Names v = shed(OfState({ "Natural Order", "World War Hulk", "Ghalta, Stampede Tyrant", "Terastodon",
+                                       "Priest of Titania", "Llanowar Elves", "Forest", "Forest" }, two, lib));
+        CHECK(before(v, "Natural Order", "World War Hulk"));
+        CHECK(before(v, "Natural Order", "Terastodon"));
+        // Ghalta alone brings nothing along: Natural Order stays ahead
+        const Names w = shed(OfState({ "Natural Order", "World War Hulk", "Ghalta, Stampede Tyrant", "Priest of Titania",
+                                       "Llanowar Elves", "Elvish Mystic", "Forest", "Forest" }, two, lib));
+        CHECK(before(w, "World War Hulk", "Natural Order"));
+    }
+    SUBCASE("ahead of a Worldly Tutor while there is a creature to cast")
+    {
+        const Names v = shed(OfState({ "Worldly Tutor", "World War Hulk", "Terastodon", "Priest of Titania", "Llanowar Elves",
+                                       "Elvish Mystic", "Forest", "Forest" }, two, lib));
+        CHECK(before(v, "Worldly Tutor", "World War Hulk"));
+    }
+}
+
+// USER 2027-01-02: "we should keep an aura that enables Daybreak Coronet over the first Coronet in most situations."
+TEST_CASE("Order fixes: Modern Auras keeps the Aura that enables Daybreak Coronet")
+{
+    const Names three = { "Slippery Bogle", "Horizon Canopy", "Temple Garden", "Daybreak Coronet", "Daybreak Coronet", "Daybreak Coronet", "Hyena Umbra" };
+    const Names one   = { "Slippery Bogle", "Horizon Canopy", "Temple Garden", "Razorverge Thicket", "Daybreak Coronet", "Keen Sense" };
+    const auto last_aura = [](const GameState& s)   // the Aura kept longest
+    {
+        std::string out;
+        for (int i : ModernAurasProvider().CleanupDiscardCandidates(s, nullptr))
+        {
+            const std::string n = s.players[0].hand[static_cast<std::size_t>(i)].m_name.str();
+            if (OfDef(n).params.is_aura) { out = n; }
+        }
+        return out;
+    };
+    CHECK(First<ModernAurasProvider>(OfState(three, {})) == "Daybreak Coronet");
+    CHECK(last_aura(OfState(three, {})) == "Hyena Umbra");
+    CHECK(last_aura(OfState(one, {})) == "Keen Sense");
+    CHECK(last_aura(OfState(one, { "Slippery Bogle", "Rancor" })) == "Daybreak Coronet");   // enabled already
+}
+
+// USER 2027-01-02, by card: "Cosmic Spider-Man, Geist, Neheb are not useful in multiples", "Inferno is useless in multiples";
+// Jared, Nicol Bolas, Atsushi and Lathliss do a little.
+TEST_CASE("Order fixes: a legend's second copy goes first, or before the other threats when it does a little")
+{
+    CHECK(First<SpiritsProvider>(OfState({ "Geist of Saint Traft", "Metallic Mimic", "Usher of the Fallen", "Mausoleum Wanderer" },
+                                         { "Geist of Saint Traft", "Plains", "Island" })) == "Geist of Saint Traft");
+    CHECK(First<MinotaurProvider>(OfState({ "Neheb, the Worthy", "Fanatic of Mogis", "Gnarled Scarhide", "Mountain" },
+                                          { "Neheb, the Worthy", "Ragemonger", "Mountain", "Mountain", "Mountain" })) == "Neheb, the Worthy");
+    CHECK(First<DragonsProvider>(OfState({ "Inferno of the Star Mounts", "Inferno of the Star Mounts", "Utvara Hellkite", "Mountain", "Mountain" },
+                                         { "Mountain", "Mountain" })) == "Inferno of the Star Mounts");
+    CHECK(First<FirebreathingProvider>(OfState({ "Inferno of the Star Mounts", "Inferno of the Star Mounts", "Akroma, Angel of Fury",
+                                                 "Snow-Covered Mountain", "Snow-Covered Mountain", "Snow-Covered Mountain", "Wayfarer's Bauble" }, {})) == "Inferno of the Star Mounts");
+    // weak: no threat slot, ahead of the other Dragons, behind a surplus land
+    const Names lands5 = { "Mountain", "Mountain", "Mountain", "Mountain", "Mountain" };
+    CHECK(First<DragonsProvider>(OfState({ "Lathliss, Dragon Queen", "Utvara Hellkite", "Glorybringer", "Scourge of Valkas" },
+                                         { "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Lathliss, Dragon Queen" })) == "Lathliss, Dragon Queen");
+    CHECK(First<DragonsProvider>(OfState({ "Lathliss, Dragon Queen", "Utvara Hellkite", "Glorybringer", "Mountain" },
+                                         { "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Lathliss, Dragon Queen" })) == "Mountain");
+    // "Inferno is not useless with Lathliss in play" (nor beside a Scourge of Valkas); "Lathliss comes in second and Atsushi in third"
+    for (const char* const payoff : { "Lathliss, Dragon Queen", "Scourge of Valkas" })
+    {
+        CHECK(First<DragonsProvider>(OfState({ "Inferno of the Star Mounts", "Utvara Hellkite", "Glorybringer", "Mountain" },
+                                             { "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Inferno of the Star Mounts", payoff })) == "Mountain");
+    }
+    CHECK(First<DragonsProvider>(OfState({ "Lathliss, Dragon Queen", "Atsushi, the Blazing Sky", "Glorybringer", "Scourge of Valkas" },
+                                         { "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Lathliss, Dragon Queen", "Atsushi, the Blazing Sky" })) == "Atsushi, the Blazing Sky");
+    // Five Colour: Jared before the live threats, a second Spider-Man before the surplus land
+    const Names five = { "Stomping Ground", "Overgrown Tomb", "Breeding Pool", "Steam Vents", "Godless Shrine", "Blood Crypt", "Zagoth Triome" };
+    Names jared = five, spider = five;
+    jared.push_back("Jared Carthalion");
+    spider.push_back("Cosmic Spider-Man");
+    CHECK(First<FiveColourProvider>(OfState({ "Jared Carthalion", "Progenitus", "Garth One-Eye", "Nicol Bolas, Planeswalker" }, jared)) == "Jared Carthalion");
+    CHECK(First<FiveColourProvider>(OfState({ "Cosmic Spider-Man", "Progenitus", "Garth One-Eye", "Island", "Mountain" }, spider)) == "Cosmic Spider-Man");
+}
+
+// A second legendary Dragon beside a payoff for a Dragon entering is a play the search must be offered (it was for Lathliss
+// only: Scourge of Valkas and Dragon Tempest were not read, 2027-01-02).
+TEST_CASE("Order fixes: the search is offered a second Inferno beside Lathliss, Scourge of Valkas or Dragon Tempest")
+{
+    TurnSolver::SetSearchedPlay(true);
+    const CardDefinition& inferno = OfDef("Inferno of the Star Mounts");
+    CHECK_FALSE(DragonsProvider().OfferDuplicateLegendCast(OfState({}, { "Inferno of the Star Mounts" }), 0, inferno));
+    for (const char* const payoff : { "Lathliss, Dragon Queen", "Scourge of Valkas", "Dragon Tempest" })
+    { CHECK(DragonsProvider().OfferDuplicateLegendCast(OfState({}, { "Inferno of the Star Mounts", payoff }), 0, inferno)); }
+    TurnSolver::SetSearchedPlay(false);
 }
