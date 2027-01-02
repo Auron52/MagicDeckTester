@@ -1285,6 +1285,7 @@ enum Slot : int
     CANTRIPS_KAROO_MULL,      // MTG_CANTRIPS_KAROO_MULL: Cantrips keep floor (USER 2026-12-27, "Naturally 2 bouncelands should be a mulligan"): a hand whose only lands are bouncelands is a mulligan at every kept size >= 3. DEFAULT ON; =0 the legacy static keep path decides
     REPEAT_ABORT_SKIP,        // MTG_REPEAT_ABORT_SKIP: a decision root whose pass k aborted at a ceiling (no anytime rescue) makes later same-turn same-phase decisions of that root kind not start pass k or deeper (ai/RepeatAbortMemory.h). Lossy re-price, inert at an unlimited budget. DEFAULT ON (USER 2026-12-27)
     ET_ROLLOUT_D0_ALL,        // MTG_ET_ROLLOUT_D0_ALL: a depth-0 rollout entered at an extra turn stays at depth 0 for every deck (MTG_ET_ROLLOUT_TRUE_D0 covers Extra Turns only), so beyond-horizon extra turns stop nesting candidate lists. DEFAULT OFF (under measurement)
+    ET_ROLLOUT_ONCE,          // MTG_ET_ROLLOUT_ONCE: the milder form: a horizon leaf gives an extra turn its round's ply back once; depth-0 rollouts nested in that turn's list stay at depth 0. DEFAULT OFF (under measurement)
     BOTTOM_ROLLOUTS,          // MTG_BOTTOM_ROLLOUTS: London bottoming plays a trial game per candidate (AIEngine::BottomCards). DEFAULT ON; =0 HeuristicBottomPick decides alone (the generic stopgap). A slot so a pooled bottoming A/B can carry it per job
     BOTTOM_VIA_DISCARD,       // MTG_BOTTOM_VIA_DISCARD: TEST LEVER (USER 2026-12-27, docs/design/bucket-bottoming-test-lever.md): each London bottom is the deck provider's cleanup-discard shed on a pre-game state (no rollouts); a provider without an authored policy (HasCleanupDiscardPolicy) falls back to HeuristicBottomPick. Unset = the deck's SHIP default (DecisionProvider::ShipsBucketBottoming, only when the profile has no keep table: Cantrips ON, every other deck OFF); set = an override in either direction
     BOTTOM_BLIND_ROLLOUTS,    // MTG_BOTTOM_BLIND_ROLLOUTS: TEST LEVER (same doc, arm B): the bottoming trial games play against ONE library re-shuffled from a seed of (game seed, hand) instead of the real order, shared by every candidate of the decision. Removes the clairvoyance, keeps the rollout judgement. DEFAULT OFF
@@ -2696,6 +2697,7 @@ inline const char* Name(int slot)
         "MTG_CANTRIPS_KAROO_MULL",
         "MTG_REPEAT_ABORT_SKIP",
         "MTG_ET_ROLLOUT_D0_ALL",
+        "MTG_ET_ROLLOUT_ONCE",
         "MTG_BOTTOM_ROLLOUTS",
         "MTG_BOTTOM_VIA_DISCARD",
         "MTG_BOTTOM_BLIND_ROLLOUTS",

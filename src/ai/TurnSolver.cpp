@@ -191,6 +191,25 @@ static bool EtRolloutD0AllOn()
     static const bool s_env = EnvOn("MTG_ET_ROLLOUT_D0_ALL");
     return heurarm::Flag(heurarm::ET_ROLLOUT_D0_ALL, s_env);
 }
+// MTG_ET_ROLLOUT_ONCE (DEFAULT OFF, under measurement): the milder form. The first extra turn a horizon leaf enters keeps
+// its round's ply (one candidate list, which Blood Sun and Unpredictable Cyclone gain from); a depth-0 rollout entered at
+// an extra turn INSIDE that list stays at depth 0. The lists can no longer multiply. Inside such a list the answer of a
+// rollout differs from the same board's outside it, so every memo that holds a rollout-derived answer folds
+// t_et_refund_open into its key (FoldEtRefund); never set with the flag off, so those keys are then unchanged.
+static thread_local bool t_et_refund_open = false;
+static bool EtRolloutOnceOn()
+{
+    static const bool s_env = EnvOn("MTG_ET_ROLLOUT_ONCE");
+    return heurarm::Flag(heurarm::ET_ROLLOUT_ONCE, s_env);
+}
+struct EtRefundScope
+{
+    bool prev = t_et_refund_open;
+    explicit EtRefundScope(bool open) { if (open) { t_et_refund_open = true; } }
+    ~EtRefundScope() { t_et_refund_open = prev; }
+    EtRefundScope(const EtRefundScope&) = delete;
+    EtRefundScope& operator=(const EtRefundScope&) = delete;
+};
 static inline int EffectiveFdLeafDepth()
 {
     if (t_fps_wave0) { return 0; }   // first-pass staging, wave 0: the cheap leaf (wins over every override)
@@ -37104,6 +37123,7 @@ struct PrepClosedCtx
 static thread_local PrepClosedCtx t_prep_closed;
 static bool PrepClosedHere(const GameState& state, bool pre);
 // Resolve a stub: `merged` = the endpoint's chosen plan with the stub's script as its main_preparation.
+static inline void FoldEtRefund(TranspositionTable::Key& k) { if (t_et_refund_open) { Fold(k, 0xE71EF0ull); } }   // MTG_ET_ROLLOUT_ONCE
 static void PrepPlyMerge(const GameState& state, const TurnSolver::Plan& stub, bool pre, TurnSolver::Plan& merged,
                          int la_depth = -1);
 
@@ -143585,6 +143605,7 @@ static void PrepPlyMerge(const GameState& state, const TurnSolver::Plan& stub, b
         Fold(key, (static_cast<std::uint64_t>(depth) << 1) | (pre ? 1u : 0u));
         Fold(key, (static_cast<std::uint64_t>(t_main_continuation.max_turns) << 1) | (t_main_continuation.second_main ? 1u : 0u));
         Fold(key, (t_rollout_narrow ? 1u : 0u) | (g_rollout_nest > 0 ? 2u : 0u));   // contexts that reshape the search
+        FoldEtRefund(key);
         auto& memo = prepplymemo::Map();
         const auto hit = memo.find(key);
         if (hit != memo.end()) { chosen = hit->second; prepcensus::NotePlyHow(2, 1); }
@@ -150853,10 +150874,14 @@ static int SimulateToEndImplBody(GameState& state, int depth, int max_turns,
                                 || (chain_only && s_et_chain_true_d0)
                                 || (s_et_rollout_true_d0 && !chain_only && depth == 0
                                     && roll_entry_extra && state.turn_number == roll_start
-                                    && (ResolveProvider(state).ExtraTurnChainWalkEnabled() || EtRolloutD0AllOn()))) ? 0
+                                    && (ResolveProvider(state).ExtraTurnChainWalkEnabled() || EtRolloutD0AllOn()
+                                        || t_et_refund_open))) ? 0
                              : ((first_turn_depth >= 0 && state.turn_number == roll_start)
                                 ? first_turn_depth
                                 : depth + ((roll_entry_extra && state.turn_number == roll_start) ? 1 : 0));
+        // MTG_ET_ROLLOUT_ONCE: this turn's list holds the one refund; rollouts nested in it take none.
+        const EtRefundScope _et_refund(!chain_only && depth == 0 && turn_depth > 0 && roll_entry_extra
+                                       && state.turn_number == roll_start && EtRolloutOnceOn());
         // The plan solve's own frame unwinds before its returned plan is
         // applied. Native priority continuations and combat decisions must see
         // THIS turn's horizon, including its override / extra-round refund,
@@ -151784,6 +151809,7 @@ static int SimulateToEnd(GameState&& state, int depth, int max_turns,
         // cached=8/fresh=7 on mirrorwing gi=363 (a must-find win silently lost). Order-exact key.
         if (CanonSimKeyOn()) { Fold(key, FsOrderSig(state)); }
         if (t_rollout_narrow) { Fold(key, kRolloutNarrowTag); }
+        FoldEtRefund(key);
         PROF_INC(tt_lookups); ++g_tt_look_n;
         const int* cached = tt->Lookup(key);
         if (cached != nullptr)
@@ -177436,6 +177462,7 @@ static TurnSolver::Plan SearchedSecondMainMemoized(const GameState& state, int d
     static const bool s_hosttag_m2s = EnvOn("MTG_ENUM_MEMO_HOSTTAG", true);
     if (s_hosttag_m2s && g_condemn_suppress) { Fold(k, 0xC5B9); Fold(k_sup, 0xC5B9); }
     if (t_rollout_narrow) { Fold(k, kRolloutNarrowTag); Fold(k_sup, kRolloutNarrowTag); }
+    FoldEtRefund(k); FoldEtRefund(k_sup);
     auto& cache = solvememo::t_m2cache;
     auto it = cache.find(k);
     // MTG_LEAF_KILL_ONLY (see LeafKillOnlyOn): a kill-only solve's plan lives under its own namespace;
@@ -177671,6 +177698,7 @@ static TurnSolver::Plan RolloutPreCombatSolve(const GameState& state, int depth,
               | (g_force_constant_leaf ? 4u : 0u));
     if (g_condemn_suppress) { Fold(k, 0xC5B9); }
     if (t_rollout_narrow) { Fold(k, kRolloutNarrowTag); }
+    FoldEtRefund(k);
     auto& cache = m1memo::t_cache;
     if (m1memo::t_epoch != g_decision_epoch)
     {
