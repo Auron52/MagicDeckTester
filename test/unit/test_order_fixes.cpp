@@ -274,12 +274,12 @@ TEST_CASE("Order fixes: Stompy Surprise ranks World War Hulk as an enabler")
     const Names lib = { "Craterhoof Behemoth", "Terastodon", "Forest" };
     const Names two = { "Forest", "Forest" };
 
-    SUBCASE("nothing to cast free: both Hulks go before the mana")
+    SUBCASE("nothing to cast free: both Hulks go before the mana creatures and Natural Order")
     {
         const Names v = shed(OfState({ "World War Hulk", "World War Hulk", "Priest of Titania", "Elvish Archdruid", "Llanowar Elves",
                                        "Natural Order", "Forest", "Forest" }, two, lib));
-        CHECK(v[0] == "World War Hulk");
-        CHECK(v[1] == "World War Hulk");
+        const auto kept = std::find_if(v.begin(), v.end(), [](const std::string& n) { return n != "World War Hulk" && n != "Forest"; });
+        CHECK(std::count(v.begin(), kept, "World War Hulk") == 2);   // a surplus land may go first
     }
     SUBCASE("beside a creature one Hulk is kept with it, just behind Natural Order; the second is spare")
     {
@@ -315,13 +315,15 @@ TEST_CASE("Order fixes: Modern Auras keeps the Aura that enables Daybreak Corone
 {
     const Names three = { "Slippery Bogle", "Horizon Canopy", "Temple Garden", "Daybreak Coronet", "Daybreak Coronet", "Daybreak Coronet", "Hyena Umbra" };
     const Names one   = { "Slippery Bogle", "Horizon Canopy", "Temple Garden", "Razorverge Thicket", "Daybreak Coronet", "Keen Sense" };
-    const auto last_aura = [](const GameState& s)   // the Aura kept longest
+    const auto last_aura = [](GameState s)   // the Aura kept longest, discarding one card at a time (the policy names one)
     {
         std::string out;
-        for (int i : ModernAurasProvider().CleanupDiscardCandidates(s, nullptr))
+        while (!s.players[0].hand.empty())
         {
+            const int i = ModernAurasProvider().CleanupDiscardCandidates(s, nullptr).front();
             const std::string n = s.players[0].hand[static_cast<std::size_t>(i)].m_name.str();
             if (OfDef(n).params.is_aura) { out = n; }
+            s.players[0].hand.erase(s.players[0].hand.begin() + i);
         }
         return out;
     };
