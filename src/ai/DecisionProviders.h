@@ -1144,6 +1144,7 @@ public:
                "Greaves grants haste, so a winless-this-turn proof must model all four. See "
                "SnowProvider/FungusProvider for the worked shape." }; }
     const char* Name() const override { return "Giants"; }
+    bool NeverCast(const CardDefinition& def) const override;   // Pyroclasm is a blank here (MTG_BLANK_SWEEP_SKIP)
     int CastOrderRank(const GameState& s, const CardDefinition& def) const override;
     bool CastOrderTotalByName() const override;
     int LandDropCastOrderRank() const override;
@@ -3661,6 +3662,7 @@ class FirebreathingProvider : public DeckProvider
 {
 public:
     const char* Name() const override { return "Firebreathing"; }
+    bool NeverCast(const CardDefinition& def) const override;   // Pyroclasm is a blank here (MTG_BLANK_SWEEP_SKIP)
     int CastOrderRank(const GameState& s, const CardDefinition& def) const override;
     int CastOrderActionRank(const GameState& s, const Action& a, int rank) const override;
     bool CastOrderTotalByName() const override;
