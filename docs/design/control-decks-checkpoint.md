@@ -2143,3 +2143,23 @@ LIFE_TIE, suspend valuation, vote key 2, Ponder fork, forecast settings, prunes 
 - Plan: int13k-f (= int13ke + manaland + fullresume + idea branches) built as the big job on all cores once set 11 (309/320) ends.
 - FIX-QUEUE new: #31-#36 (MBurn LUTS re-entry = fixed by s11fix-vote2; DCOST in set 12; EOT-window tie; kb-sbA1 = Cyclone forecast
   overrun; NC-K "complete" test ignores truncation).
+
+## Status 2027-01-02 ~11:50Z (pre-compact #5)
+- int13k-f MERGED: wip/ctl-int13kf 6fa7ac7463 (record logs/duel/int13kf-integration.md in .claude/worktrees/ctl-int13kf); 17 branches on
+  int13ke; union syntax 78 files clean; struct sizes unchanged (Player 256, GameState 2264, StackEntry 424, Permanent 344). ON flags:
+  FULL_RESUME+CTR_RESUME, REENTRY_NOPROG_STOP, Dragonstorm 3, Mill 7, WK_THREAT/WK_UA, xdeck 4, delver modal/trigger counters, 8 Rack
+  BRIDGE_HAND_COUNT/OWNER_ART_ALT/OWNER_MODEL_GENERIC/LOCK_PIECES + REAL_HAND_REFRESH/OWNER_SYNC/PICK_K. Movers for current 5:
+  STORM_ANY_CASTER, EOT_ARCHIVE_TRAP (TT keys), RESPONSE_MANA_FOLD (EE-Stompy), REENTRY_NOPROG_STOP. Control arm = those =0.
+- BUILDS: int13k-e full build in ctl-int13k (547/719 at 11:40Z; chain b48yqoyjw -> followup_build2.sh baww6jput builds 9e201dfc89 ->
+  build/scratch/int13ke/logs/build2.DONE). int13k-f full build in ctl-int13kf via lane 2 slots (task b3o94kztj,
+  build/scratch/int13kf/build_now.sh -> logs/build.DONE rc + mtg-int13kf/mtg-test-int13kf). If set 11 ends first: kill the lane
+  build and rerun ./build.sh in ctl-int13kf at full cores (incremental).
+- Deferred to int13k-g: wip/idea-wk-engine 3d4ce236b3 (D3 Silverblade search is engine-wide -> goldfish GT for White Knights/Knights).
+- Set 11: ~11 jobs left (tail), 20/20 busy. Then: AB analysis + re-run 25 dropped EE-Cyclone + S10r__EE__Cyclone__01 on newest build.
+- NEXT: validate int13k-e (units, kb-lethal1, verify arms FC_R_CARRY/FIT_CAL_ZERO/FIT_CAL_REUSE -> ON if same decisions less time),
+  then int13k-f (units incl. s12fix-fullresume identity + test_w3_r45/test_s7fix_ce/test_w3_x; byte-identity of current 5 vs control
+  arm; remaining int13kd repros via build/scratch/int13kd/rep/list.txt + run_repros.py with new binary; census/audit flags:
+  CYC_OPT_CENSUS, NCK_COMPLETE_BOUND_CHECK, FC_FID, CF_COPY_FOLD_VERIFY, NCK_DIG_TWIN_FOLD_VERIFY, NCK_EXCL_FOLD_VERIFY; Delver sanity
+  with GEARHULK_FLASH/_OBJECTS; 8 Rack PICK_K cost repro).
+- Top USER questions asked 11:45Z: (1) 60 s ceiling: what is a move / which machine / what gives; (2) next 5 decks + duel tier;
+  (3) early-land mana thresholds + Stompy creature mana vs sweepers (rec c: hold point ~6); (4) Cyclone self-Remand (rec c).
