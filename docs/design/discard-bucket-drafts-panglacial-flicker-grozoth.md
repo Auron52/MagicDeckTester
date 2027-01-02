@@ -443,27 +443,31 @@ yet). It replaces keep lines 4, 7, 8, 11 and 16 and the creature rows of the she
     4. Second Amulet
     5. Third Amulet
     6. Fourth Amulet
-    7. Sol Ring
-    8. Trinket Mage, only when no Amulet is in hand or in play
-    9. Tooth and Nail
-    10. Myojin of Life's Web (cleanup discard only)
-    11. Third land, a regular one if possible
-    12. Best ramp card by Amulets x land drops (Fastbond, Azusa, Exploration, Trinket Mage)
-    13. Next best ramp card
-    14. Fourth land, a bounce land if possible
-    15. Best big creature (Grozoth when 9 then 9, or 18, is projected; else Terastodon, Grozoth, Void Winnower, Apex Altisaur)
-    16. Next best ramp card
-    17. Fifth land
-    18. Ancient Stirrings
-    19. Mana Reflection
-    20. Second big creature, not a second Grozoth
-    21. Next best ramp card
+    7. Best land-drop card (Fastbond, Azusa, Exploration), when two or more Amulets are kept or in play
+    8. Sol Ring
+    9. Best land-drop card, if bucket 7 did not take one
+    10. Trinket Mage, only when no Amulet is in hand or in play
+    11. Tooth and Nail
+    12. Myojin of Life's Web (cleanup discard only)
+    13. Second land-drop card
+    14. Third land, a regular one if possible
+    15. Trinket Mage, if bucket 10 did not take one
+    16. Best big creature (Grozoth when 9 then 9, or 18, is projected; else Terastodon, Grozoth, Void Winnower, Apex Altisaur)
+    17. Fourth land, a bounce land if possible
+    18. Third land-drop card
+    19. Fifth land
+    20. Ancient Stirrings
+    21. Mana Reflection
+    22. Second big creature, not a second Grozoth
+  Land drops moved up (USER 2027-01-02, verbatim): *"But essentially we need to value Amulets and extra land drops higher in this
+  deck."* Agent's reading: a bounce land replays itself, so an extra drop beats a third land; with two Amulets a drop makes
+  4 mana against Sol Ring's 2, with one Amulet they are level and Sol Ring needs no land.
   Trinket Mage below Sol Ring (USER, verbatim): *"Noting here that Trinket mage probably does not go above sol ring, because it is
   slower."* Amulet above it (USER, verbatim): *"But Amulet produces a minimum of 2 mana with our bounce land and probably
   more, so it is preferable to keep."*
   **No bounce land in hand or in play (USER 2027-01-02, verbatim: *"Unless perhaps we don't have a bounce land."*):** an Amulet has
-  nothing to untap yet, so buckets 3 to 8 become Sol Ring, then the first Amulet (else Trinket Mage). The other Amulets leave
-  buckets 4 to 6 and compete as ramp cards (12, 13, 16, 21), after Exploration, Azusa and Fastbond. One Amulet is still kept
+  nothing to untap yet, so buckets 3 to 10 become Sol Ring, then the first Amulet (else Trinket Mage), then the best land-drop card. The other Amulets leave
+  buckets 4 to 6 and fill the later land-drop buckets (13, 18) when those are empty, after Exploration, Azusa and Fastbond. One Amulet is still kept
   high: the deck has 10 bounce lands to draw.
   In both shed orders Sol Ring and Amulet of Vigor swap: Sol Ring is second to last, Amulet of Vigor last. Check when building
   that Trinket Mage's search prefers an Amulet to Sol Ring, or is searched.
