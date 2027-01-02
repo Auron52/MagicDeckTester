@@ -2,7 +2,29 @@
 
 Continues `handoff-mana-redesign-to-claude-2026-12-31.md`. Read this first after a compaction.
 
-## STATUS 2027-01-02, 08:20 UTC (newest)
+## STATUS 2027-01-02, 09:50 UTC (newest)
+
+The batch below landed as `e4143cbed`. The larger mana check on it (7 decks x 40 games, seed 7320001) found these, all fixed on
+`wip/cantrips-order-20270101`:
+- **Gemstone Mine paid without losing a counter** (rules bug from the Shrines landing `3f673a2e2`, `MTG_PAY_SPARE_COUNTER`):
+  92 Wild Pair ORACLE-GAPs. Every list with the Mine is affected.
+- **Lotus Bloom was never cracked early by the line payer**: 33 Wild Pair drops.
+- **Cipher, Hidden Strings:** two Strings plus a cast were missing from the menu (14 ENUM-GAP); the Strings did not move ahead when
+  the aggregate called the given order payable; and the order was chosen before a Simic Growth Chamber played by the plan had
+  landed (21 order drops in 80 games). All under the exception the USER approved on 2026-12-24.
+- Checker only: the host of a mid-turn land Aura kept apart from its twins; other cast orders tried for a bounce land before an untap.
+
+After the fixes, Wild Pair and Buyback (seed 7320001) and Cipher (7310001) show 0 drops and 0 gaps; Cipher 7320001 keeps 4 drops.
+Full unit suite 6374 / 6374. Searched averages against `e4143cbed`: Cipher standard 1,500 games 16 faster / 6 slower (-0.0067),
+2HG 750 games 9 / 5 (-0.0053); Wild Pair standard 20 / 14 (-0.0047), 2HG 14 / 7 (-0.0120); Storage Lands unchanged.
+
+**Left, all low value:**
+- Cipher seed 7320032 gi 31 T6 (4 drops): a continuation puts Wild Growth on the Island that its own Growth Chamber then returns.
+- Flicker seed 7320024 gi 23 T7 (4 gaps, one board): the engine's payment is better than any the checker finds.
+- Firebreathing seed 7320035 gi 34 T5: a Myriad Landscape activation dropped beside Extraplanar Lens.
+- Panglacial Ramp seed 7310007 gi 6 T4 (double Mirari's Wake gap) and seed 7320023 gi 22 T5 (continuation differs).
+
+## STATUS 2027-01-02, 08:20 UTC
 
 **Landing batch** (branch `wip/cantrips-order-20270101`, on `6776e24ec`): smoke + regression run and accepted for the 14 decks
 that moved, 966 scenarios pass. All 37 slower searched games are explained (36 recover at d8 b1000; Firebreathing 2HG s2002
