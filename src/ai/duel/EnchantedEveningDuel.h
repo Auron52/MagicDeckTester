@@ -10,7 +10,7 @@ public:
     using DuelBase<EnchantedEveningProvider>::DuelBase;
     const char* DuelName() const override;
     // s11fix-vote item 3b / s12fix-manaland: the early land-drop prune's thresholds, in MANA (DuelBase.h duelland::StandingMana).
-    // PLACEHOLDER values (s12fix-manaland, 2027-01-02) AWAITING THE USER'S NUMBERS:
+    // USER 2027-01-02: confirmed ("The rest seem fine"; values unchanged):
     // always make the drop below 3 mana, below 5 unless a land-drop punisher, hold freely from 5.
     // Utopia Sprawl / Wild Growth count; Enchantress's Presence 3, Opalescence / Parallax Wave / Calming Verse 4, Enchanted
     // Evening 5.
