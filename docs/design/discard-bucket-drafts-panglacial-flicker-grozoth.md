@@ -441,24 +441,27 @@ yet). It replaces keep lines 4, 7, 8, 11 and 16 and the creature rows of the she
     2. One bounce land (else a second regular land; with only one land in hand, Ancient Stirrings)
     3. First Amulet of Vigor
     4. Second Amulet
-    5. Third Amulet
-    6. Fourth Amulet
-    7. Best land-drop card (Fastbond, Azusa, Exploration), when two or more Amulets are kept or in play
-    8. Sol Ring
-    9. Best land-drop card, if bucket 7 did not take one
-    10. Trinket Mage, only when no Amulet is in hand or in play
-    11. Tooth and Nail
-    12. Myojin of Life's Web (cleanup discard only)
-    13. Second land-drop card
-    14. Third land-drop card
-    15. Third land, a regular one if possible
-    16. Trinket Mage, if bucket 10 did not take one
-    17. Best big creature (Grozoth when 9 then 9, or 18, is projected; else Terastodon, Grozoth, Void Winnower, Apex Altisaur)
-    18. Fourth land, a bounce land if possible
-    19. Fifth land
-    20. Ancient Stirrings
-    21. Mana Reflection
-    22. Second big creature, not a second Grozoth
+    5. Multiplier card: of the Amulets, Fastbond, Azusa and Exploration left, the one that raises A x L most; with fewer than two Amulets kept or in play, a land-drop card waits for bucket 8
+    6. Multiplier card, chosen again the same way
+    7. Sol Ring
+    8. Multiplier card, chosen again the same way (any land-drop card allowed from here)
+    9. Trinket Mage, only when no Amulet is in hand or in play
+    10. Tooth and Nail
+    11. Myojin of Life's Web (cleanup discard only)
+    12. Multiplier card, chosen again the same way
+    13. Multiplier card, chosen again the same way
+    14. Third land, a regular one if possible
+    15. Trinket Mage, if bucket 9 did not take one
+    16. Best big creature (Grozoth when 9 then 9, or 18, is projected; else Terastodon, Grozoth, Void Winnower, Apex Altisaur)
+    17. Fourth land, a bounce land if possible
+    18. Fifth land
+    19. Ancient Stirrings
+    20. Mana Reflection
+    21. Second big creature, not a second Grozoth
+  The multiplier is the aim (USER 2027-01-02, verbatim): *"Because, at the end of the day what you are looking for is to boost that
+  multiplier I mentioned."* A = Amulets, L = land drops, hand and battlefield. Equal gains: Amulet, Fastbond, Exploration,
+  Azusa. So from two Amulets and one drop, Azusa (6) and Exploration (4) pass a third Amulet (3). The second Amulet stays
+  fixed at bucket 4 (USER).
   Amulets and land drops come before any land past the minimum (USER 2027-01-02, verbatim): *"Aside from the minimum these are
   typically better than extra lands."* The minimum is buckets 1 and 2.
   Land drops moved up (USER 2027-01-02, verbatim): *"But essentially we need to value Amulets and extra land drops higher in this
@@ -468,8 +471,8 @@ yet). It replaces keep lines 4, 7, 8, 11 and 16 and the creature rows of the she
   slower."* Amulet above it (USER, verbatim): *"But Amulet produces a minimum of 2 mana with our bounce land and probably
   more, so it is preferable to keep."*
   **No bounce land in hand or in play (USER 2027-01-02, verbatim: *"Unless perhaps we don't have a bounce land."*):** an Amulet has
-  nothing to untap yet, so buckets 3 to 10 become Sol Ring, then the first Amulet (else Trinket Mage), then the best land-drop card. The other Amulets leave
-  buckets 4 to 6 and fill the later land-drop buckets (13, 14) when those are empty, after Exploration, Azusa and Fastbond. One Amulet is still kept
+  nothing to untap yet, so buckets 3 to 9 become Sol Ring, then the first Amulet (else Trinket Mage), then the best land-drop card. The other Amulets leave
+  buckets 4 to 6 and fill the later multiplier buckets (12, 13) when those are empty, after Exploration, Azusa and Fastbond. One Amulet is still kept
   high: the deck has 10 bounce lands to draw.
   In both shed orders Sol Ring and Amulet of Vigor swap: Sol Ring is second to last, Amulet of Vigor last. Check when building
   that Trinket Mage's search prefers an Amulet to Sol Ring, or is searched.
