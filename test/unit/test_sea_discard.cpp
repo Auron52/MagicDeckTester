@@ -137,7 +137,7 @@ TEST_CASE("Sea discard: Spawning Kraken and Koma are auto-keeps over bigger thre
     const GameState s = MakeSd({ kKr, kKo, kGo, kLo, kKi, kFo, kIs, kSol }, Forests(6), LibForests(20));
     const std::vector<int> v = Sd(s);
     CheckPermSd(s, v);
-    CHECK(v == std::vector<int>{ 6, 4, 3, 7, 2, 5, 1, 0 });
+    CHECK(v == std::vector<int>{ 5, 4, 3, 7, 2, 6, 1, 0 });
 }
 
 TEST_CASE("Sea discard: a second Koma is shed right after the Wave")
@@ -173,7 +173,7 @@ TEST_CASE("Sea discard: the floor of two threats is kept")
     const GameState s = MakeSd({ kFo, kFo, kFo, kFo, kIs, kIs, kIs, kSer, kHb }, {});
     const std::vector<int> v = Sd(s);
     CheckPermSd(s, v);
-    CHECK(v == std::vector<int>{ 6, 5, 4, 3, 2, 1, 0, 8, 7 });
+    CHECK(v == std::vector<int>{ 6, 5, 3, 2, 1, 0, 4, 8, 7 });
 }
 
 // Refinement 2 (USER: "5 mana and 2 threats ... can shift to 4 and 3 when we have more mana out"). Same hand: five
@@ -185,12 +185,12 @@ TEST_CASE("Sea discard: 5 mana + 2 threats early, 4 + 3 once board + 4 mana card
     const GameState early = MakeSd(hand, Forests(1));
     const std::vector<int> ve = Sd(early);
     CheckPermSd(early, ve);
-    CHECK(ve == std::vector<int>{ 7, 4, 3, 2, 1, 0, 6, 5 });
+    CHECK(ve == std::vector<int>{ 7, 4, 3, 2, 0, 1, 6, 5 });
 
     const GameState later = MakeSd(hand, Forests(2));
     const std::vector<int> vl = Sd(later);
     CheckPermSd(later, vl);
-    CHECK(vl == std::vector<int>{ 4, 7, 3, 2, 1, 0, 6, 5 });
+    CHECK(vl == std::vector<int>{ 4, 7, 3, 2, 0, 1, 6, 5 });
 }
 
 // Refinement 3 (USER: "we may need to keep 7 mana before we start making more than 2 spots for theats"). Kept pair
@@ -202,12 +202,12 @@ TEST_CASE("Sea discard: with a kept 7-drop the 3rd threat slot opens only at 7 m
     const GameState at6 = MakeSd(hand, Forests(2));
     const std::vector<int> v6 = Sd(at6);
     CheckPermSd(at6, v6);
-    CHECK(v6 == std::vector<int>{ 7, 4, 3, 2, 1, 0, 6, 5 });
+    CHECK(v6 == std::vector<int>{ 7, 4, 3, 2, 0, 1, 6, 5 });
 
     const GameState at7 = MakeSd(hand, Forests(3));
     const std::vector<int> v7 = Sd(at7);
     CheckPermSd(at7, v7);
-    CHECK(v7 == std::vector<int>{ 4, 7, 3, 2, 1, 0, 6, 5 });
+    CHECK(v7 == std::vector<int>{ 4, 7, 3, 2, 0, 1, 6, 5 });
 }
 
 // Refinement 4 (USER: "aim for a 6 and a 7 drop to start, but this isn't required if ... already nearing 8 mana").
@@ -220,12 +220,12 @@ TEST_CASE("Sea discard: a 6 and a 7 to start; at 7+ mana a bigger 8 may take a s
     const GameState low = MakeSd(hand, Forests(1), LibForests(20));
     const std::vector<int> vl = Sd(low);
     CheckPermSd(low, vl);
-    CHECK(vl == std::vector<int>{ 7, 5, 3, 2, 1, 0, 6, 4 });
+    CHECK(vl == std::vector<int>{ 7, 5, 3, 2, 0, 1, 6, 4 });
 
     const GameState high = MakeSd(hand, Forests(3), LibForests(20));
     const std::vector<int> vh = Sd(high);
     CheckPermSd(high, vh);
-    CHECK(vh == std::vector<int>{ 5, 4, 3, 2, 1, 0, 6, 7 });
+    CHECK(vh == std::vector<int>{ 5, 4, 3, 2, 0, 1, 6, 7 });
 }
 
 // Refinement 5 (Sin is conditional). Kiora on the battlefield at lore 1 (survives to next main 2 at lore 2): Sin =
@@ -239,12 +239,12 @@ TEST_CASE("Sea discard: Sin is kept over a comparable threat with Kiora on the b
     const GameState sk = MakeSd(hand, with_kiora);
     const std::vector<int> vk = Sd(sk);
     CheckPermSd(sk, vk);
-    CHECK(vk == std::vector<int>{ 7, 3, 5, 2, 1, 0, 6, 4 });
+    CHECK(vk == std::vector<int>{ 7, 3, 5, 2, 0, 1, 6, 4 });
 
     const GameState sn = MakeSd(hand, Forests(4));
     const std::vector<int> vn = Sd(sn);
     CheckPermSd(sn, vn);
-    CHECK(vn == std::vector<int>{ 7, 3, 4, 2, 1, 0, 6, 5 });
+    CHECK(vn == std::vector<int>{ 7, 3, 4, 2, 0, 1, 6, 5 });
 }
 
 // Refinement 6 (USER: "Summon: Leviathan -> Sin ..."). Two slots, board 2 + four lands (reach 6, trending to 7):
@@ -254,7 +254,7 @@ TEST_CASE("Sea discard: Summon: Leviathan -> Sin is kept as the opening pair ove
     const GameState s = MakeSd({ kFo, kIs, kFo, kIs, kLev, kSin, kHb, kWa }, Forests(2));
     const std::vector<int> v = Sd(s);
     CheckPermSd(s, v);
-    CHECK(v == std::vector<int>{ 7, 6, 3, 2, 1, 0, 4, 5 });
+    CHECK(v == std::vector<int>{ 7, 6, 3, 2, 0, 1, 4, 5 });
 }
 
 // Qualifier "(at 20 life anyway)": Leviathan (6/6) on the battlefield at lore 1. Next turn it attacks (6) and Sin,
@@ -271,13 +271,13 @@ TEST_CASE("Sea discard: Sin as the finisher reads the opponent's actual life")
         const GameState fin = MakeSd(hand, board, LibForests(20), life);
         const std::vector<int> vf = Sd(fin);
         CheckPermSd(fin, vf);
-        CHECK(vf == std::vector<int>{ 7, 6, 3, 5, 2, 4, 1, 0 });
+        CHECK(vf == std::vector<int>{ 7, 6, 3, 4, 2, 5, 1, 0 });
     }
 
     const GameState no = MakeSd(hand, board, LibForests(20), 30);
     const std::vector<int> vn = Sd(no);
     CheckPermSd(no, vn);
-    CHECK(vn == std::vector<int>{ 7, 6, 2, 5, 3, 4, 1, 0 });
+    CHECK(vn == std::vector<int>{ 7, 6, 2, 4, 3, 5, 1, 0 });
 }
 
 // Refinement 9 (USER: "on 20-life it is possible that sin + Summon Leviathan is actually better than Summon Leviathan
@@ -290,12 +290,12 @@ TEST_CASE("Sea discard: at 20 life Summon + Sin beat Summon + Koma for two slots
     const GameState s20 = MakeSd(hand, Forests(2), {}, 20);
     const std::vector<int> v20 = Sd(s20);
     CheckPermSd(s20, v20);
-    CHECK(v20 == std::vector<int>{ 7, 4, 3, 2, 1, 0, 6, 5 });
+    CHECK(v20 == std::vector<int>{ 7, 4, 3, 2, 0, 1, 6, 5 });
 
     const GameState s30 = MakeSd(hand, Forests(2), {}, 30);
     const std::vector<int> v30 = Sd(s30);
     CheckPermSd(s30, v30);
-    CHECK(v30 == std::vector<int>{ 6, 4, 3, 2, 1, 0, 5, 7 });
+    CHECK(v30 == std::vector<int>{ 6, 4, 3, 2, 0, 1, 5, 7 });
 }
 
 // Refinement 10 (USER: "It's more like we should keep Koma or the biggest 7-drop if we have Spawning Kraken."). Board 2
@@ -307,7 +307,7 @@ TEST_CASE("Sea discard: with Spawning Kraken, no Koma, the biggest 7-drop takes 
     const GameState s = MakeSd({ kFo, kIs, kFo, kIs, kFo, kKr, kHb, kKi, kGo }, Forests(2), LibForests(20));
     const std::vector<int> v = Sd(s);
     CheckPermSd(s, v);
-    CHECK(v == std::vector<int>{ 6, 8, 4, 3, 2, 1, 0, 7, 5 });
+    CHECK(v == std::vector<int>{ 6, 8, 4, 3, 2, 0, 1, 7, 5 });
 }
 
 // Refinement 10, conditional value: Kiora on the battlefield at lore 1 makes Sin 10 + 8 + 16 = 34. With Koma held,
@@ -320,12 +320,12 @@ TEST_CASE("Sea discard: with Spawning Kraken, Koma takes the second slot over a 
     const GameState sk = MakeSd({ kFo, kIs, kFo, kIs, kFo, kKr, kKo, kSin }, board);
     const std::vector<int> vk = Sd(sk);
     CheckPermSd(sk, vk);
-    CHECK(vk == std::vector<int>{ 7, 4, 3, 2, 1, 0, 6, 5 });
+    CHECK(vk == std::vector<int>{ 7, 4, 3, 2, 0, 1, 6, 5 });
 
     const GameState sh = MakeSd({ kFo, kIs, kFo, kIs, kFo, kKr, kHb, kSin }, board);
     const std::vector<int> vh = Sd(sh);
     CheckPermSd(sh, vh);
-    CHECK(vh == std::vector<int>{ 6, 4, 3, 2, 1, 0, 7, 5 });
+    CHECK(vh == std::vector<int>{ 6, 4, 3, 2, 0, 1, 7, 5 });
 }
 
 // Refinements 7 + 8 (cheap acceleration + ONE 3-mana accelerant early; a land drop per turn). Empty board, two

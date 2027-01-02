@@ -171,12 +171,12 @@ TEST_CASE("Storage Lands discard: drop Lotus Bloom if it is later (kept early)")
 {
     const std::vector<std::string> hand = { "Lotus Bloom", "Crackle with Power", "Seething Song", "Forest", "Forest",
                                             "Hollow Trees", "Gemstone Mine", "Exploration" };
-    // EARLY (turn 1): K1 Crackle, K2 Hollow Trees, K3 Seething Song + Lotus Bloom, K5 Gemstone Mine / Forest / Forest,
+    // EARLY (turn 1): K1 Crackle, K2 Gemstone Mine (the only red), K3 Seething Song + Lotus Bloom, K5 Hollow Trees / Forests,
     // K6 Exploration (4 mana lands in hand). The lowest keep -- Exploration -- goes first.
     GameState e = SpState(1, hand);
     for (int i = 0; i < 3; ++i) { SpPut(e, "Forest", 30 + i); }
     CHECK(SpNames(e, StorageLandsProvider::BucketShedOrder(e)) == std::vector<std::string>{
-        "Exploration", "Forest", "Forest", "Gemstone Mine", "Lotus Bloom", "Seething Song", "Hollow Trees",
+        "Exploration", "Forest", "Forest", "Hollow Trees", "Lotus Bloom", "Seething Song", "Gemstone Mine",
         "Crackle with Power" });
     // LATE: a Dwarven Hold at 8 counters puts Crackle's 14 within reach next turn (3 Forests + 9 + Song 2 + a drop =
     // 15), so a Bloom suspended now would arrive too late: it is overflow and goes first.
