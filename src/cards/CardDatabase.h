@@ -6968,6 +6968,12 @@ struct CardDefinition
     //     artifact / enchantment destroy ETB), 3 = an exile-payoff watcher (Soulherder: a flicker resets its counters).
     std::uint64_t blink_fungible_sig = 0;
     std::uint8_t blink_value_class = 0;
+    // WHAT THIS CARD CAN DO TO LIBRARY ORDER BY CARD NUMBER (LibraryIdBitsFromJson; GameState::deck_library_ids), read off
+    // the printed text (bracketed modelling notes removed) because ~45 parameters reach a shuffle and a list of them would
+    // rot silently. Only a cache key's fineness depends on it. kShuffles: it can shuffle a library. kHandReturns: it can
+    // put a hand card back into a library. kBoardReturns: it can put a card from any other zone into its owner's library.
+    enum : std::uint8_t { kShuffles = 1, kHandReturns = 2, kBoardReturns = 4 };
+    std::uint8_t library_id_bits = 0;
     // ...and its MANA half: a definition whose only reads are a non-cast MANA SINK outside the cast funding order (a
     // suspend from hand, a mana-cost activation). It reads an UNTAPPED put land's mana -- the land-put credit funds
     // later CASTS only -- and nothing of a tapped one. Same derivation, same fail-toward-reader default.

@@ -147001,6 +147001,39 @@ static bool KeyChosenColorOn()
     static const bool env = EnvOn("MTG_KEY_CHOSEN_COLOR", true);   // DEFAULT ON; =0 restores the key hole
     return heurarm::Flag(heurarm::KEY_CHOSEN_COLOR, env);
 }
+// CARD NUMBERS IN THE SIMULATION KEY (MTG_SIMKEY_SHUFFLE_IDS; a correctness fix). The mid-game reshuffle orders the
+// library by (seed, m_number) (Library::ShuffleByKey), so two boards equal by name, in equal order, that hold different
+// COPIES (which Opt was drawn) shuffle into different draws; the name digests give them one key, and a value computed on
+// one answered the other ("KEY HOLE" stale hits, Cantrips 2027-01-02). Folded only where a later shuffle can read them
+// (GameState::deck_library_ids): the library's numbers in order, plus the hand's where a hand card can go back into the
+// library, plus the battlefield's where any zone's can. (A graveyard shuffled in whole is then fixed: it is what the other
+// zones leave.) MTG_SIMKEY_RETURN_IDS=0 folds the library alone (A/B control).
+static unsigned SimKeyNumberIds(const GameState& state)
+{
+    if (state.deck_library_ids == 0) { return 0; }
+    static const bool s_env = EnvOn("MTG_SIMKEY_SHUFFLE_IDS", true);   // DEFAULT ON; =0 restores the key hole
+    if (!heurarm::Flag(heurarm::SIMKEY_SHUFFLE_IDS, s_env)) { return 0; }
+    static const bool s_ret = EnvOn("MTG_SIMKEY_RETURN_IDS", true);   // DEFAULT ON under the lever above
+    return heurarm::Flag(heurarm::SIMKEY_RETURN_IDS, s_ret) ? state.deck_library_ids : 1u;
+}
+static void FoldNumberIds(TranspositionTable::Key& k, const GameState& state, int pi, unsigned ids)
+{
+    const Player& p = state.players[pi];
+    const auto mix = [](std::int32_t n)
+    {
+        std::uint64_t x = (static_cast<std::uint64_t>(static_cast<std::uint32_t>(n)) + 1) * 0x9E3779B97F4A7C15ull;
+        x ^= x >> 29; x *= 0xBF58476D1CE4E5B9ull; return x ^ (x >> 32);
+    };
+    std::uint64_t d = 1469598103934665603ull;
+    for (std::size_t i = 0, n = p.library.size(); i < n; ++i) { d = d * 1099511628211ull + mix(p.library.RawAt(i).m_number); }
+    Fold(k, d);
+    if ((ids & (CardDefinition::kHandReturns | CardDefinition::kBoardReturns)) == 0) { return; }
+    std::uint64_t zones = 0;   // order-free: a zone's own order is keyed by name above
+    for (const Card& c : p.hand) { zones += mix(c.m_number); }
+    if ((ids & CardDefinition::kBoardReturns) != 0)
+    { for (const Permanent& q : state.battlefield) { if (q.controller_index == pi) { zones += mix(q.card.m_number) * 3; } } }
+    Fold(k, zones);
+}
 // THE KEY WITHOUT ITS DEPTH. Remaining depth is folded LAST (SimKeyAtDepth), so one walk of the state
 // yields the key at every depth: MTG_ID_ORDER_HINT reads the same position one pass shallower,
 // (state, depth - 1), for the price of two Folds instead of a second walk. Moving the fold changes
@@ -147260,6 +147293,7 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
     // still holds because nothing shuffles mid-search.
     if (state.stack_rules_observable) { Fold(k,0x535441434B52554Cull); }
     const bool shuffle_keys = SearchShuffleEnabled();
+    const unsigned number_ids = shuffle_keys ? SimKeyNumberIds(state) : 0u;   // see FoldNumberIds
     if (shuffle_keys) { Fold(k, 0x5ADF); Fold(k, state.search_count); }
 
     for (const auto& receipt : state.pending_ring_temptations)
@@ -147547,6 +147581,7 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
             for (std::size_t li = 0, ln = p.library.size(); li < ln; ++li)
             { ldig = ldig * 1099511628211ull + p.library.RawAt(li).m_name_hash; }
             Fold(k, ldig);
+            if (number_ids != 0) { FoldNumberIds(k, state, pi, number_ids); }
         }
         // Full ordered library when shuffle can reorder it (see above). Skipped when OFF.
         // Same exemption and the same reason; note that search-shuffle ALSO invalidates the carry
