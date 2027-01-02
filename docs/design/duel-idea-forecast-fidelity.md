@@ -332,12 +332,9 @@ code is header-inline (`duel::fcfid`, no anonymous namespace), and the two call 
 
 ### 8.1 Result
 
-PENDING when this doc was committed: the lane job (box_lane pid 1664973 / ticket 1664975) was 21st in the queue behind
-a 2-slot build and two 1-slot replays holding all 4 slots. Its output lands in
-`build/scratch/idea-fcfid/syntax.out` (`SYNTAX DONE bad=<n>`, per-file logs in `build/scratch/idea-fcfid/syn/`). The
-diff was reviewed by hand for the usual failures (names in scope at both call sites: `tf`, `main`, `kMirror`, `t`,
-`atk` inside the lookahead's `one_turn`; `CreatureNow`, `IsProjection`, `kProjBase` in `CaptureHook`; `ctrlblock::Plan`
-construction as the surrounding code does it). The parent's integration build is the authoritative compile.
+First run: `test_fcfid.cpp` OK, `DuelChannel.cpp` OK, `DuelRunner.cpp` 1 error (`CreatureNow` is file-local to
+DuelChannel.cpp; CaptureHook now tests `IsCreature() || is_animated` inline, the same predicate). Re-check of
+DuelRunner.cpp: `build/scratch/idea-fcfid/syntax2.out`.
 
 ## 9. Questions for the USER
 

@@ -4338,7 +4338,7 @@ ctrlblock::Plan CaptureHook(const GameState& s, const std::vector<int>& atk_idx,
         {
             for (const Permanent& q : s.battlefield)
             {
-                if (q.controller_index == 1 && !q.tapped && CreatureNow(q) && IsProjection(q.card.m_number))
+                if (q.controller_index == 1 && !q.tapped && (q.card.IsCreature() || q.is_animated) && IsProjection(q.card.m_number))
                 { c.ft->fid_blockers.push_back(q.card.m_number - kProjBase); }
             }
             c.ft->fid_rule = s.ctrl_block != 0;
