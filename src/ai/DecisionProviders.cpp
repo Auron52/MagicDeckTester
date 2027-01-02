@@ -79841,8 +79841,24 @@ std::vector<int> SelesnyaLifegainProvider::CleanupDiscardCandidates(
         front.insert(front.end(), back.begin(), back.end());
         lands.swap(front);
     }
+    // Colour beats the land count (landcover), for every live spell in hand.
+    int colour_lands = 0;
+    {
+        unsigned need = 0;
+        for (int i = 0; i < n; ++i)
+        {
+            if (defs[at(i)] == nullptr || defs[at(i)]->card.IsLand() || ap.hand[at(i)].m_is_staged
+                || std::find(dead.begin(), dead.end(), i) != dead.end()) { continue; }
+            need |= landcover::Spell(*defs[at(i)]);
+        }
+        colour_lands = landcover::First(lands, need, landcover::Board(s, s.active_player_index), [&](int i)
+        { return defs[at(i)] != nullptr ? landcover::HandLand(s, s.active_player_index, *defs[at(i)]) : 0u; });
+        int w_kept = 0;
+        for (int k = 0; k < static_cast<int>(lands.size()) && w_kept < w_front; ++k)
+        { if (w_land(defs[at(lands[at(k)])]) && ++w_kept == w_front) { colour_lands = std::max(colour_lands, k + 1); } }
+    }
     const int land_need  = std::max(0, 3 - board_lands);
-    const int keep_lands = std::min(static_cast<int>(lands.size()), std::max(land_need, w_front));
+    const int keep_lands = std::min(static_cast<int>(lands.size()), std::max(land_need, colour_lands));
 
     // ---- 4. the two-turn projection --------------------------------------------------------------
     int board_dork_mana = 0;
