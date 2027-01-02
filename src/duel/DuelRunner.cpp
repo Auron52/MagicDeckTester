@@ -1189,6 +1189,19 @@ static bool FovModelPriceOn()
     return on;
 }
 
+// idea-mburn item A (duelspeed::FovOwnTurnMs, DuelSpeed.h): the window scorer's y1 at the responder's play budget. DEFAULT
+// OFF (it moves window decisions; the parent's A/B decides). The diagnostic MTG_FOV_FC_MS (every forecast decision at a
+// fixed price) wins over it: with that set the lever stands down, so a root-cause probe stays one price everywhere.
+static bool FovOwnTurnFullOn()
+{
+    static const bool on = []
+    {
+        const char* fc = std::getenv("MTG_FOV_FC_MS");   // FovForecastMs' diagnostic: active when > 0
+        return EnvOn("MTG_DUEL_WINDOW_OWN_TURN_FULL") && !(fc != nullptr && std::atoi(fc) > 0);
+    }();
+    return on;
+}
+
 int FovForecastMs(const RespCtx& r, int model_ms)
 {
     // DIAGNOSTIC (MTG_FOV_FC_MS=<ms>, root-cause probes only): every forecast decision at this many virtual ms.
@@ -6302,6 +6315,9 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
     { pay.owner_ops.push_back(op); pay.owner_ops_at.push_back(r.wave_ex.size()); }
     // Each side's forecast engine searches at the window's price (FovForecastMs) of its model budget (budget_ms).
     const int x_ms = FovForecastMs(r, xc.ModelBudgetMs()), y_ms = FovForecastMs(r, yc.ModelBudgetMs());
+    // idea-mburn item A (MTG_DUEL_WINDOW_OWN_TURN_FULL, DEFAULT OFF; duelspeed::FovOwnTurnMs): the responder's first forecast
+    // turn (y1, its next real turn: where the held card is used) at the responder's PLAY budget. Off: y_ms, as before.
+    const int y1_ms = duelspeed::FovOwnTurnMs(FovOwnTurnFullOn(), y_ms, yc.PlayBudgetMs());
     // MTG_DUEL_WINDOW_POOL (DEFAULT OFF; DuelSpeed.h): this leaf's share of the window's pool; every ply below runs under it
     // (WinLeafPlyScope on the scratch thread) and the leaf's priced work is booked into the pool at the end.
     duelspeed::WinLeaf wleaf;
@@ -6518,6 +6534,11 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
             // After Project: its effects on X's projection reach X through this ply's Diff, as Y's own-turn spells do.
             if (FovEotWindowOn() && (k > 0 || (x0_reached_end && !h4_eot)))
             { (void)ForecastEndStepWindow(*ys, *yai, "fov"); }
+            // idea-mburn item A: y1's own turn (and WP-C2's gained extra turn with it) at y1_ms; the end-step window above
+            // keeps the window price (its candidate playouts are this ply's width, not the turn the held card is used on).
+            // ye holds a reference to *yai, so the setting reaches the turn's searches; restored to y_ms after the ply.
+            const bool own_full = k == 0 && y1_ms != y_ms;
+            if (own_full) { yai->SetSearchSettings(yc.ModelDepth(), y1_ms); }
             ye->RunDuelTurn(*ys);
             ys->proven_no_win = false;
             // WP-C2: the extra turn a response of this window gave Y (Emrakul cast for free at X's end step) is taken
@@ -6528,6 +6549,7 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
                 ye->RunDuelTurn(*ys);
                 ys->proven_no_win = false;
             }
+            if (own_full) { yai->SetSearchSettings(yc.ModelDepth(), y_ms); }
             msgs = Diff(*ys, yg, yc.channel);
             yv = Snapshot(*ys);
             with_lib(yv, *ys, r.x_reads_lib, 2 * k + 1);

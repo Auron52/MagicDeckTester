@@ -150285,6 +150285,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
         bool      pass_best_drops  = false;                // ...and whether its root apply dropped a declared cast
         int       pass_best_casts  = -1;                   // ...and the spells its own turn cast (the life twin)
         int       pass_best_dug    = -1;                   // ...and whether its dig loop ran (-1 unknown; the life twin)
+        int       pass_best_llost  = 0;                    // ...and the lands its root apply lost (MTG_SWL_NOWIN_LAND_KEEP)
         bool      pass_has_best    = false;
         if (rt_on) { rt_pass.clear(); }   // the root candidate recorder: this pass's scores
         if (wp_on) { wp_pass.clear(); }
@@ -150402,6 +150403,11 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
         // OUTERMOST solve of a duel side (never a rollout). ORDER among exact ties only: every candidate is still scored.
         const bool fut_dmg_swl = _root_state_scope.old == nullptr && g_rollout_nest == 0 && state.duel_hex_search
                               && nck::FutureDamageTieOn();
+        // THE NO-WIN LAND-KEEP ORDER (NcK.h NoWinLandKeepOrder; MTG_SWL_NOWIN_LAND_KEEP, DEFAULT OFF; idea-mburn item B):
+        // among rows exactly tied on every key below with no win inside the horizon, fewer of our battlefield lands lost
+        // to the root apply ranks first, before plan.value. Same scope as fut_dmg_swl. ORDER among exact ties only.
+        const bool land_keep_swl = _root_state_scope.old == nullptr && g_rollout_nest == 0 && state.duel_hex_search
+                                && nck::SwlNoWinLandKeepOn();
         // Q3: the own-life DANGER term (DecisionProvider::OwnLifeDangerLeaf; MTG_DUEL_LIFE_LEAF, default off): on an equal
         // win turn, a line whose life spent this turn costs more than `life_leaf_thr` win probability more than the best's
         // (against this opponent's life-danger curve) ranks below it, above the graded leaf. Off: never read.
@@ -152078,6 +152084,10 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             // plan itself spent (fetches, shocks, pain), before the opponent's notional turn.
             const int own_after = copy.players[static_cast<std::size_t>(state.active_player_index)].life;
             const int root_casts = copy.spells_cast_this_turn - state.spells_cast_this_turn;   // the life twin's cast count
+            // THE NO-WIN LAND-KEEP ORDER (nck::NoWinLandKeepOrder; MTG_SWL_NOWIN_LAND_KEEP, DEFAULT OFF): the lands this
+            // candidate's root apply put into our graveyard / exile. Read here, before `copy` moves into the rollout; same
+            // scope as fut_dmg_swl (the outermost solve of a duel side). Off: never computed (0 for every candidate).
+            const int root_llost = land_keep_swl ? nck::RootLandsLost(state, copy, state.active_player_index) : 0;
             // THE LIFE TWIN against the pass's best (LifeTwin.h): < 0 = this candidate is a twin that kept more of our
             // life. Computed lazily, once, and only where it can matter (a duel side, a best to compare with, a different
             // life total); pass_best does not change between here and this candidate's ranking below.
@@ -152308,6 +152318,13 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             else if (spare_swl && spare_order() != 0) { better = spare_order() < 0; }
             // THE COMMITTED-FUTURE-DAMAGE ORDER (fut_dmg_swl, above): more suspended burn ranks first.
             else if (fut_dmg_swl && cand_fdmg != best_fdmg()) { better = cand_fdmg > best_fdmg(); }
+            // THE NO-WIN LAND-KEEP ORDER (land_keep_swl, above): the LAST key before plan.value, so it acts only on rows
+            // tied on every key above -- the win turn (past the horizon on both: no win), own death, the graded leaf with
+            // MTG_DUEL_DEATH_RANK's death turn, the life twin, MTG_DUEL_LIFE_TIE's own life, dropped casts, spare instants
+            // and committed future damage. (MTG_DUEL_PROGRESS_TIE orders WINNING rows only, so it never meets this key.)
+            else if (const int lk = nck::NoWinLandKeepOrder(land_keep_swl, win_turn > max_turns, root_llost, pass_best_llost);
+                     lk != 0)
+            { better = lk < 0; }
             else { better = plan.value > pass_best.value; }
             // MTG_LIFE_TWIN_TRACE (print only): the two life-twin records this equal-win-turn comparison read.
             if (twin_tie && pass_has_best && win_turn == pass_best_win && lifetwin::TraceOn())
@@ -152336,6 +152353,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                 pass_best_drops = root_drops;
                 pass_best_casts = root_casts;
                 pass_best_dug   = root_dug;
+                pass_best_llost = root_llost;
                 pass_has_best  = true;
             }
             esc_pool.push_back(EscEntry{static_cast<int>(ci), win_turn,

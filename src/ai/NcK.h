@@ -1162,6 +1162,58 @@ inline int CommittedFutureDamage(const TurnSolver::Plan& p)
     return dmg;
 }
 
+// THE NO-WIN LAND-KEEP ORDER (idea-mburn item B, docs/design/duel-idea-mburn.md; MTG_SWL_NOWIN_LAND_KEEP, DEFAULT OFF: it
+// moves play, so the parent's A/B decides). When main 1 plays land-only and main 2 is a one-world SolveWithLookahead, a
+// plateau where every root row reads "no win" with the same graded leaf (DEATH_RANK's death turn included), the same own
+// life (LIFE_TIE / the life twin) and the same later keys fell to plan.value, whose top for Midrange Burn was "tap both
+// Mountains, sacrifice them to Fireblast, cast Incinerator" (v=2200): S11__MBurn__Stompy__01 seq 24-25 and
+// S11__Stompy__MBurn__01 seq 40-41, Burn left on 0 lands with Chandra, Lavamancer and Price of Progress stranded, both
+// games lost. Among candidates EXACTLY tied on every measured key with no win inside the horizon, the root plan that puts
+// fewer of our battlefield LANDS into the graveyard or exile ranks first (Fireblast's alternative cost, a Fiery Islet or
+// Wasteland sacrifice); plan.value breaks what is left. The same premise as the USER-accepted tie orders: keep what the
+// search measured as worth nothing to spend. ORDER among exact no-win ties only: every candidate is still scored, a win
+// row or any measured difference outranks it, nothing is removed.
+// What counts: a land permanent we own that was on the battlefield at the root and is, after the candidate's root apply,
+// in our graveyard or the exile (by the per-copy m_number). A fetchland cracked for a land is NOT a loss (the land it
+// fetched replaces it); a land returned to hand (a Karoo's bounce) is not either; a land played this turn was not on the
+// battlefield at the root, so it never counts.
+inline bool SwlNoWinLandKeepOn()
+{
+    static const bool on = EnvOn("MTG_SWL_NOWIN_LAND_KEEP");   // DEFAULT OFF (a play change; A/B first)
+    return on;
+}
+inline int RootLandsLost(const GameState& before, const GameState& after, int me)
+{
+    if (me < 0 || static_cast<std::size_t>(me) >= after.players.size()) { return 0; }
+    const std::vector<Card>& gy = after.players[static_cast<std::size_t>(me)].graveyard;
+    int lost = 0;
+    for (const Permanent& p : before.battlefield)
+    {
+        if (p.owner_index != me || p.controller_index != me || !p.card.IsLand()) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && (!d->params.fetch_land_types.empty() || d->params.land_search_activation_sacrifice_self))
+        { continue; }   // a fetch crack trades the fetch for a land: not a land lost
+        const int num = p.card.m_number;
+        bool on_bf = false;
+        for (const Permanent& q : after.battlefield)
+        { if (q.owner_index == me && q.card.m_number == num) { on_bf = true; break; } }
+        if (on_bf) { continue; }
+        bool gone = false;
+        for (const Card& c : gy) { if (c.m_number == num) { gone = true; break; } }
+        if (!gone) { for (const Card& c : after.exile) { if (c.m_number == num && c.IsLand()) { gone = true; break; } } }
+        if (gone) { ++lost; }
+    }
+    return lost;
+}
+// The comparison, pure: < 0 = the candidate ranks first (it lost fewer lands), > 0 = the best does, 0 = no order (the flag
+// off, a win inside the horizon on either side, or equal losses). `no_win` = both candidates' win turn is past the horizon
+// (the caller compares only equal win turns).
+inline int NoWinLandKeepOrder(bool on, bool no_win, int cand_lost, int best_lost)
+{
+    if (!on || !no_win || cand_lost == best_lost) { return 0; }
+    return cand_lost < best_lost ? -1 : 1;
+}
+
 // THE PLATEAU TABLE: the K fallback's candidates by root key, filled sample by sample from each sample's sink.
 //  * A key enters only from sample 0 (a root decision must be playable there); a later sample's other keys are dropped.
 //  * A key's value on a sample is its best record there (WpValue). Under MTG_NCK_KEY_AXES the key's PLAYED plan is the
