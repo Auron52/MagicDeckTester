@@ -167,6 +167,10 @@ void OffTurnActiveOptions(const GameState& active, const duelhook::PrioritySite&
 // after-blockers route -- offered to a HUMAN active side too (called outside ActiveAfterBlockersPut's AI-only gate).
 unsigned ReaperActiveWindows(const GameState& active);
 void ReaperActiveOptions(const GameState& active, const duelhook::PrioritySite& site, std::vector<duelresp::Option>& out);
+// WK-D1 (OpponentResponses.cpp section 4c): Dauntless Bodyguard's sacrifice for our blocked chosen attacker at the same
+// after-blockers route (ActiveWindows names the bit while a Bodyguard of ours has a live chosen creature) -- offered to a
+// HUMAN active side too.
+void GuardActiveOptions(const GameState& active, const duelhook::PrioritySite& site, std::vector<duelresp::Option>& out);
 // W3-OFF (OffTurnResponses.inc 7a/7b): the responder's off-turn answers (included in Windows() / Menu(); declared for
 // a deck class that overrides the menu, as CounterMenu is).
 unsigned OffTurnWindows(const GameState& own);

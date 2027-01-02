@@ -223,7 +223,10 @@ static bool DuelCrossSideFromJson(const json& entry)
         // Reaper of the Wilds' two activations: the projection's controller never acts in the other state (every offer
         // site -- OffTurnResponses' AfterBlockers / AfterCast, ReaperActiveOptions, ReaperHexproofAnswerOptions -- reads
         // controller 0's own permanents; a projection is controller 1 there), and its temp bits arrive by wire.
-        "activate_self_deathtouch_cost", "activate_self_hexproof_cost" };
+        "activate_self_deathtouch_cost", "activate_self_hexproof_cost",
+        // WK-D1 Dauntless Bodyguard: an as-enters choice (a projection never enters; guard_chosen crosses on the wire)
+        // and a sacrifice activation the projection's controller never makes in the other state.
+        "as_enters_choose_guarded_creature" };
     bool watcher = false;
     for (auto it = entry["parameters"].begin(); it != entry["parameters"].end(); ++it)
     {
@@ -3856,6 +3859,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.team_pump_grants_double_strike = params.value("team_pump_grants_double_strike", false);
     p.soulbond                      = params.value("soulbond", false);
     p.soulbond_grants_double_strike = params.value("soulbond_grants_double_strike", false);
+    p.as_enters_choose_guarded_creature = params.value("as_enters_choose_guarded_creature", false);   // WK-D1 Bodyguard
     p.sacrifice_watch_pump_power    = params.value("sacrifice_watch_pump_power", 0);
     p.sac_outlet_allows_enchantment = params.value("sac_outlet_allows_enchantment", false);
     p.sac_outlet_excludes_self      = params.value("sac_outlet_excludes_self", false);

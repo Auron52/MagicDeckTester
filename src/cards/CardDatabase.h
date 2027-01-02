@@ -5691,6 +5691,16 @@ struct CardParams
     // creature to enter -- which is exactly the printed behaviour.
     bool soulbond = false;
     bool soulbond_grants_double_strike = false;
+    // DAUNTLESS BODYGUARD (WK-D1, docs/design/duel-idea-wk-engine.md): "As this creature enters, choose another creature
+    // you control. Sacrifice this creature: The chosen creature gains indestructible until end of turn." The as-enters
+    // choice is a REPLACEMENT (CR 614.12), resolved at the universal enter cascade (EtbChooseGuardedCreature) and
+    // carried per OBJECT in Permanent::guard_chosen (the chosen creature's m_number; a re-entering Bodyguard chooses
+    // afresh, a chosen creature that leaves and returns is a new object the Bodyguard no longer names -- CR 400.7, read
+    // through GuardChosenIndex). The choice is a SEARCHED ETB CHOICE AXIS pin (CastCarriesEtbChoice; no decline: the
+    // choice is mandatory when a candidate exists). The sacrifice is an instant-speed activation (no {T}, usable the turn
+    // it enters) offered only in a duel's response menus (opresp GuardOptions / GuardAnswerOptions / the active side's
+    // after-blockers priority) -- in goldfish nothing threatens the chosen creature, so it is never correct.
+    bool as_enters_choose_guarded_creature = false;
 
     // Slaughter-Priest of Mogis: "Whenever you sacrifice a permanent, this creature gets +2/+0
     // until end of turn." > 0 gates a SACRIFICE WATCHER on this permanent, fired from the shared

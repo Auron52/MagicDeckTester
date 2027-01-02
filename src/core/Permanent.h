@@ -1357,6 +1357,15 @@ struct Permanent
     // FUTURE-DETERMINING within the turn: folded NONZERO-gated beside maze_shield_eot in every state key. Never set for
     // any other deck -> byte-identical.
     int           must_block_source = 0;
+    // WK-D1 DAUNTLESS BODYGUARD (docs/design/duel-idea-wk-engine.md): "As this creature enters, choose another creature you
+    // control" -- the chosen creature's card.m_number, 0 = none (no choice made: goldfish, or nothing to choose). Set only
+    // by EtbChooseGuardedCreature on a permanent with CardParams::as_enters_choose_guarded_creature, in a duel
+    // (GuardChoiceLive). READ-TIME VERIFIED by GuardChosenIndex (still ours, still a creature), so zero detach sites. NOT
+    // until-EOT (it survives cleanup). A full int: a projection's number is >= 700000. Folded NONZERO-gated, EXACT-MATCH,
+    // into every key paired_with reaches, and on the duel wire (crossed like an Aura host). NO PAD WAS LEFT (the layout
+    // is packed through must_block_source at 324, measured): sizeof 344 -> 352, and the 4 bytes after this member are
+    // now pad (the next int member goes there for free). Never set for any other card -> every key byte-identical.
+    int           guard_chosen     = 0;
     // THE PER-PERMANENT IMPRINT SLOT: the name of the card this permanent's optional imprint trigger exiled.
     // Extraplanar Lens: a land; P13 (CardParams::etb_imprint_hand_nonland / etb_imprint_instant_max_mv): the hand
     // card Semblance Anvil (any nonland card) or Isochron Scepter (an instant, MV <= 2) exiled. Empty means the

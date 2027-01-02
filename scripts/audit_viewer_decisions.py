@@ -1049,6 +1049,12 @@ MANIFEST = {
     # creature you control" -- REUSES the same attach_host board-click as soulbond and the
     # attack-dig attach (the -1 reply is the printed "may"). No new decision type.
     "attach_equipment_on_etb": ("attach_host",        truthy),
+    # WK-D1 Dauntless Bodyguard (2027-01-02): "as this creature enters, choose another creature you
+    # control" -- the same attach_host board-click (pick one controlled creature; mandatory, so no
+    # decline). Surfaced to a human in a real DUEL only (EtbChooseGuardedCreature): in goldfish the
+    # sacrifice has nothing to answer, and prompting there would shift the recorded choice streams of
+    # the White Knights / Soldiers references. The search fans it (GuardChoicePinCandidates).
+    "as_enters_choose_guarded_creature": ("attach_host", truthy),
     # Ardenn, Intrepid Archaeologist: "at the beginning of combat on your turn, you may attach any
     # number of Auras and Equipment you control to target permanent or player" -- the TARGET reuses
     # the attach_host board-click (legal set = controlled non-shroud creatures, provider pick

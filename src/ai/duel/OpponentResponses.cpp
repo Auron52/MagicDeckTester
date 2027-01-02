@@ -1740,6 +1740,179 @@ void ReaperHexproofAnswerOptions(const duelresp::CounterCtx& c, std::vector<Opti
     }
 }
 
+// ---- 4c. DAUNTLESS BODYGUARD (WK-D1; docs/design/duel-idea-wk-engine.md) ---------------------------------------------
+// "Sacrifice this creature: The chosen creature gains indestructible until end of turn." An instant-speed activation
+// with no {T} (usable the turn the Bodyguard enters), its only cost the sacrifice (CR 602.2: paid on activation; the
+// ability then resolves above the threat). The chosen creature is Permanent::guard_chosen, read through
+// GuardChosenIndex (read-time verified: still ours, still a creature). Indestructible (CR 702.12b) stops destroy and
+// lethal damage only -- exile, -X/-X, bounce and sacrifice go through (the engine's own resolvers read
+// PermanentIndestructible). Searched against pass, which the driver always offers and which wins ties.
+//   * AS THE RESPONDER (the other side's turn; GuardOptions, in Menu): AFTER A CAST, for a chosen creature the spell
+//     threatens (it targets it, destroys permanents, or damages every creature -- SpellThreatens / SpellDamagesOurCreatures,
+//     the RegenOptions prune); AFTER BLOCKERS, for a chosen creature of ours blocking an attacker that can kill it this
+//     combat (its power reaches the remaining toughness, or deathtouch). `pay` sacrifices the Bodyguard in our state,
+//     `pay_active` its projection in X's (SacProjection re-bakes the rest), `resolve` sets temp_indestructible on the
+//     chosen creature's projection in X (X's cleanup ends it). The spell's permanent targets are re-found by number
+//     (remap_spell_targets): the sacrifice moves X's battlefield indices.
+//   * AS THE ACTIVE SIDE answering the responder's action on OUR turn (GuardAnswerOptions, in Answers): the
+//     RegenAnswerOptions dry run -- offered only when the action kills the chosen creature without the grant and not
+//     with it (the Bodyguard sacrificed first in the dry run too, as it is for real).
+//   * AT OUR OWN AFTER-BLOCKERS PRIORITY (GuardActiveOptions, the ActiveAfterBlockersPut route): our attacking chosen
+//     creature blocked by creatures whose damage can kill it (total power reaches its remaining toughness, or deathtouch).
+// THE PRUNES (sound dominance, each stated): never when the chosen creature is already indestructible (printed, a Knight
+// Exemplar, an earlier grant) -- the grant changes nothing; only against a threat as above -- an unused grant only costs
+// the Bodyguard, which pass keeps; one option per chosen creature (two Bodyguards naming one creature: the fold keeps the
+// first by TargetIdentityFoldKey class -- interchangeable sources). Where the prunes are over-approximations (first
+// strike, a pump after the window) the option is still scored by the search.
+// NOT HERE (disclosed): an enter-trigger window (Scourge of Valkas' ping, Terastodon's destroy), a planeswalker ability
+// (Chandra's -3) and the opponent's removal ORDER reading the protection (design step 7, a heuristic: not built).
+std::function<void(GameState&)> SacProjection(const GameState& own, int num);   // defined below (section 5)
+
+struct GuardLink { int guard = 0; int chosen = 0; };
+// Our Bodyguards (controller 0 of `g`) with a live chosen creature, one per chosen creature and source identity class.
+std::vector<GuardLink> LiveGuards(const GameState& g)
+{
+    std::vector<GuardLink> out;
+    std::vector<std::string> keys;
+    for (const Permanent& p : g.battlefield)
+    {
+        if (p.controller_index != 0 || p.guard_chosen == 0 || p.def_absent) { continue; }
+        const CardDefinition* d = Def(p.card);
+        if (d == nullptr || !d->params.as_enters_choose_guarded_creature) { continue; }
+        const int ci = GuardChosenIndex(p, g);
+        if (ci < 0) { continue; }
+        std::string k = std::to_string(p.guard_chosen) + "#" + TargetIdentityFoldKey(g, p);
+        if (std::find(keys.begin(), keys.end(), k) != keys.end()) { continue; }
+        keys.push_back(std::move(k));
+        out.push_back(GuardLink{ p.card.m_number, p.guard_chosen });
+    }
+    return out;
+}
+bool ControlsLiveGuard(const GameState& g)
+{
+    for (const Permanent& p : g.battlefield)
+    {
+        if (p.controller_index != 0 || p.guard_chosen == 0) { continue; }
+        if (GuardChosenIndex(p, g) >= 0) { return true; }
+    }
+    return false;
+}
+void SetTempIndestructible(GameState& g, int number)
+{
+    const int i = BfIndex(g, number);
+    if (i >= 0) { g.battlefield[static_cast<std::size_t>(i)].temp_indestructible = true; }
+}
+
+void GuardOptions(const duelresp::MenuCtx& c, std::vector<Option>& out)
+{
+    if (c.window != Window::AfterBlockers && c.window != Window::AfterCast) { return; }
+    if (c.active == nullptr || c.owner == nullptr) { return; }
+    const GameState& X = *c.active;
+    const GameState& own = *c.owner;
+    if (!ControlsLiveGuard(own)) { return; }
+    std::vector<int> threatened;   // our creatures (numbers in our state) the prune admits
+    auto add = [&threatened](int n)
+    { if (std::find(threatened.begin(), threatened.end(), n) == threatened.end()) { threatened.push_back(n); } };
+    if (c.window == Window::AfterBlockers)
+    {
+        if (c.site == nullptr || c.site->blocks == nullptr || c.site->atk_idx == nullptr) { return; }
+        const std::vector<std::vector<int>>& rows = *c.site->blocks;
+        const std::vector<int>& atk = *c.site->atk_idx;
+        for (std::size_t k = 0; k < rows.size() && k < atk.size(); ++k)
+        {
+            const int ai = atk[k];
+            if (ai < 0 || ai >= static_cast<int>(X.battlefield.size())) { continue; }
+            const Permanent& a = X.battlefield[static_cast<std::size_t>(ai)];
+            const int apw = std::max(0, CombatPowerOf(a, X));
+            if (apw <= 0) { continue; }
+            const bool destroys = ctrlblock::KillsByDamage(X, a);
+            for (int bnum : rows[k])
+            {
+                const int bi = BfIndex(X, bnum);
+                if (bi < 0) { continue; }
+                const Permanent& b = X.battlefield[static_cast<std::size_t>(bi)];
+                if (!destroys && b.damage + apw < LethalToughness(b, X)) { continue; }
+                add(duel::OwnerNumber(bnum));
+            }
+        }
+    }
+    else
+    {
+        if (c.site == nullptr || c.site->spell == nullptr) { return; }
+        const CardDefinition* sd = Def(c.site->spell->source);
+        const bool sweep = sd != nullptr && SpellDamagesOurCreatures(*sd);   // a destroy-all: SpellThreatens reads it
+        for (const Permanent& p : own.battlefield)
+        {
+            if (p.controller_index != 0 || (!p.card.IsCreature() && !p.is_animated)) { continue; }
+            if (sweep || SpellThreatens(c, p.card.m_number)) { add(p.card.m_number); }
+        }
+    }
+    if (threatened.empty()) { return; }
+    const std::vector<int> gone = Gone(X, own);
+    auto is_gone = [&gone](int n) { return std::find(gone.begin(), gone.end(), n) != gone.end(); };
+    for (const GuardLink& gl : LiveGuards(own))
+    {
+        if (std::find(threatened.begin(), threatened.end(), gl.chosen) == threatened.end()) { continue; }
+        if (is_gone(gl.guard) || is_gone(gl.chosen)) { continue; }
+        const int gi = BfIndex(own, gl.guard);
+        const int xi = BfIndex(X, kProjBase + gl.chosen);
+        if (gi < 0 || xi < 0) { continue; }
+        if (RespActBlocked(c, own.battlefield[static_cast<std::size_t>(gi)])) { continue; }   // P16
+        if (PermanentIndestructible(X, X.battlefield[static_cast<std::size_t>(xi)])) { continue; }   // nothing to add
+        const int gnum = gl.guard, cnum = gl.chosen;
+        Option o;
+        o.label = NameOf(own, gnum) + " sacrificed -> " + NameOf(own, cnum) + " gains indestructible";
+        o.obj = Option::Obj::Activated;
+        o.pay = [gnum](GameState& g) { SacrificeOwn(g, gnum); };
+        o.pay_active = SacProjection(own, gnum);
+        o.resolve = [cnum](GameState& g) { SetTempIndestructible(g, kProjBase + cnum); };
+        o.remap_spell_targets = true;   // the sacrificed projection leaves X's battlefield (indices move)
+        o.drop_spell_targets.push_back(kProjBase + gnum);
+        out.push_back(std::move(o));
+    }
+}
+
+void GuardAnswerOptions(const duelresp::CounterCtx& c, std::vector<Option>& out)
+{
+    if (c.active == nullptr || c.answering == nullptr) { return; }
+    const Option& y = *c.answering;
+    if (!y.resolve && !y.resolve_with_departures) { return; }
+    const GameState& act = *c.active;
+    if (!ControlsLiveGuard(act)) { return; }
+    TapSpeculationScope quiet;   // the dry runs below emit no play events
+    RevealLogPause pause;        // ...nor reach a human side's choosers
+    auto survives = [&y](GameState g, int guard, int num, bool grant)
+    {
+        if (grant) { SacrificeOwn(g, guard); SetTempIndestructible(g, num); }
+        const duelresp::ExStack empty;
+        if (!y.targets_legal || y.targets_legal(g, nullptr, empty))
+        {
+            std::vector<int> departed;
+            if (y.resolve_with_departures) { y.resolve_with_departures(g, departed); }
+            else { y.resolve(g); }
+        }
+        (void)SbaKillDeadCreatures(g, "bodyguard dry run");
+        return BfIndex(g, num) >= 0;
+    };
+    for (const GuardLink& gl : LiveGuards(act))
+    {
+        const int ci = BfIndex(act, gl.chosen);
+        const int gi = BfIndex(act, gl.guard);
+        if (ci < 0 || gi < 0) { continue; }
+        if (PermanentIndestructible(act, act.battlefield[static_cast<std::size_t>(ci)])) { continue; }
+        if (ActivationBlockedPerm(act, act.battlefield[static_cast<std::size_t>(gi)])) { continue; }   // P16
+        if (survives(act, gl.guard, gl.chosen, false) || !survives(act, gl.guard, gl.chosen, true)) { continue; }
+        const int gnum = gl.guard, cnum = gl.chosen;
+        Option o;
+        o.label = NameOf(act, gnum) + " sacrificed -> " + NameOf(act, cnum) + " gains indestructible (in response to "
+                + y.label + ")";
+        o.obj = Option::Obj::Activated;
+        o.pay_active = [gnum](GameState& g) { SacrificeOwn(g, gnum); };
+        o.resolve = [cnum](GameState& g) { SetTempIndestructible(g, cnum); };
+        out.push_back(std::move(o));
+    }
+}
+
 // ---- 5. COUNTERSPELLS AND THEIR KIN (WP10d; duel-audit-round2.md WP10 10d, R2-15, round-1 E2) ------------------------
 // What a side may do about a SPELL of the other side. As the RESPONDER (after-cast window, the other side's spell about
 // to resolve): Counterspell, Drown in the Loch's counter mode, Remand, Sink into Stupor's spell mode, Vodalian
@@ -5159,6 +5332,7 @@ unsigned Windows(const GameState& own)
     for (const Card& h : me.hand) { if (IsInstantBurn(Def(h)) || IsInstantPairedBurn(Def(h))) { m |= aa | ab | es; break; } }
     for (const Card& h : me.hand) { if (IsInstantNonbasicBurn(Def(h))) { m |= es; break; } }   // Price of Progress
     if (ControlsRegenSource(own)) { m |= ab | WindowBit(Window::AfterCast); }   // P9 / E16: regeneration (section 4b)
+    if (ControlsLiveGuard(own)) { m |= ab | WindowBit(Window::AfterCast); }   // WK-D1: Dauntless Bodyguard (section 4c)
     for (const Card& h : me.hand)   // P11: Orim's Chant (ChantOptions)
     {
         const CardDefinition* d = Def(h);
@@ -5192,6 +5366,7 @@ static void MenuCore(const duelresp::MenuCtx& c, std::vector<Option>& out, bool 
     PingOptions(c, unusable, out);
     FirebreathOptions(c, unusable, out);
     RegenOptions(c, unusable, out);   // P9 / E16
+    GuardOptions(c, out);   // WK-D1: Dauntless Bodyguard (section 4c)
     CounterMenu(c, out);   // WP10d
     ChantOptions(c, unusable, out);   // P11: Orim's Chant locks the active side
     GrandeurLockOptions(c, Gone(*c.active, *c.owner), out);   // P10: Oriss's grandeur locks the active side
@@ -5244,6 +5419,8 @@ unsigned CounterMenuWindows(const GameState& own) { return CounterWindows(own); 
 // (docs/design/duel-vial-instant-speed.md; USER 2026-12-22, Q9.)
 unsigned ActiveWindows(const GameState& active)
 {
+    // WK-D1: a Bodyguard of ours with a live chosen creature (GuardActiveOptions; the window re-checks the rows).
+    if (ControlsLiveGuard(active)) { return WindowBit(Window::AfterBlockers); }
     // Gorgons (Sisters of Stone Death): its {B}{G} exile in our own combat (ActiveCombatPartnerExiles) -- a Sisters of
     // ours (a cheap over-approximation: the window re-checks the rows and the mana when it opens).
     if (active.duel_hex_search)
@@ -5624,6 +5801,57 @@ void ActiveCombatPartnerExiles(const GameState& active, const duelhook::Priority
     }
 }
 
+// WK-D1 (section 4c): our own after-blockers priority -- our attacking chosen creature that its blockers can kill this
+// combat (their total combat power reaches its remaining toughness, or one deals destroying damage: deathtouch). The
+// Bodyguard is sacrificed in our state (pay_active) and the grant set on the chosen creature (resolve). Offered to a
+// human active side too (called outside ActiveAfterBlockersPut's AI-only gate).
+void GuardActiveOptions(const GameState& active, const duelhook::PrioritySite& site, std::vector<Option>& out)
+{
+    if (site.window != Window::AfterBlockers || site.atk_idx == nullptr || site.atk_idx->empty() || site.blocks == nullptr
+        || site.blocks->size() != site.atk_idx->size())
+    { return; }
+    if (!ControlsLiveGuard(active)) { return; }
+    const std::vector<int>& atk = *site.atk_idx;
+    std::vector<int> doomed;   // our attacking creatures (card numbers) their blockers can kill
+    for (std::size_t k = 0; k < atk.size(); ++k)
+    {
+        if (atk[k] < 0 || atk[k] >= static_cast<int>(active.battlefield.size())) { continue; }
+        const Permanent& a = active.battlefield[static_cast<std::size_t>(atk[k])];
+        if (a.controller_index != 0) { continue; }
+        int dmg = 0;
+        bool destroys = false;
+        for (int num : (*site.blocks)[k])
+        {
+            const int bi = BfIndex(active, num);
+            if (bi < 0) { continue; }
+            const Permanent& b = active.battlefield[static_cast<std::size_t>(bi)];
+            const int bpw = std::max(0, CombatPowerOf(b, active));
+            if (bpw <= 0) { continue; }
+            dmg += bpw;
+            if (ctrlblock::KillsByDamage(active, b)) { destroys = true; }
+        }
+        if (dmg <= 0) { continue; }
+        if (destroys || a.damage + dmg >= LethalToughness(a, active)) { doomed.push_back(a.card.m_number); }
+    }
+    if (doomed.empty()) { return; }
+    for (const GuardLink& gl : LiveGuards(active))
+    {
+        if (std::find(doomed.begin(), doomed.end(), gl.chosen) == doomed.end()) { continue; }
+        const int ci = BfIndex(active, gl.chosen);
+        const int gi = BfIndex(active, gl.guard);
+        if (ci < 0 || gi < 0) { continue; }
+        if (PermanentIndestructible(active, active.battlefield[static_cast<std::size_t>(ci)])) { continue; }
+        if (ActivationBlockedPerm(active, active.battlefield[static_cast<std::size_t>(gi)])) { continue; }   // P16
+        const int gnum = gl.guard, cnum = gl.chosen;
+        Option o;
+        o.label = NameOf(active, gnum) + " sacrificed -> " + NameOf(active, cnum) + " gains indestructible (blocked)";
+        o.obj = Option::Obj::Activated;
+        o.pay_active = [gnum](GameState& g) { SacrificeOwn(g, gnum); };
+        o.resolve = [cnum](GameState& g) { SetTempIndestructible(g, cnum); };
+        out.push_back(std::move(o));
+    }
+}
+
 std::vector<WatcherPut> ShuffleWatcherPuts(const GameState& own)
 {
     std::vector<WatcherPut> out;
@@ -5667,6 +5895,7 @@ void Answers(const duelresp::CounterCtx& c, std::vector<Option>& out)
     AnswerOptions(c, out);
     ModalAnswerOptions(c, out);   // P4: the modal counters as our own turn's answers
     ReaperHexproofAnswerOptions(c, out);   // Gorgons: Reaper of the Wilds' {1}{G} hexproof against a targeted action
+    GuardAnswerOptions(c, out);   // WK-D1: Dauntless Bodyguard against the responder's action (section 4c)
 }
 
 bool CanPayGeneric(const GameState& active, const GameState& own, int n)

@@ -590,6 +590,7 @@ static void VerifyPaySnapRestore(const std::vector<Permanent>& now,
         if (a.petrified != b.petrified || a.petrification_counters != b.petrification_counters) { fail(i, "petrified"); }   // Gorgons (Xathrid)
         if (a.temp_evasion != b.temp_evasion)         { fail(i, "temp_evasion"); }
         if (a.paired_with != b.paired_with)           { fail(i, "paired_with"); }
+        if (a.guard_chosen != b.guard_chosen)         { fail(i, "guard_chosen"); }   // WK-D1
         if (a.exile_at_end != b.exile_at_end)         { fail(i, "exile_at_end"); }
         if (a.sac_at_end_step != b.sac_at_end_step)   { fail(i, "sac_at_end_step"); }
         if (a.destroy_at_end_if_attacked != b.destroy_at_end_if_attacked) { fail(i, "destroy_at_end_if_attacked"); }

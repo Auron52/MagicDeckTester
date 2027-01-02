@@ -213,7 +213,8 @@ Card CardFromJson(const json& j)
 // 344 measured at the control-deck pre-merge's first compile (GCC 13; P9 / P15 / P18 bits share one run).
 // PREMERGE-W3-SIZE: computed 344 (unchanged): W3-OFF's maze_shield_eot is one more bit in the P9 regen / P15 / P18 Monument
 // bit-field run (26 bits, still inside the run's 4th byte). MEASURE at first compile.
-static_assert(sizeof(Permanent) == 344, "Permanent changed: put the new member on the duel wire (MTG_PERM_FIELDS)");
+// WK-D1 (2027-01-02): guard_chosen (Dauntless Bodyguard) -> 352 (no pad was left; see the Dominance.h note). COMPUTED.
+static_assert(sizeof(Permanent) == 352, "Permanent changed: put the new member on the duel wire (MTG_PERM_FIELDS)");
 #if !defined(_MSC_VER)   // measured on GCC; a new member trips it on the Linux builds (MSVC's layout is not measured)
 static_assert(sizeof(Card) == 136, "Card changed: put the new member on the duel wire (CardToJson / CardFromJson)");
 #endif
@@ -257,6 +258,7 @@ static_assert(sizeof(Card) == 136, "Card changed: put the new member on the duel
     X("petrified", petrified, bool) X("petrification_counters", petrification_counters, int)   /* Gorgons (Xathrid) */  \
     X("garth_chosen_mask", garth_chosen_mask, int) X("chosen_keyword_mask", chosen_keyword_mask, int)                 \
     X("oil_counters", oil_counters, int) X("paired_with", paired_with, int) X("damage", damage, int)                  \
+    X("guard_chosen", guard_chosen, int)   /* WK-D1 Dauntless Bodyguard's chosen creature (a card number) */              \
     X("temp_power_bonus", temp_power_bonus, int) X("temp_tough_bonus", temp_tough_bonus, int)                         \
     X("equipped_to", equipped_to, int) X("aura_attached_to", aura_attached_to, int)                                   \
     X("islandize_target", islandize_target, int) X("pending_death_trigger", pending_death_trigger, int)               \

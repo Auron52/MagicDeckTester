@@ -9405,6 +9405,42 @@ inline bool ProtectedFromSource(const Permanent& q, std::uint32_t src_colors, bo
     return is_spell && src_colors != 0 && d->params.protection_from_colored_spells;
 }
 
+// WK-D2 (docs/design/duel-idea-wk-engine.md): Swords to Plowshares as a PLAIN creature removal in a real duel
+// (DecisionProvider::OffersLifegainRemovalCast). "Exile target creature": a legal target is an OPPOSING creature (the
+// autonomous search never aims it at its own -- the self-target stays the human's line) that the spell can target --
+// not hexproof / shroud (OpposingUntargetable), no protection from the spell's colour or from coloured spells (Emrakul's
+// projection: ProtectedFromSource), no hexproof from white (HexproofFromColorsBlocks). An animated permanent counts (an
+// Opalescence'd enchantment, a Mutavault), as the card says "creature".
+inline bool LifegainRemovalTargetLegal(const GameState& state, int caster, const CardDefinition& def, const Permanent& q)
+{
+    if (q.controller_index == caster) { return false; }
+    if (!q.card.IsCreature() && !q.is_animated) { return false; }
+    if (OpposingUntargetable(state, q, caster)) { return false; }
+    const std::uint32_t colors = def.card.m_color_mask;
+    if (ProtectedFromSource(q, colors, /*is_spell=*/true)) { return false; }
+    if (HexproofFromColorsBlocks(q, caster, colors)) { return false; }
+    return true;
+}
+inline bool HasLifegainRemovalDuelTarget(const GameState& state, int caster, const CardDefinition& def)
+{
+    for (const Permanent& q : state.battlefield)
+    { if (LifegainRemovalTargetLegal(state, caster, def, q)) { return true; } }
+    return false;
+}
+// The battlefield index of the duel cast's searched target (its card number, Action::enchant_target), or -1 when it is
+// gone or no longer a legal target -- the spell then does nothing (CR 608.2b). Shared by the rollout and the executor.
+inline int LifegainRemovalPinnedIndex(const GameState& state, int caster, const CardDefinition& def, int number)
+{
+    if (number <= 0) { return -1; }
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    {
+        const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+        if (q.card.m_number != number) { continue; }
+        return LifegainRemovalTargetLegal(state, caster, def, q) ? i : -1;
+    }
+    return -1;
+}
+
 // Can an Aura SPELL cast by `controller` TARGET this creature? (CR 303.4a: an Aura spell targets the
 // object it will enchant; CR 702.18a: shroud forbids targeting by ANY player, the controller included;
 // hexproof only forbids an OPPONENT's spells.) The ONE predicate the cast-time Aura legality reads --
@@ -12336,11 +12372,61 @@ struct SoulbondPartnerPinScope
     SoulbondPartnerPinScope(const SoulbondPartnerPinScope&)            = delete;
     SoulbondPartnerPinScope& operator=(const SoulbondPartnerPinScope&) = delete;
 };
+// WK-D3 (docs/design/duel-idea-wk-engine.md): SILVERBLADE PALADIN's partner (soulbond_grants_double_strike) rides the same
+// searched axis. Its old route -- the provider's SoulbondPartner pick (highest power) plus a decline twin only when every
+// partner is weak -- was one pick among several legal partners inside the search window (the no-greedy rule): WHICH
+// creature gets double strike matters (the one that can attack now, the Exemplar-protected Knight vs a 3/1 that dies to
+// every Bolt, a first striker for blocks). A completeness fix: DEFAULT ON; MTG_SOULBOND_DS_SEARCH=0 restores the pick.
+inline bool SoulbondDsSearchOn()
+{
+    static const bool s_on = EnvOn("MTG_SOULBOND_DS_SEARCH", true);
+    return s_on;
+}
+// Does a CAST / put of a soulbond card with params `p` carry its Trigger-A partner as a searched pin (the ETB CHOICE
+// AXIS: every legal partner plus the decline)? Galvanic Alchemist (an ability-granting pair) always; Silverblade Paladin
+// (the double-strike pair) under WK-D3.
+inline bool SoulbondPartnerSearched(const CardParams& p)
+{
+    if (!p.soulbond) { return false; }
+    if (p.soulbond_grants_untap_self_cost.has_value()) { return true; }
+    return p.soulbond_grants_double_strike && SoulbondDsSearchOn();
+}
 // The pin a CAST of `def` with cast chosen_x `cx` hands the enter cascade (0 = none).
 inline int SoulbondPinForCast(const CardParams& p, int cx)
-{ return (p.soulbond && p.soulbond_grants_untap_self_cost.has_value() && cx > 0) ? cx : 0; }
+{ return (SoulbondPartnerSearched(p) && cx > 0) ? cx : 0; }
 inline std::atomic<long long> g_soulbond_decline_applied{0};   // MTG_SOULBOND_DECLINE_AUDIT census
 inline std::atomic<long long> g_soulbond_decline_twins{0};     // twins enumerated (AppendSoulbondDeclineVariants)
+
+// ---- DAUNTLESS BODYGUARD (WK-D1, docs/design/duel-idea-wk-engine.md) -- the read-time chosen creature ------------------
+// Permanent::guard_chosen holds the chosen creature's m_number on the Bodyguard. Like paired_with it is READ-TIME
+// VERIFIED: the chosen creature must still be on the battlefield, under the Bodyguard's controller, and a creature, or
+// the sacrifice grants nothing (the ability still resolves; indestructible on nothing). Returns the chosen creature's
+// battlefield INDEX, or -1. (The engine's card numbers are per physical card, so a chosen creature that left and was
+// recast reads as chosen again -- CR 400.7 makes it a new object; the soulbond pair has the same disclosed gap.)
+// Is the Bodyguard's choice LIVE on this state? Only in a DUEL (GameState::duel_hex_search, set on every duel side's
+// state by duel::PrepareDuelState and carried by every copy: forecasts, lookaheads, windows) and under MTG_DUEL_BODYGUARD
+// (default ON: a completeness fix). In goldfish nothing the passive opponent does can destroy a creature of ours, so the
+// sacrifice never has a use and the choice is INERT: it is not made, not fanned and not folded into any key -- every
+// goldfish game (Soldiers, White Knights and their references) stays byte-identical. MTG_DUEL_BODYGUARD=0 restores the
+// pre-WK-D1 duel behaviour (no choice; the Bodyguard a vanilla 2/1) for an A/B.
+inline bool GuardChoiceLive(const GameState& s)
+{
+    static const bool s_on = EnvOn("MTG_DUEL_BODYGUARD", true);
+    return s_on && s.duel_hex_search;
+}
+inline int GuardChosenIndex(const Permanent& guard, const GameState& state)
+{
+    if (guard.guard_chosen == 0) { return -1; }
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    {
+        const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+        if (q.card.m_number != guard.guard_chosen) { continue; }
+        if (q.controller_index != guard.controller_index) { return -1; }
+        if (!q.card.IsCreature() && !q.is_animated) { return -1; }
+        return i;
+    }
+    return -1;
+}
 
 // ---- SOULBOND (CR 702.46b) -- the read-time pair resolution --------------------------------------
 // Permanent::paired_with holds the PARTNER's m_number on the soulbond side only. These two helpers
@@ -14376,6 +14462,7 @@ inline bool LegendCopiesInterchangeable(const GameState& state, const std::vecto
             || p.chosen_subtype_id != 0 || p.chosen_keyword_mask != 0 || p.linked_exile_number != 0
             || p.chosen_player >= 0
             || p.once_per_turn_used || p.skip_next_untap || p.paired_with != 0
+            || p.guard_chosen != 0     // WK-D1: a Bodyguard's chosen creature
             || p.RegenShields() != 0   // P9: a regeneration shield is per-turn state the copy would not carry
             || p.cant_regen_this_turn  // P9: ...and so is Jaya's "can't be regenerated this turn"
             || p.MonumentModesChosen() != 0)   // P18
@@ -16147,6 +16234,7 @@ inline bool LandfallTargetFoldKey(const GameState& state, const Permanent& p, st
 {
     if (p.damage != 0 || p.pending_death_trigger != 0 || p.marked_for_destruction) { return false; }
     if (p.aura_attached_to != 0 || p.equipped_to != 0 || p.paired_with != 0)      { return false; }
+    if (p.guard_chosen != 0)                                                      { return false; }   // WK-D1
     if (p.temp_power_bonus != 0 || p.temp_tough_bonus != 0)                       { return false; }
     if (p.temp_lifelink || p.temp_double_strike || p.temp_vigilance || p.temp_evasion != 0 || p.return_at_end_step
         || p.skip_next_untap || p.etb_tap_pending || p.temp_base_set
@@ -16187,7 +16275,7 @@ inline bool LandfallTargetFoldKey(const GameState& state, const Permanent& p, st
         for (const Permanent& q : state.battlefield)
         {
             if (q.aura_attached_to == p.card.m_number || q.equipped_to == p.card.m_number
-                || q.paired_with == p.card.m_number) { return false; }
+                || q.paired_with == p.card.m_number || q.guard_chosen == p.card.m_number) { return false; }
         }
     }
     std::uint64_t h = 0x6C616E64ull;   // "land"
@@ -16237,6 +16325,7 @@ inline void LandfallTargetLinks(const GameState& state, std::vector<int>& out)
         if (q.aura_attached_to != 0) { out.push_back(q.aura_attached_to); }
         if (q.equipped_to != 0)      { out.push_back(q.equipped_to); }
         if (q.paired_with != 0)      { out.push_back(q.paired_with); }
+        if (q.guard_chosen != 0)     { out.push_back(q.guard_chosen); }   // WK-D1: a Bodyguard's chosen creature
     }
 }
 
@@ -19591,6 +19680,60 @@ inline void ResolveEtbModalModesInstance(GameState& state, int controller, int s
     }
 }
 
+// WK-D1 DAUNTLESS BODYGUARD: "As this creature enters, choose another creature you control." A REPLACEMENT (CR 614.12),
+// resolved here ahead of every trigger (the Stuffy Doll shape). The legal set is every OTHER creature its controller
+// controls (animated permanents included); with none there is nothing to choose and guard_chosen stays 0 (the ability
+// then grants nothing). etb_kx is the ETB CHOICE AXIS pin (the chosen creature's m_number: CollectActions' post-pass
+// fans every cast and Vial put over GuardChoicePinCandidates, and a duel window's put over the same list); a pin that is
+// not legal here (a hand card the plan did not cast first, a creature that left), or no pin (a rollout leaf beyond the
+// horizon, the depth-0 runner, a put the fan does not reach), takes the provider's OwnPumpTargetCandidates front (the
+// sanctioned beyond-the-horizon default). Outside a duel the choice is inert and not made (GuardChoiceLive). HUMAN PLAY is asked
+// through the attach_host board-click with that default preselected; -1 keeps it (the choice is mandatory). Goldfish
+// human play is not asked (the choice is inert there, and a new prompt would shift recorded references).
+inline void EtbChooseGuardedCreature(GameState& s, int controller, int entered_index, const CardDefinition& def,
+                                     int etb_kx)
+{
+    if (!GuardChoiceLive(s)) { return; }
+    if (s.battlefield[static_cast<std::size_t>(entered_index)].guard_chosen != 0) { return; }   // once per object
+    std::vector<int> legal;
+    for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+    {
+        if (i == entered_index) { continue; }   // "ANOTHER creature"
+        const Permanent& q = s.battlefield[static_cast<std::size_t>(i)];
+        if (q.controller_index != controller) { continue; }
+        if (!q.card.IsCreature() && !q.is_animated) { continue; }
+        if (q.card.m_number == 0) { continue; }
+        legal.push_back(i);
+    }
+    if (legal.empty()) { return; }
+    int pick = -1;
+    if (etb_kx > 0)
+    {
+        for (int i : legal)
+        { if (s.battlefield[static_cast<std::size_t>(i)].card.m_number == etb_kx) { pick = i; break; } }
+    }
+    if (pick < 0)
+    {
+        const std::vector<int> ranked = ResolveProvider(s).OwnPumpTargetCandidates(s, controller, legal);
+        pick = ranked.empty() ? legal.front() : ranked.front();
+        if (std::find(legal.begin(), legal.end(), pick) == legal.end()) { pick = legal.front(); }   // never widened
+    }
+    if (g_play_attach_host_chooser != nullptr && !TapSpeculatingNow())   // a duel state (GuardChoiceLive above)
+    {
+        int heur = -1;
+        for (int x = 0; x < static_cast<int>(legal.size()); ++x) { if (legal[static_cast<std::size_t>(x)] == pick) { heur = x; } }
+        const int picked = (*g_play_attach_host_chooser)(s, controller, def.card.m_name.str(), legal, heur);
+        if (picked >= 0 && picked < static_cast<int>(legal.size())) { pick = legal[static_cast<std::size_t>(picked)]; }
+    }
+    const int chosen = s.battlefield[static_cast<std::size_t>(pick)].card.m_number;
+    s.battlefield[static_cast<std::size_t>(entered_index)].guard_chosen = chosen;
+    if (g_play_event_sink != nullptr && !TapSpeculatingNow())
+    {
+        EmitPlayEvent(s.turn_number, "trigger",
+                      def.card.m_name.str() + " -- chose " + s.battlefield[static_cast<std::size_t>(pick)].card.m_name.str());
+    }
+}
+
 inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered_index,
                                    const std::string& chosen_tutor, int etb_kx)
 {
@@ -19681,6 +19824,8 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
     // ahead of every trigger like the colour choice below; the fold / the ETB CHOICE AXIS pin (etb_kx 1 =
     // the opponent, 2 = us) / the viewer prompt live in dmgrx::EtbChoosePlayer. Param-gated.
     if (p.etb_choose_player) { dmgrx::EtbChoosePlayer(state, controller, entered_index, *def, etb_kx); }
+    // WK-D1 Dauntless Bodyguard's as-enters choice (the same replacement shape; EtbChooseGuardedCreature). Param-gated.
+    if (p.as_enters_choose_guarded_creature) { EtbChooseGuardedCreature(state, controller, entered_index, *def, etb_kx); }
 
     // "As this permanent enters, choose a color" (Coldsteel Heart). A REPLACEMENT effect, not a
     // trigger (CR 614 / the rules skill's "as [source] enters" row): it does not use the stack and
@@ -79667,6 +79812,7 @@ inline bool SacLandTwins(const GameState& state, const Permanent& a, const Perma
             || p->monstrous                                                            // Gorgons: monstrous
             || p->petrified || p->petrification_counters != 0                          // Gorgons: Xathrid's petrify
             || p->marked_for_destruction || p->islandize_target != 0 || p->paired_with != 0
+            || p->guard_chosen != 0   // WK-D1
             || p->aura_attached_to != 0 || p->equipped_to != 0) { return false; }
     }
     for (const Permanent& q : state.battlefield)
@@ -84912,6 +85058,7 @@ inline std::string RemovalSelfTargetFoldKey(const GameState& s, const Permanent&
     if (p.oil_counters != 0) { k += "|oil"; add(p.oil_counters); }   // Migloz (Beasts E; gated)
     add(p.chosen_color); add(p.garth_chosen_mask); add(p.chosen_keyword_mask); add(p.chosen_subtype_id);
     add(p.paired_with); add(p.linked_exile_number); add(p.created_by_number);
+    if (p.guard_chosen != 0) { k += "|gd"; add(p.guard_chosen); }   // WK-D1 Bodyguard's chosen creature (gated)
     if (!p.lens_imprinted_land.empty()) { k += "|lens:" + p.lens_imprinted_land.str(); }
     add(p.equipped_to); add(p.aura_attached_to);
     k += "|c" + p.counters.KeyFragment();
@@ -84924,7 +85071,8 @@ inline std::string RemovalSelfTargetFoldKey(const GameState& s, const Permanent&
     for (const Permanent& o : s.battlefield)
     {
         if (&o == &p) { continue; }
-        if (o.paired_with == num || o.linked_exile_number == num || o.created_by_number == num)
+        if (o.paired_with == num || o.linked_exile_number == num || o.created_by_number == num
+            || o.guard_chosen == num)   // WK-D1: guarded by a Bodyguard
         { k += "|ref#" + std::to_string(num); }
         if (o.equipped_to == num || o.aura_attached_to == num)
         {
