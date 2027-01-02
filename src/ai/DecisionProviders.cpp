@@ -4573,6 +4573,9 @@ static bool DuplicateEntryOrDeathHasUpside(const GameState& s, int controller,
         // Lathliss-class "whenever another <subtype> you control enters, create a token".
         if (wp.etb_other_subtype_creates_tokens && one(wp.etb_token_requires_subtype))
         { return true; }
+        // Scourge of Valkas / Dragon Tempest: "Whenever a Dragon you control enters, it deals X damage ..." (2027-01-02: a second
+        // Inferno, Atsushi or Lathliss beside one was never offered).
+        if (wp.dragon_ping_on_enter && one("Dragon")) { return true; }
         // --- fires when a creature we control DIES; the legend rule is a death ---
         if (wp.own_creature_dies_lifegain > 0) { return true; }
         if ((wp.dies_trigger_creates_tokens > 0 || (wp.dies_trigger_damage > 0 || wp.dies_trigger_damage_per_gy_land)
@@ -17239,6 +17242,56 @@ std::string ModernAurasProvider::SelectDigSource(const GameState& s, const ManaP
     return AurasProvider().SelectDigSource(s, pool, out_is_sac);
 }
 
+// THE SECOND COPY OF A LEGEND in a discard order (USER 2027-01-02). DEAD, first to go: "Cosmic Spider-Man, Geist, Neheb are not
+// useful in multiples." "Inferno is useless in multiples". WEAK, fills no threat quota and goes ahead of every other threat:
+// Lathliss "creates a 5/5", Atsushi's death trigger "is somewhat useful", and "Inferno is not useless with Lathliss in play" --
+// nor with any other payoff for a Dragon entering. "they generally would not replace other effective plays." LATE: "Jared is
+// probably the most useful as a duplicate because the -3 is pretty strong and his +1 can enable it. Likely Lathliss comes in
+// second and Atsushi in third." A threat still, behind the others. (Nicol Bolas: weak. A second Sethron, "marginally useful",
+// already pays for both copies' mana in Minotaur's order.) Second = a copy is in play, or an earlier one is in hand.
+// MTG_SECOND_LEGEND_BUCKET=0: no difference.
+namespace secondlegend
+{
+enum class Kind { Live, Late, Weak, Dead };
+struct Entry { InternedName name; Kind kind; };
+// Worst first within a kind.
+const std::vector<Entry>& List()
+{
+    static const std::vector<Entry> list = {
+        { InternedName("Cosmic Spider-Man"), Kind::Dead }, { InternedName("Geist of Saint Traft"), Kind::Dead },
+        { InternedName("Neheb, the Worthy"), Kind::Dead }, { InternedName("Inferno of the Star Mounts"), Kind::Dead },
+        { InternedName("Nicol Bolas, Planeswalker"), Kind::Weak }, { InternedName("Atsushi, the Blazing Sky"), Kind::Weak },
+        { InternedName("Lathliss, Dragon Queen"), Kind::Weak }, { InternedName("Jared Carthalion"), Kind::Late } };
+    return list;
+}
+std::size_t Rank(const InternedName& n)
+{
+    std::size_t k = 0;
+    while (k < List().size() && !(List()[k].name == n)) { ++k; }
+    return k;
+}
+Kind Of(const GameState& s, std::size_t i)
+{
+    static const bool s_on = EnvOn("MTG_SECOND_LEGEND_BUCKET", true);   // DEFAULT ON (USER ruling)
+    if (!heurarm::Flag(heurarm::SECOND_LEGEND_BUCKET, s_on)) { return Kind::Live; }
+    const std::vector<Card>& hand = s.players[s.active_player_index].hand;
+    const InternedName& n = hand[i].m_name;
+    const std::size_t k = Rank(n);
+    if (k == List().size()) { return Kind::Live; }
+    bool second = std::any_of(s.battlefield.begin(), s.battlefield.end(), [&](const Permanent& p)
+        { return p.controller_index == s.active_player_index && p.card.m_name == n; });
+    for (std::size_t j = 0; j < i && !second; ++j) { second = !hand[j].m_is_staged && hand[j].m_name == n; }
+    if (!second) { return Kind::Live; }
+    static const InternedName inferno("Inferno of the Star Mounts");
+    if (n == inferno)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(hand[i]);
+        if (d != nullptr && DuplicateEntryOrDeathHasUpside(s, s.active_player_index, *d)) { return Kind::Weak; }
+    }
+    return List()[k].kind;
+}
+}   // namespace secondlegend
+
 // USER-approved Modern Auras cleanup buckets (2026-12-12): one hexproof attacker,
 // three lands maximum, and at least three Auras, all net of the battlefield. The
 // passive opponent gives Path to Exile no removal job, so it is the first overflow
@@ -17391,6 +17444,21 @@ std::vector<int> ModernAurasProvider::CleanupDiscardCandidates(
         const double fa = cast_factor(a), fb = cast_factor(b);
         return fa > fb;
     });
+    // DAYBREAK CORONET NEEDS ANOTHER AURA (USER 2027-01-02: "we should keep an aura that enables Daybreak Coronet over the first
+    // Coronet in most situations. Maybe if the aura is very weak we should not, but keeping a potentially useless card is
+    // relatively risky. If it is 2 coronets that makes it even more obvious."): with none in play, the best other Aura goes
+    // ahead of the first Coronet. =2: a lone Coronet stays ahead of Keen Sense and Spirit Link, the two weakest.
+    static const bool s_enabler = EnvOn("MTG_MODERN_AURAS_CORONET_ENABLER", true);
+    const int enabler_arm = heurarm::Int(heurarm::MODERN_AURAS_CORONET_ENABLER, s_enabler ? 1 : 0);
+    if (enabler_arm != 0 && board_auras == 0)
+    {
+        const auto coronet = [&](int i) { return ap.hand[static_cast<std::size_t>(i)].m_name == "Daybreak Coronet"; };
+        const auto first = std::find_if(auras.begin(), auras.end(), coronet);
+        const auto other = std::find_if(auras.begin(), auras.end(), [&](int i) { return !coronet(i); });
+        const bool weak = enabler_arm == 2 && other != auras.end() && std::count_if(auras.begin(), auras.end(), coronet) == 1
+                       && ModernAurasAuraRank(ap.hand[static_cast<std::size_t>(*other)]) <= 45;
+        if (other != auras.end() && first < other && !weak) { std::rotate(first, other, other + 1); }
+    }
     for (int k = 0; k < std::max(0, 3 - board_auras) && k < static_cast<int>(auras.size()); ++k)
     { take(auras[static_cast<std::size_t>(k)]); }
 
@@ -32159,7 +32227,8 @@ std::vector<int> FiveColourProvider::CleanupDiscardShedOrder(
     // Hand census (staged cards are in exile -- never bucketed; Greaves/Cannons split out).
     struct HandMana { int idx; unsigned mask; bool land; bool dork; bool domain; };
     std::vector<HandMana> mana;
-    std::vector<int> threat_idx, cannons_idx;
+    std::vector<int> threat_idx, cannons_idx, weak_idx, dead_idx;
+    std::vector<char> late(static_cast<std::size_t>(n), 0);   // a second Jared: behind the other threats
     int greaves_idx = -1;
     unsigned hand_cover = 0;
     for (int i = 0; i < n; ++i)
@@ -32180,7 +32249,10 @@ std::vector<int> FiveColourProvider::CleanupDiscardShedOrder(
             hand_cover |= m;
             continue;
         }
-        threat_idx.push_back(i);   // every non-mana spell is a THREAT (USER)
+        const secondlegend::Kind second = secondlegend::Of(s, static_cast<std::size_t>(i));
+        late[static_cast<std::size_t>(i)] = second == secondlegend::Kind::Late ? 1 : 0;
+        (second == secondlegend::Kind::Dead ? dead_idx : second == secondlegend::Kind::Weak ? weak_idx : threat_idx)
+            .push_back(i);   // every non-mana spell is a THREAT (USER), but for a legend's second copy
     }
 
     // Threat priority (lower = keep harder).
@@ -32231,7 +32303,11 @@ std::vector<int> FiveColourProvider::CleanupDiscardShedOrder(
         return r;
     };
     std::stable_sort(threat_idx.begin(), threat_idx.end(), [&](int a, int b)
-                     { return threat_rank(ap.hand[a]) < threat_rank(ap.hand[b]); });
+                     {
+                         const char la = late[static_cast<std::size_t>(a)], lb = late[static_cast<std::size_t>(b)];
+                         if (la != lb) { return la < lb; }
+                         return threat_rank(ap.hand[a]) < threat_rank(ap.hand[b]);
+                     });
 
     // Build the KEEP-priority list (front = keep hardest).
     std::vector<int> keep;
@@ -32305,6 +32381,7 @@ std::vector<int> FiveColourProvider::CleanupDiscardShedOrder(
     }
     for (; ti < threat_idx.size(); ++ti) { take(threat_idx[ti]); }
     for (int i : cannons_idx) { take(i); }
+    for (int i : weak_idx) { take(i); }   // a legend's second copy: over surplus mana only
 
     // 7. Remaining mana: dorks over lands, colour-gain (vs the kept coverage) first.
     {
@@ -32325,6 +32402,7 @@ std::vector<int> FiveColourProvider::CleanupDiscardShedOrder(
         for (int i : rest) { take(i); }
     }
     take(greaves_idx);   // Greaves with no body: last of the keeps, first sensible shed
+    for (int i : dead_idx) { take(i); }   // ...but for a dead second legend
 
     // Shed order = keep priority reversed; unbucketed leftovers (staged cards were skipped and
     // are re-filtered by the shared ranking anyway) fall to the tiers via omission.
@@ -39043,7 +39121,7 @@ std::vector<int> SpiritsShed(const GameState& s, const std::vector<std::string>*
     }
     const bool black = SpiritsSoulsBlackAccess(s, me);
 
-    std::vector<int> lands, vials, souls_fb, threats;
+    std::vector<int> lands, vials, souls_fb, threats, dead_legends;
     for (int i = 0; i < n; ++i)
     {
         const CardDefinition* d = def_of(i);
@@ -39051,6 +39129,7 @@ std::vector<int> SpiritsShed(const GameState& s, const std::vector<std::string>*
         if (d != nullptr && d->card.IsLand())       { lands.push_back(i); }
         else if (nm == "Aether Vial")               { vials.push_back(i); }
         else if (nm == "Lingering Souls" && black)  { souls_fb.push_back(i); }
+        else if (secondlegend::Of(s, static_cast<std::size_t>(i)) == secondlegend::Kind::Dead) { dead_legends.push_back(i); }
         else                                        { threats.push_back(i); }
     }
 
@@ -39136,6 +39215,8 @@ std::vector<int> SpiritsShed(const GameState& s, const std::vector<std::string>*
 
     std::vector<int> shed;
     shed.reserve(static_cast<std::size_t>(n));
+    // 0. a second Geist of Saint Traft (secondlegend)
+    for (int i : dead_legends) { shed.push_back(i); }
     // 1. surplus lands, worst first
     for (int r = nl - 1; r >= (four_threats ? cap5 : cap3); --r) { shed.push_back(lands[static_cast<std::size_t>(r)]); }
     // 2. a surplus Vial
@@ -51158,10 +51239,11 @@ std::vector<int> MinotaurProvider::CleanupDiscardCandidates(
     };
 
     // ---- partition the hand ---------------------------------------------------------------------
-    std::vector<int> lands, vials, reducers, threats, rest;
+    std::vector<int> lands, vials, reducers, threats, rest, dead_legends;
     for (int i = 0; i < n; ++i)
     {
         if (ap.hand[i].m_is_staged) { continue; }
+        if (secondlegend::Of(s, static_cast<std::size_t>(i)) == secondlegend::Kind::Dead) { dead_legends.push_back(i); continue; }
         if (is_land(i))          { lands.push_back(i); }
         else if (is_vial(i))     { vials.push_back(i); }
         else if (is_reducer(i))  { reducers.push_back(i); }
@@ -51599,6 +51681,7 @@ std::vector<int> MinotaurProvider::CleanupDiscardCandidates(
     auto put_unkept = [&](int i) { if (!keep[static_cast<std::size_t>(i)]) { put(i); } };
 
     // S0 -- a Karoo with nothing to bounce: the single most worthless card in the hand.
+    for (int i : dead_legends) { put(i); }   // a second Neheb (secondlegend)
     for (int i : lands) { if (is_karoo(i) && !karoo_live) { put_unkept(i); } }
     // S1 -- lands past the quota. The deck has no mana sink worth a sixth source.
     for (int i : lands) { put_unkept(i); }
@@ -54981,13 +55064,17 @@ std::vector<int> DragonsProvider::CleanupDiscardCandidates(
     // that costs a card), not a two-drop trick. Folding them into `enablers` left the `rocks` vector
     // permanently empty, so the yield sort and the rock contribution to land_need below were both
     // dead code.
-    std::vector<int> lands, rocks, reducers, payoffs, enablers, rest;
+    std::vector<int> lands, rocks, reducers, payoffs, enablers, rest, weak_legends, dead_legends;
     for (int i = 0; i < n; ++i)
     {
         if (ap.hand[i].m_is_staged)  { continue; }
         if (is_land(i))              { lands.push_back(i); }
         else if (is_reducer(i))      { reducers.push_back(i); }
-        else if (is_payoff(i))       { payoffs.push_back(i); }
+        else if (is_payoff(i))
+        {
+            const secondlegend::Kind second = secondlegend::Of(s, static_cast<std::size_t>(i));
+            (second == secondlegend::Kind::Dead ? dead_legends : second == secondlegend::Kind::Weak ? weak_legends : payoffs).push_back(i);
+        }
         else if (is_rock(i))         { rocks.push_back(i); }
         else if (mv_of(i) <= 2)      { enablers.push_back(i); }
         else                         { rest.push_back(i); }
@@ -55085,10 +55172,15 @@ std::vector<int> DragonsProvider::CleanupDiscardCandidates(
     };
     auto put_unkept = [&](int i) { if (!keep[static_cast<std::size_t>(i)]) { put(i); } };
 
+    for (int i : dead_legends) { put(i); }   // a second copy of a legend that does nothing (secondlegend)
     // S0 -- a dead Karoo (nothing to bounce) is the single most worthless card in the hand.
     for (int i : lands) { if (is_karoo(i) && !karoo_live) { put_unkept(i); } }
     // S1 -- surplus lands beyond the quota. The deck never wants a sixth source.
     for (int i : lands) { put_unkept(i); }
+    // ...and one that does little: ahead of every other payoff, an Inferno first, then Atsushi, then Lathliss
+    std::stable_sort(weak_legends.begin(), weak_legends.end(), [&](int a, int b)
+    { return secondlegend::Rank(ap.hand[a].m_name) < secondlegend::Rank(ap.hand[b].m_name); });
+    for (int i : weak_legends) { put(i); }
     // S2 -- surplus payoffs, MOST EXPENSIVE FIRST. This is where the fallback and this policy agree
     // in the common land-light state and diverge once a reducer lands (see reducer_discount).
     for (auto it = payoffs.rbegin(); it != payoffs.rend(); ++it) { put_unkept(*it); }
@@ -60780,6 +60872,11 @@ std::vector<int> SnowProvider::CleanupDiscardCandidates(
 //     only when nothing cheaper can. The hoof-role (Craterhoof) last copy always takes a
 //     slot: pitching it removes it from every fetch route and the h=0 kill projection.
 //     A route-covered last copy that is unplayable from hand (mv > reach) sheds early.
+//   WORLD WAR HULK (USER 2027-01-02: "Hulk is an enabler like Natural order, but likely still worse since dropping a
+//     creature from your deck is usually better. The only time it would be better is if we have a good set of things in
+//     hand including Ghalta."): chapter I casts a HAND creature free, so the first Hulk beside one is kept just behind the
+//     kept enabler -- ahead of it with Ghalta and another creature in hand -- and the creature it would cast is kept with
+//     it, out of the spares. A second Hulk, or one with nothing to cast, is a surplus enabler. MTG_STOMPY_HULK_BUCKET.
 //   ENABLER bucket (1 slot; 0 with Call already on board -- the board covers the role):
 //     pick priority Call > Natural Order > Worldly Tutor > Mirri's Guile. The unkept rest
 //     sheds weakest-first (Guile, extra Calls/Orders, extra Tutors last -- a 2nd Tutor is
@@ -60851,7 +60948,9 @@ std::vector<int> StompyProvider::CleanupDiscardCandidates(
 
     // Hand census (staged cards are in exile -- never bucketed). Enablers split by param so
     // each rule can address its own kind.
-    std::vector<int> loose_mana, dorks, threats, calls, tutors, orders, guiles, turntimbers;
+    std::vector<int> loose_mana, dorks, threats, calls, tutors, orders, guiles, turntimbers, hulks;
+    static const bool s_hulk = EnvOn("MTG_STOMPY_HULK_BUCKET", true);
+    const bool hulk_bucket = heurarm::Flag(heurarm::STOMPY_HULK_BUCKET, s_hulk);
     for (int i = 0; i < n; ++i)
     {
         const Card& c = ap.hand[i];
@@ -60864,8 +60963,28 @@ std::vector<int> StompyProvider::CleanupDiscardCandidates(
         if (p && p->tutor_to_top)                         { tutors.push_back(i);      continue; }
         if (p && p->tutor_to_battlefield_single)          { orders.push_back(i);      continue; }
         if (p && p->upkeep_reorder > 0)                   { guiles.push_back(i);      continue; }
+        if (hulk_bucket && p && !p->saga_ch1_free_cast_creature_colors.empty()) { hulks.push_back(i); continue; }
         if (is_land(c) || is_rock(c))                     { loose_mana.push_back(i);  continue; }
         if (d && d->card.IsCreature())                    { threats.push_back(i); }
+    }
+    // What the first Hulk casts free: Ghalta with another creature to bring along (that one is wanted too), else a
+    // Craterhoof, else the most expensive creature (the front one of equals).
+    int hulk_keep = -1;
+    std::vector<int> hulk_frees;
+    bool hulk_first = false;
+    if (!hulks.empty() && !threats.empty())
+    {
+        hulk_keep = hulks.front();
+        const auto worth = [&](int i)
+        {
+            const CardDefinition* d = def_of(ap.hand[i]);
+            if (d && d->params.etb_put_creature_cards_from_hand && threats.size() > 1) { return 1000; }
+            return is_hoof_role(ap.hand[i]) ? 500 : CleanupDiscardManaValue(ap.hand[i]);
+        };
+        hulk_frees = threats;
+        std::stable_sort(hulk_frees.begin(), hulk_frees.end(), [&](int a, int b) { return worth(a) > worth(b); });
+        hulk_first = worth(hulk_frees.front()) == 1000;
+        hulk_frees.resize(hulk_first ? 2 : 1);
     }
     // Prospective yield of a hand mana card once deployed (a scaling dork joins the board and
     // counts itself; Turntimber's back face is one land drop).
@@ -60940,6 +61059,14 @@ std::vector<int> StompyProvider::CleanupDiscardCandidates(
         if (is_hoof_role(ap.hand[i]) && hoof_keep < 0) { hoof_keep = i; continue; }
         if (route_live && mv_of(i) > reach)         { dead_lasts.push_back(i); continue; }
         slot_pool.push_back(i);
+    }
+    // A creature the Hulk would cast is no spare; one the threat bucket keeps anyway stays where that puts it.
+    const auto freed = [&](int i) { return std::find(hulk_frees.begin(), hulk_frees.end(), i) != hulk_frees.end(); };
+    std::vector<int> hulk_rescued;
+    for (std::vector<int>* v : { &spares, &dead_lasts })
+    {
+        for (int i : *v) { if (freed(i)) { hulk_rescued.push_back(i); } }
+        v->erase(std::remove_if(v->begin(), v->end(), freed), v->end());
     }
     mv_desc(spares); mv_desc(dead_lasts);
     std::stable_sort(slot_pool.begin(), slot_pool.end(), [&](int a, int b)
@@ -61079,6 +61206,7 @@ std::vector<int> StompyProvider::CleanupDiscardCandidates(
     // S3 -- enablers beyond the one kept slot, weakest kind first; a 2nd Worldly Tutor is
     // the best surplus enabler and sheds last of these.
     for (int i : guiles) { if (i != kept_enabler) { put(i); } }
+    for (int i : hulks)  { if (i != hulk_keep)    { put(i); } }
     for (int i : calls)  { if (i != kept_enabler) { put(i); } }
     for (int i : orders) { if (i != kept_enabler) { put(i); } }
     for (int i : tutors) { if (i != kept_enabler) { put(i); } }
@@ -61110,6 +61238,13 @@ std::vector<int> StompyProvider::CleanupDiscardCandidates(
     // the MV fallback never decides (the Mirrorwing gi295 lesson); a safety sweep names any
     // unclassified card; the hoof-role keep is dead last.
     for (std::size_t k = kept_mana.size(); k-- > 0; )     { put(kept_mana[k]); }
+    // Ahead of a kept Worldly Tutor or Mirri's Guile (an agent's reading: the USER ranked it against Natural Order only).
+    if (kept_enabler >= 0 && (hulk_first || (calls.empty() && (orders.empty() || !fodder)))) { put(kept_enabler); }
+    if (hulk_keep >= 0)
+    {
+        put(hulk_keep);
+        for (int i : hulk_rescued) { put(i); }   // without the Hulk they are spares again
+    }
     if (kept_enabler >= 0)                                { put(kept_enabler); }
     for (std::size_t k = kept_threats.size(); k-- > 0; )
     { if (kept_threats[k] != hoof_keep) { put(kept_threats[k]); } }
