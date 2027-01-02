@@ -2062,6 +2062,121 @@ TEST_CASE("mana oracle: WHICH lands Hidden Strings untaps is driven, so its outc
     CHECK(std::find(v.begin(), v.end(), "ORACLE-GAP") == v.end());
 }
 
+TEST_CASE("Cipher: Hands of Binding and Hidden Strings go before a Reservoir only their untap can pay for")
+{
+    EnsureOracleCards();
+    // Seed 7310026 gi25 T5: Reservoir first takes all four mana and both spells are dropped. Hands, then Strings untapping
+    // the two Growth Chambers, then the Reservoir pays everything (USER 2026-12-24: the Strings move ahead when they pay).
+    static const CipherProvider prov;
+    GameState s = Board({ "Simic Growth Chamber", "Island", "Invisible Stalker", "Forest", "Simic Growth Chamber" });
+    s.m_provider = &prov;
+    s.turn_number = 5;
+    s.players[0].life = s.players[1].life = 20;
+    s.players[0].lands_played_this_turn = 1;
+    s.battlefield[4].tapped = s.battlefield[4].entered_this_turn = true;
+    Permanent opp;
+    opp.card = CardDatabase::Instance().Lookup("Birds of Paradise")->card;
+    opp.card.m_number = 900;
+    opp.controller_index = opp.owner_index = 1;
+    s.battlefield.push_back(opp);
+    Hand(s, { "Aetherflux Reservoir", "Hands of Binding", "Hidden Strings" });
+    SetLibrary(s, std::vector<std::string>(12, "Forest"));
+    Action hands = CastAction(s, "Hands of Binding");
+    TurnSolver::Plan plan = PlanOf({ CastAction(s, "Aetherflux Reservoir"), hands, CastAction(s, "Hidden Strings") });
+    plan.land_to_play.clear();
+    TurnSolver::ApplyPlan(s, plan, /*pre_combat=*/true);
+    CHECK(s.players[0].hand.empty());
+    bool reservoir = false;
+    for (const Permanent& p : s.battlefield) { reservoir |= p.card.m_name.str() == "Aetherflux Reservoir"; }
+    CHECK(reservoir);
+}
+
+TEST_CASE("Cipher: two Hidden Strings and a two-drop off two lands are on the menu (each Strings untaps both)")
+{
+    EnsureOracleCards();
+    static const CipherProvider prov;
+    GameState s = Board({ "Botanical Sanctum", "Botanical Sanctum" });
+    s.m_provider = &prov;
+    s.turn_number = 2;
+    s.players[0].life = s.players[1].life = 20;
+    s.players[0].lands_played_this_turn = 1;
+    Hand(s, { "Hidden Strings", "Silhana Ledgewalker", "Hidden Strings" });
+    SetLibrary(s, std::vector<std::string>(12, "Forest"));
+    bool all_three = false;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, /*is_pre_combat=*/true))
+    {
+        int casts = 0;
+        for (const Action& a : p.actions) { casts += a.kind == Action::Kind::CastFromHand; }
+        all_three |= casts == 3;
+    }
+    CHECK(all_three);
+}
+
+TEST_CASE("line payer: Lotus Bloom is cracked early when its three mana pay two spells of the line (Wild Pair)")
+{
+    EnsureOracleCards();
+    static const WildPairProvider prov;
+    GameState s = Board({ "Rushwood Grove", "Subterranean Hangar", "Subterranean Hangar", "Lotus Bloom" });
+    s.m_provider = &prov;
+    s.turn_number = 4;
+    s.players[0].life = s.players[1].life = 20;
+    s.players[0].lands_played_this_turn = 1;
+    s.battlefield[0].storage_counters = 2;
+    s.battlefield[1].storage_counters = 1;
+    s.battlefield[2].storage_counters = 1;
+    Hand(s, { "Rhonas the Indomitable", "Sterling Grove" });
+    SetLibrary(s, std::vector<std::string>(12, "Hickory Woodlot"));
+    TurnSolver::Plan plan = PlanOf({ CastAction(s, "Rhonas the Indomitable"), CastAction(s, "Sterling Grove") });
+    plan.land_to_play.clear();
+    TurnSolver::ApplyPlan(s, plan, /*pre_combat=*/true);
+    CHECK(s.players[0].hand.empty());
+}
+
+TEST_CASE("payment: Gemstone Mine never pays for free while charge counters are being spared (Wild Pair)")
+{
+    EnsureOracleCards();
+    for (int counters : { 3, 1 })
+    {
+        CAPTURE(counters);
+        GameState s = Board({ "Gemstone Mine" });
+        s.battlefield[0].charge_counters = counters;
+        s.players[0].life = s.players[1].life = 20;
+        Hand(s, { "Sol Ring" });
+        SetLibrary(s, std::vector<std::string>(8, "Forest"));
+        TurnSolver::Plan plan = PlanOf({ CastAction(s, "Sol Ring") });
+        plan.land_to_play.clear();
+        TurnSolver::ApplyPlan(s, plan, /*pre_combat=*/true);
+        int left = 0;
+        for (const Permanent& p : s.battlefield) { if (p.card.m_name.str() == "Gemstone Mine") { left = p.charge_counters; } }
+        CHECK(left == counters - 1);   // the last counter sacrifices the Mine: gone reads as 0
+        bool mine = false, ring = false;
+        for (const Permanent& p : s.battlefield)
+        { mine |= p.card.m_name.str() == "Gemstone Mine"; ring |= p.card.m_name.str() == "Sol Ring"; }
+        CHECK(ring);
+        CHECK(mine == (counters > 1));
+    }
+}
+
+TEST_CASE("mana oracle: a land Aura drawn mid-turn keeps its host apart from the host's twin (Cipher)")
+{
+    EnsureOracleCards();
+    // Seed 7310010 gi9 T7: Last Thoughts draws Wild Growth. One Botanical Sanctum pays it, the other carries it and then
+    // makes two mana for Hidden Strings, which untaps it and the Karoo for the Reservoir. The plan names only Last
+    // Thoughts, so the two Sanctums were folded into one and the engine's own end board was an ORACLE-GAP.
+    static const CipherProvider prov;
+    GameState s = Board({ "Botanical Sanctum", "Botanical Sanctum", "Breeding Pool", "Forest", "Simic Growth Chamber" });
+    s.m_provider = &prov;
+    s.turn_number = 7;
+    s.players[0].life = s.players[1].life = 20;
+    Hand(s, { "Last Thoughts", "Aetherflux Reservoir", "Island", "Hidden Strings" });
+    SetLibrary(s, { "Wild Growth", "Forest", "Forest", "Forest", "Forest", "Forest" });
+    TurnSolver::Plan plan = PlanOf({ CastAction(s, "Last Thoughts") });
+    plan.land_to_play = "Island";
+    CHECK(manaoracle::CoversEngineOutcome(s, /*pre=*/true, plan, /*scripted_only=*/true));
+    const std::vector<std::string> v = manaoracle::PlanVerdict(s, /*pre=*/true, plan, { plan });
+    CHECK(std::find(v.begin(), v.end(), "ORACLE-GAP") == v.end());
+}
+
 // ---- Haven of the Spirit Dragon's "{2}, {T}, Sacrifice: return a Dragon" (GraveyardReturnAbility) ----------------------
 // Dragons gate claude-queue-20261125a: 3,433 of the deck's 3,747 ORACLE-GAPs, every one a plan with this rebuy. Two
 // defects, both on the oracle's side. (1) Its payment table offered the Haven ITSELF for the {2} ("Haven:C + Mountain"),

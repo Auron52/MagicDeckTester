@@ -1146,9 +1146,19 @@ struct GenEnum
             const Permanent& p = a_pre.battlefield[i];
             if (p.controller_index != act || p.tapped) { continue; }
             const HumanPreTapOffer o = EnginePreTapOfferFor(a_pre, p);
-            if (o.route == HumanPreTapOffer::Route::None || o.route == HumanPreTapOffer::Route::SacAction) { continue; }
+            // A Lotus Bloom (a one-colour LUMP, IsOnDemandSacDef) is a source of the line too: the payer cracks it only for a
+            // cost it cannot pay otherwise, so a lump that should pay part of this cast and part of the next was never an
+            // option here and the line was given up as unpayable (Wild Pair seed 7320021 gi20 T4: Rushwood Grove's two and
+            // the Lotus' three pay Rhonas + Sterling Grove only together). Used once, so no "stays untapped" dominance.
+            bool lump = false;
+            if (o.route == HumanPreTapOffer::Route::SacAction)
+            {
+                const CardDefinition* d = p.def_absent ? nullptr : CardDatabase::Instance().LookupCached(p.card);
+                lump = d != nullptr && IsOnDemandSacDef(*d) && d->params.sac_for_mana_victim_land_subtype.empty();
+            }
+            if (o.route == HumanPreTapOffer::Route::None || (o.route == HumanPreTapOffer::Route::SacAction && !lump)) { continue; }
             const int num = p.card.m_number;
-            bool leaving = num == r.sac_victim || (n_next != nullptr && Find(*n_next, num) < 0);
+            bool leaving = lump || num == r.sac_victim || (n_next != nullptr && Find(*n_next, num) < 0);
             bool multi = leaving || !o.fed_faces.empty();
             if (!multi && !o.free_faces.empty())
             {

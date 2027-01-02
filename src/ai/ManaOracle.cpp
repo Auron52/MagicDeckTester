@@ -968,6 +968,31 @@ std::string AttachedKey(const GameState& s, const Permanent& p)
 // own animation (AnimateLand names the land by number, so it is a plan source); the prune kept "#33 pays for #32",
 // after which #33's own animation had no source.
 thread_local const std::set<int>* t_plan_srcs = nullptr;
+// ...and the HOST of every land Aura the engine's own line put on a land the plan does not name: one drawn mid-turn and
+// cast by a continuation. Cipher seed 7310010 gi9 T7: Last Thoughts drew Wild Growth, the engine paid it with Botanical
+// Sanctum #6 and tapped the enchanted #5 for Hidden Strings' {1}{U}; the fold read "#6 pays" as "#5 pays" and only the
+// host's tap was kept, so the engine's outcome was an ORACLE-GAP.
+thread_local std::vector<int> t_line_aura_hosts;
+struct LineAuraHostScope
+{
+    std::vector<int> saved;
+    LineAuraHostScope(const GameState& root, const GameState& end) : saved(std::move(t_line_aura_hosts))
+    {
+        t_line_aura_hosts.clear();
+        for (const Permanent& q : end.battlefield)
+        {
+            if (q.aura_attached_to <= 0 || q.def_absent) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+            if (d == nullptr || !d->params.is_land_aura) { continue; }
+            const bool old = std::any_of(root.battlefield.begin(), root.battlefield.end(), [&](const Permanent& r)
+            { return r.card.m_number == q.card.m_number && r.aura_attached_to == q.aura_attached_to; });
+            if (!old) { t_line_aura_hosts.push_back(q.aura_attached_to); }
+        }
+    }
+    ~LineAuraHostScope() { t_line_aura_hosts = std::move(saved); }
+    LineAuraHostScope(const LineAuraHostScope&) = delete;
+    LineAuraHostScope& operator=(const LineAuraHostScope&) = delete;
+};
 // ...and, while a realisation runs, every TWINNED permanent a {T}-cost activation names by number
 // (TurnSolver::IsTwinnedNumberedTapSource), judged on the board at hand -- a land drop can make the twin
 // mid-plan. A breakpoint CONTINUATION, which the plan does not list, can name one: a positional bp_choice
@@ -5227,6 +5252,7 @@ Realization Realize(const GameState& root, const TurnSolver::Plan& plan, bool pr
         InsertCostPinSources(a, plan_srcs);
         if (a.kind != Action::Kind::CastFromHand) { plan_names.insert(a.card_name.str()); }
     }
+    if (OracleAuraHostApartOn()) { plan_srcs.insert(t_line_aura_hosts.begin(), t_line_aura_hosts.end()); }
     // The apply audit's per-plan crack names (see t_plan_sac_audit).
     std::set<std::string> plan_sac_names;
     for (const Action& a : plan.actions)
@@ -7521,6 +7547,7 @@ void AuditPlan(const GameState& root, bool pre, const TurnSolver::Plan& plan, co
     const OutcomeTest dropped_casts_used = [&](const Outcome& o)
     { return dropped_root_casts.empty() || Includes(UsedFromHand(root, o.St()), dropped_root_casts); };
     // ---- the complete side, in the engine's own order ----------------------------------------------
+    const LineAuraHostScope _line_aura_hosts(root, e);
     const long long main_a0 = t_dec_applies;
     struct MainCost { const long long& a0; bool done = false; void Stop() { if (!done) { g_cost_main.fetch_add(t_dec_applies - a0); done = true; } } ~MainCost() { Stop(); } } _main_cost{ main_a0 };
     t_fs_goal = (FoldStatsOn() && e_full) ? &e : nullptr;
@@ -8692,6 +8719,7 @@ bool CoversEngineOutcome(const GameState& state, bool pre, const TurnSolver::Pla
     RevealLogPause pause;
     const EngineReal er = EngineApply(state, pre, plan);
     if (!er.Full()) { return false; }
+    const LineAuraHostScope line_aura_hosts(state, er.st);
     const Realization r = Realize(state, plan, pre, /*stop_at_full=*/false);
     const std::string e_line = LineKey(state, er.st);
     const std::uint64_t ek = CoreKey(er.st);

@@ -19603,7 +19603,11 @@ bool TurnSolver::AuraPayableOrder(const GameState& state, const std::vector<Acti
     // cast (Utopia Sprawl's {G} off the only green land, then Wild Growth on the Sanctum has none).
     std::vector<int> grown = order;
     if (GrowingLandOrder(state, acts, grown) && !OrderPaysSequentially(state, acts, order)) { order = std::move(grown); return true; }
-    if (!LandAuraOrderDomain(state, acts, order) && !WakeAfterCastDomain(acts, order)) { return false; }
+    // ...and Hidden Strings behind another cast: the aggregate counts its untap for a cast that is paid BEFORE it (Cipher
+    // seed 7310026 gi25 T5: Aetherflux Reservoir took all four lands first, and Hands of Binding and the Strings that
+    // would have paid for everything were dropped). USER 2026-12-24: the Strings move ahead when their untap pays.
+    if (!LandAuraOrderDomain(state, acts, order) && !WakeAfterCastDomain(acts, order) && !UntapSorceryOrderDomain(acts, order))
+    { return false; }
     return UnlockPayableOrder(state, acts, order);
 }
 
@@ -112892,6 +112896,16 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
             // pay. EDF seed 1100006 gi5 T2 (Kitchen + Adarkar Wastes, {Trace of Abundance, Cloud of Faeries x2}):
             // four coloured pips against pool 2 + Trace 1, rejected here, where each Cloud's two untaps pay the next
             // cast (mana-oracle ENUM-GAP). Computed only when the ceiling would reject; still an upper bound.
+            // An untap SORCERY's refund (Hidden Strings) is counted whatever that lever says: the lever's open question is the
+            // creature untappers' (Eldrazi Flicker). Two Hidden Strings beside Silhana Ledgewalker are three coloured pips on
+            // two lands, and each Strings untaps both (Cipher seed 7320001 gi0 T2: 14 ENUM-GAPs in 40 games, 2027-01-02).
+            const auto refunds = [&](const Action& c)
+            {
+                return c.def != nullptr && c.kind == Action::Kind::CastFromHand && c.def->params.etb_untap_lands > 0
+                    && (EfScalarRefundOn() || !c.def->card.IsCreature());
+            };
+            const bool ef_refund = EfScalarRefundOn()
+                || std::any_of(sel.begin(), sel.end(), [&](int j) { return refunds(cands[static_cast<std::size_t>(j)]); });
             int ef_ceiling = static_cast<int>((credited ? eff : pool).Total()) + aura_bonus + plan_haste_sel + growth_uncredited;
             const int ef_pips = combined.ManaValue() - combined.generic;
             // ...and what the members' RESOLUTIONS add (MTG_EF_SCALAR_MEMBER_SUPPLY, DEFAULT ON; =0 -> as before): Apex's
@@ -112940,13 +112954,13 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
                     sel_pips[i] = cc.ManaValue() - cc.generic;
                     pip_sum += sel_pips[i];
                 }
-                ef_ceiling += (fits && !any_reveal_cost && pip_sum == ef_pips && !EfScalarRefundOn())
+                ef_ceiling += (fits && !any_reveal_cost && pip_sum == ef_pips && !ef_refund)
                     ? DevotionGrowthBoundPrePaid(state, cands, sel, sel_pips,
                                                  static_cast<int>(std::max(pool.Total(), eff.Total())) + aura_bonus + ef_member,
                                                  combined)
                     : DevotionGrowthBound(state, cands, &sel);
             }
-            if (ef_ceiling < ef_pips && EfScalarRefundOn())
+            if (ef_ceiling < ef_pips && ef_refund)
             {
                 std::vector<int> sub_aura;
                 for (int j : sel)
@@ -112959,8 +112973,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
                 for (int j : sel)
                 {
                     const Action& c = cands[j];
-                    const int n = (c.def && c.kind == Action::Kind::CastFromHand) ? c.def->params.etb_untap_lands : 0;
-                    if (n <= 0) { continue; }
+                    if (!refunds(c)) { continue; }
+                    const int n = c.def->params.etb_untap_lands;
                     ef_ceiling += EtbUntapLandsCredit(state, n);
                     for (int i = 0; i < n && i < static_cast<int>(sub_aura.size()); ++i) { ef_ceiling += sub_aura[i]; }
                 }
@@ -112972,7 +112986,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
               _ct.label = "ef-scalar"; return false; }
             // THE TOTAL CEILING (EfTotalCeilOn, above): demand and supply in total mana, where both are exact bounds.
             if (EfTotalCeilOn() && !any_hinata_credit && !pending_noncombat_discount && !pending_enter_haste && !pending_plan_haste && !any_reveal_cost
-                && !EfScalarRefundOn()
+                && !ef_refund
                 && EfTotalCeilEligible(state, cands, sel, any_reducer && reducer_attach_safe && CostTricksEnabled()))
             {
                 int untap_land_srcs = 0;

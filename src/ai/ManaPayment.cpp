@@ -13409,18 +13409,33 @@ bool ChargeCounterSpent(const GameState& state, const std::vector<Permanent>& be
     }
     return false;
 }
+// A MINING land (Gemstone Mine) has no counterless mode, and it never stands at zero counters in a game (its last one
+// sacrifices it), so some payment paths read its printed colours without asking: hidden as spent it paid, and the restore
+// then gave every counter back -- a free tap, and a Mine on its last counter that was never sacrificed (Wild Pair seed
+// 7320011 T1 / T5, 92 ORACLE-GAPs in 40 games, 2027-01-02). It is hidden by being TAPPED, which no path pays with.
+static bool IsMiningLand(const Permanent& p)
+{
+    const CardDefinition* d = p.def_absent ? nullptr : CardDatabase::Instance().LookupCached(p.card);
+    return d != nullptr && d->params.mana_counters_are_mining;
+}
 void HideChargeCounters(GameState& state)
 {
     for (Permanent& p : state.battlefield)
-    { if (p.controller_index == state.active_player_index && p.charge_counters > 0 && IsChargeCounterLand(p)) { p.charge_counters = 0; } }
+    {
+        if (p.controller_index != state.active_player_index || p.charge_counters <= 0 || !IsChargeCounterLand(p)) { continue; }
+        if (IsMiningLand(p)) { p.tapped = true; }
+        else                 { p.charge_counters = 0; }
+    }
 }
 void RestoreChargeCounters(GameState& state, const std::vector<Permanent>& before)
 {
     for (std::size_t i = 0; i < state.battlefield.size() && i < before.size(); ++i)
     {
         Permanent& p = state.battlefield[i];
-        if (p.controller_index == state.active_player_index && before[i].charge_counters > 0 && IsChargeCounterLand(p))
-        { p.charge_counters = before[i].charge_counters; }
+        if (p.controller_index != state.active_player_index || before[i].charge_counters <= 0 || !IsChargeCounterLand(p))
+        { continue; }
+        p.charge_counters = before[i].charge_counters;
+        if (IsMiningLand(p)) { p.tapped = before[i].tapped; }
     }
 }
 // Is the payment on `state` (taps, no counter spent) at least as good as `made` (the payment it would replace)? Both
