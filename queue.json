@@ -15,6 +15,13 @@
    "id": "8854e545ddab:gods-return-20270102",
    "joined": "2027-01-02T10:55:16Z",
    "note": "Gods back in the suite: dredge rule, budget stop, cost 0.40x / 0.55x 2HG"
+  },
+  {
+   "branch": "wip/cantrips-order-20270101",
+   "host": "839667a3a15d",
+   "id": "839667a3a15d:wip/cantrips-order-20270101",
+   "joined": "2027-01-02T12:33:27Z",
+   "note": "Lotus Bloom: suspend for free at once (Wild Pair, Worldfire, Storage Lands)"
   }
  ]
 }
