@@ -198,9 +198,11 @@ TEST_CASE("spd-pruneaggro: Mountain before Fiery Islet, and its confounders")
     CHECK(!aggroprune::MountainFirstOffered(s, 0, islet, opp));
     CHECK(aggroprune::MountainFirstOffered(s, 0, ApDef("Mountain"), opp));   // basics always offered
     ApPut(s, "Mountain", 6, 0);
-    ApPut(s, "Mountain", 7, 0);                                              // 4 lands: Islet's draw is live
-    CHECK(aggroprune::MountainFirstOffered(s, 0, islet, opp));
-    opp.punishes_nonbasics = true;                                          // ...unless nonbasic hate: flipped rule
+    ApPut(s, "Mountain", 7, 0);                                              // 4 lands: still held (USER 12-31 "always")
+    CHECK(!aggroprune::MountainFirstOffered(s, 0, islet, opp));
+    for (int n = 20; n < 24; ++n) { ApPut(s, "Mountain", n, 0); }            // 8 lands: no cut-off at any count
+    CHECK(!aggroprune::MountainFirstOffered(s, 0, islet, opp));
+    opp.punishes_nonbasics = true;                                          // nonbasic hate: the same answer
     CHECK(!aggroprune::MountainFirstOffered(s, 0, islet, opp));
     GameState t = ApFresh();
     ApHand(t, 0, "Fiery Islet", 8);                                         // no basic in hand: offered

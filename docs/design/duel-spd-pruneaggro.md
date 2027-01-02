@@ -273,8 +273,9 @@ forcing it)"*
 
 - **Mechanism:** this extends item 11 (the T1 Mountain rule, ON) past turn 1. A nonbasic land (Fiery Islet and
   similar) is not offered as the land drop while a basic in hand covers the colours needed.
-- **Confounders (the full menu is kept):** four or more lands on the battlefield, unless the opponent has
-  `punishes_nonbasics` (Price of Progress, Blood Moon class), in which case the rule keeps holding nonbasics.
+- **Confounders (the full menu is kept):** a colour only the nonbasic makes that a spell in hand needs. (int13k-g: the
+  branch's 4-land reopen is removed per the USER's 12-31 ruling "Mountain over Fiery Islet always"; with no cut-off the
+  `punishes_nonbasics` flip is moot.)
 - **Files:**
   - `MidrangeBurnDuel::LandPlayOffered`, where the rule runs after item 11;
   - `GreedyLandHonoursOffer`, which returns true while the lever is on, so the beyond-horizon greedy agrees with the
@@ -380,6 +381,8 @@ covers the colours, and lifts it once MBurn has 4 or more lands. The exception: 
 keeps holding.
 Is holding Islet until 4 lands how you play it, or do you cash it in earlier?
 Default: 4-land reopen, lever OFF until the A/B.
+**Answered (int13k-g):** the USER's 12-31 ruling "Mountain over Fiery Islet always" -- no land-count cut-off. Applied in
+int13k-g (`MountainFirstOffered`, its unit test); the lever stays DEFAULT OFF until its census + A/B.
 
 **Q2. Adding "must-kill" to the Fireblast hold.**
 Your ruling names two reasons to offer Fireblast: projected lethal, and avoiding control effects (counterspells

@@ -15,7 +15,8 @@
 //
 //   lever (EnvOn + heurarm slot)              deck     menu restricted                                   class
 //   MTG_DUEL_MBURN_BLAZE_SHORTLIST            MBurn    Searing Blaze's creature target                   lossy, OFF
-//   MTG_DUEL_MBURN_MOUNTAIN_FIRST             MBurn    Fiery Islet while a Mountain is in hand (any turn) lossy, OFF
+//   MTG_DUEL_MBURN_MOUNTAIN_FIRST             MBurn    Fiery Islet while a Mountain is in hand (any turn, no lossy, OFF
+//                                                      land-count cut-off: USER 12-31 "always")
 //   MTG_DUEL_MBURN_WINDOW_MUSTKILL            MBurn    end-step burn at a non-must-kill creature          lossy, OFF
 //   MTG_DUEL_MDFC_LAND_LAST                   Stompy, Merfolk  an MDFC's land face while another land is in hand  lossy, OFF
 //   MTG_DUEL_MERFOLK_ISLAND_SHORTLIST         Merfolk  Spreading Seas / kicked Tide Shaper land target   lossy, OFF
@@ -210,19 +211,17 @@ inline bool BlazeShortlist(const GameState& s, int caster, const duelprov::Oppon
 // ==== MBURN 2: MOUNTAIN BEFORE FIERY ISLET ON EVERY TURN ===============================================================
 // USER 2026-12-31 item 11 (verbatim): "For a turn 1 land I would always play mountain over a land like Fiery Islet unless
 // I need the other colour. (we don't in burn)". Item 11 (MTG_DUEL_MBURN_T1_MOUNTAIN, ON) covers the FIRST drop. This
-// extends the same order to later drops (agent reading of the parent brief's "Mountain over Fiery Islet always"; a USER
-// question): a nonbasic land is not offered while a basic in hand makes every colour the hand's spells need that the
-// nonbasic would add. A Mountain taps for free (Islet costs 1 life per tap), is a Mountain for Fireblast's alternative
-// cost, and dodges nonbasic hate; the Islet stays in hand for a later drop.
-// CONFOUNDERS: we control 4+ lands (Islet's {1},T,sacrifice: draw becomes the live reason to drop it) -> reopen, UNLESS
-// the opponent's list punishes nonbasics (OpponentProfile::punishes_nonbasics: Price of Progress, Blood Moon ...), which
-// keeps Mountain-first on (the flipped rule). A colour only the nonbasic makes that a spell in hand needs -> reopen.
+// extends the same order to later drops -- USER 2026-12-31 (ruling, verbatim): "Mountain over Fiery Islet always". A
+// nonbasic land is not offered while a basic in hand makes every colour the hand's spells need that the nonbasic would
+// add. A Mountain taps for free (Islet costs 1 life per tap), is a Mountain for Fireblast's alternative cost, and dodges
+// nonbasic hate; the Islet stays in hand for a later drop.
+// CONFOUNDER: a colour only the nonbasic makes that a spell in hand needs -> reopen (item 11's "unless I need the other
+// colour"). int13k-g: NO land-count cut-off ("always"; the branch's 4-land reopen -- Islet's sacrifice-draw -- is gone,
+// so opponent nonbasic hate no longer needs its own flip: the rule holds on every drop). `opp` is kept in the signature.
 inline bool MountainFirstOffered(const GameState& s, int me, const CardDefinition& land, const duelprov::OpponentProfile& opp)
 {
+    (void)opp;
     if (!land.card.IsLand() || land.card.HasSupertype(Supertype::Basic)) { return true; }
-    int lands = 0;
-    for (const Permanent& q : s.battlefield) { if (q.controller_index == me && q.card.IsLand()) { ++lands; } }
-    if (lands >= 4 && !opp.punishes_nonbasics) { return true; }
     std::vector<Color> basic_colours, needed;
     bool basic_in_hand = false;
     for (const Card& c : s.players[static_cast<std::size_t>(me)].hand)
