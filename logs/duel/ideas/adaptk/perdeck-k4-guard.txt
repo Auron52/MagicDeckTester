@@ -1,0 +1,12 @@
+K0=4 strict + idle guard, per deck (as the deciding side):
+  Cyclone  decisions  593  stop  6.4%  differ   7  lose>=1 world (on 8)  0  cpu saved  3.6%
+  EE       decisions  698  stop 20.6%  differ   6  lose>=1 world (on 8)  3  cpu saved 16.1%
+  MBurn    decisions  674  stop 19.1%  differ  12  lose>=1 world (on 8)  7  cpu saved  8.6%
+  Merfolk  decisions  488  stop 45.7%  differ  24  lose>=1 world (on 8)  4  cpu saved 16.7%
+  Stompy   decisions  520  stop 45.8%  differ   7  lose>=1 world (on 8)  4  cpu saved 22.3%
+K0=6 strict + idle guard, per deck (as the deciding side):
+  Cyclone  decisions  593  stop  4.0%  differ   0  lose>=1 world (on 8)  0  cpu saved  0.1%
+  EE       decisions  698  stop 17.9%  differ   3  lose>=1 world (on 8)  2  cpu saved  8.5%
+  MBurn    decisions  674  stop 15.9%  differ   3  lose>=1 world (on 8)  1  cpu saved  2.4%
+  Merfolk  decisions  488  stop 40.0%  differ   5  lose>=1 world (on 8)  1  cpu saved  5.4%
+  Stompy   decisions  520  stop 40.4%  differ   2  lose>=1 world (on 8)  1  cpu saved  8.4%

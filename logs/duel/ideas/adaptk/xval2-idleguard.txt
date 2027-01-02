@@ -1,0 +1,7 @@
+  K0=4 vs K1=5 (held-out 5..7) strict  S1                    : stop: 772 dec, 22 differ, net -2 worlds = -0.09%/dec; escalate: 1939 dec, 137 differ, net -9 worlds = -0.15%/dec
+  K0=4 vs K1=6 (held-out 6..7) strict  S1                    : stop: 772 dec, 40 differ, net -1 worlds = -0.06%/dec; escalate: 1939 dec, 227 differ, net -8 worlds = -0.21%/dec
+  K0=4 vs K1=7 (held-out 7..7) strict  S1                    : stop: 772 dec, 50 differ, net -2 worlds = -0.26%/dec; escalate: 1939 dec, 308 differ, net -7 worlds = -0.36%/dec
+  K0=5 vs K1=7 (held-out 7..7) strict  S1                    : stop: 700 dec, 26 differ, net -1 worlds = -0.14%/dec; escalate: 2017 dec, 208 differ, net -5 worlds = -0.25%/dec
+  K0=6 vs K1=7 (held-out 7..7) strict  S1                    : stop: 661 dec, 8 differ, net -1 worlds = -0.15%/dec; escalate: 2056 dec, 123 differ, net -3 worlds = -0.15%/dec
+  K0=3 vs K1=5 (held-out 5..7) strict  S1                    : stop: 875 dec, 68 differ, net -13 worlds = -0.50%/dec; escalate: 1827 dec, 261 differ, net -27 worlds = -0.49%/dec
+  K0=3 vs K1=6 (held-out 6..7) strict  S1                    : stop: 875 dec, 90 differ, net -8 worlds = -0.46%/dec; escalate: 1827 dec, 321 differ, net -21 worlds = -0.57%/dec
