@@ -17478,9 +17478,12 @@ std::vector<int> ModernAurasProvider::CleanupDiscardCandidates(
     // DAYBREAK CORONET NEEDS ANOTHER AURA (USER 2027-01-02: "we should keep an aura that enables Daybreak Coronet over the first
     // Coronet in most situations. Maybe if the aura is very weak we should not, but keeping a potentially useless card is
     // relatively risky. If it is 2 coronets that makes it even more obvious."): with none in play, the best other Aura goes
-    // ahead of the first Coronet. =2: a lone Coronet stays ahead of Keen Sense and Spirit Link, the two weakest.
+    // ahead of the first Coronet. Measured on 674 mulligan hands (searched, draws hidden, 2027-01-02): with ONE Coronet in hand
+    // that is 0.18 turns (se 0.02) SLOWER, because the deck draws the Aura that turns it on; with two or more it is 0.04 (0.03)
+    // faster. So the default (=3) applies it with two or more Coronets in hand only. =1: always. =2: always, but a lone Coronet
+    // stays ahead of Keen Sense and Spirit Link, the two weakest.
     static const bool s_enabler = EnvOn("MTG_MODERN_AURAS_CORONET_ENABLER", true);
-    const int enabler_arm = heurarm::Int(heurarm::MODERN_AURAS_CORONET_ENABLER, s_enabler ? 1 : 0);
+    const int enabler_arm = heurarm::Int(heurarm::MODERN_AURAS_CORONET_ENABLER, s_enabler ? 3 : 0);
     if (enabler_arm != 0 && board_auras == 0)
     {
         const auto coronet = [&](int i) { return ap.hand[static_cast<std::size_t>(i)].m_name == "Daybreak Coronet"; };
@@ -17488,7 +17491,8 @@ std::vector<int> ModernAurasProvider::CleanupDiscardCandidates(
         const auto other = std::find_if(auras.begin(), auras.end(), [&](int i) { return !coronet(i); });
         const bool weak = enabler_arm == 2 && other != auras.end() && std::count_if(auras.begin(), auras.end(), coronet) == 1
                        && ModernAurasAuraRank(ap.hand[static_cast<std::size_t>(*other)]) <= 45;
-        if (other != auras.end() && first < other && !weak) { std::rotate(first, other, other + 1); }
+        const bool alone = enabler_arm == 3 && std::count_if(auras.begin(), auras.end(), coronet) < 2;
+        if (other != auras.end() && first < other && !weak && !alone) { std::rotate(first, other, other + 1); }
     }
     for (int k = 0; k < std::max(0, 3 - board_auras) && k < static_cast<int>(auras.size()); ++k)
     { take(auras[static_cast<std::size_t>(k)]); }
