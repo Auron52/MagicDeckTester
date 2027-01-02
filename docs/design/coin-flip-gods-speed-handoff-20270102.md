@@ -83,11 +83,16 @@ development seeds: confirm the final number on new ones.
   on dredge.
 - **Worth checking in both, not proven for either:** one decision may run up to 25 times its budget
   (`kOverrunBudgetMult` in `src/ai/TurnSolver.cpp`). In Cantrips, such decisions are where the slow games come from.
-- **Don't build on the Cantrips branch yet** (`wip/cantrips-perf-20270102-claude`). Its `MTG_PREP_TRUNC_EXACT` lets
-  finished results be saved and reused when the budget ran out at the end, and five slow Cantrips games took 0.58x the
-  CPU with the same wins. But a unit test fails with the branch's two changes on, and it isn't known yet whether that is
-  harmless or means poor results are being reused. The other change, `MTG_NATIVE_WINDOW_TWIN_FOLD`, isn't proven sound
-  either. Both are on by default there. The idea may apply to your decks once the Cantrips work has settled it.
+- **The Cantrips branch** (`wip/cantrips-perf-20270102-claude`) has three shared-engine changes. The Cantrips work lands
+  them; test them on your decks, but don't build on them yet.
+  - `MTG_PREP_TRUNC_EXACT` lets finished results be saved and reused when the budget ran out at the end. On 450 fresh Cantrips
+    games: 0.83x CPU, two games faster, none slower. It looks sound so far; stored no-win results are still unchecked.
+  - `MTG_NATIVE_WINDOW_TWIN_FOLD` is not proven sound and makes a unit test fail. Keep it off (it is on by default there).
+  - `MTG_SIMKEY_SHUFFLE_IDS` (not compiled yet) is for an older shared bug: the rollout cache key holds the library's card
+    names, but a mid-game shuffle orders cards by number, so two different boards can share one saved result. Gods and Coin
+    Flip may be affected if they shuffle mid-game.
+- **In the slow Cantrips games,** 60-75% of work units are forced steps with only one option, and most searched windows
+  repeat a board already seen. Check whether your decks look the same.
 
 ## Work in flight that touches these decks
 
