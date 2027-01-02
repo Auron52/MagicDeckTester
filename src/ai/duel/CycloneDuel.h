@@ -120,7 +120,7 @@ public:
 
     const char* DuelName() const override;
     // s11fix-vote item 3b / s12fix-manaland: the early land-drop prune's thresholds, in MANA (DuelBase.h duelland::StandingMana).
-    // PLACEHOLDER values (s12fix-manaland, 2027-01-02) AWAITING THE USER'S NUMBERS:
+    // USER 2027-01-02: confirmed ("The rest seem fine"; values unchanged):
     // always make the drop below 4 mana, below 6 unless a land-drop punisher, hold freely from 6.
     // Lands only (Seething Song is a one-shot ritual and never counts); Unpredictable Cyclone is 5 and the walk wants a spare
     // {U}/{2} to cycle into it (3 lands + Seething Song also reach the Cyclone).
