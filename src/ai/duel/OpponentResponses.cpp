@@ -5809,6 +5809,183 @@ bool RedundantSameCounter(const duelresp::ExchangeCtx& c, int holder, int target
     return false;
 }
 
+// STAGE2-DELVER C2 (docs/design/duel-stage2-delver.md section 5): MODAL COUNTERS IN A COUNTER WAR. Before this the deeper
+// nodes (level >= 3) offered hand counters only: a Cryptic Command / Sublime Epiphany / Archmage's Charm in the holder's
+// hand could counter the window's spell (levels 1-2: ModalOptions, ModalAnswerOptions) but never a counter cast back at
+// it, so "Counterspell, Counterspell back, Cryptic (counter + draw)" was unfindable. This is a COMPLETENESS fix: every
+// option it adds is a legal cast (the card in hand, its cost payable at the node's state, every mode of the plan with a
+// legal target), searched beside pass and every other option. LEVER MTG_EXCH_MODAL_COUNTERS, DEFAULT ON (it adds only
+// legal options; =0 restores the old menu for an A/B).
+// THE PLANS: every EnumerateModalPlans plan that holds the counter mode aimed at THIS object (one option per plan), the
+// other modes resolving as at levels 1-2:
+//   * the ACTIVE side (X, player 0 of X's state) -- as ModalAnswerOptions: every non-counter mode resolves in X's state
+//     through the shared resolver (we are player 0); "target player draws" at the responder is not offered (the same
+//     stated partial as level 2: an X object has no Y-state part for a draw);
+//   * the RESPONDER (Y) -- as ModalOptions' split: the opposing bounce / tap / fog in X's state (`resolve`, Y is player 1),
+//     our draws, our own bounce and the token copy in our state (`resolve_own`), the copy's projection in `resolve`;
+//     "target player draws" at X as ModalOptions offers it (the MTG_MODAL_OPP_DRAW_DECKING_ONLY lever included).
+//   * The card moves through Player::casting (card_number: the driver's CastToStack / LeaveStack), as the hand counters'
+//     do; pay / pay_active pay the mana and fire the cast triggers only.
+//   * Target kinds: a SPELL object -> the CounterSpell mode (spell_target; an uncounterable spell folds by rule 3); an
+//     ACTIVATED / TRIGGERED object -> the CounterAbility mode (Sublime; ability_target). At an S1 trigger point's object 0
+//     the option is offered only when the site can honour it (PrioritySite::counterable) and the trigger is the active
+//     side's, as ModalOptions' C9 branch requires.
+// STATED GAPS (never an illegal option): a plan that counters TWO objects (Sublime's spell + ability modes at once) --
+// one Option carries one counter_target; Dawn Charm's "counter target spell that targets you" (the item carries no player
+// targets); a modal card with {X} (IsModalCard excludes it, as everywhere in the duel).
+bool ExchModalCountersOn()
+{
+    static const bool on = EnvOn("MTG_EXCH_MODAL_COUNTERS", true);
+    return on;
+}
+
+void ExchangeModalCounters(const duelresp::ExchangeCtx& c, const duelresp::ExchangeCtx::Item& t, const SpellFacts* f,
+                           const std::string& tl, const std::vector<int>& unusable, const std::vector<int>& gone,
+                           std::vector<Option>& out)
+{
+    const bool x_holds = c.holder_is_active;
+    const GameState& X = *c.active;
+    const GameState& own = x_holds ? X : *c.owner;
+    const int holder = x_holds ? 0 : 1;
+    const bool ability = f == nullptr;
+    if (ability && t.ordinal == 0 && c.site != nullptr && c.site->spell == nullptr)
+    {
+        // An S1 point's own object: only a site that skips a countered trigger, and only the active side's trigger.
+        if (!c.site->counterable || c.site->object == nullptr || c.site->object->controller_index != 0) { return; }
+    }
+    const ModalMode want = ability ? ModalMode::CounterAbility : ModalMode::CounterSpell;
+    const std::vector<int> none;
+    std::vector<std::string> names;
+    for (const Card& h : own.players[0].hand)
+    {
+        const CardDefinition* d = Def(h);
+        if (!IsModalCard(d)) { continue; }
+        const int wi = ModalModeIndex(*d, want);
+        if (wi < 0) { continue; }
+        if (std::find(names.begin(), names.end(), h.m_name.str()) != names.end()) { continue; }   // copies: identical
+        names.push_back(h.m_name.str());
+        const ManaCost cost = EffectiveSpellCostFor(*d, own, 0);
+        if (!(x_holds ? CanPayLive(X, none, cost) : CanPayLive(own, unusable, cost))) { continue; }
+        ModalCtx mc;
+        mc.controller = holder;
+        mc.human = c.human;
+        mc.opp_draw = !x_holds
+                   && (c.human || !ModalOppDrawDeckingOnly() || ModalDecks(X, d->params.modal_target_player_draws));
+        mc.bounce_sides = 3;
+        mc.allow_steal = true;
+        mc.spell_target = !ability;
+        mc.spell_uncounterable = !ability && f->uncounterable;
+        mc.spell_targets_caster = false;   // stated gap (above)
+        mc.ability_target = ability;
+        std::vector<ModalPlan> plans;
+        EnumerateModalPlans(X, *d, mc, plans);
+        const int hn = h.m_number;
+        const CardDefinition* dd = d;
+        for (const ModalPlan& mp : plans)
+        {
+            if (!mp.Has(wi)) { continue; }   // a counter war's option counters this object
+            Option o;
+            o.label = h.m_name.str() + " (" + ModalPlanLabel(X, *d, mp, holder) + ") -> " + tl;
+            o.spell_def = d;
+            o.spell_number = hn;
+            o.cast_def = d;
+            o.card_number = hn;   // through the casting zone (D2): the driver moves the card
+            o.counter = Option::Counter::Graveyard;
+            o.counter_target = t.ordinal;
+            if (x_holds)
+            {
+                o.pay_active = [cost, none, dd](GameState& g)
+                {
+                    (void)PayMana(g, none, cost);
+                    FireOnCastTriggers(g, *dd, cost.ManaValue());
+                };
+                const ModalPlan plan = mp;
+                o.resolve = [dd, plan](GameState& g)
+                {
+                    ResolveModalSpell(g, 0, *dd, plan, dd->card.m_name.str());   // the counter modes: the driver's
+                    if (g.deck_has_type_statics) { (void)RefreshTypeStatics(g); }
+                };
+                out.push_back(std::move(o));
+                continue;
+            }
+            // The responder: ModalOptions' split of one plan across the two states.
+            unsigned x_modes = 0;
+            int you_draw = 0, opp_draw_n = 0, own_bounce = 0, copy_own = 0;
+            bool copy = false;
+            for (std::size_t i = 0; i < d->params.modal_modes.size(); ++i)
+            {
+                if (!mp.Has(static_cast<int>(i))) { continue; }
+                const ModalMode m = d->params.modal_modes[i];
+                if (ModalModeCounters(m)) { continue; }
+                if (m == ModalMode::TargetPlayerDraws && mp.tgt[i] == 1)
+                { opp_draw_n += d->params.modal_target_player_draws; continue; }
+                if (m == ModalMode::YouDraw) { you_draw += d->params.modal_you_draw; continue; }
+                if (m == ModalMode::TargetPlayerDraws) { you_draw += d->params.modal_target_player_draws; continue; }
+                if ((m == ModalMode::BouncePermanent || m == ModalMode::BounceNonland) && mp.tgt[i] >= kProjBase
+                    && ModalBfIndexOf(X, mp.tgt[i]) >= 0
+                    && X.battlefield[static_cast<std::size_t>(ModalBfIndexOf(X, mp.tgt[i]))].controller_index == 1)
+                { own_bounce = mp.tgt[i] - kProjBase; }
+                if (m == ModalMode::TokenCopyOwnCreature)
+                {
+                    copy = true;
+                    copy_own = mp.tgt[i] - kProjBase;
+                    if (std::find(gone.begin(), gone.end(), copy_own) != gone.end()) { copy_own = 0; }
+                    continue;
+                }
+                x_modes |= 1u << i;
+            }
+            if (copy && copy_own <= 0) { continue; }
+            o.pay = [cost, unusable, dd](GameState& g)
+            {
+                (void)PayMana(g, unusable, cost);
+                FireOnCastTriggers(g, *dd, cost.ManaValue());
+            };
+            GameState after = own;
+            o.pay(after);
+            o.pay_active = TapProjections(TapsOf(own, after));
+            if (you_draw > 0 || copy || own_bounce > 0)
+            {
+                const std::string nm = d->card.m_name.str();
+                o.resolve_own = [you_draw, copy_own, own_bounce, nm](GameState& g)
+                {
+                    if (own_bounce > 0)
+                    {
+                        const int i2 = BfIndex(g, own_bounce);
+                        if (i2 >= 0) { (void)ReturnPermanentToOwnersHand(g, i2, nm); (void)SweepOrphanedAuras(g); }
+                    }
+                    if (copy_own > 0)
+                    {
+                        const int i2 = BfIndex(g, copy_own);
+                        if (i2 >= 0) { const Card src = g.battlefield[static_cast<std::size_t>(i2)].card; CreateTokenCopyOfCard(g, 0, src); }
+                    }
+                    if (you_draw > 0) { TrickDraw(g, 0, you_draw); }
+                };
+            }
+            std::function<void(GameState&)> project;
+            if (copy)
+            {
+                GameState with_copy = own;
+                const int i2 = BfIndex(with_copy, copy_own);
+                if (i2 >= 0) { const Card src = with_copy.battlefield[static_cast<std::size_t>(i2)].card; CreateTokenCopyOfCard(with_copy, 0, src); }
+                project = PutResolve(own, with_copy, -1, false);
+            }
+            if (x_modes != 0 || project || opp_draw_n > 0)
+            {
+                const ModalPlan plan = mp;
+                o.resolve = [dd, plan, x_modes, project, opp_draw_n](GameState& g)
+                {
+                    if (x_modes != 0) { ResolveModalSpell(g, 1, *dd, plan, dd->card.m_name.str(), x_modes); }
+                    if (project) { project(g); }
+                    if (opp_draw_n > 0) { TrickDraw(g, 0, opp_draw_n); }
+                    if (g.deck_has_type_statics) { (void)RefreshTypeStatics(g); }
+                };
+                o.remap_spell_targets = true;
+            }
+            out.push_back(std::move(o));
+        }
+    }
+}
+
 void ExchangeMenu(const duelresp::ExchangeCtx& c, std::vector<duelresp::Option>& out)
 {
     if (c.active == nullptr) { return; }
@@ -5833,7 +6010,15 @@ void ExchangeMenu(const duelresp::ExchangeCtx& c, std::vector<duelresp::Option>&
     for (auto it = c.stack.rbegin(); it != c.stack.rend(); ++it)   // top first: the likeliest target leads the menu
     {
         const duelresp::ExchangeCtx::Item& t = *it;
-        if (t.gone || t.ctrl == holder || t.obj != Option::Obj::Spell || t.def == nullptr) { continue; }
+        if (t.gone || t.ctrl == holder) { continue; }
+        // STAGE2-DELVER C2: an opposing ABILITY on the stack is a CounterAbility target (Sublime Epiphany), nothing else's.
+        if (t.obj == Option::Obj::Activated || t.obj == Option::Obj::Triggered)
+        {
+            if (ExchModalCountersOn())
+            { ExchangeModalCounters(c, t, nullptr, t.label.empty() ? std::string("ability") : t.label, unusable, gone, out); }
+            continue;
+        }
+        if (t.obj != Option::Obj::Spell || t.def == nullptr) { continue; }
         int chosen_x = 0;
         if (t.ordinal == 0 && c.site != nullptr && c.site->spell != nullptr) { chosen_x = c.site->spell->chosen_x.value_or(0); }
         const SpellFacts f = FactsOf(X, t.ctrl, t.def, chosen_x);   // integration: P24's (state, caster) form, X's view
@@ -5932,6 +6117,8 @@ void ExchangeMenu(const duelresp::ExchangeCtx& c, std::vector<duelresp::Option>&
                 out.push_back(std::move(o));
             }
         }
+        // STAGE2-DELVER C2: the modal counters at this spell (an uncounterable one folds by rule 3 in the enumerator).
+        if (ExchModalCountersOn()) { ExchangeModalCounters(c, t, &f, tl, unusable, gone, out); }
         if (f.uncounterable) { continue; }
         // Battlefield tax counters. The holder's Merfolk / Wanderers: X's in X's state; Y's in its own state, their
         // projections in X's (a sacrifice moves both, as CounterOptions' Hexcatcher does).
