@@ -94,7 +94,14 @@ read; Force of Will never needs held mana; TwinExtends admits the cheaper twin a
 (and return -1 without the fix); lever off / pricier twin / non-twin admit nothing.
 
 **Repro.** `r40.json` (`AB__ctl__EE__Stompy__01`, stop after round 2). Expected: EE r2 plays Forest and casts
-Enchantress's Presence (not Foothills + pass). REPLAY_RESULT_40
+Enchantress's Presence (not Foothills + pass).
+**Replay on the int13k-f binary (base, no fix; `MTG_NCK_TRACE=1 MTG_LIFE_TWIN_TRACE=1`, lane 1 slot, ~25 min):** the
+defect reproduces. EE T2 vote: cand 0 `{Forest + Presence}` wt nw 9 nw nw 8 nw nw nw; cand 1 `{land=Wooded Foothills}` nw
+nw nw nw 7 nw 7 nw (PICKED, `yield=0`); cand 3 `{Foothills, crack (#lsp1), Presence}` nw nw nw nw nw nw 7 8; pass 1/8.
+Life-twin records: c=0 lost=0 and c=3 lost=3 share the SpellsKey `L1 ... + 0:Enchantress's Presence` (twins; c=3 carries
+the waste bit). With 2a + 2b: cand 0 is admitted (cheaper twin of the extending cand 3), has no hold hint (TurnMana 3 <
+Force of Vigor's 4), wins 2 = 2, and the lead is not consistent over it (lead better in worlds 4 and 6, cand 0 in world
+1), so the yield plays cand 0: Forest + Enchantress's Presence.
 
 ## Item 3 (#41): Cyclone cycles Curator of Mysteries at sorcery speed in main 1
 
