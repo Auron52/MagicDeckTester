@@ -447,3 +447,18 @@ TEST_CASE("stage2-delver C2: Sublime Epiphany's counter-ability mode targets an 
     CHECK(D2CountLabelled(out, "Sublime Epiphany") == 0);
 }
 
+// ---- C3: the S1 trigger points open for a castable counter-ability card (TriggerResponses.inc; ON) --------------------
+TEST_CASE("stage2-delver C3: TriggerWindowKinds names both trigger kinds only for a castable Sublime Epiphany")
+{
+    GameState own = D2Duel();
+    for (int n : { 20, 21, 22, 23, 24 }) { D2Put(own, "Island", n, 0); }
+    own.players[0].hand.push_back(D2Card("Counterspell", 13));
+    own.players[0].hand.push_back(D2Card("Cryptic Command", 14));
+    CHECK(opresp::TriggerWindowKinds(own) == 0u);   // counters of spells only: no trigger point opens
+    own.players[0].hand.push_back(D2Card("Sublime Epiphany", 15));
+    CHECK(opresp::TriggerWindowKinds(own) == 0u);   // five lands: Sublime is not castable on the coming turn
+    D2Put(own, "Island", 25, 0);
+    CHECK(opresp::TriggerWindowKinds(own) == duelresp::kTrigKindsMask);
+    own.battlefield.back().tapped = true;           // a tapped land stays tapped through the other side's turn
+    CHECK(opresp::TriggerWindowKinds(own) == 0u);
+}
