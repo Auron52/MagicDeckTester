@@ -1,6 +1,6 @@
 {
   "_comment": [
-    "The control for fivecolour_second_jared_two_kavu: with one Jared the same board is a turn slower (at most 19 damage by T7)."
+    "The control for fivecolour_second_jared_two_kavu: with one Jared the same board is a turn slower (at most 21 damage by T7: -3 twice on one Kavu)."
   ],
   "deck": "decks/Five Colour/Five Colour.cod",
   "on_the_play": true,

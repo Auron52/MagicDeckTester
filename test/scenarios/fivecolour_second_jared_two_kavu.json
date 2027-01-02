@@ -2,7 +2,7 @@
   "_comment": [
     "USER 2027-01-02: 'The first Jared can create a 3/3 and then if you play a second Jared next turn you can create a 3/3 first",
     "and then pump both to 8/8s attacking with one of them that turn and both the next for lethal.' T5 Jared +1; T6 old Jared +1,",
-    "new Jared (the legend rule keeps the fresh one), -3 on both Kavu, attack for 8; T7 attack for 16 = 24. One Jared deals at most 19 by T7."
+    "new Jared (the legend rule keeps the fresh one), -3 on both Kavu, attack for 8; T7 attack for 16 = 24. One Jared deals at most 21 by T7 (-3 twice on one Kavu)."
   ],
   "deck": "decks/Five Colour/Five Colour.cod",
   "on_the_play": true,
