@@ -21051,8 +21051,14 @@ inline void ResolveDiesChoice(GameState& state, int controller, const Card& dead
         if (pick == 0 || pick == 1) { treasures = pick == 1; }
     }
     std::string what;
+    // The mode goes to the saved log and the viewer as a reveal: the exiled cards, or the dead card for the Treasures.
+    std::vector<int>         seen;
+    std::vector<std::string> seen_names, fate;
     if (treasures)
     {
+        seen = { dead_card.m_number };
+        seen_names = { dead_card.m_name.str() };
+        fate = { "\xE2\x86\x92 graveyard, " + std::to_string(dp.dies_choice_treasures) + " Treasures" };
         CreateTreasureTokens(state, controller, dp.dies_choice_treasures, /*fresh_hold_exempt=*/true);
         what = "create " + std::to_string(dp.dies_choice_treasures) + " Treasures";
     }
@@ -21066,9 +21072,14 @@ inline void ResolveDiesChoice(GameState& state, int controller, const Card& dead
             c.m_is_staged     = true;
             c.m_staged_expiry = state.TurnSeq() + 1;
             what += (k > 0 ? ", " : " ") + c.m_name.str();
+            seen.push_back(c.m_number);
+            seen_names.push_back(c.m_name.str());
+            fate.push_back("\xE2\x86\x92 exiled, playable until the end of our next turn");
             EnterHand(state, controller, std::move(c), HandEntryReason::Stage);
         }
     }
+    if (RevealVisible())
+    { EmitReveal(state.turn_number, dead_card.m_name.str() + " (dies)", seen, seen_names, seen, {}, fate); }
     if (g_play_event_sink && !g_tap_speculating)
     { EmitPlayEvent(state.turn_number, "trigger", dead_card.m_name.str() + " died -- chose: " + what); }
 }
