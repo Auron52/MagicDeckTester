@@ -210,9 +210,20 @@ the `[duel-cf]` line) shows many unread round-3s.
   the list-level blind fold (ADD_BLIND) is already the sound version.
 * Reuse across the two sides' forecasts or across turns: different frozen states.
 
-## 6. Syntax check
+## 6. Syntax check (PENDING at hand-back)
 
-See the end of this section (filled after the lane run).
+Two lane jobs (1 slot, cap 4 GB) were queued at 08:41-08:44Z behind ~8 other lane jobs; this agent did not idle on them (the
+250K / cost rule). The parent reads the result or re-runs:
+* `build/scratch/idea-reuse/syntax_run.sh` (lane PID 1628134): DuelLandForecast.cpp, test_idea_reuse.cpp, DuelRunner.cpp ->
+  `build/scratch/idea-reuse/syntax1.log` (one OK / ERR line per file), marker `syntax1.DONE` (`rc=N`), per-file compiler logs in
+  `build/scratch/idea-reuse/logs/`.
+* `build/scratch/idea-reuse/syntax_run2.sh` (lane PID 1631786): DuelChannel.cpp (the census) -> `syntax2.log`, `syntax2.DONE`,
+  `logs2/`.
+The checker is `build/scratch/idea-reuse/syntax.py` (int13ke's, NEW = this worktree; compile db
+`build/wt/ctl-int13k/compile_commands.json`). Hand-reviewed for the usual failures: every new function is at `namespace duel`
+level (the two anonymous namespaces in DuelLandForecast.cpp and the one near the test entry in DuelRunner.cpp are closed
+before them); `duel::blkcensus` is a named namespace; the test declares `duel::DuelCopyFoldCheckForTest` with the definition's
+exact signature.
 
 ## 7. Questions for the USER
 
