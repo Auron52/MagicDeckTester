@@ -27887,6 +27887,31 @@ std::vector<int> StorageLandsProvider::BucketShedOrder(const GameState& s)
     std::vector<int> late_bloom;
     if (late) { late_bloom = blooms; blooms.clear(); }
     for (int b : blooms) { accels.push_back(b); }   // an early Bloom: the third accelerant name
+    // Colour beats the land count (landcover), for the payoffs, accelerants and engines the ladder keeps.
+    int colour_lands = 0;
+    {
+        unsigned need = 0;
+        const auto want = [&](const std::vector<int>& v, std::size_t count)
+        { for (std::size_t k = 0; k < v.size() && k < count; ++k) { need |= landcover::Spell(*def_at(v[k])); } };
+        want(payoffs, 2); want(accels, 2);
+        if (mana_lands_in_hand >= 2) { want(engines, engines.size()); }
+        // A sacrifice for mana counts too: Tinder Farm {R}{W}, Lotus Bloom any colour.
+        const auto burst = [](const CardDefinition& d)
+        {
+            unsigned m = 0;
+            if (d.params.sac_for_mana_amount <= 0) { return m; }
+            for (const char c : d.params.sac_for_mana_color)
+            { const std::size_t k = std::string("WUBRG").find(c); if (k != std::string::npos) { m |= 1u << k; } }
+            return landcover::Both(m != 0 ? m : 31u);
+        };
+        unsigned have = landcover::Board(s, me);
+        for (const Permanent& p : s.battlefield)
+        {
+            const CardDefinition* d = p.controller_index == me && !p.def_absent ? CardDatabase::Instance().LookupCached(p.card) : nullptr;
+            if (d != nullptr) { have |= burst(*d); }
+        }
+        colour_lands = landcover::First(lands, need, have, [&](int i) { return landcover::HandLand(s, me, *def_at(i)) | burst(*def_at(i)); });
+    }
 
     // The keep ladder, best first.
     std::vector<int> keep;
@@ -27895,7 +27920,7 @@ std::vector<int> StorageLandsProvider::BucketShedOrder(const GameState& s)
     auto take_n = [&](const std::vector<int>& v, int cnt)
     { for (int i : v) { if (cnt <= 0) { break; } if (!kept[static_cast<std::size_t>(i)]) { take(i); --cnt; } } };
     take_n(payoffs, 1);                                       // K1
-    take_n(lands, drops);                                     // K2
+    take_n(lands, std::max(drops, colour_lands));             // K2
     take_n(accels, 2);                                        // K3
     take_n(payoffs, 1);                                       // K4
     take_n(lands, static_cast<int>(lands.size()));            // K5
