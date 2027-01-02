@@ -462,3 +462,68 @@ TEST_CASE("stage2-delver C3: TriggerWindowKinds names both trigger kinds only fo
     own.battlefield.back().tapped = true;           // a tapped land stays tapped through the other side's turn
     CHECK(opresp::TriggerWindowKinds(own) == 0u);
 }
+
+// ---- C4: R7-lite -- the Gearhulk's recast as its own follow-up object (MTG_DUEL_GEARHULK_OBJECTS, OFF) ----------------
+namespace
+{
+struct GearhulkObjectsEnv
+{
+    GearhulkObjectsEnv() { setenv("MTG_DUEL_GEARHULK_FLASH", "1", 1); setenv("MTG_DUEL_GEARHULK_OBJECTS", "1", 1); }
+    ~GearhulkObjectsEnv() { unsetenv("MTG_DUEL_GEARHULK_FLASH"); unsetenv("MTG_DUEL_GEARHULK_OBJECTS"); }
+};
+}  // namespace
+
+TEST_CASE("stage2-delver C4: one Gearhulk option, no counter; its resolution pushes the recasts as our choice, each a "
+          "spell object through the casting zone that is exiled on leaving")
+{
+    const GearhulkObjectsEnv env;
+    GameState own = D2Duel(), X = D2Duel();
+    D2GearhulkBoard(own, X);
+
+    // AFTER-CAST: one Gearhulk option (the creature spell only); the follow-ups are the counter recasts.
+    const StackEntry opal = D2SpellOf("Opalescence", 50);
+    const std::vector<Option> ac = D2MenuAt(X, own, Window::AfterCast, &opal);
+    REQUIRE(D2CountLabelled(ac, "Torrential Gearhulk") == 1);
+    const Option* gh = D2Labelled(ac, "Torrential Gearhulk (flash; the recast is a follow-up)");
+    REQUIRE(gh != nullptr);
+    CHECK(gh->counter == Option::Counter::None);
+    CHECK(gh->push_may);
+    CHECK(gh->push_decider == -1);
+    REQUIRE(static_cast<bool>(gh->on_resolve_push));
+
+    GameState g = own;   // our state after the Gearhulk resolved (its pay, then its resolve_own)
+    gh->pay(g);
+    gh->resolve_own(g);
+    CHECK(D2OnBattlefield(g, 11));
+    const std::vector<Option> fu = gh->on_resolve_push(X, &g);
+    REQUIRE_FALSE(fu.empty());
+    const Option* cs = D2Labelled(fu, "Torrential Gearhulk recast Counterspell");
+    REQUIRE(cs != nullptr);
+    CHECK(cs->counter == Option::Counter::Graveyard);
+    CHECK(cs->counter_target == 0);
+    CHECK(cs->card_number == 13);
+    CHECK(cs->spell_def == &D2Def("Counterspell"));   // a spell: the other side may counter it
+    CHECK(cs->leave == Option::Leave::ExileIfGraveyard);
+    for (const Option& o : fu)
+    {
+        CHECK(o.counter != Option::Counter::None);    // after a cast: the counter recasts only (C1's set)
+        CHECK(o.label.find("decline") == std::string::npos);   // decline is the node's own "may"
+    }
+    GameState h = g;
+    cs->pay(h);   // cast from the graveyard: into the casting zone (the driver exiles it as it leaves)
+    CHECK_FALSE(D2InZone(h.players[0].graveyard, 13));
+    CHECK(D2InZone(h.players[0].casting, 13));
+
+    // END STEP: the non-counter Cryptic plans as follow-ups; the tap + draw plan draws in our state, taps in X's.
+    const std::vector<Option> es = D2MenuAt(X, own, Window::EndStep);
+    const Option* gh2 = D2Labelled(es, "Torrential Gearhulk (flash; the recast is a follow-up)");
+    REQUIRE(gh2 != nullptr);
+    CHECK(D2CountLabelled(es, "Torrential Gearhulk") == 1);
+    GameState g2 = own;
+    gh2->pay(g2);
+    gh2->resolve_own(g2);
+    const std::vector<Option> fu2 = gh2->on_resolve_push(X, &g2);
+    CHECK(fu2.size() == 3u);   // {bounce Elves, tap}, {bounce Elves, draw}, {tap, draw}
+    CHECK(D2Labelled(fu2, "Torrential Gearhulk recast Counterspell") == nullptr);
+    for (const Option& o : fu2) { CHECK(o.counter == Option::Counter::None); CHECK(o.card_number == 14); }
+}
