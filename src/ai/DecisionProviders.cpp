@@ -53414,6 +53414,7 @@ std::vector<int> PiratesProvider::CleanupDiscardCandidates(
         return 2 * popcount(any | cre) + ((d && d->params.sacrifice_draw_cost.has_value()) ? 1 : 0);
     };
     std::vector<int> land_order;
+    int colour_lands = 0;   // the leading lands that each give a colour a hand card lacks
     {
         std::vector<int> pool = lands;
         unsigned cov_any = board_any, cov_cre = board_any | board_cre;
@@ -53432,6 +53433,7 @@ std::vector<int> PiratesProvider::CleanupDiscardCandidates(
                 { best = i; best_gain = gain; best_breadth = br; }
             }
             land_order.push_back(best);
+            if (best_gain > 0) { ++colour_lands; }
             unsigned any = 0, cre = 0;
             land_bits(def_at(best), any, cre);
             cov_any |= any; cov_cre |= any | cre;
@@ -53443,7 +53445,8 @@ std::vector<int> PiratesProvider::CleanupDiscardCandidates(
     // LANDS: enough for THREE lands in total, board counted first (USER 2026-09-27: "keeping enough for
     // 3 lands total"). Kept in colour-coverage order; every kept land is shed LAST.
     const int kLandTarget = 3;
-    const int land_need   = std::max(0, kLandTarget - board_lands);
+    // "Colour beats the land count is correct." (USER 2026-10-10, cross-deck): those lands are kept past the three.
+    const int land_need   = std::max(colour_lands, kLandTarget - board_lands);
     std::vector<int> kept_lands;
     for (std::size_t li = 0; li < land_order.size() && static_cast<int>(kept_lands.size()) < land_need; ++li)
     { kept_lands.push_back(land_order[li]); }
