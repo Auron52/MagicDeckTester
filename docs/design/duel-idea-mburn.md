@@ -1,7 +1,8 @@
 # Midrange Burn in 1v1: per-card audit, fixes and cost drivers (idea-mburn, 2027-01-02)
 
 Idea agent `mburn`, branch `wip/idea-mburn` off `wip/ctl-int13ke` (9e201dfc89). Inference only: no build, no game runs.
-The code changes pass `g++ -fsyntax-only` through the small-job lane. Sources read:
+The code changes pass `g++ -fsyntax-only` through the small-job lane (2027-01-02: OpponentResponses.cpp, GameEngine.cpp,
+DuelRunner.cpp, TurnSolver.cpp and test_idea_mburn.cpp all rc=0; logs `build/scratch/idea-mburn/syn3/`, `syn4/`). Sources read:
 - the set10 and set11 reviews (`logs/duel/set1{0,1}-review/*MBurn*.md`);
 - the fix records `s7fix-burn`, `s8fix-burn`, `s8fix-burn2`, `s11fix-burn`, `s11fix-sb`, `s11fix-vote2` and
   `midburn/{audit,findings}.md`;
