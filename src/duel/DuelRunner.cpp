@@ -1282,6 +1282,7 @@ void CastFov(GameState& s, RespCtx& r, const FovSearchResult& fr, bool pitched, 
         // W3-R45 / R5 (D2): a card-numbered answer's card is the driver's move -- cast (hand -> casting) before its
         // costs, and to its zone when it has resolved (this step never lets the answer be answered: R5-FOV, below).
         if (answer->card_number != 0) { (void)exch::CastToStack(s, 0, answer->card_number); }
+        (void)exch::NoteExchangeCast(s, *answer);   // S1 (duel-stage2-dragonstorm.md): the answer spell counts for storm
         if (answer->pay_active) { answer->pay_active(s); }
         if (answer->resolve) { answer->resolve(s); }
         if (answer->card_number != 0)
@@ -6410,6 +6411,7 @@ bool LeafCounterResponse(GameState& s, const StackEntry& e)
     auto o = std::make_shared<const duelresp::Option>(*best);
     {
         RevealLogPause pause;
+        (void)exch::NoteExchangeCast(s, *o);   // S1 (duel-stage2-dragonstorm.md): the playout counter counts for storm
         if (o->pay_active) { o->pay_active(s); }
         if (o->resolve) { o->resolve(s); }
         (void)ctrlinject::MoveCounteredSpell(s, e, exch::CounterDest(*o));
