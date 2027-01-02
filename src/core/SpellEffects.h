@@ -1936,7 +1936,7 @@ inline void TapManaEcho(ManaPool& pool, const ManaPool& before, int m)
     echo(pool.wild, before.wild); echo(pool.wild_c, before.wild_c); echo(pool.wild_phantom, before.wild_phantom);
     echo(pool.wild_conv, before.wild_conv); echo(pool.snow_units, before.snow_units);
 }
-inline void EtbUntapLands(GameState&, int controller, int count, bool log_ledger = true);    // defined below
+inline void EtbUntapLands(GameState&, int controller, int count, bool log_ledger = true, bool tie_by_colour = false);    // defined below
 inline void EtbUntapTapAheadIntoFloat(GameState&, int controller, int count,
                                       int reserve_color_mask = 0,
                                       const ManaCost* pending_cost = nullptr,
@@ -58439,6 +58439,70 @@ inline ManaCost EffectiveActivationCost(const GameState& state, int controller,
     return c;
 }
 
+// WHICH OF SEVERAL EQUAL-YIELD LANDS COMES BACK (MTG_UNTAP_TIE_COLOURS, DEFAULT ON; =0 -> battlefield order). The
+// untap below ranks lands by yield and left ties to battlefield order, i.e. to when a land happened to be played, so
+// Hidden Strings could return two Islands and leave the only green source tapped with a green cast still owed (Cipher,
+// 2027-01-02: the mana checker's 207 unmodelled plans are all this pick). Among the lands tied at the cut, take for each
+// slot the one that pays a colour still missing -- the applying line's unpaid casts first, then the hand and our
+// activated abilities -- and otherwise the one making the most colours. Yield is never traded, so no mana is lost.
+// "Missing" is net of the float and of our lands already untapped. Autonomous play only: the viewer asks the human.
+// SPELLS ONLY (`tie_by_colour`: Hidden Strings). The untapping CREATURES keep battlefield order, because the blink-loop
+// recognisers project which lands come back with exactly that order (FlickerTopLandYields and its twins): with the rule
+// on them, Eldrazi seeds 20170001 gi 768 and 1491 lost the turn-4/5 go-off at every budget.
+inline void ComputeRefloatDemand(const GameState& state, int controller, int* need);   // defined below
+inline void OrderUntapTiesByColour(const GameState& state, int controller, std::vector<std::pair<int, int>>& tapped, int n)
+{
+    static const bool s_on = EnvOn("MTG_UNTAP_TIE_COLOURS", true);
+    const int sz = static_cast<int>(tapped.size());
+    if (!s_on || n <= 0 || n >= sz || tapped[n - 1].first != tapped[n].first || HumanPlayActive()) { return; }
+    int lo = n - 1, hi = n + 1;
+    while (lo > 0 && tapped[lo - 1].first == tapped[n].first) { --lo; }
+    while (hi < sz && tapped[hi].first == tapped[n].first)    { ++hi; }
+    auto mask = [&](int bi)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(state.battlefield[static_cast<std::size_t>(bi)].card);
+        int m = 0;
+        if (d != nullptr) { for (Color c : UnconditionalProduces(*d)) { m |= 1 << static_cast<int>(c); } }
+        return m;
+    };
+    bool differ = false;
+    for (int i = lo + 1; i < hi && !differ; ++i) { differ = mask(tapped[i].second) != mask(tapped[lo].second); }
+    if (!differ) { return; }
+    int line[6] = { g_line_unpaid_cost.white, g_line_unpaid_cost.blue, g_line_unpaid_cost.black, g_line_unpaid_cost.red,
+                    g_line_unpaid_cost.green, g_line_unpaid_cost.colorless };
+    int hand[6] = { 0, 0, 0, 0, 0, 0 };
+    ComputeRefloatDemand(state, controller, hand);
+    const ManaPool& f = state.floating_mana;
+    int have[6] = { f.white, f.blue, f.black, f.red, f.green, f.colorless };
+    auto cover = [&](int m) { for (int c = 0; c < 6; ++c) { if ((m & (1 << c)) != 0) { ++have[c]; } } };
+    for (std::size_t bi = 0; bi < state.battlefield.size(); ++bi)
+    {
+        const Permanent& p = state.battlefield[bi];
+        if (p.controller_index == controller && !p.tapped && p.card.IsLand()) { cover(mask(static_cast<int>(bi))); }
+    }
+    for (int i = 0; i < lo; ++i) { cover(mask(tapped[i].second)); }
+    for (int slot = lo; slot < n; ++slot)
+    {
+        int best = slot, best_score = -1;
+        for (int i = slot; i < hi; ++i)
+        {
+            const int m = mask(tapped[i].second);
+            int in_line = 0, in_hand = 0, breadth = 0;
+            for (int c = 0; c < 6; ++c)
+            {
+                if ((m & (1 << c)) == 0) { continue; }
+                ++breadth;
+                if (line[c] > have[c]) { ++in_line; }
+                if (hand[c] > have[c]) { ++in_hand; }
+            }
+            const int score = in_line * 1000 + in_hand * 30 + breadth;
+            if (score > best_score) { best_score = score; best = i; }   // a tie keeps battlefield order
+        }
+        std::rotate(tapped.begin() + slot, tapped.begin() + best, tapped.begin() + best + 1);
+        cover(mask(tapped[slot].second));
+    }
+}
+
 // --- "When this creature enters, untap up to N lands" (Peregrine Drake 5, Cloud of Faeries 2) ----
 // A REAL untap of LANDS you control (not the ritual's older floating-mana fake), highest per-tap
 // yield first -- and per-tap yield now includes any land Aura on the host, so an Overgrowth'd land
@@ -58453,7 +58517,7 @@ inline ManaCost EffectiveActivationCost(const GameState& state, int controller,
 // chain: the untap itself must be identical -- same yield order, same set -- but it is not a real
 // game event, so it must not push a viewer untap ledger entry. Every real-resolution caller keeps
 // the default.
-inline void EtbUntapLands(GameState& state, int controller, int count, bool log_ledger)
+inline void EtbUntapLands(GameState& state, int controller, int count, bool log_ledger, bool tie_by_colour)
 {
     if (count <= 0) { return; }
     // Computed ONCE per untap, not per land: the sink is a property of the board, and the scan is
@@ -58514,6 +58578,13 @@ inline void EtbUntapLands(GameState& state, int controller, int count, bool log_
         tapped.swap(st); is_c.swap(sc);
     }
     const int n = std::min<int>(static_cast<int>(tapped.size()), count);
+    if (tie_by_colour) { OrderUntapTiesByColour(state, controller, tapped, n); }
+    for (std::size_t i = 0; tie_by_colour && i < tapped.size(); ++i)   // `is_c` stays parallel to `tapped`
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(state.battlefield[static_cast<std::size_t>(tapped[i].second)].card);
+        is_c[i] = 0;
+        for (Color pc : UnconditionalProduces(*d)) { if (pc == Color::Colorless) { is_c[i] = 1; break; } }
+    }
     {
         std::vector<int> cand;
         for (const auto& t : tapped) { cand.push_back(t.second); }

@@ -27,6 +27,7 @@ void EnsurePassiveCards()
 }
 Card PassiveCard(const std::string& name, int number)
 {
+    EnsurePassiveCards();
     const CardDefinition* d = CardDatabase::Instance().Lookup(name);
     REQUIRE_MESSAGE(d != nullptr, name);
     Card c = d->card;
@@ -55,6 +56,7 @@ GameState PassiveBoard(const std::vector<std::string>& lands)
 }
 TurnSolver::Plan PassiveCasts(const std::vector<std::string>& names)
 {
+    EnsurePassiveCards();   // a caller may build its casts before its board: a unit shard can start on this case
     TurnSolver::Plan p;
     p.land_decided = true;
     p.searched_order = true;

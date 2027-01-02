@@ -2,7 +2,32 @@
 
 Continues `handoff-mana-redesign-to-claude-2026-12-31.md`. Read this first after a compaction.
 
-## STATUS 2027-01-01, 21:40 UTC (newest)
+## STATUS 2027-01-02, 04:50 UTC (newest)
+
+**TABLED by the USER (2027-01-02): Cantrips, Gods and Coin Flip.** Other agents are working on those decks' search cost;
+*"it might be best to table your work on those decks until they are finished."* No changes, runs or default flips on
+them from this work stream until then. To resume Cantrips afterwards:
+- `MTG_CANTRIPS_FULL_ORDER` is the USER-approved order of 2026-12-27, still default off. Before their performance work it
+  measured 126 faster / 98 slower (-0.0155) over 2,000 standard games and 89 / 67 (-0.0240) over 1,000 2HG; 125 of the
+  165 slower games recover at d8 b1000. Remeasure on the engine their work produces, then set the default.
+- Why game 277 (seed 20130278) loses a turn: not the order. Opt on T2 puts Steam Vents on the bottom, because a held
+  Izzet Boilerworks counts as the next land drop although it enters tapped, so Guttersnipe misses T3. A prototype keep-rule
+  amendment, `MTG_CANTRIPS_TEMPO_LAND` (default off, not measured beyond that game, which it wins on T5), is on branch
+  `wip/cantrips-tempo-land-20270102`. It changes the USER's buckets, so its default is the USER's decision.
+
+**Done since 01-01 21:40:**
+- **Pyroclasm is never cast by the computer in Firebreathing and Giants** (`MTG_BLANK_SWEEP_SKIP`, default on): standard
+  2,000 games 94 faster / 25 slower (-0.0375), 2HG 1,000 games 84 / 22 (-0.0740), Giants unchanged. Of the 67 slower games
+  64 recover with more budget; 1133, 2HG 685 and 2HG 772 end the same with the setting off.
+- Lens bonus net of its own bill (`MTG_LENS_BONUS_SPENT`) stays on; last counted Elf off the scaling dork: 4 faster / 0 slower.
+- Interplanar Beacon pays per cast; the hidden-library attack response no longer aborts a batch.
+- Hidden Strings breaks a tie between equal lands by the colour still needed (`MTG_UNTAP_TIE_COLOURS`, spells only).
+
+**Next:** smoke + regression on this branch, `gtaudit.py`, accept, land through the queue; then more mana work on the decks with
+the new bottoming and no keep table, without the three tabled ones: Buyback, Cipher, Curses, Firebreathing, Flicker,
+Panglacial Ramp, Planeswalkers, Triple Triad, Wild Pair.
+
+## STATUS 2027-01-01, 21:40 UTC
 
 Branch `wip/cantrips-order-20270101`, worktree `orders-birds-charm-20270101`. Scratch and run logs:
 `build/scratch/claude-20261231/` (`STATUS.md` there is the running log).
