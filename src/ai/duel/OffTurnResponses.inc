@@ -72,6 +72,17 @@ bool RatchetTickEndStepOnly()
     return on;
 }
 
+// WK-C3 (docs/design/duel-stage2-wknights.md): Swords to Plowshares and Unexpectedly Absent (X = 0) on the other side's
+// turn. DEFAULT OFF (a widening that adds windows: the parent's A/B and the USER's call); =1 offers them. A test seam
+// (t_force_offturn_exile: -1 = env, 0 / 1 = forced; declared in OpponentResponses.h) lets a unit test pin it.
+int t_force_offturn_exile = -1;
+bool OffTurnExileRemovalOn()
+{
+    if (t_force_offturn_exile >= 0) { return t_force_offturn_exile != 0; }
+    static const bool on = EnvOn("MTG_DUEL_OFFTURN_EXILE_REMOVAL");
+    return on;
+}
+
 // Every window an off-turn answer may use (the bits are a cheap over-approximation; each window re-checks).
 unsigned AllOffWindows()
 {
@@ -383,6 +394,63 @@ void SpellOptions(const MenuCtx& c, const std::vector<int>& unusable, std::vecto
             }
         }
 #endif
+        // WK-C3 (docs/design/duel-stage2-wknights.md; MTG_DUEL_OFFTURN_EXILE_REMOVAL, DEFAULT OFF until the parent's A/B
+        // and the USER's call -- a widening, not a prune, but it adds windows every opposing turn): Swords to Plowshares
+        // ("Exile target creature. Its controller gains life equal to its power.") and Unexpectedly Absent at X = 0
+        // ("Put target nonland permanent into its owner's library just beneath the top X cards"), the two instants the
+        // W1-3 note above left "not offered". Targets: X's creatures (Swords) / X's nonland permanents (Absent) that a
+        // white spell may target (shroud, hexproof, protection: Emrakul's "protection from colored spells"), folded per
+        // identity class, through THE REMOVAL WINDOW RULE (AdmitTarget: every legal target while that lever is off).
+        // Resolution: the SHARED resolvers the own-turn cast uses -- ResolveCreatureRemovalAt (exile + the controller's
+        // life, CR 608.2b re-check) and TuckPermanentIntoLibrary (a token ceases, a card goes on top at X = 0, leave
+        // triggers fire: a tucked Parallax Wave returns what it exiled) -- in X's state, where the target is X's own
+        // permanent (no channel message needed). Absent's X above 0 is not offered here (PushSpell prices a fixed cost;
+        // the X axis is W3-X's XSpellWindow shape: GAP ua_x_in_window).
+        if (OffTurnExileRemovalOn() && d->tmpl == CardTemplate::Removal && pp.targeting == Targeting::Creature
+            && pp.controller_lifegain_equals_power && !pp.tuck_to_library)
+        {
+            const std::uint32_t col = d->card.m_color_mask;
+            for (int t : XTargets(c, [&](const Permanent& q)
+                                  { return IsCreatureNow(q) && SpellCanTargetPermanent(X, 1, q)
+                                           && AbilityCanTarget(X, q, 1, col, /*is_spell=*/true); }))
+            {
+                PushSpell(c, unusable, h, d, t,
+                          [dd, t, col](GameState& g)
+                          {
+                              const int bi = BfIndex(g, t);
+                              if (bi < 0) { return; }
+                              const Permanent& q = g.battlefield[static_cast<std::size_t>(bi)];
+                              if (!IsCreatureNow(q) || !SpellCanTargetPermanent(g, 1, q)
+                                  || !AbilityCanTarget(g, q, 1, col, /*is_spell=*/true)) { return; }   // CR 608.2b
+                              ResolveCreatureRemovalAt(g, bi, *dd, 1, -1);
+                          },
+                          {}, out);
+            }
+        }
+        if (OffTurnExileRemovalOn() && d->tmpl == CardTemplate::Removal && pp.tuck_to_library && pp.tuck_fixed_depth <= 0
+            && pp.targeting == Targeting::NonlandPermanent)
+        {
+            const std::uint32_t col = d->card.m_color_mask;
+            for (int t : XTargets(c, [&](const Permanent& q)
+                                  { return !q.card.IsLand() && SpellCanTargetPermanent(X, 1, q)
+                                           && AbilityCanTarget(X, q, 1, col, /*is_spell=*/true); }))
+            {
+                PushSpell(c, unusable, h, d, t,
+                          [t, col](GameState& g)
+                          {
+                              const int bi = BfIndex(g, t);
+                              if (bi < 0) { return; }
+                              const Permanent& q = g.battlefield[static_cast<std::size_t>(bi)];
+                              if (q.card.IsLand() || !SpellCanTargetPermanent(g, 1, q)
+                                  || !AbilityCanTarget(g, q, 1, col, /*is_spell=*/true)) { return; }   // CR 608.2b
+                              if (PermanentBecomesTarget(g, t)) { return; }   // a sacrificed Image copy
+                              if (UnearthExileInstead(g, static_cast<std::size_t>(bi), "put into its owner's library")) { return; }
+                              (void)TuckPermanentIntoLibrary(g, bi, 0);
+                              (void)SweepOrphanedAuras(g);   // the caller's CR 704.5m sweep (TuckPermanentIntoLibrary's note)
+                          },
+                          {}, out);
+            }
+        }
 #if MTG_W3OFF_HAVE_P19
         // Psychic Puppetry: tap X's untapped creature or land, untap OUR tapped creature, in every window that opens (the
         // default). Under THE REMOVAL WINDOW RULE: a creature at beginning of combat (it cannot attack), a land at the
@@ -1142,6 +1210,10 @@ unsigned OffTurnWindows(const GameState& own)
 #if MTG_W3OFF_HAVE_W1
         hit = hit || pp.bounce_target_permanent;
 #endif
+        // WK-C3: Swords to Plowshares / Unexpectedly Absent (lever above).
+        hit = hit || (OffTurnExileRemovalOn() && d->tmpl == CardTemplate::Removal
+                      && ((pp.targeting == Targeting::Creature && pp.controller_lifegain_equals_power && !pp.tuck_to_library)
+                          || (pp.tuck_to_library && pp.tuck_fixed_depth <= 0 && pp.targeting == Targeting::NonlandPermanent)));
 #if MTG_W3OFF_HAVE_P19
         if (pp.tap_or_untap_target_permanent)
         {

@@ -613,6 +613,7 @@ add_executable(mtg-test
     test/unit/test_w3_modal.cpp
     test/unit/test_w3_cc.cpp  # W3-CC: the duel control-change core (C8 extended: exchange, steal-back, Unbinding ENTER)
     test/unit/test_w3_off.cpp
+    test/unit/test_duel_wknights.cpp   # White Knights duel stage 1->2: own threat tiers, UA in a real duel, off-turn Swords / UA (duel-stage2-wknights.md)
     test/unit/test_duel_wpc2.cpp
     test/unit/test_w3_eot.cpp   # W3-EOT: end-step own-instant window + flash family (Teferi grant)
     test/unit/test_duel_vial_q9.cpp
