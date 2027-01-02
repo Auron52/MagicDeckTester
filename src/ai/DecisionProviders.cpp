@@ -5577,6 +5577,7 @@ void StuffyDollProvider::DamageBackAuraHostCandidates(const GameState& s, const 
     if (!out.empty()) { io.swap(out); }
 }
 
+extern bool TurnSolverInGreedySolve();
 // (c) Loran's Escape's TARGET: a PRUNE (USER 2026-11-17 ~21:14 and the three refinements after it; widened to SAME-PLAN
 //     targets in step 9d, USER ~23:25: "That should be fixed, given the potential creature -> Guilty Conscience ->
 //     Loran's Escape -> Blasphemous Act line."). The Escape's target is bound at ENUMERATION (CollectActions emits one
@@ -5712,10 +5713,12 @@ void StuffyDollProvider::IndestructibleGrantTargetCandidates(const GameState& s,
         {
             if (best_bf != nullptr)  { add(best_bf->num); }
             else if (inert_rep != 0) { add(inert_rep); }
-            else if (!keep.empty())
+            else if (!keep.empty() && !TurnSolverInGreedySolve())
             {
                 // No reflector and no no-effect target in play (only an opposing Spirit, say): the first battlefield
                 // target stands in, ours before the opponent's, or a kept hand reflector would take the scry line away.
+                // Searched decisions only. The greedy playout holds the Escape for the reflector instead: it would
+                // spend the card on turn 1 for the scry (+22 turns over 2,000 d0 games).
                 const auto held = [&](int num)
                 { return std::any_of(hand.begin(), hand.end(), [num](const Card& c) { return c.m_number == num; }); };
                 const auto it = std::find_if(io.begin(), io.end(), [&](int num) { return !held(num); });
