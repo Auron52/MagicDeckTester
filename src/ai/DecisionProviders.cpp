@@ -51043,6 +51043,19 @@ std::vector<int> MinotaurProvider::CleanupDiscardCandidates(
         || std::any_of(lands.begin(), lands.end(), [&](int i) { return !is_karoo(i); });
     std::stable_sort(lands.begin(), lands.end(), [&](int a, int b)
     { return static_cast<int>(is_karoo(a)) < static_cast<int>(is_karoo(b)); });
+    // "Colour coverage (B and R) comes first" (the doc), and it beats the land count (landcover).
+    int colour_lands = 0;
+    {
+        unsigned need = 0;
+        for (const std::vector<int>* v : { &reducers, &threats, &rest })
+        { for (int i : *v) { if (const CardDefinition* d = CardDatabase::Instance().LookupCached(ap.hand[i])) { need |= landcover::Spell(*d); } } }
+        const int me = s.active_player_index;
+        colour_lands = landcover::First(lands, need, landcover::Board(s, me), [&](int i)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(ap.hand[i]);
+            return d == nullptr || (is_karoo(i) && !karoo_live) ? 0u : landcover::HandLand(s, me, *d);
+        });
+    }
 
     // Reach for the distance rule: sources on board plus every land in hand that is really a land.
     int live_hand_lands = 0;
@@ -51403,7 +51416,7 @@ std::vector<int> MinotaurProvider::CleanupDiscardCandidates(
                                : (sizeof(kFillV1) / sizeof(kFillV1[0]));
 
     // A resolved reducer takes {B}{R} off the whole curve, so four sources cast everything.
-    int land_need    = std::max(0, kLandTarget - (board_reducers > 0 ? 1 : 0) - board_sources);
+    int land_need    = std::max(colour_lands, kLandTarget - (board_reducers > 0 ? 1 : 0) - board_sources);
     int threat_need  = kThreatCap;
     int vial_need    = v2_vial ? 0 : (board_vials > 0 ? 0 : 1);
     int reducer_need = reducer_keep;
