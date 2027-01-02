@@ -2163,3 +2163,29 @@ LIFE_TIE, suspend valuation, vote key 2, Ponder fork, forecast settings, prunes 
   with GEARHULK_FLASH/_OBJECTS; 8 Rack PICK_K cost repro).
 - Top USER questions asked 11:45Z: (1) 60 s ceiling: what is a move / which machine / what gives; (2) next 5 decks + duel tier;
   (3) early-land mana thresholds + Stompy creature mana vs sweepers (rec c: hold point ~6); (4) Cyclone self-Remand (rec c).
+
+## Status 2027-01-02 ~13:10Z (pre-compact #6)
+
+- USER rulings 12:30-14:10Z recorded VERBATIM at the end of logs/duel/set11-review/FIX-BRIEF.md (and logs/duel/ideas/SPEED-BRIEF.md):
+  60 s too slow / never plan < full turn / minimise redone work / multi-thread human play OK / SERIOUS confounder-gated
+  prunes; scaling futures (start 4-6, escalate on disagreement); trained model investigation; order canonicalisation
+  (land order as classes; Blood Sun -> PLAY fetches early, confounders perturb only the affected class boundary;
+  bouncelands unproven); next 5 = Delver Counterspell, 8 Rack, Dragonstorm, Mill, White Knights (+ duel tier sizing);
+  early-land mana thresholds Stompy {3,6}, Merfolk {3,4}, EE {3,5}, Cyclone {4,6}, MBurn {3,4}; Fireblast hold-until-lethal
+  prune (offer vs tapped-out counter / discard threats); self-Remand prune with exceptions (a) Cyclone-cast cycler,
+  (b) opponent can recast the counter from MANA, (c) counter's rider fizzles; P2 take-free supported (no known reason to
+  decline; Confusion in the Ranks reopens; Teferi = no choice).
+- Speed fan-out (brief logs/duel/ideas/SPEED-BRIEF.md, rows in logs/duel/ideas/INDEX.md), all on wip/ctl-int13kf 6fa7ac7463:
+  spd-prunecyc 1119050f7d (P1 Ulamog opp-only 4-13%, P2 take-free 2-6%, P3 EE forecast Wave; SpdPrunes.h helper; syntax clean);
+  spd-remand 74d44fa221 (on prunecyc; MTG_DUEL_CYC_SELF_REMAND; syntax queued); spd-model d8ee9725c3 (agreement gate only,
+  12-25%; MTG_DUEL_MODEL_TRACE); spd-adaptk afbed5377e (MTG_NCK_EARLY*, ~14% vote CPU, 92.7% same pick at 4; conflicts with
+  spd-model in AIEngine stage-1 loop); spd-latency cbee3c86d5 (CF games = 69.9% of AI-turn CPU; R1 MTG_DUEL_WORLD_LINE_CACHE
+  + _VERIFY; projections 8 thr p50 43 s -> ~29 s). STILL RUNNING: spd-prunefw (framework), spd-pruneaggro (syntax wait).
+  Conclusion: reuse/threads/adaptive-K give ~1.5-2x; the 20-40x must come from prunes inside forecast-opponent models.
+- int13k-e (ctl-int13k @ 9e201dfc89): build + build2 rc=0; units (unit_par, logs/unit.DONE) running; repro arms
+  build/scratch/int13ke/rep (driver run_repros.py, list.txt: kb-lethal1 DONE digest 3c4b9d70f66ecf28 (was 51238730 on kd;
+  verdict pending: check seq 40-41 Terastodon), r3-A..D FC_R_CARRY, r4-A/B/reuse FIT_CAL, r1-tiefix).
+- int13k-f: full-core rebuild (build_full.sh, MTG_BUILD_JOBS=18) running -> logs/build.DONE.
+- Set 11: 1/20 busy (AB__eWAVE__Merfolk__EE__00 ~8.9 h). Waiter build/scratch/duel/set11/wait_done.sh.
+- Next: judge kb-lethal1; read r3/r4 arms and adopt FC_R_CARRY / FIT_CAL_ZERO / FIT_CAL_REUSE if identical decisions;
+  int13k-f validation (section 7 of the summary list); then a merge agent for the speed branches (int13k-g, + wk-engine).
