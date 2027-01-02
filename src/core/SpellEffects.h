@@ -41859,7 +41859,7 @@ inline void ReturnOrphanedLinkedExiles(GameState& state)
         for (const Permanent& p : state.battlefield) { if (p.card.m_number == src) { alive = true; break; } }
         if (alive) { ++i; continue; }
         Permanent back;
-        back.card = c;
+        back.card = c;   // zone-read-ok: exiled from the battlefield, so it carries its own types
         back.card.m_staged_expiry = 0;
         back.controller_index = 1 - state.active_player_index;
         back.owner_index      = back.controller_index;
@@ -58915,7 +58915,7 @@ inline bool CardHasColorlessPipActivation(const GameState& state, int controller
     for (const std::optional<ManaCost>* c : acts)
     {
         if (!c->has_value()) { continue; }
-        if (EffectiveActivationCost(state, controller, card, c->value()).colorless > 0)
+        if (EffectiveActivationCost(state, controller, card, c->value()).colorless > 0)   // zone-read-ok: the creature reduction never touches {C}
         { return true; }
     }
     return false;
@@ -59642,7 +59642,7 @@ inline void ComputeHumanPlayDemand(const GameState& state, int controller, int* 
         for (const std::optional<ManaCost>* c : costs)
         {
             if (!c->has_value()) { continue; }
-            AddCostToRefloatDemand(need, EffectiveActivationCost(state, controller, hc, c->value()));
+            AddCostToRefloatDemand(need, EffectiveActivationCost(state, controller, ZoneCard(hc), c->value()));
         }
     }
 }
@@ -68853,7 +68853,7 @@ struct ScriptedPutBack
 
 // The identity class of a card for the put-back fold. Cards that are only REPRESENTED in the hand
 // (staged exile, impulse) are not hand cards and never reach here (PutBackEligible).
-inline std::uint64_t PutBackClassKey(const GameState& state, const Card& c)
+inline std::uint64_t PutBackClassKey(const GameState& state, const Card& c)   // zone-read-ok: identity key
 {
     std::uint64_t h = 1469598103934665603ull;
     auto mix = [&h](std::uint64_t v) { h ^= v + 0x9e3779b97f4a7c15ull + (h << 6) + (h >> 2); };
@@ -74046,7 +74046,7 @@ inline void PerformFetch(GameState& state, int controller_index,
     {
         // Unknown card: still put it onto the battlefield as a plain untapped land.
         Permanent perm;
-        perm.card              = lc;
+        perm.card              = lc;   // zone-read-ok: no definition exists here
         perm.controller_index  = state.active_player_index;
         perm.owner_index       = state.active_player_index;
         perm.entered_this_turn = true;
@@ -76705,7 +76705,7 @@ inline void PerformLandTutorToBattlefield(GameState& state, int controller_index
     // Chosen target no longer present (search/real drift guard): finds nothing, still shuffles.
     if (idx < 0) { WhiffShuffle(state, controller_index, "land tutor"); return; }
     Card lc = ap.library[idx];
-    if (!lc.IsLand())
+    if (!lc.IsLand())   // zone-read-ok: the definition decides inside
     {
         const CardDefinition* pd = CardDatabase::Instance().LookupCached(lc);
         // Archdruid's Charm (tutor_nonland_to_hand): "Put it onto the battlefield tapped if it's a land
@@ -76753,7 +76753,7 @@ inline void PerformLandTutorToBattlefield(GameState& state, int controller_index
     else
     {
         Permanent perm;
-        perm.card              = lc;
+        perm.card              = lc;   // zone-read-ok: no definition exists here
         perm.controller_index  = controller_index;
         perm.owner_index       = controller_index;
         perm.entered_this_turn = true;

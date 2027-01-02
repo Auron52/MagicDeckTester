@@ -121,7 +121,7 @@ std::vector<int> ComputeKeepFeatures(const std::vector<Card>& hand, int mulligan
         // face def inside the land branch; the nonland tail keeps reading the card's own front.
         const CardDefinition* lface = LandFaceDefOf(front);
         const CardDefinition* def = lface ? lface : front;
-        const bool is_land = lface ? true : c.IsLand();
+        const bool is_land = lface ? true : c.IsLand();   // zone-read-ok: only a card with no definition
         if (is_land)
         {
             ++land;
