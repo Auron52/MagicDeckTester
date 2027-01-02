@@ -6438,6 +6438,15 @@ public:
     virtual bool RestrictsFixedBurnCreatureTargets() const { return false; }
     virtual bool FixedBurnCreatureTargetAdmitted(const GameState& /*s*/, int /*caster*/, const CardDefinition& /*d*/,
                                                  const Permanent& /*target*/) const { return true; }
+    // OffersLifegainRemovalCast (WK-D2, docs/design/duel-idea-wk-engine.md) -- is the controller-lifegain removal (Swords
+    // to Plowshares: controller_lifegain_equals_power) a plain creature removal on this state? TRUE drops the goldfish
+    // Tainted Remedy gate (the enumeration gate and SubsetHasUnbackedLifegainRemoval) and makes the TARGET a searched
+    // axis: one cast per identity class of the legal opposing creatures, pinned on Action::enchant_target (the #SW plan
+    // signature key), resolved at that creature in the rollout and the executor. DEFAULT false: the goldfish rule (a
+    // passive opponent's creature is worth nothing, so Swords only pays with a Remedy flipping the gift) -- unchanged.
+    // DuelBase answers true on a REAL duel state (the other side's permanents are projections) under
+    // MTG_DUEL_SWORDS_CAST (default ON: a completeness fix, the goldfish assumption does not hold against a real deck).
+    virtual bool OffersLifegainRemovalCast(const GameState& /*s*/) const { return false; }
 };
 
 // ---------------------------------------------------------------------------------------------------

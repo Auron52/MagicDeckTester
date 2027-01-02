@@ -286,6 +286,8 @@ void TakeStolen(GameState& s, const Msg& m)
     if (r.aura_attached_to != 0) { r.aura_attached_to = CrossNumber(r.aura_attached_to); }
     if (r.equipped_to != 0) { r.equipped_to = CrossNumber(r.equipped_to); }
     if (r.islandize_target != 0) { r.islandize_target = CrossNumber(r.islandize_target); }
+    if (r.guard_chosen != 0) { r.guard_chosen = CrossNumber(r.guard_chosen); }   // WK-D1 (read-time verified: a
+    // chosen creature that did not come along is no longer "you control", so GuardChosenIndex answers -1)
     const int bi = FindBf(s, num);
     if (bi >= 0)
     {
@@ -366,6 +368,7 @@ int StealEnter(GameState& s, const Msg& m, std::string& name)
     r.gained_control_this_turn = true;
     r.aura_attached_to = 0;
     r.equipped_to = 0;
+    r.guard_chosen = 0;   // WK-D1: a new object (CR 400.7) chooses anew -- its enter choice is not carried
     name = r.card.m_name.str() + " (entered under our control)";
     g_duel_quiet_entrant = num;
     s.battlefield.push_back(std::move(r));
@@ -845,6 +848,9 @@ PubPerm SnapshotPerm(const GameState& s, const Permanent& p, int me)
         auto cross = [](int x) { return x >= kProjBase ? x - kProjBase : kProjBase + x; };
         if (p.islandize_target != 0 && p.islandize_target != p.card.m_number)
         { q.islandize_target = cross(p.islandize_target); }
+        // WK-D1: Dauntless Bodyguard's chosen creature, so the other side's keys tell which body its sacrifice can save.
+        // Projections are def_absent and controller 1 there, so no Bodyguard reader (LiveGuards) acts on it.
+        if (p.guard_chosen != 0) { q.guard_chosen = cross(p.guard_chosen); }
         if (p.aura_attached_to != 0)
         {
             const int hi = FindBf(s, p.aura_attached_to);
@@ -952,6 +958,7 @@ int FcAddKey(const Permanent& q)
     mix(static_cast<std::uint64_t>(static_cast<std::int64_t>(q.islandize_target)));
     mix(static_cast<std::uint64_t>(static_cast<std::int64_t>(q.aura_attached_to)));
     mix(static_cast<std::uint64_t>(static_cast<std::int64_t>(q.chosen_player)));
+    if (q.guard_chosen != 0) { mix(0x6A2D00000000ull ^ static_cast<std::uint64_t>(static_cast<std::int64_t>(q.guard_chosen))); }   // WK-D1
     return static_cast<int>(h & 0xFFFFFFu);
 }
 
@@ -1043,7 +1050,7 @@ bool FcAddInert(const Permanent& real, const Permanent& proj)
     // A public resource another state reads off the projection (DuelChannel.cpp SnapshotPerm's carried fields).
     if (proj.fade_counters != 0 || proj.charge_counters != 0 || proj.loyalty != 0 || proj.petrified
         || proj.petrification_counters != 0 || proj.monstrous || proj.walker_dmg_destroys || proj.tez_animated_44
-        || proj.islandize_target != 0 || proj.aura_attached_to != 0 || proj.chosen_player >= 0
+        || proj.islandize_target != 0 || proj.aura_attached_to != 0 || proj.chosen_player >= 0 || proj.guard_chosen != 0
         || !proj.copy_printed_name.empty()) { return false; }
     // The one printed-name PREFIX reader of the other state (LaBoard, the Wave responders): never inert.
     if (real.card.m_name.str().rfind("Parallax Wave", 0) == 0) { return false; }

@@ -40,6 +40,23 @@ inline std::string BaseName(const Permanent& p)
     if (n.size() > 6 && n.compare(n.size() - 6, 6, " (opp)") == 0) { n.resize(n.size() - 6); }
     return n;
 }
+// A REAL duel state: the side OPPOSING the active player holds projections (numbered from kDuelProjectionBase). A duel
+// class also plays its side's goldfish mulligan rollouts, where the goldfish rules hold (CritterLifegainDuel's RealDuel,
+// shared here for WK-D2). A board with no opposing permanent at all reads false: nothing to answer there anyway.
+inline bool RealDuelState(const GameState& s)
+{
+    const int opp = 1 - s.active_player_index;
+    for (const Permanent& p : s.battlefield)
+    { if (p.controller_index == opp && p.card.m_number >= GameState::kDuelProjectionBase) { return true; } }
+    return false;
+}
+// WK-D2 (docs/design/duel-idea-wk-engine.md): Swords to Plowshares is a plain creature removal in a real duel (no goldfish
+// Remedy gate, the target searched). A completeness fix: DEFAULT ON; MTG_DUEL_SWORDS_CAST=0 restores the goldfish gate.
+inline bool DuelSwordsCastOn()
+{
+    static const bool s_on = EnvOn("MTG_DUEL_SWORDS_CAST", true);
+    return s_on;
+}
 // The duel threat-tier levers (docs/design/duel-threat-tiers-draft.md; ai/HeuristicArm.h, per job). The Merfolk rules
 // MER2 / MER3 are measured before the USER rules on them (Q3; "approve deck by deck") and default OFF. E1 and MER4 were
 // ADOPTED by the USER on 2026-12-22 (duel-open-questions-2026-12-22.md "Answered" Q4 / Q5) and default ON:
@@ -213,6 +230,10 @@ public:
         static const bool env = EnvOn("MTG_DUEL_LIFE_TIE", true);
         return m_opp.pressures_life && heurarm::Flag(heurarm::DUEL_LIFE_TIE, env);
     }
+    // WK-D2: the controller-lifegain removal (Swords to Plowshares) is a plain, target-searched creature removal on a REAL
+    // duel state (DecisionProvider::OffersLifegainRemovalCast). Human play never asks (its own escape in TurnSolver).
+    bool OffersLifegainRemovalCast(const GameState& s) const override
+    { return duelprov::DuelSwordsCastOn() && duelprov::RealDuelState(s); }
     // s10fix-cyc2 item 1: the USER's end-of-opponent's-turn fetch rule (DuelProviders.h EotFetchHoldOf), every deck.
     int DuelEotFetchHold(const GameState& s, int controller) const override
     { return duelprov::EotFetchHoldOf(s, controller, m_opp, *this); }

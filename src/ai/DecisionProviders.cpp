@@ -50692,6 +50692,7 @@ static void RouteSig(const GameState& s, std::vector<long long>& v)
         if (p.must_block_source != 0) { v.push_back(0x5B10); v.push_back(p.must_block_source); }   // Gorgons: Sisters (gated)
         if (p.petrified || p.petrification_counters != 0) { v.push_back(0x9E7A); v.push_back(p.petrification_counters); }   // Gorgons: Xathrid (gated)
         if (p.chosen_player >= 0) { v.push_back(0xD011); v.push_back(p.chosen_player); }   // Stuffy Doll (gated)
+        if (p.guard_chosen != 0) { v.push_back(0x6A2D); v.push_back(p.guard_chosen); }   // WK-D1 Bodyguard (gated)
         v.push_back(p.damage); v.push_back(p.temp_power_bonus); v.push_back(p.temp_tough_bonus); v.push_back(p.equipped_to);
         v.push_back(p.aura_attached_to); v.push_back(p.pending_death_trigger); v.push_back(p.charge_counters);
         v.push_back(p.verse_counters); v.push_back(p.lore_counters); v.push_back(p.storage_counters); v.push_back(p.loyalty);

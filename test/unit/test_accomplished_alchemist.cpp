@@ -1060,16 +1060,20 @@ TEST_CASE("Galvanic Alchemist: the soulbond partner is searched (+ decline); exe
     REQUIRE(g != nullptr);
     CHECK(g->paired_with == alch);
 
-    // Silverblade Paladin (soulbond WITHOUT an ability grant) is not fanned: its cast stays unpinned.
+    // Silverblade Paladin (the double-strike soulbond) is fanned too since WK-D3 (MTG_SOULBOND_DS_SEARCH, default ON;
+    // docs/design/duel-idea-wk-engine.md): the Elf or the decline -- never its own hand card (self-exclusion).
     GameState w = FreshAa();
     for (int k = 0; k < 3; ++k) { PutAa(w, "Plains"); }
-    PutAa(w, "Arbor Elf");
+    const int welf = PutAa(w, "Arbor Elf");
     HandAa(w, "Silverblade Paladin");
+    std::set<int> wpins;
     for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(w, true))
     {
         const Action* a = CastOfAa(p, "Silverblade Paladin");
-        if (a != nullptr) { CHECK(a->chosen_x == 0); }
+        if (a != nullptr) { wpins.insert(a->chosen_x); }
     }
+    if (EnvOn("MTG_SOULBOND_DS_SEARCH", true)) { CHECK(wpins == std::set<int>{ welf, kSoulbondDeclinePin }); }
+    else                                        { CHECK(wpins == std::set<int>{ 0 }); }
 }
 
 TEST_CASE("Lifegain breakpoint: a tappable Alchemist's grown yield is a NEW site-9 key")

@@ -2975,6 +2975,7 @@ static bool ActiveAfterBlockersPut(RespCtx& r, GameState& s, const duelhook::Pri
         opresp::ActiveBlockExiles(s, site, opts);   // the fade-exile answer to blocks (USER 2026-12-24)
         opresp::ReaperActiveOptions(s, site, opts);   // Gorgons: Reaper of the Wilds' deathtouch (human included)
         opresp::ActiveCombatPartnerExiles(s, site, opts);   // Gorgons: Sisters' {B}{G} exiles (a human is asked too)
+        opresp::GuardActiveOptions(s, site, opts);   // WK-D1: Dauntless Bodyguard for our blocked chosen attacker (human too)
     }
     if (opts.empty()) { return false; }
     // A HUMAN active side picks its own answer (the duel human channel; "pass" first and the default).

@@ -770,6 +770,7 @@ inline uint64_t FungibilityKey(const Permanent& p)
     // memo/keep artifacts, so "byte-identical" would stop being true for reasons nothing in play
     // requires. The nonzero gate is the house convention for exactly this.
     if (p.paired_with != 0) { Mix(h, static_cast<uint64_t>(p.paired_with)); }
+    if (p.guard_chosen != 0) { Mix(h, 0x6A2D000000000ull ^ static_cast<uint64_t>(p.guard_chosen)); }   // WK-D1 Bodyguard
     Mix(h, static_cast<uint64_t>(p.damage) << 32 | static_cast<uint64_t>(p.pending_death_trigger));
     Mix(h, static_cast<uint64_t>(p.temp_power_bonus) << 32 | static_cast<uint64_t>(p.temp_tough_bonus));
     Mix(h, static_cast<uint64_t>(p.charge_counters) << 32 | static_cast<uint64_t>(p.verse_counters));
@@ -3939,6 +3940,7 @@ static std::string BoardSignature(const GameState& s)
         if (p.petrification_counters != 0) { e += "/pc" + std::to_string(p.petrification_counters); }   // Gorgons
         if (p.temp_evasion != 0) { e += "/ev" + std::to_string(p.temp_evasion); }   // ctrl_block evasion grant
         if (p.paired_with != 0) { e += "/sb" + std::to_string(p.paired_with); }   // soulbond pair
+        if (p.guard_chosen != 0) { e += "/gd" + std::to_string(p.guard_chosen); }   // WK-D1 Bodyguard's chosen creature
         if (p.exile_at_end) { e += "/x"; }    // Twinflame token, exiled at end step
         if (p.sac_at_end_step) { e += "/xs"; } // Soulstoke put, sacrificed at end step
         if (p.destroy_at_end_if_attacked) { e += "/xb"; } // Berserked: destroyed at end step if it attacked
@@ -19539,6 +19541,9 @@ static bool SubsetHasUnbackedLifegainRemoval(const GameState& state,
     // from the menu again even after the enumeration gate let it through. Inert for the search:
     // HumanPlayActive() is false in every search/rollout scope.
     if (HumanPlayActive())                              { return false; }
+    // WK-D2: on a state where the provider says Swords is a plain creature removal (a real duel), the goldfish
+    // "handing a passive opponent life" premise does not hold -- exiling their creature is the point. Default false.
+    if (ResolveProvider(state).OffersLifegainRemovalCast(state)) { return false; }
     bool has_removal = false, has_enabler = false;
     for (int j : sel)
     {
@@ -23635,7 +23640,8 @@ static bool PermIsPlainForFoldImpl(const GameState& state, const Permanent& p, i
     // Rick's chosen keyword pair / Brutal Cathar's linked exile: per-object state that makes two
     // same-named permanents play differently. Zero for every other deck -> byte-identical.
     if (p.chosen_keyword_mask != 0 || p.linked_exile_number != 0
-        || !p.lens_imprinted_land.empty() || p.chosen_player >= 0) { return false; }
+        || !p.lens_imprinted_land.empty() || p.chosen_player >= 0
+        || p.guard_chosen != 0) { return false; }   // WK-D1: a Bodyguard's chosen creature
     why = foldcensus::kAnimatedToken;
     if (p.is_animated || p.is_token || p.echo_resolved) { return false; }
     // A copy effect can make two same-named permanents differ, and a token is never plain above.
@@ -28256,6 +28262,7 @@ static std::string EquipHostFoldKey(const GameState& state, const Permanent& p)
     if (p.card.HasSupertype(Supertype::Legendary)) { return std::string(); }
     if (p.equipped_to != 0 || p.aura_attached_to != 0) { return std::string(); }
     if (p.paired_with != 0 || p.linked_exile_number != 0) { return std::string(); }
+    if (p.guard_chosen != 0) { return std::string(); }   // WK-D1: a Bodyguard's chosen creature
     const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
     if (d != nullptr && (d->params.is_equipment || d->params.reconfigure_cost.has_value())) { return std::string(); }
     if (AuraHostIsManaCreature(p) && !p.tapped && CanTapNow(p, state.battlefield)) { return std::string(); }
@@ -30524,6 +30531,7 @@ static int AppendFungibleHandCopyClasses(const GameState& state, const std::vect
         // chosen_x would let an X value (Stroke of Genius at X = 33) coincide with a card number and
         // refuse a fold for nothing. (The deferred-karoo host is a LAND drop, never a cast group.)
         if (a.def != nullptr && a.def->params.soulbond) { name(a.chosen_x); }
+        if (a.def != nullptr && a.def->params.as_enters_choose_guarded_creature) { name(a.chosen_x); }   // WK-D1
     }
     const bool m1_live = state.m1_hand_n > 0 && state.m1_hand_turn == state.TurnSeq();
 
@@ -43910,11 +43918,22 @@ static bool CastCarriesEtbChoice(const CardDefinition& d)
         || (d.params.etb_modal_self_counters > 0 && d.params.etb_modal_lifegain > 0)
         || !d.params.etb_modal_modes.empty()         // Aether Channeler: the mode (W1-1 B)
         || !d.params.etb_tap_subtype_draw.empty()    // Guild Summit: how many Gates to tap
-        // Galvanic Alchemist: the soulbond PARTNER (an ability-granting pair) -- SoulbondPinForCast.
-        || (d.params.soulbond && d.params.soulbond_grants_untap_self_cost.has_value())
+        // Galvanic Alchemist: the soulbond PARTNER (an ability-granting pair) -- SoulbondPinForCast; Silverblade
+        // Paladin's double-strike partner too under WK-D3 (SoulbondPartnerSearched, MTG_SOULBOND_DS_SEARCH).
+        || SoulbondPartnerSearched(d.params)
+        // WK-D1 Dauntless Bodyguard: WHICH other creature it protects (GuardChoicePinCandidates).
+        || d.params.as_enters_choose_guarded_creature
         // Stuffy Doll's chosen player (1 = the opponent, 2 = us) -- fanned only where the design-4.6 fold
         // does not hold (dmgrx::ChosenPlayerFoldHolds, tested in the post-pass).
         || d.params.etb_choose_player;
+}
+
+// WK-D1/D3: how many cards named `nm` the controller holds (the pin lists' self-exclusion).
+static int HandCountByName(const GameState& state, int ctrl, const std::string& nm)
+{
+    int n = 0;
+    for (const Card& hc : state.players[static_cast<std::size_t>(ctrl)].hand) { if (hc.m_name.str() == nm) { ++n; } }
+    return n;
 }
 
 // The ETB CHOICE AXIS values for an ability-granting soulbond cast (Galvanic Alchemist): every
@@ -43924,7 +43943,8 @@ static bool CastCarriesEtbChoice(const CardDefinition& d)
 // Galvanic free for Trigger B, i.e. pairing with a creature cast AFTER it). Every legal option, no
 // ranking: the search picks (the no-greedy rule). A pin that turns out illegal at resolution falls
 // back to the provider's pick, so a wasted variant is a duplicate, never a wrong play.
-static std::vector<int> SoulbondPartnerPinCandidates(const GameState& state, int ctrl_in = -1)
+static std::vector<int> SoulbondPartnerPinCandidates(const GameState& state, int ctrl_in = -1,
+                                                     const std::string& self_name = std::string())
 {
     std::vector<int> out;
     const int ctrl = ctrl_in >= 0 ? ctrl_in : state.active_player_index;
@@ -43945,10 +43965,56 @@ static std::vector<int> SoulbondPartnerPinCandidates(const GameState& state, int
         if (hd->params.soulbond && hd->params.soulbond_grants_untap_self_cost.has_value()) { continue; }
         const std::string nm = hc.m_name.str();
         if (std::find(seen.begin(), seen.end(), nm) != seen.end()) { continue; }
+        // WK-D1/D3: the card being cast is itself in hand at enumeration time; pinning it names the entering
+        // creature, which is never a legal choice ("another creature" / "another unpaired creature"), so the
+        // variant would only duplicate the fallback. A SECOND copy in hand is a real candidate and stays.
+        if (!self_name.empty() && nm == self_name && HandCountByName(state, ctrl, nm) < 2) { continue; }
         seen.push_back(nm);
         out.push_back(hc.m_number);
     }
     out.push_back(kSoulbondDeclinePin);
+    return out;
+}
+
+// WK-D1 (docs/design/duel-idea-wk-engine.md): the ETB CHOICE AXIS values for Dauntless Bodyguard's "as this creature
+// enters, choose another creature you control" -- every OWN creature on the battlefield (animated permanents included),
+// IDENTITY-FOLDED (TargetIdentityFoldKey: two creatures with equal keys are interchangeable in every modelled respect, so
+// guarding one or the other reaches the same position -- sound), plus each creature card in HAND (one per name, the
+// copies interchangeable: the plan may cast it first). No decline: the choice is mandatory (CR 614.12; with no other
+// creature there is nothing to choose, which needs no pin). Every legal option, no ranking: the search picks (the
+// no-greedy rule). A pin that is not legal at resolution falls back to the default, so a wasted variant is a
+// duplicate, never a wrong play. Empty -> the cast stays unpinned.
+static std::vector<int> GuardChoicePinCandidates(const GameState& state, int ctrl_in = -1,
+                                                 const std::string& self_name = std::string())
+{
+    std::vector<int> out;
+    if (!GuardChoiceLive(state)) { return out; }   // goldfish: the choice is inert and not made (SpellEffects.h)
+    const int ctrl = ctrl_in >= 0 ? ctrl_in : state.active_player_index;
+    std::vector<std::string> keys;
+    for (const Permanent& c : state.battlefield)
+    {
+        if (c.controller_index != ctrl || c.card.m_number == 0) { continue; }
+        if (!c.card.IsCreature() && !c.is_animated) { continue; }
+        std::string k = TargetIdentityFoldKey(state, c);
+        if (std::find(keys.begin(), keys.end(), k) != keys.end()) { continue; }
+        keys.push_back(std::move(k));
+        out.push_back(c.card.m_number);
+    }
+    std::vector<std::string> seen;
+    for (const Card& hc : state.players[static_cast<std::size_t>(ctrl)].hand)
+    {
+        if (hc.m_number == 0) { continue; }
+        const CardDefinition* hd = CardDatabase::Instance().LookupCached(hc);
+        if (hd == nullptr || !hd->card.IsCreature()) { continue; }
+        const std::string nm = hc.m_name.str();
+        if (std::find(seen.begin(), seen.end(), nm) != seen.end()) { continue; }
+        // WK-D1/D3: the card being cast is itself in hand at enumeration time; pinning it names the entering
+        // creature, which is never a legal choice ("another creature" / "another unpaired creature"), so the
+        // variant would only duplicate the fallback. A SECOND copy in hand is a real candidate and stays.
+        if (!self_name.empty() && nm == self_name && HandCountByName(state, ctrl, nm) < 2) { continue; }
+        seen.push_back(nm);
+        out.push_back(hc.m_number);
+    }
     return out;
 }
 
@@ -43957,7 +44023,8 @@ std::vector<int> TurnSolver::EtbChoicePinsFor(const GameState& state, int contro
 {
     if (!CastCarriesEtbChoice(d)) { return {}; }
     if (d.params.etb_choose_player && dmgrx::ChosenPlayerFoldHolds(state)) { return {}; }
-    if (d.params.soulbond && d.params.soulbond_grants_untap_self_cost) { return SoulbondPartnerPinCandidates(state, controller); }
+    if (SoulbondPartnerSearched(d.params)) { return SoulbondPartnerPinCandidates(state, controller, d.card.m_name.str()); }   // + WK-D3
+    if (d.params.as_enters_choose_guarded_creature) { return GuardChoicePinCandidates(state, controller, d.card.m_name.str()); }   // WK-D1
     return ResolveProvider(state).EtbChoiceCandidates(state, controller, d);
 }
 
@@ -48133,6 +48200,7 @@ static bool LegendKeepOldDominates(const GameState& state, int me, const CardDef
         || !static_cast<const std::string&>(q.copy_printed_name).empty() || q.chosen_color != -1
         || q.chosen_subtype_id != 0 || q.chosen_keyword_mask != 0 || q.linked_exile_number != 0
         || q.chosen_player >= 0 || q.once_per_turn_used || q.skip_next_untap || q.paired_with != 0
+        || q.guard_chosen != 0     // WK-D1: a Bodyguard's chosen creature
         || q.RegenShields() != 0   // P9: a regeneration shield (until end of turn)
         || q.cant_regen_this_turn  // P9: Jaya's "can't be regenerated this turn"
         || q.MonumentModesChosen() != 0)   // P18
@@ -49134,7 +49202,14 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         // (SubsetHasUnbackedLifegainRemoval, applied in Solve::consider + EnumeratePlans) still requires
         // the enabler to be in the plan, and ApplyPlanDirect casts it first, so Swords never resolves
         // for the passive opponent's benefit -- protecting the greedy d0 path too. Goldfishing assumption.
-        if (def.params.controller_lifegain_equals_power
+        // WK-D2: in a real duel (DecisionProvider::OffersLifegainRemovalCast) Swords is a plain creature removal: the
+        // Remedy half of this gate does not apply, and the cast needs a LEGAL opposing target (protection from its colour
+        // and hexproof-from-white included: LifegainRemovalTargetLegal). The searched-target emission is below
+        // (beside the Fatal Push block). Human play keeps its own escape (one cast, the board click).
+        const bool sw_duel = def.params.controller_lifegain_equals_power && !HumanPlayActive()
+                          && ResolveProvider(state).OffersLifegainRemovalCast(state);
+        if (sw_duel && !HasLifegainRemovalDuelTarget(state, state.active_player_index, def)) { continue; }
+        if (def.params.controller_lifegain_equals_power && !sw_duel
             && (!HasOpponentCreature(state, state.active_player_index)
                 || !RemedyActiveOrInHand(state, state.active_player_index)))
         {
@@ -53454,6 +53529,38 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     v.enchant_target = -1 - si; // Sink-only pin: stack index below zero
                     actions.push_back(std::move(v));
                 }
+            }
+            continue;
+        }
+        // WK-D2: SWORDS TO PLOWSHARES IN A REAL DUEL (DecisionProvider::OffersLifegainRemovalCast; the gate above let it
+        // through only with a legal opposing target). The TARGET is a searched axis, the Fatal Push shape below: one cast
+        // per identity class of the legal opposing creatures (FoldedTargetNumbers; the k-th Swords in hand names the k-th
+        // class member), pinned on enchant_target, keyed by the plan signatures as #SW; the provider's threat ORDER
+        // (ThreatOrderTargets, E1) orders them, never picks. The rider (the creature's controller gains life = its power)
+        // resolves as printed (ResolveCreatureRemovalAt), so the search prices the life it gives. eval / direct_damage 0:
+        // the card's damage:1 only selects the exile branch, it is no burn. Human play is not here (one cast, the board
+        // click: apply_one's human branch). Goldfish (the provider says false): this block is never entered.
+        if (def.tmpl == CardTemplate::Removal && def.params.controller_lifegain_equals_power && !HumanPlayActive()
+            && ResolveProvider(state).OffersLifegainRemovalCast(state))
+        {
+            const int me = state.active_player_index;
+            a.eval = 0;
+            a.direct_damage = 0;
+            std::vector<int> sw_idx;
+            for (int bi = 0; bi < static_cast<int>(state.battlefield.size()); ++bi)
+            {
+                if (!LifegainRemovalTargetLegal(state, me, def, state.battlefield[static_cast<std::size_t>(bi)])) { continue; }
+                sw_idx.push_back(bi);
+            }
+            if (sw_idx.size() > 1)
+            { ResolveProvider(state).ThreatOrderTargets(state, me, sw_idx, /*temporary=*/false); }
+            const int sw_rank = HandFamilyRank(ap, i, [](const CardDefinition& kd)
+                                               { return kd.params.controller_lifegain_equals_power; });
+            for (int tnum : FoldedTargetNumbers(state, sw_idx, sw_rank))
+            {
+                Action v = a;
+                v.enchant_target = tnum;
+                actions.push_back(std::move(v));
             }
             continue;
         }
@@ -66340,8 +66447,10 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             // restrict / order).
             if (ecd->params.etb_choose_player && dmgrx::ChosenPlayerFoldHolds(state)) { continue; }
             const std::vector<int> vals =
-                (ecd->params.soulbond && ecd->params.soulbond_grants_untap_self_cost)
-                ? SoulbondPartnerPinCandidates(state)
+                SoulbondPartnerSearched(ecd->params)   // Galvanic Alchemist; Silverblade Paladin (WK-D3)
+                ? SoulbondPartnerPinCandidates(state, -1, ecd->card.m_name.str())
+                : ecd->params.as_enters_choose_guarded_creature   // Dauntless Bodyguard (WK-D1)
+                ? GuardChoicePinCandidates(state, -1, ecd->card.m_name.str())
                 : ResolveProvider(state).EtbChoiceCandidates(state, state.active_player_index, *ecd);
             if (vals.empty()) { continue; }
             // Gauntlet of Power: each colour variant carries ITS colour's same-plan land-tap credit in
@@ -83816,8 +83925,8 @@ static bool HumanTwinPermanents(const GameState* state, int x, int y)
     {
         if (p.card.m_number == x) { px = &p; }
         if (p.card.m_number == y) { py = &p; }
-        if (p.equipped_to == x || p.aura_attached_to == x || p.paired_with == x) { ++ax; }
-        if (p.equipped_to == y || p.aura_attached_to == y || p.paired_with == y) { ++ay; }
+        if (p.equipped_to == x || p.aura_attached_to == x || p.paired_with == x || p.guard_chosen == x) { ++ax; }
+        if (p.equipped_to == y || p.aura_attached_to == y || p.paired_with == y || p.guard_chosen == y) { ++ay; }
     }
     if (px == nullptr || py == nullptr || ax != 0 || ay != 0) { return false; }
     const Permanent& a = *px;
@@ -83875,7 +83984,7 @@ static bool HumanTwinPermanents(const GameState* state, int x, int y)
         && a.chosen_color == b.chosen_color && a.garth_chosen_mask == b.garth_chosen_mask
         && a.chosen_keyword_mask == b.chosen_keyword_mask && a.chosen_subtype_id == b.chosen_subtype_id
         && a.chosen_player == b.chosen_player
-        && a.paired_with == b.paired_with && a.damage == b.damage
+        && a.paired_with == b.paired_with && a.guard_chosen == b.guard_chosen && a.damage == b.damage
         && a.temp_power_bonus == b.temp_power_bonus && a.temp_tough_bonus == b.temp_tough_bonus
         && a.equipped_to == b.equipped_to && a.aura_attached_to == b.aura_attached_to
         && a.islandize_target == b.islandize_target
@@ -87823,6 +87932,11 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
              || def.params.modal_counter_or_destroy_by_controller_graveyard)
             && MillRemovalTargetIndex(state, state.active_player_index, def, enchant_target) < 0)
         { return; }
+        // WK-D2: a duel Swords whose searched target is gone or no longer legal is not cast (CR 601.2c), nothing paid --
+        // AIEngine::CastSpellFromHand's target arm returns before paying on the same predicate (lockstep).
+        if (def.params.controller_lifegain_equals_power && enchant_target > 0
+            && LifegainRemovalPinnedIndex(state, state.active_player_index, def, enchant_target) < 0)
+        { return; }
         // Magnetic Theft with no legal (Equipment, creature) pair cannot be cast either (CR 601.2c) -- the
         // creature a Path that resolved first exiled was its only one. Not cast, nothing paid: the card
         // stays in hand with its {R}. The SHARED AttachSpellCastLegal; AIEngine::CastSpellFromHand
@@ -90476,7 +90590,11 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             int ci = -1;
             if (def.params.controller_lifegain_equals_power)
             {
-                ci = FindLifegainRemovalTarget(state, state.active_player_index);
+                // WK-D2: a duel cast's searched target (enchant_target > 0) -- that creature if it is still a legal
+                // target, else the spell does nothing (CR 608.2b). Lockstep with AIEngine::CastSpellFromHand.
+                ci = enchant_target > 0
+                   ? LifegainRemovalPinnedIndex(state, state.active_player_index, def, enchant_target)
+                   : FindLifegainRemovalTarget(state, state.active_player_index);
             }
             else
             {
@@ -98695,6 +98813,7 @@ std::string TurnSolver::GyCastPackageTarget(const Action& a)
 //   #BN Sink into Stupor (bounce_opponent_nonland_permanent; a stack sentinel -1 - si included),
 //   #TK Unexpectedly Absent (tuck_to_library; its X already rides #XV),
 //   #MR Fatal Push / Drown in the Loch's destroy (destroy_target_creature_max_mv, modal_counter_or_destroy_...),
+//   #SW Swords to Plowshares' duel target (controller_lifegain_equals_power; WK-D2 -- goldfish casts are unpinned),
 //   #IS Tide Shaper's kicked islandize land (kicked_etb_target_land_island, kicked casts only),
 //   #EP Expropriate's money target AND vote time (expropriate_vote; both were unkeyed).
 // Sound: every emitted target is a distinct identity class, so the key adds lines and removes none. A redundant token
@@ -98712,6 +98831,8 @@ static void PlanTargetSigTag(const CardDefinition& d, const Action& act, PutS pu
     if (d.tmpl == CardTemplate::Removal && d.params.tuck_to_library) { put("#TK"); put_int(act.enchant_target); }
     if (d.params.destroy_target_creature_max_mv > 0 || d.params.modal_counter_or_destroy_by_controller_graveyard)
     { put("#MR"); put_int(act.enchant_target); }
+    // WK-D2: Swords to Plowshares' searched duel target (goldfish casts carry enchant_target 0: no bytes).
+    if (d.params.controller_lifegain_equals_power) { put("#SW"); put_int(act.enchant_target); }
     if (d.params.kicked_etb_target_land_island && act.kicked) { put("#IS"); put_int(act.enchant_target); }
 }
 
@@ -121063,8 +121184,9 @@ static void AppendSoulbondDeclineVariants(const GameState& state, std::vector<Tu
             const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name.str());
             if (!d || !d->card.IsCreature()) { continue; }
             // An ability-granting soulbond card (Galvanic Alchemist) already searches its partner AND
-            // its decline on the ETB CHOICE AXIS (SoulbondPartnerPinCandidates) -- no twin here.
-            if (d->params.soulbond && d->params.soulbond_grants_untap_self_cost.has_value()) { continue; }
+            // its decline on the ETB CHOICE AXIS (SoulbondPartnerPinCandidates) -- no twin here. So does
+            // Silverblade Paladin under WK-D3 (SoulbondPartnerSearched).
+            if (SoulbondPartnerSearched(d->params)) { continue; }
             casts_creature = true;
             if (d->params.draw_trigger_damage > 0) { casts_ping = true; }
             if (d->params.soulbond)
@@ -125545,6 +125667,7 @@ static void FoldPhysicalCards(TranspositionTable::Key& k, const GameState& state
             | (static_cast<std::uint64_t>(pm.chosen_keyword_mask) << 16) | (static_cast<std::uint64_t>(pm.chosen_subtype_id) << 24));
         if (pm.chosen_player >= 0) { mix(0xD011ull ^ (static_cast<std::uint64_t>(pm.chosen_player) << 20)); }   // Stuffy Doll
         mix(static_cast<std::uint64_t>(pm.paired_with));
+        if (pm.guard_chosen != 0) { mix(0x6A2D00000000ull ^ static_cast<std::uint64_t>(pm.guard_chosen)); }   // WK-D1, gated
         mix(static_cast<std::uint64_t>(pm.damage));
         mix(static_cast<std::uint64_t>(pm.temp_power_bonus) ^ (static_cast<std::uint64_t>(pm.temp_tough_bonus) << 32));
         mix(static_cast<std::uint64_t>(pm.equipped_to));
@@ -128140,6 +128263,9 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
         // NOT interchangeable.
         if (perm.paired_with != 0)
         { Fold(tk, 0x50B0Dull); Fold(tk, static_cast<uint64_t>(perm.paired_with)); }
+        // WK-D1 Dauntless Bodyguard's chosen creature: which body its sacrifice can save (future-determining). Gated.
+        if (perm.guard_chosen != 0)
+        { Fold(tk, 0x6A2Dull); Fold(tk, static_cast<uint64_t>(perm.guard_chosen)); }
         if (perm.exile_at_end) { Fold(tk, 0xE71E); }
         if (perm.sac_at_end_step) { Fold(tk, 0x5AC0E5D5ull); }   // Soulstoke put (nonzero-gated)
         if (perm.destroy_at_end_if_attacked) { Fold(tk, 0xBE55E5Cull); }   // Berserk (nonzero-gated)

@@ -790,7 +790,7 @@ std::uint64_t CoreKey(const GameState& s, bool canonical = true)
     auto desc = [&](const Permanent& p)
     {
         std::string d = std::to_string(p.controller_index) + "|" + ClassKey(p) + "|";
-        for (int r : { p.aura_attached_to, p.equipped_to, p.paired_with, p.created_by_number })
+        for (int r : { p.aura_attached_to, p.equipped_to, p.paired_with, p.created_by_number, p.guard_chosen })
         {
             const auto it = by_num.find(r);
             d += (it == by_num.end() ? std::string("-") : it->second) + ",";
@@ -799,7 +799,7 @@ std::uint64_t CoreKey(const GameState& s, bool canonical = true)
         for (const Permanent& q : n.battlefield)
         {
             if (q.aura_attached_to == p.card.m_number || q.equipped_to == p.card.m_number
-                || q.paired_with == p.card.m_number)
+                || q.paired_with == p.card.m_number || q.guard_chosen == p.card.m_number)   // + WK-D1
             { on_me.push_back(q.card.m_name.str()); }
         }
         std::sort(on_me.begin(), on_me.end());
@@ -827,6 +827,7 @@ std::uint64_t CoreKey(const GameState& s, bool canonical = true)
             re(p.equipped_to);
             re(p.paired_with);
             re(p.created_by_number);
+            re(p.guard_chosen);   // WK-D1 Bodyguard's chosen creature
         }
         n.battlefield.swap(bf);
     }

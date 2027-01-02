@@ -255,7 +255,12 @@
 // its 40: 344 still (this assert, checked by -fsyntax-only on the merged tree). ONE free bit left in the run.
 // Gorgons i4 (Sisters of Stone Death): must_block_source (int) took the 4-byte pad after ts_anim_stamp (offset 324,
 // MEASURED with an offsetof probe) -- 344. Folded EXACT-MATCH when set; refused at the clean boundary (until EOT).
-static_assert(sizeof(Permanent) == 344,
+// WK-D1 (2027-01-02, wip/idea-wk-engine): Permanent::guard_chosen (int, Dauntless Bodyguard's chosen creature) after
+// must_block_source. The layout had no pad left (Card 136, then ints/bools/the 40-bit run packed to 204, CounterList 52,
+// 15 ints, two uint16 stamps, must_block_source at 324, the two InternedNames at 328 and 336 -- 344 with zero padding),
+// so it grows to 352: guard_chosen at 328, 4 bytes of pad, the names at 336 / 344. COMPUTED; MEASURE at the first compile
+// (-fsyntax-only checks this assert). Folded EXACT-MATCH in Build when set (the paired_with classification).
+static_assert(sizeof(Permanent) == 352,
               "Permanent changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
 // The point of CounterList: this is what makes the erase path a memmove. If a future field breaks
@@ -1952,6 +1957,9 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
         // cleanup and must be COMPARED rather than refused. Nonzero-gated: every deck without
         // soulbond keeps its exact prior key.
         if (p.paired_with != 0) { mfold(0x50B0Dull); mfold(static_cast<std::uint64_t>(p.paired_with)); }
+        // WK-D1 Dauntless Bodyguard's chosen creature (Permanent::guard_chosen): the soulbond classification -- an
+        // EXACT-MATCH link, not until-EOT (it survives cleanup), so COMPARED, never refused. Nonzero-gated.
+        if (p.guard_chosen != 0) { mfold(0x6A2Dull); mfold(static_cast<std::uint64_t>(p.guard_chosen)); }
         // EXERT (CR 701.38, Basri, Tomorrow's Champion): "it doesn't untap during your next untap
         // step". Takes the soulbond classification directly above, for the same reason -- it is an
         // EXACT-MATCH field and NOT until-EOT state, so like paired_with it is deliberately absent

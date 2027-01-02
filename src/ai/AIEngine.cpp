@@ -15409,7 +15409,11 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
             int idx = def->params.target_own_creature
                       ? FindBestOwnAttacker(state, state.active_player_index)
                       : def->params.controller_lifegain_equals_power
-                        ? FindLifegainRemovalTarget(state, state.active_player_index)
+                        // WK-D2: a duel cast's searched target (enchant_target > 0; -1 when it is no longer legal ->
+                        // not cast). Lockstep with the rollout's Removal branch.
+                        ? (enchant_target > 0
+                           ? LifegainRemovalPinnedIndex(state, state.active_player_index, *def, enchant_target)
+                           : FindLifegainRemovalTarget(state, state.active_player_index))
                         // Searing Blood: prefer a creature we KILL so the "when it dies" 3-to-face
                         // rider fires (else it's an arbitrary 2-damage bruise). Lockstep with the
                         // rollout apply and the value-model reach estimate (all use FindBurnKillTarget).
