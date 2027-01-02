@@ -855,7 +855,49 @@ struct FovSearchResult
     int demoted = 0;                       // race_ties: the cast that beat pass only below the race keys (0 = none)
     FovScore best_score;
     FovScore pass_score;
+    int majority_dropped = 0;              // FovMajorityGate: casts the gate kept out of the pick (0 = none / gate off)
 };
+// MTG_DUEL_FOV_VIAL0_MAJORITY (DEFAULT OFF; idea-quality, set11 FIX-QUEUE #18 option (c), a USER question). The window's
+// pick SUMS each key over its K determinisations, so one determinisation reaching a better leaf tier can outweigh seven
+// that are equal or worse (S11__Merfolk__EE__01 r3 end step: pass 8/0/8/9 vs cast 8/0/9/2 -- one world moved the tier
+// sum 8 -> 9 -- and Enchanted Evening pitch-cast Force of Vigor, two cards, at a 0-counter Aether Vial). THE GATE: a
+// candidate the gate `needs` (in the duel: a PITCHED Force whose targets hold a 0-counter Aether Vial) may be picked only
+// when it is at least as good as pass in a STRICT MAJORITY of the K determinisations (FovMajorityAllows; "at least as
+// good" = not below pass on the window's own comparison: the race keys under race ties, the full order otherwise). A
+// candidate that fails keeps its score and is simply not eligible; the pick falls to the next eligible candidate, pass
+// always among them. It changes no score, no admission and no other candidate; at K = 1 it is inert (the best cast is
+// already at least as good as pass in its one determinisation). A DECISION-RULE change (an aggregate), so DEFAULT OFF.
+// Scoped, not a parameter: DuelRunner's three Force windows install it around their search (cycle, declare attackers,
+// end step); SearchFovTargets applies it only when its `s` is the state the scope names (a nested window inside a
+// forecast never reads it).
+struct FovMajorityGate
+{
+    const GameState* state = nullptr;
+    std::function<bool(const std::vector<int>& targets)> needs;
+};
+// The gate installed on this thread (null = none).
+const FovMajorityGate* FovMajorityGateActive();
+class ScopedFovMajorityGate
+{
+public:
+    // `on` false installs nothing (the scope is then a no-op).
+    ScopedFovMajorityGate(const GameState& s, bool on, std::function<bool(const std::vector<int>&)> needs);
+    ~ScopedFovMajorityGate();
+    ScopedFovMajorityGate(const ScopedFovMajorityGate&) = delete;
+    ScopedFovMajorityGate& operator=(const ScopedFovMajorityGate&) = delete;
+private:
+    FovMajorityGate gate_;
+    const FovMajorityGate* saved_ = nullptr;
+    bool on_ = false;
+};
+// The determinisations in which `cand` is at least as good as `pass` (same index = same determinisation).
+int FovDetsAtLeastPass(const std::vector<FovScore>& cand, const std::vector<FovScore>& pass, bool race_ties);
+// A strict majority of the K determinisations (2 x count > K); an empty or mismatched list is not allowed.
+bool FovMajorityAllows(const std::vector<FovScore>& cand, const std::vector<FovScore>& pass, bool race_ties);
+// `targets` holds an Aether Vial (by name) with no charge counters on `s`'s battlefield.
+bool FovTargetsHoldZeroCounterVial(const GameState& s, const std::vector<int>& targets);
+// MTG_DUEL_FOV_VIAL0_MAJORITY (EnvOn, DEFAULT OFF).
+bool DuelFovVial0MajorityOn();
 // A Wave activation inside the FoV combat candidate, to apply on the responder's forecast copy.
 struct FovWaveUse { int wave = 0; Card proj; bool token = false; };
 // The shared window search. `cont(probe, i)` runs the window's continuation on candidate i's probe (targets already

@@ -1657,6 +1657,15 @@ FovCounterResult FovCounterStep(GameState& s, RespCtx& r, const FovSearchResult&
     return out;
 }
 
+// MTG_DUEL_FOV_VIAL0_MAJORITY (DEFAULT OFF; DuelChannel.h FovMajorityGate): a PITCHED Force at a 0-counter Aether
+// Vial is cast only when it is at least as good as pass in most of the window's determinisations. The predicate reads
+// the window's real state `s` (the Vial's counters before the Force), captured by reference for the scope's lifetime.
+bool FovVial0GateOn(bool pitched) { return pitched && DuelFovVial0MajorityOn(); }
+std::function<bool(const std::vector<int>&)> FovVial0Needs(const GameState& s)
+{
+    return [&s](const std::vector<int>& t) { return FovTargetsHoldZeroCounterVial(s, t); };
+}
+
 void NoteFovWindow(RespCtx& r, const FovSearchResult& fr, int window, const FovCpuMark& m)
 {
     ++r.fov_windows;
@@ -1675,6 +1684,12 @@ void NoteFovWindow(RespCtx& r, const FovSearchResult& fr, int window, const FovC
     {
         r.lines.push_back(std::string("force of vigor window at ") + kFovWindowName[window] + ": pass [cands="
                           + std::to_string(fr.cands.size()) + " scored=" + std::to_string(fr.scored) + "]");
+    }
+    if (r.log && fr.majority_dropped != 0)
+    {
+        // MTG_DUEL_FOV_VIAL0_MAJORITY: pitched casts at a 0-counter Aether Vial below pass in most determinisations.
+        r.lines.push_back(std::string("force of vigor vial0 majority at ") + kFovWindowName[window] + ": "
+                          + std::to_string(fr.majority_dropped) + " pitched cast(s) at a 0-counter Vial not eligible");
     }
     if (r.log && fr.demoted != 0)
     {
@@ -1974,6 +1989,7 @@ bool CombatResponse(GameState& s, std::vector<int>& atk_idx, int exalted_bonus, 
             const WinPoolScope wpool(*r, "fov_combat");   // MTG_DUEL_WINDOW_POOL (DEFAULT OFF)
             r->win_seed = FovSeed(*r, s, 1, 0);
             r->fc_n = FovCandidateBound(FovTargetClasses(s, ee, nums, /*fold_spared=*/true), 2, b.unlimited);
+            const ScopedFovMajorityGate vial0(s, FovVial0GateOn(pitched), FovVial0Needs(s));
             const FovSearchResult fr = SearchFovCombat(s, atk_idx, exalted_bonus, declared_n, wave_left, b.mode,
                                                        b.unlimited, &b.prune, ee, r->win_seed, ScorerFor(*r, true),
                                                        RaceTies(*r), FovK(*r), &live,
@@ -2283,6 +2299,7 @@ bool CycleResponse(GameState& s, const CardDefinition& cycled)
     const WinPoolScope wpool(*r, "fov_cycle");   // MTG_DUEL_WINDOW_POOL (DEFAULT OFF)
     r->win_seed = seed;
     r->fc_n = FovCandidateBound(classes, 2, r->unlimited);
+    const ScopedFovMajorityGate vial0(s, FovVial0GateOn(pitched), FovVial0Needs(s));
     const FovSearchResult fr = SearchFovCycle(s, cycled, seed, 2, ee, r->unlimited, ScorerFor(*r), RaceTies(*r), FovK(*r));
     NoteFovWindow(*r, fr, 0, m);
     if (fr.best == 0) { return false; }
@@ -2326,6 +2343,7 @@ bool EndStepResponse(GameState& s)
     const WinPoolScope wpool(*r, "fov_targets");   // MTG_DUEL_WINDOW_POOL (DEFAULT OFF)
     r->win_seed = FovSeed(*r, s, 2, 0);
     r->fc_n = FovCandidateBound(classes, 2, r->unlimited);
+    const ScopedFovMajorityGate vial0(s, FovVial0GateOn(pitched), FovVial0Needs(s));
     const FovSearchResult fr = SearchFovTargets(s, classes, 2, r->unlimited, r->win_seed,
                                                 [resume](GameState&, std::size_t, int) { return resume; }, ScorerFor(*r),
                                                 RaceTies(*r), FovK(*r));
