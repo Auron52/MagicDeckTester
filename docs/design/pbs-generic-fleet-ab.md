@@ -152,9 +152,12 @@ the graveyard. The Gods rule 4 with `MTG_GODS_RETRIEVAL_DREDGE` (the USER's stri
   the library: `GodsProvider::UpkeepOnlyTapDraw` forces every ready Magus each upkeep, and the dredge rule always takes the biggest.
   bl|00318: five cards left, Replenish and the fourth land ready for next turn, then the forced upkeep Magus loses the game.
   Rule 7's ordinary draws use up fewer cards, which hides the fault.
-- RUNNING (`chainG.sh`): trial `MTG_GODS_DECK_GUARD` (default OFF): a dredge must leave three cards in the library (else a smaller dredger,
-  else an ordinary draw), and the automatic upkeep Magus stands down when its draws plus the draw step would empty the library. First the
-  39 losses, then rules 15 and 7 both WITH the guard on the 400 games (`blind5.sh`), then fresh seeds.
+- Trial `MTG_GODS_DECK_GUARD` (default OFF): a dredge must leave three cards in the library (else a smaller dredger, else an ordinary
+  draw), and the automatic upkeep Magus stands down when its draws plus the draw step would empty the library. Off, rule 15 plays 24 of 24
+  games identically. **On, the 40 games 15 lost by two or more turns go from 8.80 to 6.15 on average and from 36 unwon to 4** (rule 7 without
+  the guard: 5.92, 0 unwon). Selected losses, so not an estimate of the overall effect.
+- RUNNING `b4` (`blind5.sh`, `cmpG.py`): rules 15, 7 and 13, all WITH the guard, on the `b2` games less bl|00220. The unguarded `12` and `13`
+  reruns were stopped as out of date. Then the winner against today's engine on the `b3` seeds.
 - ON HOLD until a rule is chosen: `n7` (`chain7.sh`), budget stop off and on under the new rule.
 - OPEN, USER: keep the strict rule (and close the leak), or let the search choose dredge or draw.
 
