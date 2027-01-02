@@ -499,6 +499,15 @@ What the engine does today. A locked opponent turn is a free turn for us (`MTG_F
 
 Order of work: these first, then the keep order, since Iona and Apex Altisaur should rank higher once their lock counts.
 
+**Future list screen: Ghalta, Stampede Tyrant (USER 2027-01-02, verbatim):** *"As a side note, I am looking forward to adding Ghalta to
+the list in future screening. It seems an obvious choice for when you have Tooth and Nail with entwine, where Ghalta can more
+cheaply cover Myojin's role."* {5}{G}{G}{G}, 12/12 trample; her trigger puts any number of creatures from hand into play, however
+she enters (Myojin's counter needs a cast from hand). Already implemented for Stompy Surprise.
+* **Line to check first:** an entwined Tooth and Nail (9 mana) finds and puts in Grozoth and Ghalta together. With Grozoth's search
+  resolved before Ghalta's trigger, every nine-drop he finds comes in the same turn: the whole lock for 9 mana. The search
+  must be able to pick that pair and that trigger order.
+* Mana value 8, so Grozoth can't find her. Screen after the lock pieces are built, or the screen can't see her value.
+
 **Still open:** the USER's view of the remaining rows. Not built.
 
 ---
