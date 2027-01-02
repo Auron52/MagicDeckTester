@@ -799,13 +799,13 @@ std::vector<int> RecursionProvider::BottomShedOrder(const GameState& s)
     // One land: never Rakdos Carnarium first (it returns a land), and Reliquary Tower before a red source only as the first
     // land of a hand with no other land but Carnarium. From the second on, a black source while we have none (Buried Alive is
     // the only black card we cast); then the shed order.
-    bool regular = false;
+    bool regular = false, no_tower = false;   // no_tower: trial only, Reliquary Tower is not one of the four mana
     for (std::size_t i = 0; i < k.Cards().size(); ++i)
     { regular |= k.Cards()[i].land && k.NameOf(i) != kReliquary && k.NameOf(i) != kCarnarium; }
     const auto take_land = [&]()
     {
         const int i = k.Take([&](std::size_t c)
-            { return k.Cards()[c].land && (red || (lands == 0 && !regular) || k.NameOf(c) != kReliquary) && (lands > 0 || k.NameOf(c) != kCarnarium); },
+            { return k.Cards()[c].land && !(no_tower && k.NameOf(c) == kReliquary) && (red || (lands == 0 && !regular) || k.NameOf(c) != kReliquary) && (lands > 0 || k.NameOf(c) != kCarnarium); },
             [&](std::size_t c) { return lands > 0 && !black && !in(no_black, k.NameOf(c)) ? 1 : 0; });
         if (i < 0) { return false; }
         const InternedName& n = k.NameOf(static_cast<std::size_t>(i));
@@ -818,6 +818,56 @@ std::vector<int> RecursionProvider::BottomShedOrder(const GameState& s)
     const auto mana_to  = [&](int want) { while (mana < want && take_land()) {} };
     const auto take_of  = [&](const std::vector<InternedName>& names)
     { return k.Take([&](std::size_t c) { return in(names, k.NameOf(c)); }) >= 0; };
+
+    // TRIAL (not to land): the USER's KEEP buckets of 2026-12-25 as a bottom order, the returning creatures kept after the
+    // four mana. MTG_RECURSION_BUCKET_BOTTOM=2 as listed, =3 with the first two mana ahead of them.
+    const int trial = heurarm::Int(heurarm::RECURSION_BUCKET_BOTTOM, 1);
+    if (trial >= 2)
+    {
+        static const InternedName kCavalier("Cavalier of Flame");
+        const auto first_of = [&](std::initializer_list<InternedName> names)
+        { for (const InternedName& n : names) { if (k.TakeNamed(n) >= 0) { return true; } } return false; };
+        const auto ring = [&]() { if (k.TakeNamed(kSolRing) >= 0) { mana += 2; } };
+        const int ch = trial - 2;   // one bit per single change from the USER's buckets
+        // Faithless Looting ahead of Cathartic Reunion (USER 2027-01-02): 1 = a Carnarium with at most two other lands, so the
+        // two-drop may not be castable; 4 = no other action in hand (the flashback will be needed); 2 = always.
+        static const std::vector<InternedName> action = Intern({ "Fateful Showdown", "Collective Defiance", "Cavalier of Flame",
+                                                                 "Buried Alive", "Conflagrate", "Firestorm" });
+        int other_lands = 0; bool karoo = false, has_action = false;
+        for (std::size_t i = 0; i < k.Cards().size(); ++i)
+        {
+            if (k.NameOf(i) == kCarnarium) { karoo = true; } else if (k.Cards()[i].land) { ++other_lands; }
+            has_action |= in(action, k.NameOf(i));
+        }
+        const bool looting = (ch & 2) || ((ch & 1) && karoo && other_lands <= 2) || ((ch & 4) && !has_action);
+        const InternedName sm1 = looting ? cyclers[0] : cyclers[1], sm2 = looting ? cyclers[1] : cyclers[0];
+        const auto one_recurring = [&]() { if (!take_of(returners)) { k.TakeNamed(kHorror); } };
+        int recurring = 0;
+        for (std::size_t i = 0; i < k.Cards().size(); ++i) { recurring += in(returners, k.NameOf(i)) || k.NameOf(i) == kHorror; }
+        if (recurring < 4) { k.TakeNamed(kBuried); }                                                     // K1
+        if (ch & 8) { one_recurring(); }
+        const auto whole_hand = [&]() { return first_of({ wheels[0], wheels[1], kCavalier }); };
+        const auto small_hand = [&]() { return first_of({ sm1, sm2 }); };
+        // 32: whole-hand cycler after the fourth mana and the first recurring creature; 16: two small
+        // cyclers already are the two cycle cards.
+        const bool late = (ch & 32) != 0;
+        bool small_one = false, pair = false;
+        if (ch & 16) { small_one = small_hand(); pair = small_one && small_hand(); }
+        const bool whole = late || pair ? false : whole_hand();                                          // K2
+        if (!(ch & 16)) { small_one = small_hand(); }
+        if (pair) {}
+        else if (!whole && !late) { small_hand(); }
+        else if (!small_one)     { whole_hand(); }
+        ring();
+        no_tower = (ch & 64) != 0; mana_to(4); no_tower = false;                                          // K3
+        if ((ch & 64) && mana < 2) { mana_to(2); }
+        const auto late_cycler = [&]() { if (small_one && !pair && !whole_hand()) { small_hand(); } };
+        one_recurring();
+        if (ch & 32) { late_cycler(); }
+        if (!(ch & 8)) { one_recurring(); }                                                       // K4
+        mana_to(6);                                                                                      // K5
+        return k.Shed();
+    }
 
     mana_to(2);
     if (k.TakeNamed(kSolRing) >= 0) { mana += 2; }
