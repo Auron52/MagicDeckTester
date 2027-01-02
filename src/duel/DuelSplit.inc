@@ -2941,7 +2941,7 @@ HalfOut Half(Side& X, Peer& Y, int round, int oi, bool extra_turn, const DuelCon
     X.thread.Run([&]
     {
         xinfo.x_own_windows = opresp::ActiveWindows(X.st) | opresp::ReaperActiveWindows(X.st);   // + Gorgons: Reaper
-        xinfo.search_count = X.st.search_count;   // STAGE-2 MILL M-C2
+        xinfo.search_count = LibrarySearchMark(X.st);   // STAGE-2 MILL M-C2 + XDECK-2 (the true search mark)
     });
     YBrief yb = Y.Brief(xinfo, round, oi, cfg);
     PublicView& pv = yb.pv;

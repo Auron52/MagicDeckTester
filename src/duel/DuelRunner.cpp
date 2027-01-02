@@ -2886,7 +2886,9 @@ void BuildWindowMenu(RespCtx& r, const GameState& s, const duelhook::PrioritySit
     mc.site = &site;
     mc.human = HumanResponder(&r) != nullptr;
     // STAGE-2 MILL M-C2: X searched its library this turn (Archive Trap's free cost; -1 = unknown).
-    if (r.x_search_base != RespCtx::kNoSearchBase) { mc.active_searched = s.search_count != r.x_search_base ? 1 : 0; }
+    // int13k-f (xdeck author note a): the active side's TRUE search mark (duel::LibrarySearchMark: lib_searches[0] under
+    // MTG_DUEL_TRUE_SEARCH, else search_count), the same counter x_search_base was read with.
+    if (r.x_search_base != RespCtx::kNoSearchBase) { mc.active_searched = LibrarySearchMark(s) != r.x_search_base ? 1 : 0; }
     // The ChainCopy window's menu is the card's own option (pay {R}{R} and copy at each legal target), built by the driver
     // for every responder (OpponentResponses.h ChainCopyMenu); every other window asks the responder's duel provider.
     if (site.window == duelhook::Window::ChainCopy)
@@ -8576,7 +8578,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
             std::vector<Card> y_real_hand;   // W3-LDF: Y's real hand for X's executor (RealHandScope), as YBrief::real_hand
             bool y_real_hand_on = false;
             Y.resp.Reset();
-            Y.resp.x_search_base = X.st.search_count;   // STAGE-2 MILL M-C2 (X's thread is idle here; the split: Brief)
+            Y.resp.x_search_base = LibrarySearchMark(X.st);   // STAGE-2 MILL M-C2 + XDECK-2 (X's thread is idle here; the split: Brief)
             Y.thread.Run([&]
             {
                 pv = Snapshot(Y.st);

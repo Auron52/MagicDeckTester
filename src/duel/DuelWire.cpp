@@ -585,6 +585,7 @@ PublicExport ExportOf(const GameState& s, const std::vector<Card>& mainboard, co
     e.step = static_cast<int>(s.step);
     e.spells_cast = s.spells_cast_this_turn;
     e.exch_casts = s.duel_exch_casts_this_turn;   // S1 (duel-stage2-dragonstorm.md): the storm count's exchange part
+    e.lib_search = s.lib_searches[0];   // XDECK-2: the window menu's true search mark (Mill M-C2) in the responder's scratch
     e.search_count = s.search_count;
     for (int i = 0; i < 2; ++i)
     {
@@ -691,6 +692,7 @@ json ExportToJson(const PublicExport& e)
     j["step"] = e.step;
     j["spells_cast"] = e.spells_cast;
     if (e.exch_casts != 0) { j["exch_casts"] = e.exch_casts; }
+    if (e.lib_search != 0) { j["lib_search"] = e.lib_search; }
     j["search_count"] = Hex64(e.search_count);
     json players = json::array();
     for (const ExportSeat& st : e.seat)
@@ -796,6 +798,7 @@ PublicExport ExportFromJson(const json& j)
     e.step = j.value("step", 0);
     e.spells_cast = j.value("spells_cast", 0);
     e.exch_casts = j.value("exch_casts", 0);
+    e.lib_search = j.value("lib_search", 0);
     e.search_count = FromHex64(j.value("search_count", std::string("0")));
     const json& players = j.at("players");
     if (players.size() != 2) { throw ProtocolGap("export must carry two seats"); }
