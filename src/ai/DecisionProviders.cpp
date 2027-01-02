@@ -5710,8 +5710,17 @@ void StuffyDollProvider::IndestructibleGrantTargetCandidates(const GameState& s,
         }
         if (!bf_kept)
         {
-            if (best_bf != nullptr) { add(best_bf->num); }
-            else                    { add(inert_rep); }
+            if (best_bf != nullptr)  { add(best_bf->num); }
+            else if (inert_rep != 0) { add(inert_rep); }
+            else if (!keep.empty())
+            {
+                // No reflector and no no-effect target in play (only an opposing Spirit, say): the first battlefield
+                // target stands in, ours before the opponent's, or a kept hand reflector would take the scry line away.
+                const auto held = [&](int num)
+                { return std::any_of(hand.begin(), hand.end(), [num](const Card& c) { return c.m_number == num; }); };
+                const auto it = std::find_if(io.begin(), io.end(), [&](int num) { return !held(num); });
+                if (it != io.end()) { add(*it); }
+            }
         }
     }
     std::vector<int> out;
@@ -45811,6 +45820,7 @@ void CipherProvider::RestrictCopyTokenTargets(const GameState& s, int controller
     // (An opposing creature of power 4+ kept beside the artifacts was measured: 120 games, 5.408 both ways, one play
     // changed. No benefit, so there is no such option.)
     static const bool s_artifacts = EnvOn("MTG_CIPHER_COPY_ARTIFACTS", true);
+    bool token_is_body = false;   // no creature of ours: the board's best creature goes first, ahead of the artifacts
     if (s_artifacts)
     {
         const bool own_creature = std::any_of(s.battlefield.begin(), s.battlefield.end(), [&](const Permanent& p)
@@ -45821,6 +45831,7 @@ void CipherProvider::RestrictCopyTokenTargets(const GameState& s, int controller
         {
             if (board >= 0 && !hand_creature)
             { const CopyTokenCand only = cands[static_cast<std::size_t>(board)]; cands.assign(1, only); return; }
+            token_is_body = true;
         }
         else if (std::any_of(cands.begin(), cands.end(), [&](const CopyTokenCand& c)
                              { return !c.in_hand && artifact_rank(c) != 3; }))
@@ -45837,6 +45848,11 @@ void CipherProvider::RestrictCopyTokenTargets(const GameState& s, int controller
     }
     std::stable_sort(kept.begin(), kept.end(), [&](const CopyTokenCand& a, const CopyTokenCand& b)
     { return artifact_rank(a) < artifact_rank(b); });
+    if (token_is_body)   // the front is what an unpinned cast takes, and that cast may not have the hand creature out
+    {
+        std::stable_partition(kept.begin(), kept.end(), [&](const CopyTokenCand& c)
+        { return !c.in_hand && artifact_rank(c) == 3; });
+    }
     cands = std::move(kept);
 }
 

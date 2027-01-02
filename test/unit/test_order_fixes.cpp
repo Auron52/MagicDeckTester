@@ -218,3 +218,41 @@ TEST_CASE("Order fixes: Sea Creatures keeps the blue land whichever land was dra
         CHECK(First<SeaCreaturesProvider>(s) == "Forest");
     }
 }
+
+TEST_CASE("Order fixes: Stolen Identity defaults to a creature when we have none, whatever the hand holds")
+{
+    // USER 2026-12-24: with no creature of ours the token is a creature, so the spell has something to be encoded on.
+    GameState s = OfState({ "Invisible Stalker", "Hidden Strings" }, { "Island", "Aetherflux Reservoir" });
+    Permanent opp;
+    opp.card             = OfDef("Silhana Ledgewalker").card;
+    opp.card.m_number    = 900;
+    opp.controller_index = opp.owner_index = 1;
+    s.battlefield.push_back(opp);
+    std::vector<CopyTokenCand> cands;
+    for (const Permanent& p : s.battlefield)
+    { if (!p.card.IsLand()) { cands.push_back({ p.card.m_number, &p.card, false }); } }
+    cands.push_back({ s.players[0].hand[0].m_number, &OfDef("Invisible Stalker").card, true });
+    CipherProvider provider;
+    provider.RestrictCopyTokenTargets(s, 0, cands);
+    REQUIRE(!cands.empty());
+    CHECK(cands.front().number == 900);
+    // the Reservoir stays searchable: a plan may cast the hand creature first
+    CHECK(std::any_of(cands.begin(), cands.end(), [](const CopyTokenCand& c)
+                      { return c.card->m_name == "Aetherflux Reservoir"; }));
+}
+
+TEST_CASE("Order fixes: Loran's Escape stays castable for its scry while a reflector is only in hand")
+{
+    GameState s = OfState({ "Loran's Escape", "Spiteful Sliver" }, { "Forbidden Orchard" });
+    Permanent spirit;
+    spirit.card             = OfDef("Nomads en-Kor").card;   // any opposing creature that is no reflector
+    spirit.card.m_number    = 900;
+    spirit.controller_index = spirit.owner_index = 1;
+    s.battlefield.push_back(spirit);
+    const int sliver = s.players[0].hand[1].m_number;
+    std::vector<int> io{ sliver, 900 };
+    StuffyDollProvider provider;
+    provider.IndestructibleGrantTargetCandidates(s, OfDef("Loran's Escape"), 0, io);
+    CHECK(std::find(io.begin(), io.end(), sliver) != io.end());
+    CHECK(std::find(io.begin(), io.end(), 900) != io.end());
+}
