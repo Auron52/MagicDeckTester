@@ -239,7 +239,133 @@ bool CycloneDuel::AdmitRemandOnFreeCast(const GameState& s, int controller, cons
 {
     if (SurplusRemandPruneOn() && !DecisionUnpruned() && SurplusCycloneHit(s, controller, hit))
     { return false; }
-    return CycloneProvider::AdmitRemandOnFreeCast(s, controller, hit);
+    if (!CycloneProvider::AdmitRemandOnFreeCast(s, controller, hit)) { return false; }
+    // spd-remand P4 (MTG_DUEL_CYC_SELF_REMAND, DEFAULT OFF): only exception (a) keeps the take-and-Remand.
+    if (!SelfRemandOn() && !spdprune::CensusOn()) { return true; }
+    return !SelfRemandCut(kSrFreeCast, spdprune::SelfRemandKeepFreeCast(SelfRemandHitOf(s, controller, hit)));
+}
+
+// ============================================================================================================================
+// spd-remand P4 (docs/design/duel-spd-remand.md): the self-Remand prune. Rules and census in SpdPrunes.h.
+// ============================================================================================================================
+bool CycloneDuel::SelfRemandOn()
+{
+    static const bool env = EnvOn("MTG_DUEL_CYC_SELF_REMAND");   // DEFAULT OFF (spd-remand P4; a lossy prune, USER-owned)
+    return heurarm::Flag(heurarm::DUEL_CYC_SELF_REMAND, env);
+}
+
+// A DRAW cycler: the card has cycling (cycling_cost), and that cycling draws -- so Cyclone's draw replacement walks again
+// when it is cycled. Channel (Reinforced Ronin) is not cycling; a typecycle draws nothing (no walk).
+bool CycloneDuel::DrawCycler(const CardDefinition& d)
+{
+    return d.params.cycling_cost.has_value() && !d.params.cycling_is_channel && d.params.cycling_search_subtype.empty();
+}
+
+spdprune::SelfRemandHit CycloneDuel::SelfRemandHitOf(const GameState& s, int controller, const CardDefinition& hit)
+{
+    spdprune::SelfRemandHit h;
+    h.draw_cycler = DrawCycler(hit);
+    h.surplus_replacer = SurplusCycloneHit(s, controller, hit);
+    return h;
+}
+
+spdprune::CounterFacts CycloneDuel::CounterFactsOf(const GameState& opp_view, int opp, const CardDefinition& counter,
+                                                   const ModalPlan& plan, bool targets_our_spell)
+{
+    spdprune::CounterFacts f;
+    f.targets_our_spell = targets_our_spell;
+    // (b) the HARD cast only (USER 01-02: "having mana to recast it is more what I was thinking of"): a printed mana cost
+    // and enough untapped mana. Colour-agnostic total (SpareUntappedMana): optimistic, so it reopens in doubt.
+    f.has_mana_cost = !counter.card.IsLand() && (counter.card.m_mana_cost.ManaValue() > 0 || counter.card.m_mana_cost.has_x);
+    f.hard_cost_mv = counter.card.m_mana_cost.ManaValue();
+    f.opp_spare_mana = SpareUntappedMana(opp_view, opp);
+    // (c) extras and targets, read off the counter's own data and the cast's chosen modes.
+    const CardParams& p = counter.params;
+    if (p.modal_modes.empty())
+    {
+        // "Counter target spell." plus its resolution extras (the same list as OpponentResponses' C3 rule): one target.
+        f.extras = p.draw > 0 || p.delayed_draw_next_upkeep > 0 || p.delayed_target_controller_may_draw_next_upkeep > 0
+                || p.untap_lands_on_resolve > 0;
+        f.only_target_ours = true;
+        return f;
+    }
+    if (plan.Empty())
+    {
+        // An unpinned modal cast: its modes are unknown here. Reopen in doubt (a lossy prune keeps what it cannot rule out).
+        f.extras = true;
+        f.only_target_ours = true;
+        return f;
+    }
+    f.only_target_ours = true;
+    for (std::size_t i = 0; i < p.modal_modes.size(); ++i)
+    {
+        if (!plan.Has(static_cast<int>(i))) { continue; }
+        switch (p.modal_modes[i])
+        {
+            case ModalMode::CounterSpell:
+            case ModalMode::CounterSpellThatTargetsYou: break;   // the counter mode: its target is our spell
+            // Targeted modes: another target, so the counter still resolves for this mode when our spell leaves (608.2b).
+            case ModalMode::CounterAbility:
+            case ModalMode::BouncePermanent:
+            case ModalMode::BounceNonland:
+            case ModalMode::TargetPlayerDraws:
+            case ModalMode::TokenCopyOwnCreature:
+            case ModalMode::GainControlNonlandMvLe:
+            case ModalMode::RegenerateTargetCreature:
+            case ModalMode::TargetPlayerDrawsX:
+            case ModalMode::TargetPlayerMillsX:
+                f.extras = true;
+                f.only_target_ours = false;
+                break;
+            default: f.extras = true; break;   // untargeted (YouDraw, TapAllOppCreatures, ...): lost if the spell fizzles
+        }
+    }
+    return f;
+}
+
+bool CycloneDuel::SelfRemandCut(SelfRemandSite site, bool keep)
+{
+    const bool on = SelfRemandOn();
+    if (!on && !spdprune::CensusOn()) { return false; }
+    if (HumanPlayActive() || DecisionUnpruned()) { return false; }
+    const spdprune::Verdict v = spdprune::Gate(on, keep);
+    if (v.count)
+    {
+        spdprune::Counters& st = spdprune::Stats();
+        switch (site)
+        {
+            case kSrRider:
+                st.sr_rider_calls.fetch_add(1, std::memory_order_relaxed);
+                if (!keep) { st.sr_rider_cut.fetch_add(1, std::memory_order_relaxed); }
+                break;
+            case kSrFreeCast:
+                st.sr_fc_calls.fetch_add(1, std::memory_order_relaxed);
+                if (keep) { st.sr_fc_kept.fetch_add(1, std::memory_order_relaxed); }
+                else      { st.sr_fc_cut.fetch_add(1, std::memory_order_relaxed); }
+                break;
+            case kSrChain:
+                st.sr_chain_calls.fetch_add(1, std::memory_order_relaxed);
+                if (!keep) { st.sr_chain_cut.fetch_add(1, std::memory_order_relaxed); }
+                break;
+        }
+    }
+    return v.apply;
+}
+
+// A hand cast is never Cyclone's free cast, so no exception applies: the rider is refused (the plain cast stays offered).
+// CycloneProvider::AdmitRemandOnlyCast asks this hook too, so the Remand-only cast is refused with it.
+bool CycloneDuel::AdmitRemandRider(const GameState& s, int controller, const CardDefinition& target) const
+{
+    if (!CycloneProvider::AdmitRemandRider(s, controller, target)) { return false; }
+    return !SelfRemandCut(kSrRider, /*keep=*/false);
+}
+
+// Remand B on our own Remand A: A is a Remand, never a cycler, so no exception applies. The goldfish gate is
+// CycloneProvider::AdmitRemandOnRemand's own rule (the ceiling on A), restated qualified so this site counts as the chain.
+bool CycloneDuel::AdmitRemandOnRemand(const GameState& s, int controller, const CardDefinition& remand) const
+{
+    if (!CycloneProvider::AdmitRemandRider(s, controller, remand)) { return false; }
+    return !SelfRemandCut(kSrChain, /*keep=*/false);
 }
 bool CycloneDuel::DelugePressureOn()
 {
@@ -523,6 +649,12 @@ spdprune::TakeFacts CycloneDuel::TakeFactsOf(const GameState& s, int controller,
         for (const Permanent& p : s.battlefield)
         { if (p.controller_index == controller && p.card.m_name == hit.card.m_name) { f.legend_dup = true; break; } }
     }
+    // C3 (USER 2027-01-02, Confusion in the Ranks): a control-exchange watcher on the battlefield, either side.
+    for (const Permanent& p : s.battlefield)
+    {
+        const CardDefinition* d = p.def_absent ? nullptr : CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.enters_exchange_control_shared_type) { f.exchange_watcher = true; break; }
+    }
     return f;
 }
 
@@ -541,6 +673,7 @@ bool CycloneDuel::FreeCastTakeDominated(const GameState& s, int controller, cons
         spdprune::Counters& st = spdprune::Stats();
         st.fc_calls.fetch_add(1, std::memory_order_relaxed);
         if (reopen) { st.fc_reopen.fetch_add(1, std::memory_order_relaxed); }
+        if (reopen && f.exchange_watcher) { st.fc_reopen_exchange.fetch_add(1, std::memory_order_relaxed); }
         else        { st.fc_new_dominated.fetch_add(1, std::memory_order_relaxed); }
     }
     return v.apply;

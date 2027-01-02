@@ -190,6 +190,8 @@ idle pass or the land drop. Land-drop and land-order canonicalisation belong to 
     ours).
   * **C2, battlefield:** a legendary hit whose name we already control (the legend rule). This is the base rule's own
     exception, kept conservatively even though an Emrakul cast still triggers the extra turn.
+  * **C3, battlefield (added by spd-remand after the USER's answer to Q2):** a control-exchange watcher on either side
+    (`enters_exchange_control_shared_type`: Confusion in the Ranks). Census tag `fc_reopen_exchange`.
 * **Soundness class.** A lossy prune (near-dominance; the contract calls it "a dominance RESTRICTION owned by the deck").
   The take-and-Remand pin is untouched: that is the idea-cyclone Q2 question.
 * **Interaction with P1.** P1 and P2 compound. A seed that loses its decline twin also loses that twin's rank fan.
@@ -367,6 +369,24 @@ Risks:
 * Is there any other case where you would decline a free Eldrazi, Curator or Wraith?
 * Estimated saving: ~2-6% of set-11 CPU.
 * **Recommended default:** OFF until the A/B. Then adopt if it is net >= 0 on win % for every Cyclone pairing.
+* **ANSWERED (USER 2027-01-02 ~14:05Z, verbatim):** *"I can't think of any reason to decline honestly. Maybe there would
+  be one in the future, but at the moment nothing occurs to me. Maybe an example could be something weird with Confusion
+  in the Ranks, but even then I would usually rather cast my creature (especially the Eldrazi that come with on-cast
+  abilities and try to keep them for a turn cycle."* So: no known reason to decline; Confusion in the Ranks on either
+  side is confounder C3 (built on wip/spd-remand). Adoption is still gated on the census + A/B (+ DPE on any loss).
+* **USER, ~14:10Z (verbatim):** *"The other reason you would typically prune that is that you always have the option to
+  not cycle in the first place, so it would need to be either that you found something you didn't want (which already
+  requires exceptional circumstances) but you would have taken something else or that something changed in the meantime.
+  (which is very rare because most things that impact this would be permanents and most of those do not have flash)
+  Note that there are cases we cannot cast the spell because of board state such as both Teferi cards we have, but in
+  those situations we have no choice to make."*
+* **Checked: P2 never removes the only remaining outcome when the cast is illegal.** `ResolveCycleFreeCastChoice`
+  (SpellEffects.h ~84565) returns `kCycFcDecline` when `castable` is false, before it reads any pin or the dominance rule.
+  `castable` is `CycleHitCastable`: nonland, a cast left under a restrictor, and `FreeCastHasLegalTargets`. So an
+  uncastable hit resolves as "not cast" with P2 on or off. Caveat: Teferi, Mage of Zhalfir's lock ("each opponent can
+  cast spells only any time they could cast a sorcery") is itself NOT modelled yet (its cards.json note defers it to the
+  cast-lock package, P11's `CastLocked`). When that lands, it must feed `CycleHitCastable`, and then P2 is still safe by
+  the same early return.
 
 **Q3. Narrow EE's Parallax Wave only in the forecast model (P3)?**
 

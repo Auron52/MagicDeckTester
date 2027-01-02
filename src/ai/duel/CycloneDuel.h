@@ -118,6 +118,30 @@ public:
     static spdprune::TakeFacts TakeFactsOf(const GameState& s, int controller, const CardDefinition& hit);
     bool FreeCastTakeDominated(const GameState& s, int controller, const CardDefinition& hit) const override;
 
+    // ---- spd-remand P4 (docs/design/duel-spd-remand.md; USER 2027-01-02 "I would probably prune unnecessary uses of remand
+    // on your own cards ... The top one would be remanding cyclers when they are cast by Cyclone"). MTG_DUEL_CYC_SELF_REMAND
+    // (heurarm DUEL_CYC_SELF_REMAND, DEFAULT OFF: a lossy provider prune). On, the provider refuses every Remand aimed at OUR
+    // OWN spell -- the hand-cast rider (AdmitRemandRider; the Remand-only cast rides it too), Remand on our own Remand
+    // (AdmitRemandOnRemand) and the take-and-Remand of a Cyclone walk hit (AdmitRemandOnFreeCast) -- except exception (a)
+    // (spdprune::SelfRemandKeepFreeCast: a draw-cycler hit that is not a surplus Cyclone). It SUPERSEDES the surplus prune:
+    // on, every surplus-Cyclone take-and-Remand is refused whatever MTG_DUEL_CYC_SURPLUS_REMAND_PRUNE says. Never in human
+    // play or under the unpruned gate; Cyclone's own votes AND every forecast game that plays Cyclone's turns with this
+    // provider. Remand on an OPPONENT's spell never reads these hooks (the response menus, the leaf's held counter).
+    // Exceptions (b)/(c) (a Remand on our own spell in response to an opposing counter) have no offering site yet;
+    // CounterFactsOf + spdprune::SelfRemandReopenVsCounter are what that site must consult.
+    static bool SelfRemandOn();
+    static bool DrawCycler(const CardDefinition& d);
+    static spdprune::SelfRemandHit SelfRemandHitOf(const GameState& s, int controller, const CardDefinition& hit);
+    // `opp_view` holds the counter's controller `opp` with its untapped permanents; `plan` = the counter's chosen modes
+    // (empty for a non-modal counter); `targets_our_spell` = the counter's counter target is the spell we would Remand.
+    static spdprune::CounterFacts CounterFactsOf(const GameState& opp_view, int opp, const CardDefinition& counter,
+                                                 const ModalPlan& plan, bool targets_our_spell);
+    enum SelfRemandSite { kSrRider, kSrFreeCast, kSrChain };
+    // True = the prune removes this offer (its census counted). `keep` = an exception holds.
+    static bool SelfRemandCut(SelfRemandSite site, bool keep);
+    bool AdmitRemandRider(const GameState& s, int controller, const CardDefinition& target) const override;
+    bool AdmitRemandOnRemand(const GameState& s, int controller, const CardDefinition& remand) const override;
+
     const char* DuelName() const override;
     // s11fix-vote item 3b / s12fix-manaland: the early land-drop prune's thresholds, in MANA (DuelBase.h duelland::StandingMana).
     // USER 2027-01-02: confirmed ("The rest seem fine"; values unchanged):

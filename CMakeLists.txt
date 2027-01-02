@@ -595,6 +595,7 @@ add_executable(mtg-test
     test/unit/test_idea_reuse.cpp  # idea-reuse: the copy fold of addition counterfactual sets (MTG_DUEL_CF_COPY_FOLD, OFF; _VERIFY)
     test/unit/test_idea_cyclone.cpp  # idea-cyclone: cycler conservation tie order (MTG_NCK_CYCLER_CONSERVE, OFF): conservable cycles, hold twins, rival, bound mask
     test/unit/test_spd_prunecyc.cpp  # spd-prunecyc: Ulamog opponent-only targets, take the free cast, EE forecast Wave windows (all DEFAULT OFF)
+    test/unit/test_spd_remand.cpp  # spd-remand: Cyclone self-Remand prune (MTG_DUEL_CYC_SELF_REMAND, OFF), exceptions (a)-(c); P2 confounder C3
     test/unit/test_s9fix_suspend.cpp  # s9fix-suspend: the upkeep suspended-burn / rebound nodes vote over the duel's K samples (MTG_DUEL_SUSPEND_KVOTE)
     test/unit/test_s10fix_exec.cpp  # s10fix-exec: breakpoint = phase re-search on a blind duel real turn, clean-loop tutor arm, SWL pass 0 never rolled back
     test/unit/test_s9fix_gatetest.cpp  # slow-merfolk sweep-axis gate: no "sweep anyway" variant on an armed board without a Purity / Tamanoa-class engine
