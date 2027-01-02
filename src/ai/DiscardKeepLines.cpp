@@ -799,6 +799,8 @@ std::vector<int> RecursionProvider::BottomShedOrder(const GameState& s)
     // One land: never Rakdos Carnarium first (it returns a land), and Reliquary Tower before a red source only as the first
     // land of a hand with no other land but Carnarium. From the second on, a black source while we have none (Buried Alive is
     // the only black card we cast); then the shed order.
+    bool user_lands = false;   // trial only: the USER's land order (K3): Carnarium once two lands are kept, then Mountain, Blood
+                               // Crypt, Summit, Steam Vents, then a fetchland
     bool regular = false, no_tower = false;   // no_tower: trial only, Reliquary Tower is not one of the four mana
     for (std::size_t i = 0; i < k.Cards().size(); ++i)
     { regular |= k.Cards()[i].land && k.NameOf(i) != kReliquary && k.NameOf(i) != kCarnarium; }
@@ -806,7 +808,15 @@ std::vector<int> RecursionProvider::BottomShedOrder(const GameState& s)
     {
         const int i = k.Take([&](std::size_t c)
             { return k.Cards()[c].land && !(no_tower && k.NameOf(c) == kReliquary) && (red || (lands == 0 && !regular) || k.NameOf(c) != kReliquary) && (lands > 0 || k.NameOf(c) != kCarnarium); },
-            [&](std::size_t c) { return lands > 0 && !black && !in(no_black, k.NameOf(c)) ? 1 : 0; });
+            [&](std::size_t c)
+            {
+                const int need = lands > 0 && !black && !in(no_black, k.NameOf(c)) ? 10 : 0;
+                if (!user_lands) { return need; }
+                static const std::vector<InternedName> worst_first = Intern({ "Reliquary Tower", "Arid Mesa", "Bloodstained Mire",
+                                                                              "Steam Vents", "Dragonskull Summit", "Blood Crypt", "Mountain" });
+                if (k.NameOf(c) == kCarnarium) { return need + (lands >= 2 ? 8 : 0); }
+                return need + static_cast<int>(std::find(worst_first.begin(), worst_first.end(), k.NameOf(c)) - worst_first.begin());
+            });
         if (i < 0) { return false; }
         const InternedName& n = k.NameOf(static_cast<std::size_t>(i));
         ++lands;
@@ -828,9 +838,10 @@ std::vector<int> RecursionProvider::BottomShedOrder(const GameState& s)
         // probably would keep even two recurring creatures prioritizing keeping Squee or Master of Death to put above
         // Krovikans."; "Technically Buried Alive takes a recurring spot in the starting hand."
         // 112 + 1: the second recurring card ahead of the third mana; 8 (control): four mana ahead of both second cards; 2: the second draw/discard card ahead of the second
-        // recurring one; 4: the second recurring card is a Horror when it can be.
+        // recurring one; 4: lands in the USER's order.
         static const InternedName kCavalier("Cavalier of Flame");
         const int v = trial - 112;
+        user_lands = (v & 4) != 0;
         const auto creature = [&]() { return take_of(returners) || k.TakeNamed(kHorror) >= 0; };
         const auto small_one = [&]() { return k.TakeNamed(cyclers[1]) >= 0 || k.TakeNamed(cyclers[0]) >= 0; };   // Reunion first
         const auto whole_hand = [&]()
@@ -843,7 +854,7 @@ std::vector<int> RecursionProvider::BottomShedOrder(const GameState& s)
         if (!small_one()) { whole_hand(); }                                       // first draw/discard card
         if (k.TakeNamed(kSolRing) >= 0) { mana += 2; }
         lands_to(2, false); lands_to(2, true);                                    // Reliquary Tower only to reach two
-        const auto second_recurring = [&]() { if (!((v & 4) && k.TakeNamed(kHorror) >= 0)) { creature(); } };
+        const auto second_recurring = [&]() { creature(); };
         const auto second_draw = [&]() { if (!whole_hand()) { small_one(); } };
         // USER: "We should definitely not prioritize all 4 lands over other effects."
         if (v & 8) { lands_to(4, false); } else if (!(v & 1)) { lands_to(3, false); }
