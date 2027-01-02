@@ -31,3 +31,11 @@ keep policy or to the play settings.
 - **Uncounted work is the next target.** With the stop on, CPU beyond 200 s per million units is 1,604 of 4,255 s (38%), nearly all in z0130,
   z0022, z0051, z0505, z0474 and z0356 (1,100 to 2,500 s per million units against about 157 for ordinary games). The budget cannot stop work it does not count.
 - Tools in `build/scratch/claude/gods-cost/`: `one.sh` (time one game), `prof.sh` (perf one game), `cmp.py` (probe ratios). Seeds are 120000 + n.
+- **CAUSE of the uncounted work (perf, z0505 and z0051, cache policy off):** `BpEnumEntryFor` -> `BpDeriveContinuationList` ->
+  `AppendSubdecisionAxes` -> `ApplyPlanDirect` -> nested `BpEnumEntryFor`. In z0051, 6,462 of the 6,835 samples that reach a list build (95%) come from ONE
+  call site in the axis builder; by reading the code it is the dredge singleton RECORD pass (one full apply of every plan in every list, to write the rule's
+  single answer per draw into `dredge_pins`). None of it is billed. (Most samples have truncated stacks, so the share of total CPU is not known from this.)
+- **Fix under test, `MTG_DREDGE_SKIP_RECORD` (default ON, acts only with `MTG_DREDGE_UNPINNED_POLICY=1`):** with the leak closed an unpinned draw asks
+  the same rule at the same state, so the recording repeats it. Differences to check: a recorded plan also gets `bp_wave0 = false` (its breakpoint
+  variants are fanned again from rank 0), and pins are part of a plan's identity, so play and units may move slightly: a play change, needs its A/B.
+  Coded in the `gods-pbs` worktree (`gods-cost/skip.log`, `binSkip`), timed on z0281, z0505, z0051 against the recording pass. Then port to this branch.
