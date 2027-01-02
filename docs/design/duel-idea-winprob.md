@@ -9,7 +9,7 @@ Idea agent `winprob` (brief `logs/duel/ideas/IDEAS-BRIEF.md`). Branch `wip/idea-
 | rank | idea | what it buys | soundness class | first decks |
 |---|---|---|---|---|
 | 1 | **W1 learned duel keep model** (opening-hand win%) | quality: 4 of 5 decks mulligan 0.5-1.1 times per game on goldfish keep tables that score interaction as blanks | USER-owned keep policy (valuation): shadow mode first, adoption by USER | MBurn, Cyclone, Merfolk, then Stompy |
-| 2 | **W3 plateau grade**: P(win) as the no-win value | quality on the 12% of decisions where no world wins ("stabilise, clear their board") | valuation lever, default OFF, USER adopts | Cyclone, EE, MBurn |
+| 2 | **W3 plateau grade**: P(win) as the no-win value | quality where no world wins (365 such decisions in set11's ~3,000 half-turns) ("stabilise, clear their board") | valuation lever, default OFF, USER adopts | Cyclone, EE, MBurn |
 | 3 | **W2 calibrated leaf at the end of the modelled window** (W2a grade, W2b cut) | quality: the per-world "win" is badly optimistic (8/8 worlds -> 62% of games won). CPU: W2b stops rollouts where the opponent stops being modelled | valuation lever, default OFF, USER adopts. Re-prices; removes no line | Cyclone, EE, Merfolk |
 | 4 | W4 world order in stage 2 (model-free first) | CPU: the sound bound trips sooner | lossless re-price (digest identity) | all |
 | 5 | W5 graded values for adaptive K (USER item 14) | fewer escalations to 12/16 worlds | follows W2/W3 | all |
@@ -17,8 +17,9 @@ Idea agent `winprob` (brief `logs/duel/ideas/IDEAS-BRIEF.md`). Branch `wip/idea-
 The data needed for W2-W3 already exists as a by-product of the review sets and A/Bs: 782 recent small-set games
 (15,048 labelled positions, 1,420 final keeps, 4,569 vote tables). A first held-out fit with 22 public features reaches
 AUC 0.80 on positions. The keep data does not teach hand quality by itself: hand content adds nothing held out (2c).
-So W1 needs strong priors, a bootstrapped target and paired counterfactuals, not a bigger logistic. **No generation batch is needed to start.** The only CPU job proposed is W1's optional keep-counterfactual
-batch (6.2), and only for the hands where the model and the current policy disagree.
+So W1 needs strong priors, a bootstrapped target and paired counterfactuals, not a bigger logistic. **No generation
+batch is needed to start.** The only CPU job proposed is W1's optional keep-counterfactual batch (6.2), and only for the
+hands where the model and the current policy disagree.
 
 ## 1. The USER rulings this is designed within (verbatim)
 
@@ -269,7 +270,7 @@ treating all of them alike.
 it under `MTG_DUEL_WP_PLATEAU` (default OFF). Keys order: samples won first (unchanged), then mean P-hat over no-win
 samples, then the old survival keys as tie-breaks.
 
-**Expected effect.** 365 plateau decisions in set11's ~3,000 half-turns (12%); the K fallback changed sample 0's pick 41
+**Expected effect.** 365 plateau decisions in set11's ~3,000 half-turns (about one in eight); the K fallback changed sample 0's pick 41
 times. CPU: one feature extraction per natural-exit leaf (microseconds, versus milliseconds per rollout).
 
 **Soundness class.** A valuation on decisions where every line is currently a no-win tie. It removes nothing: every
@@ -417,7 +418,7 @@ W-lever freezes its model file in the manifest, so both arms and all games read 
    last. It returns ForceKeep / ForceMulligan only outside 2 SE of the model and leaves the current policy in charge
    otherwise. *Default taken: K0 is built and runs; K1 waits for a CPU slot after the speed work; nothing is adopted
    without you.*
-2. **Leaf scope (W2/W3; valuations are yours).** W3 grades only the no-win plateau (12% of decisions). W2a also values
+2. **Leaf scope (W2/W3; valuations are yours).** W3 grades only the no-win plateau (365 decisions in set11's ~3,000 half-turns). W2a also values
    every world at the end of the modelled window (search depth + forecast turns), so a win found only against the
    frozen, non-developing opponent counts as P-hat rather than 1. W2b also stops our rollout there, which saves CPU, but
    the cut is structural (not inert at unlimited budget). Which of these do you want built and A/B'd, and is W2b

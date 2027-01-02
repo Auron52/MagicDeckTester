@@ -24,6 +24,10 @@ namespace duel
 // SideConfig default, the split viewer's JSON fallback and the human-duel viewer's AI side ("We do need the duel-viewer
 // to act the same as normal play"). A human side always decides with one sample (it is not searched).
 constexpr int kDefaultNcK = 8;
+// The shared-mulligan key suffix of a forced mulligan (SideConfig::fm_count; manifest duel "a_force_mulligan" /
+// "b_force_mulligan"): "" when unset, so every existing key is unchanged; else the spec itself, so a forced side never
+// takes (or publishes) the cached mulligan of an unforced job with the same deal.
+inline std::string ForceMullKey(const std::string& spec) { return spec.empty() ? std::string() : "|fm=" + spec; }
 struct SideConfig
 {
     std::string name;                                  // "A" / "B" in the log
@@ -60,6 +64,15 @@ struct SideConfig
     // life, byte-identical). The rules' starting life total stays `starting_life`.
     int self_life = -1;
     int other_life = -1;
+    // FORCED MULLIGAN (manifest duel "a_force_mulligan" / "b_force_mulligan": the goldfish "force_mulligan" spec
+    // "<count>:<n1,n2,...>", parsed by GoldFishRunner.h ParseForcedMulliganSpec; docs/design/duel-idea-winprob.md 6.2).
+    // This side keeps at exactly `fm_count` mulligans and bottoms exactly `fm_bottom` (card numbers, in order), ignoring
+    // its keep and bottom policies: the generator of the learned keep model's paired counterfactuals ("0:" = keep the
+    // dealt 7). -1 = unset = the side's own policy, byte-identical (every existing manifest). The directive is cleared
+    // after the mulligan, so nothing later in the game reads it. A forced side's shared-mulligan key carries the spec
+    // (ForceMullKey), so it never shares a cached mulligan with an unforced job.
+    int fm_count = -1;
+    std::vector<int> fm_bottom;
     int game_index = -1;                               // this side's game index for SetupGame (-1 = the duel's)
     // SHARED MULLIGAN (L1, docs/design/duel-s1-results.md 4.2). Non-empty = this side's mulligan is a pure function of
     // this key (deck, profile, settings, arms, seed, game index, max_turns, work ceiling; RunDuel appends the forced
