@@ -3905,6 +3905,65 @@ int FovCandidateBound(const std::vector<std::vector<int>>& classes, int max_targ
     return 1 + n + k * (k - 1) / 2 + same;
 }
 
+// MTG_DUEL_FOV_VIAL0_MAJORITY (DuelChannel.h FovMajorityGate; idea-quality, set11 FIX-QUEUE #18 option (c)).
+namespace
+{
+thread_local const FovMajorityGate* t_fov_majority_gate = nullptr;
+}  // namespace
+
+const FovMajorityGate* FovMajorityGateActive() { return t_fov_majority_gate; }
+
+ScopedFovMajorityGate::ScopedFovMajorityGate(const GameState& s, bool on,
+                                             std::function<bool(const std::vector<int>&)> needs)
+    : saved_(t_fov_majority_gate), on_(on && static_cast<bool>(needs))
+{
+    if (!on_) { return; }
+    gate_.state = &s;
+    gate_.needs = std::move(needs);
+    t_fov_majority_gate = &gate_;
+}
+
+ScopedFovMajorityGate::~ScopedFovMajorityGate()
+{
+    if (on_) { t_fov_majority_gate = saved_; }
+}
+
+int FovDetsAtLeastPass(const std::vector<FovScore>& cand, const std::vector<FovScore>& pass, bool race_ties)
+{
+    const std::size_t n = std::min(cand.size(), pass.size());
+    int count = 0;
+    for (std::size_t d = 0; d < n; ++d)
+    {
+        const bool worse = race_ties ? cand[d].RaceLess(pass[d]) : cand[d] < pass[d];
+        if (!worse) { ++count; }
+    }
+    return count;
+}
+
+bool FovMajorityAllows(const std::vector<FovScore>& cand, const std::vector<FovScore>& pass, bool race_ties)
+{
+    if (cand.empty() || cand.size() != pass.size()) { return false; }
+    return 2 * FovDetsAtLeastPass(cand, pass, race_ties) > static_cast<int>(cand.size());
+}
+
+bool FovTargetsHoldZeroCounterVial(const GameState& s, const std::vector<int>& targets)
+{
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.charge_counters != 0 || p.card.m_name != "Aether Vial") { continue; }
+        if (std::find(targets.begin(), targets.end(), p.card.m_number) != targets.end()) { return true; }
+    }
+    return false;
+}
+
+bool DuelFovVial0MajorityOn()
+{
+    // A decision-rule change (the window's aggregate for a pitched 2-for-1 on a 0-counter Vial), the USER's call
+    // (FIX-QUEUE #18): DEFAULT OFF, =1 on.
+    static const bool env = EnvOn("MTG_DUEL_FOV_VIAL0_MAJORITY");
+    return env;
+}
+
 FovSearchResult SearchFovTargets(const GameState& s, const std::vector<std::vector<int>>& classes, int max_targets,
                                  bool unlimited, std::uint64_t seed,
                                  const std::function<int(GameState& probe, std::size_t cand, int det)>& cont,
@@ -3945,6 +4004,11 @@ FovSearchResult SearchFovTargets(const GameState& s, const std::vector<std::vect
     }
     std::vector<FovScore> sc(out.cands.size());
     std::vector<char> done(out.cands.size(), 0);
+    // MTG_DUEL_FOV_VIAL0_MAJORITY: the gate (DuelChannel.h FovMajorityGate), only for this window's own state; with it,
+    // every candidate's K determinisation scores are kept for the majority test at the pick.
+    const FovMajorityGate* const gate
+        = (FovMajorityGateActive() != nullptr && FovMajorityGateActive()->state == &s) ? FovMajorityGateActive() : nullptr;
+    std::vector<std::vector<FovScore>> per_det(gate != nullptr ? out.cands.size() : 0);
     // Per determinisation: the probes already scored and their scores (the identity fold compares like with like).
     struct Seen { int det; int resume; bool cast; std::uint64_t h; GameState st; FovScore f; };
     std::vector<Seen> seen;
@@ -3983,6 +4047,7 @@ FovSearchResult SearchFovTargets(const GameState& s, const std::vector<std::vect
                 f = score(probe, resume, cast, d);
                 seen[at].f = f;
             }
+            if (gate != nullptr) { per_det[i].push_back(f); }
             if (d == 0) { sc[i] = f; }
             else { sc[i].Add(f); }
         }
@@ -4010,7 +4075,15 @@ FovSearchResult SearchFovTargets(const GameState& s, const std::vector<std::vect
     out.best = 0;
     for (std::size_t i = 1; i < out.cands.size(); ++i)
     {
-        if (done[i] && sc[static_cast<std::size_t>(out.best)] < sc[i]) { out.best = static_cast<int>(i); }
+        if (!done[i]) { continue; }
+        // MTG_DUEL_FOV_VIAL0_MAJORITY: a gated candidate below pass in most determinisations is not eligible (its score
+        // is kept; pass is always eligible).
+        if (gate != nullptr && gate->needs(out.cands[i]) && !FovMajorityAllows(per_det[i], per_det[0], race_ties))
+        {
+            ++out.majority_dropped;
+            continue;
+        }
+        if (sc[static_cast<std::size_t>(out.best)] < sc[i]) { out.best = static_cast<int>(i); }
     }
     // RACE TIES: the best cast is the full order's best, so it also has the best race keys of every cast; when those
     // equal pass's, no cast improves the race and the tie keeps pass.
