@@ -60549,6 +60549,23 @@ std::vector<int> SnowProvider::CleanupDiscardCandidates(
     int accel_need  = (board_accel == 0) ? 2 : 1;   // "1-2 accelerants"
     int threat_need = 2;                            // "2 threats"
 
+    // Colour beats the land count (landcover): the accelerants, threats and draw we keep.
+    {
+        unsigned need = 0;
+        const auto want = [&](const std::vector<int>& v, int count)
+        {
+            for (int i : v)
+            {
+                if (count-- <= 0) { break; }
+                if (const CardDefinition* d = def_of(ap.hand[i])) { need |= landcover::Spell(*d); }
+            }
+        };
+        want(accel, accel_need); want(threats, threat_need); want(draw, n);
+        const int me = s.active_player_index;
+        land_need = std::max(land_need, landcover::First(lands, need, landcover::Board(s, me), [&](int i)
+        { const CardDefinition* d = def_of(ap.hand[i]); return d != nullptr ? landcover::HandLand(s, me, *d) : 0u; }));
+    }
+
     std::vector<char> keep(static_cast<std::size_t>(n), 0);
     std::vector<int>  taken_order;                  // acquisition order; reversed, it is the keep tail
     auto take = [&](int i)
@@ -60565,11 +60582,8 @@ std::vector<int> SnowProvider::CleanupDiscardCandidates(
     // "draw filling in whatever remains if any" (user), and "we might not fill it if we don't have
     // the space in hand". So draw has NO quota of its own -- it takes EVERY slot the three hard
     // buckets left, and none at all when they filled the limit between them, which on an empty board
-    // is exact: 3 land + 2 accelerants + 2 threats = 7.
-    if (land_need <= 0 && accel_need <= 0 && threat_need <= 0)
-    {
-        for (int i : draw) { if (!take(i)) { break; } }
-    }
+    // is exact: 3 land + 2 accelerants + 2 threats = 7. A bucket the hand cannot fill leaves its slots to draw too.
+    for (int i : draw) { if (!take(i)) { break; } }
 
     // ---- shed order: everything unkept, deadest first ---------------------------------------
     std::vector<int> shed;
