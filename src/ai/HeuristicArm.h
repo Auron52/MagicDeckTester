@@ -1268,6 +1268,9 @@ enum Slot : int
     NCK_ALIVE_LAMBDA,         // MTG_NCK_ALIVE_LAMBDA  s11fix-vote item 2 (a USER design decision): the vote's first key becomes wins + lambda x (no-win worlds alive after the forecast turn), lambda = MTG_NCK_ALIVE_LAMBDA_PM / 1000 (default 500); alive measured only for candidates that could overtake the leader under it. DEFAULT OFF
     NCK_ADAPT_PAIRED,         // MTG_NCK_ADAPT_PAIRED  idea-worlds B (docs/design/duel-idea-worlds.md; USER item 14 "when we can't come to a reliable consensus"): the adaptive futures' closeness test becomes the PAIRED discordant-world test (nck::HasContenderPaired: a rival whose posterior P(win rate >= the leader's), Beta from the worlds only one of them wins, is >= MTG_NCK_ADAPT_ALPHA_PCT, default 20 %) instead of the fixed MTG_NCK_ADAPT_MARGIN. Same trigger set at K = 8; a scale-aware stop at 12 / 16. DEFAULT OFF until its A/B
     DUEL_NC_UNSPENT,          // MTG_DUEL_NC_UNSPENT  idea-worlds A (docs/design/duel-idea-worlds.md; duel-nc.md 7.6 "if they had it they would have played it"): the keep-conditioned sampler down-weights a sampled hand holding an OLD sorcery-speed nonland card the player could have cast with the mana it left unspent at the end of its latest own turn (factor nckeep::UnspentFactor, calibrated per deck from self-play traces). DEFAULT OFF until its A/B
+    DUEL_PC_LAND_CANON,       // MTG_DUEL_PC_LAND_CANON  spd-prunefw (USER 2027-01-02 order canonicalisation; duel/PruneCategories.h): the land drop's WHICH-land sub-choice collapses to the canonical class picks (untapped pick, tapped pick, fetch pick, always-kept classes) unless a confounder reopens it; opponent land rules promote / demote a class boundary. Decks opt in (src/cards/data/duel_prune_optin.json). LOSSY: DEFAULT OFF until its A/B, a DPE check and the USER's agreement
+    DUEL_PC_TARGET_TWIN,      // MTG_DUEL_PC_TARGET_TWIN  spd-prunefw: field-identical target permanents (LegendCopiesInterchangeable) are one option. A SOUND fold candidate: DEFAULT OFF until its identity run (then ON by the sound-fold rule)
+    DUEL_PC_EARLY_LAND_TAGS,  // MTG_DUEL_PC_EARLY_LAND_TAGS  spd-prunefw: the early land-drop prune's punisher test reads the confounder table's tags (land-drop / hand / discard / search punishers; counter + empty hand) instead of the three-name list. Only read inside MTG_DUEL_EARLY_LAND (itself DEFAULT OFF). DEFAULT OFF
     COUNT
 };
 
@@ -2480,6 +2483,9 @@ inline const char* Name(int slot)
         "MTG_NCK_ALIVE_LAMBDA",
         "MTG_NCK_ADAPT_PAIRED",
         "MTG_DUEL_NC_UNSPENT",
+        "MTG_DUEL_PC_LAND_CANON",
+        "MTG_DUEL_PC_TARGET_TWIN",
+        "MTG_DUEL_PC_EARLY_LAND_TAGS",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

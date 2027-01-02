@@ -199,6 +199,9 @@ add_library(mtg-core STATIC
     src/ai/duel/EnchantedEveningDuel.cpp
     src/ai/duel/EeHandEval.cpp
     src/ai/duel/CardRoles.cpp
+    src/ai/duel/Confounders.cpp       # spd-prunefw: the shared confounder table + context
+    src/ai/duel/PruneGate.cpp         # spd-prunefw: the prune gate, census, deck opt-in
+    src/ai/duel/PruneCategories.cpp   # spd-prunefw: LAND_CANON / TARGET_TWIN / EARLY_LAND_TAGS
     src/ai/duel/BucketKeep.cpp
     src/ai/duel/EquipmentDuel.cpp
     src/ai/duel/ExtraTurnsDuel.cpp
@@ -530,6 +533,7 @@ add_executable(mtg-test
     test/unit/test_s7fix_v12.cpp
     test/unit/test_s8fix_block.cpp
     test/unit/test_duel_prunes.cpp
+    test/unit/test_duel_prunegate.cpp   # spd-prunefw: the shared prune layer
     test/unit/test_s8fix_leaf.cpp
     test/unit/test_s8fix_wave.cpp
     test/unit/test_s8fix_cyc.cpp
