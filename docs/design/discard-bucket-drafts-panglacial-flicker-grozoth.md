@@ -433,6 +433,32 @@ yet). It replaces keep lines 4, 7, 8, 11 and 16 and the creature rows of the she
     24. Tooth and Nail
     25. Amulet of Vigor
     26. Sol Ring
+* **THE CURRENT BUCKETS (supersede every keep-line list above; USER 2027-01-02, verbatim):** *"Honestly we should value the second
+  amulet pretty high as well. We need that more than extra lands beyond bounce + regular. Honestly, this is one of the few
+  decks where a card is better for acceleration than Sol Ring. I would take the Amulet and even multiples above that."* The
+  USER called the bucket list before this change "reasonable". One card each, filled from the top, our battlefield first:
+    1. One regular (non-bounce) land
+    2. One bounce land (else a second regular land; with only one land in hand, Ancient Stirrings)
+    3. First Amulet of Vigor (else Trinket Mage)
+    4. Second Amulet
+    5. Third Amulet
+    6. Fourth Amulet
+    7. Sol Ring
+    8. Tooth and Nail
+    9. Myojin of Life's Web (cleanup discard only)
+    10. Third land, a regular one if possible
+    11. Best ramp card by Amulets x land drops (Fastbond, Azusa, Exploration, Trinket Mage)
+    12. Next best ramp card
+    13. Fourth land, a bounce land if possible
+    14. Best big creature (Grozoth when 9 then 9, or 18, is projected; else Terastodon, Grozoth, Void Winnower, Apex Altisaur)
+    15. Next best ramp card
+    16. Fifth land
+    17. Ancient Stirrings
+    18. Mana Reflection
+    19. Second big creature, not a second Grozoth
+    20. Next best ramp card
+  In both shed orders Sol Ring and Amulet of Vigor swap: Sol Ring is second to last, Amulet of Vigor last. Check when building
+  that Trinket Mage's search prefers an Amulet to Sol Ring, or is searched.
 * **Check after the lock is built:** how often this line really locks. Iona covers one colour and Winnower the even costs, so some
   opposing hands still hold a castable card, and in 2HG both opponents must be locked.
 
