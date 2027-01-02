@@ -5473,9 +5473,15 @@ public:
     //     directly above, Master if no Squee). HOW MANY stays searched.
     bool DiscardBucketPick(const GameState& s, int controller, int n, const std::vector<int>& excluded,
                            const std::vector<std::string>& must, std::vector<int>& bottom_first) const override;
-    // NOT opted in to bucket bottoming (HasCleanupDiscardPolicy stays false): these buckets shed FIRST the cards the deck
-    // wants in its graveyard (recurring creatures, flashback). A London bottom puts them in the library instead, so the
-    // discard order does not transfer; Recursion needs its own bottom rule (USER-owned).
+    // These buckets shed FIRST the cards the deck wants in its graveyard (recurring creatures, flashback). A London
+    // bottom puts them in the library instead, so the discard order does not transfer and HasCleanupDiscardPolicy stays
+    // false. THE BOTTOM ORDER (DiscardKeepLines.cpp, docs/design/bottom-order-recursion.md) is its own rule, read
+    // by the London bottom only: MTG_RECURSION_BUCKET_BOTTOM, DEFAULT ON (the USER's order, 2027-01-02).
+    static bool BucketBottomOn();
+    static const std::vector<std::string>& BottomShedNames();        // first to go first; every mainboard card once
+    static std::vector<int> BottomShedOrder(const GameState& s);     // hand indices, first to go first
+    bool ShipsBucketBottoming(const GameState&) const override;
+    std::vector<int> LondonBottomCandidates(const GameState& pre, const std::vector<std::string>* required_pieces) const override;
     std::vector<int> CleanupDiscardCandidates(const GameState& s, const std::vector<std::string>* required_pieces) const override;
     std::vector<int> CleanupDiscardShedOrder(const GameState& s, const std::vector<std::string>* required_pieces) const override;
     std::vector<int> GraveyardArrangement(const GameState& s, const std::vector<Card>& gy, std::size_t start) const override;

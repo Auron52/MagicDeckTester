@@ -1124,3 +1124,124 @@ bool CoinFlipProvider::ShipsBucketBottoming(const GameState&) const
     static const bool on = EnvOn("MTG_COIN_BUCKET_BOTTOM", true);   // DEFAULT ON; =0 trial games
     return heurarm::Flag(heurarm::COIN_BUCKET_BOTTOM, on) && BucketsV2On() && !HumanPlayActive() && !DecisionUnpruned();
 }
+
+// ---- Recursion: the London bottom only -------------------------------------------------------------------------------
+// The USER's order of 2027-01-02, by three buckets: recurring, land and draw/discard. Spec, rulings and measurements:
+// docs/design/bottom-order-recursion.md. MTG_RECURSION_BUCKET_BOTTOM, default ON.
+// "this should only apply for bottoming not for discard where we do want to discard our recurring creatures": the deck's
+// DISCARD buckets throw Squee, Krovikan Horror and Master of Death first because the graveyard gives them back, and a bottomed
+// card is gone. In game every discard still follows those buckets.
+
+const std::vector<std::string>& RecursionProvider::BottomShedNames()
+{
+    static const std::vector<std::string> names = {
+        "Ivory Tower", "Firestorm", "Reliquary Tower", "Conflagrate", "Cavalier of Flame", "Collective Defiance",
+        "Krovikan Horror", "Rakdos Carnarium", "Dragonskull Summit", "Fateful Showdown", "Mountain", "Steam Vents",
+        "Blood Crypt", "Arid Mesa", "Bloodstained Mire", "Cathartic Reunion", "Buried Alive", "Master of Death",
+        "Squee, Goblin Nabob", "Faithless Looting", "Sol Ring" };
+    return names;
+}
+
+std::vector<int> RecursionProvider::BottomShedOrder(const GameState& s)
+{
+    static const std::vector<InternedName> order = Intern(BottomShedNames());
+    static const InternedName kCarnarium("Rakdos Carnarium"), kReliquary("Reliquary Tower"), kSolRing("Sol Ring");
+    static const InternedName kBuried("Buried Alive"), kHorror("Krovikan Horror"), kSquee("Squee, Goblin Nabob");
+    static const InternedName kMaster("Master of Death"), kLooting("Faithless Looting"), kReunion("Cathartic Reunion");
+    static const std::vector<InternedName> wheels = Intern({ "Fateful Showdown", "Collective Defiance", "Cavalier of Flame" });
+    // Every land but Reliquary Tower makes red, a fetchland by finding it. These do not find or make black.
+    static const std::vector<InternedName> no_black = Intern({ "Mountain", "Steam Vents", "Reliquary Tower" });
+    static const std::vector<InternedName> single_lands = Intern({ "Reliquary Tower", "Steam Vents", "Dragonskull Summit", "Blood Crypt",
+                                                                          "Mountain", "Arid Mesa", "Bloodstained Mire" });   // worst first
+    const auto in = [](const std::vector<InternedName>& v, const InternedName& n)
+    { return std::find(v.begin(), v.end(), n) != v.end(); };
+
+    KeepLines k(s, order, {});
+    const std::size_t n = k.Cards().size();
+    const auto take = [&](const InternedName& name) { return k.TakeNamed(name) >= 0; };
+    int  plain = 0, red_lands = 0, recurring = 0;       // in hand; plain = a land other than Rakdos Carnarium
+    bool ring = false;
+    for (std::size_t i = 0; i < n; ++i)
+    {
+        const InternedName& c = k.NameOf(i);
+        ring |= c == kSolRing;
+        recurring += c == kSquee || c == kMaster || c == kHorror ? 1 : 0;
+        if (k.Cards()[i].land && c != kCarnarium) { ++plain; red_lands += c != kReliquary ? 1 : 0; }
+    }
+
+    // LANDS. Never Rakdos Carnarium first (it returns a land); it counts two. Reliquary Tower only to reach two mana or for the
+    // fifth and sixth, and before a red source only when the hand has no red land. From the second land on a black source comes
+    // first while we have none (Buried Alive is the only black card we cast), then Carnarium once two lands are kept.
+    int  lands = 0, mana = 0;
+    bool red = false, black = false;
+    const auto lands_to = [&](int want, bool tower)
+    {
+        while (mana < want)
+        {
+            const int i = k.Take([&](std::size_t c)
+                {
+                    const InternedName& name = k.NameOf(c);
+                    if (!k.Cards()[c].land) { return false; }
+                    if (name == kCarnarium) { return lands > 0; }
+                    return name != kReliquary || (tower && (red || (lands == 0 && red_lands == 0)));
+                },
+                [&](std::size_t c)
+                {
+                    const InternedName& name = k.NameOf(c);
+                    const int need = lands > 0 && !black && !in(no_black, name) ? 10 : 0;
+                    if (name == kCarnarium) { return need + (lands >= 2 ? 8 : 0); }
+                    return need + static_cast<int>(std::find(single_lands.begin(), single_lands.end(), name) - single_lands.begin());
+                });
+            if (i < 0) { return; }
+            const InternedName& name = k.NameOf(static_cast<std::size_t>(i));
+            ++lands;
+            mana += name == kCarnarium ? 2 : 1;
+            red |= name != kReliquary;
+            black |= !in(no_black, name);
+        }
+    };
+
+    // RECURRING. "For Recurring 2 Krovikan is totally fine if we already have a Squee or such. It is probably better than Master of
+    // Death particularly in that case."
+    bool cover = false;                                 // a Squee or Master of Death is kept: it goes on top of a Horror
+    const auto creature = [&]()
+    {
+        if (take(kSquee)) { cover = true; return; }
+        if (cover && take(kHorror)) { return; }
+        if (take(kMaster)) { cover = true; return; }
+        take(kHorror);
+    };
+    // DRAW / DISCARD. Cathartic Reunion first when it can be cast on turn two ("If we have 2 lands that can cast it on turn 2 I would
+    // keep it first."): two lands, or one and Sol Ring, one of them red. Carnarium is not one of the two: on turn two it enters
+    // tapped and takes the first land back ("If we have one mountain and a bounceland I would keep looting.").
+    const bool on_curve = red_lands > 0 && (plain >= 2 || ring);
+    const auto small_draw = [&]() { return on_curve ? take(kReunion) || take(kLooting) : take(kLooting) || take(kReunion); };
+    const auto whole_hand = [&]() { return take(wheels[0]) || take(wheels[1]) || take(wheels[2]); };
+
+    lands_to(1, false); lands_to(1, true);              // "holding Buried Alive and Reunion with no lands seems pretty weak"
+    if (!small_draw()) { whole_hand(); }
+    // "Technically Buried Alive takes a recurring spot in the starting hand." Not with four recurring creatures in hand.
+    if (recurring >= 4 || !take(kBuried)) { creature(); }
+    if (take(kSolRing)) { mana += 2; }
+    lands_to(2, false); lands_to(2, true);
+    lands_to(3, false);                                 // "We should definitely not prioritize all 4 lands over other effects."
+    creature();
+    if (!whole_hand()) { small_draw(); }
+    lands_to(4, false);
+    lands_to(6, true);
+    return k.Shed();
+}
+
+bool RecursionProvider::BucketBottomOn()
+{
+    static const bool on = EnvOn("MTG_RECURSION_BUCKET_BOTTOM", true);   // DEFAULT ON: the USER's order, 2027-01-02
+    return heurarm::Flag(heurarm::RECURSION_BUCKET_BOTTOM, on);
+}
+bool RecursionProvider::ShipsBucketBottoming(const GameState&) const
+{ return BucketBottomOn() && !HumanPlayActive() && !DecisionUnpruned(); }
+std::vector<int> RecursionProvider::LondonBottomCandidates(
+    const GameState& pre, const std::vector<std::string>* required_pieces) const
+{
+    if (!ShipsBucketBottoming(pre)) { return {}; }
+    return OneShed(pre, required_pieces, BottomShedOrder(pre));
+}
