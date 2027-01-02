@@ -171,6 +171,9 @@ void ReaperActiveOptions(const GameState& active, const duelhook::PrioritySite& 
 // a deck class that overrides the menu, as CounterMenu is).
 unsigned OffTurnWindows(const GameState& own);
 void OffTurnMenu(const duelresp::MenuCtx& c, const std::vector<int>& unusable, std::vector<duelresp::Option>& out);
+// WK-C3 (OffTurnResponses.inc; docs/design/duel-stage2-wknights.md): the test seam of MTG_DUEL_OFFTURN_EXILE_REMOVAL
+// (Swords to Plowshares / Unexpectedly Absent on the other side's turn): -1 = the env value, 0 / 1 = forced.
+namespace offturn { extern int t_force_offturn_exile; }
 // THE ACTIVE SIDE'S FADE-EXILE ANSWER TO BLOCKS (USER 2026-12-24: "With the combo active we should be attacking with at
 // least Parallax Wave every turn."; ai/Blocking.h "THE ATTACKER'S OWN ANSWER TO BLOCKS"). At the same after-blockers
 // site, the active side's "remove a fade counter: exile target creature" sources (Parallax Wave) may exile blockers
