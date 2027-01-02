@@ -21595,7 +21595,16 @@ std::vector<int> SoldiersProvider::CleanupDiscardCandidates(
     // Lands: worst first; the land quota keeps the BEST (4 - board) of them.
     std::stable_sort(lands.begin(), lands.end(), [&](int a, int b)
     { return land_keep_score(def_of(ap.hand[a])) < land_keep_score(def_of(ap.hand[b])); });
-    const int land_quota = std::max(0, 4 - board_lands);
+    int colour_lands = 0;   // colour beats the land count (landcover)
+    {
+        unsigned need = 0;
+        for (int i : threats) { if (def_of(ap.hand[i]) != nullptr) { need |= landcover::Spell(*def_of(ap.hand[i])); } }
+        std::reverse(lands.begin(), lands.end());   // best first
+        colour_lands = landcover::First(lands, need, landcover::Board(s, s.active_player_index), [&](int i)
+        { return def_of(ap.hand[i]) != nullptr ? landcover::HandLand(s, s.active_player_index, *def_of(ap.hand[i])) : 0u; });
+        std::reverse(lands.begin(), lands.end());
+    }
+    const int land_quota = std::max(colour_lands, 4 - board_lands);
     const int land_excess = std::max(0, static_cast<int>(lands.size()) - land_quota);
 
     // Threats: most expendable first -- uncastable-next-turn, then lower value, then higher MV.
