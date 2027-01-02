@@ -476,6 +476,35 @@ the first place to look. Owed to the deck agents (spd-pruneaggro for Stompy) or 
 **Finding:** apart from the land drop, the "order doesn't matter" classes are already folded or exempt at vote level. The
 remaining branching is in what to cast, whether to hold, and targets.
 
+### 6.5 FETCH_CRACK_CANON (design only; handed over by spd-prunecyc as its D1)
+
+**Evidence** (spd-prunecyc, `docs/design/duel-spd-prunecyc.md` on `wip/spd-prunecyc`, D1). In AB__*__Stompy__Cyclone__01
+seq 133, two lines appear as separate top lines with the same value:
+- `Seething Song + Ulamog + Scalding Tarn`
+- `Scalding Tarn + Seething Song + Ulamog`
+
+The set-11 axis table shows this as part of "fetch target / crack timing" (1% single / 12% any), not as cast order, because
+the crack is not a cast.
+
+**Rule.** Within a plan that cracks a fetch this turn, the crack goes immediately before the first action that reads the
+library or spends the fetched land's mana. If no action does, it goes LAST. spd-prunecyc proposed "first"; I recommend
+"last", because it matches the USER's "crack as late as possible" ruling and keeps the crack available in response
+(Q8).
+
+**Confounders:**
+- a known library top (`Library::KnownAt(0)`, after a Ponder or Brainstorm keep), where the shuffle is itself a decision;
+- a Brainstorm in hand (crack after it, to shuffle the put-backs away);
+- an own landfall payoff (Searing Blaze, the Crabs), reusing the `landfall` self tag;
+- an opposing shuffle or search punisher. This reuses the `search_punish` tag: Cosi's Trickster, Archive Trap.
+
+**Soundness.** Information-set equivalence: the two orders differ only in the hidden library order, so only clairvoyant lines
+are lost (USER 10-13: clairvoyant wins are not regressions). That makes it a fold candidate: default ON after an identity
+check on non-clairvoyant repros, with the census recording every case where a confounder kept both orders.
+
+**Where.** It is a plan-sequence fold, not a menu restriction, so it sits where plans are deduplicated (TurnSolver / NcK
+plan keys), with a provider hook for the confounder test. It cannot go through `LandPlayOffered`. Not built here. It needs
+the owner of the plan-key code, and the census API (`duelprune::Decide` with `reorder_only`) is ready for its records.
+
 ---
 
 ## 7. Validation plan, and how each prune goes to the USER
@@ -611,3 +640,8 @@ when a deck with bouncelands enters the duel set.
 **Q7. Severity use.** Every rule carries tempo / value / game, but no code reads it. An option is to let `game` severity
 always reopen instead of demote. **Recommend:** no. Demote is the human rule, and the census will show whether game-severity
 cases need more.
+
+**Q8. Where a fetch crack goes when no action in the plan needs it (FETCH_CRACK_CANON, section 6.5).** The fold keeps ONE
+position for a crack that nothing in the plan reads. spd-prunecyc proposed first; the alternative is last.
+**Recommend:** last. It matches your "crack as late as possible" ruling and keeps the crack available in response
+(Blood Sun). The fold is not built yet, so this only matters once someone builds it.
