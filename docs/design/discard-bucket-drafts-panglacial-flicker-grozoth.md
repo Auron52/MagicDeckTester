@@ -389,6 +389,10 @@ yet). It replaces keep lines 4, 7, 8, 11 and 16 and the creature rows of the she
   shed order the first Grozoth moves from row 5 to between Void Winnower and Terastodon. A second Grozoth still goes early.
 * **The one-copy nine-drops stay in the library when Grozoth is the plan:** he finds them, so a held Iona or Altisaur is not
   needed for it. They matter in hand for Tooth and Nail without entwine, or for a Myojin already held.
+* **18 mana in one turn is the best case (USER 2027-01-02, verbatim):** *"(and it is even better if done with 18 mana, because we
+  can potentially land the lock immediately)"*. Grozoth, Myojin and the whole package land in one turn, the opponent never gets
+  an unlocked turn, and the attack counts in that same round. Add a scenario for each: 18 mana in one turn must lock and win
+  that round; 9 then 9 must lock and win in Myojin's round.
 * **Check after the lock is built:** how often this line really locks. Iona covers one colour and Winnower the even costs, so some
   opposing hands still hold a castable card, and in 2HG both opponents must be locked.
 
