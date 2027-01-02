@@ -577,6 +577,7 @@ add_executable(mtg-test
     test/unit/test_s12fix_manaland.cpp  # s12fix-manaland: the early land-drop prune counts standing MANA; per-deck thresholds
     test/unit/test_idea_nck.cpp  # idea-nck: NC-K stage-2 reuse (dig-twin cell fold census, round proposer own value)
     test/unit/test_s12fix_cyc.cpp  # s12fix-cyc: bound leader never a dropping candidate, defender Force at a replaced cycle, surplus-Cyclone Remand predicate
+    test/unit/test_s12fix_vote3.cpp  # s12fix-vote3: the sound bound vs the idle yield / levers (#37), the seed re-solve kept under nc_redraw (#38)
     test/unit/test_s11fix_cyc.cpp   # s11fix-cyc: cycle-walk cast-trigger key fold, walk life not saveable
     test/unit/test_s11fix_sb.cpp  # s11fix-sb: expiring staged spell not spare; Stompy/Burn set11 items
     test/unit/test_s11fix_fcast.cpp  # s11fix-fcast: the forecast side's end-step window (menu half)

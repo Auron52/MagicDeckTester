@@ -13,6 +13,7 @@
 //     its root plan's key (the same root would be re-picked); failing again with no progress while that key is already
 //     excluded ends the re-solves (the fallback search, which reads no root filter, re-picked it). Each request
 //     therefore follows progress on the real board or excludes one more root plan, so the loop terminates.
+#include "../core/EnvFlags.h"
 #include "../core/GameState.h"
 
 #include <algorithm>
@@ -90,5 +91,41 @@ inline bool PhaseReentryRepeats(bool bp_requested, bool other_requested, int new
                                 std::uint64_t stamp_before, std::uint64_t stamp_after)
 {
     return bp_requested && !other_requested && new_unknown_draws == 0 && !human && stamp_before == stamp_after;
+}
+// THE SEED RE-SOLVE SURVIVES THE NC DRAW COUNT (s12fix-vote3, set11 FIX-QUEUE #38; MTG_NC_SEED_RESOLVE_KEEP, DEFAULT ON, =0
+// the old loss; a completeness fix). GameEngine::MainPhase decides after every pass whether to re-enter the phase. On a
+// non-clairvoyant side (nc_redraw) the pass's own request -- TakeTurn's return -- is OVERWRITTEN by "did the pass draw an
+// unknown card", and the window, drop and breakpoint re-solves are then re-asserted. The SEED re-solve (E7: a pass that
+// realised a searched cycle seed stops right after it and asks for a fresh search on the post-cycle board,
+// AIEngine::SeedReSolveRequested) was not, so it was lost whenever the cycled card was already KNOWN when the pass decided
+// (MTG_NC_REDRAW_SEEN): AB__CH__Cyclone__MBurn__00 r2 seq 21-26 -- Ponder kept {Seething Song, Mountain, Island} on top and
+// drew the Song; the breakpoint re-search then cycled Street Wraith, which drew the (seen) Mountain; zero unknown draws, so
+// the phase ended with no search, no land drop on one land, and Ponder discarded at cleanup. This is the whole post-pass
+// decision, so both of MainPhase's call sites share it. `new_unknown_draws`: the pass's unknown draws as the caller counts
+// them (a human's main phase excludes the draws it has seen). Pure; unit-tested (test_s12fix_vote3.cpp).
+inline bool NcSeedResolveKeepOn()
+{
+    static const bool on = EnvOn("MTG_NC_SEED_RESOLVE_KEEP", true);
+    return on;
+}
+struct ReentryAfterPass
+{
+    bool nc_redraw = false;      // a non-clairvoyant side: the pass's return is replaced by its unknown-draw count
+    bool take_turn = false;      // AIEngine::TakeTurn's return for the pass
+    int new_unknown_draws = 0;
+    bool turn_over = false;      // duelhook::TurnOver(): a window ended the game
+    bool window = false;         // AIEngine::WindowReSolveRequested
+    bool drop = false;           // AIEngine::DropReSolveRequested
+    bool bp = false;             // AIEngine::BpReSolveRequested
+    bool seed = false;           // AIEngine::SeedReSolveRequested
+};
+inline bool PhaseReentryWanted(const ReentryAfterPass& in, bool seed_keep)
+{
+    bool may = in.take_turn;
+    if (in.nc_redraw) { may = in.new_unknown_draws > 0; }
+    if (in.turn_over) { return may; }
+    if (in.window || in.drop || in.bp) { may = true; }
+    if (seed_keep && in.seed) { may = true; }
+    return may;
 }
 }  // namespace execdrop

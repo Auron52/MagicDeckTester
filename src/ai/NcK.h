@@ -1642,6 +1642,95 @@ inline void KeepClean(std::vector<char>& keep, const std::vector<char>& drops)
     if (!clean) { return; }
     for (std::size_t i = 0; i < keep.size() && i < drops.size(); ++i) { if (drops[i] != 0) { keep[i] = 0; } }
 }
+// THE SOUND BOUND AGAINST THE STEPS AFTER IT (s12fix-vote3, set11 FIX-QUEUE #37; logs/duel/s12fix-vote3.md). The bound
+// (CannotBeat) drops a candidate whose best case is strictly worse than the leader on (1) samples won and (2) summed win
+// turn. That is sound only if nothing after the bound can (a) remove the leader -- DroppingFilter did, the dropping-leader
+// half is s12fix-cyc's LeadEligible above (#19 / #37 are the same shape) -- or (b) play a candidate that is worse than the
+// leader on (1)(2). Two later steps do (b):
+//   * THE IDLE YIELD (IdleRival, MTG_NCK_IDLE_YIELDS, DEFAULT ON): when Pick chose the idle pass or a land-only plan, a
+//     rival that wins EXACTLY as many worlds is played instead, whatever its summed win turn, and the land-first key
+//     (MTG_NCK_IDLE_LAND_FIRST) ranks a rival that makes the drop before a better-summed one that does not. A candidate the
+//     bound cut on the summed key ALONE (SumOnlyCut: its best case ties the leader on worlds won) can be exactly that
+//     rival -- e.g. `land=Mountain + Curator` cut against the land-only `land=Mountain`, the yield's own extension.
+//     Fix (MTG_NCK_BOUND_YIELD_READMIT, DEFAULT ON): after every score and re-score, when a candidate the aggregate keeps
+//     with the TOP worlds-won count can lead the yield (IdleLeadAtTop), each sum-only-cut candidate whose leader had that
+//     count and that may be a rival (YieldReadmitSet) is re-admitted: its remaining cells are scored and it joins the
+//     aggregate like any candidate. It cannot become Pick's choice (the cut-time leader, still in the aggregate, beats it
+//     on (1)(2)); it can only be the yield's rival, which is what it was denied. Cost: only when an idle candidate ties
+//     the top on worlds won AND such a cut happened.
+//   * A FIRST KEY OTHER THAN (1)(2) under a DEFAULT-OFF lever: MTG_NCK_ALIVE_LAMBDA (wins + lambda x alive) and
+//     MTG_NCK_LIFE_TWIN_POOL (a cheaper twin takes its pricier twin's better values). Under either the bound's value cuts
+//     are unsound; MTG_NCK_BOUND_LEVER_GUARD (DEFAULT ON) keeps only the absent cut there (BoundValueCutsAllowed). Inert at
+//     the defaults (both levers OFF).
+// NOT covered, and not the same shape (a re-pricing, not a filter): MTG_NCK_RESCORE_NW re-scores a kept candidate's
+// deciding no-win cells at a larger budget; a bound-cut candidate's known no-wins are never re-priced. See the record.
+inline bool BoundYieldReadmitOn()
+{
+    static const bool on = EnvOn("MTG_NCK_BOUND_YIELD_READMIT", true);
+    return on;
+}
+inline bool BoundLeverGuardOn()
+{
+    static const bool on = EnvOn("MTG_NCK_BOUND_LEVER_GUARD", true);
+    return on;
+}
+// May the bound cut on values (not only on absence)? `guard_on` = BoundLeverGuardOn(); the two levers' own flags.
+inline bool BoundValueCutsAllowed(bool guard_on, bool alive_lambda_on, bool twin_pool_on)
+{
+    return !guard_on || (!alive_lambda_on && !twin_pool_on);
+}
+// The bound cut `vals` against `lead` on the summed win turn ALONE: playable on every known sample, and its best case
+// (BestCase) ties the leader on samples won. False for an absent cut and for a cut on samples won. Pure.
+inline bool SumOnlyCut(const Agg& lead, const std::vector<int>& vals, const std::vector<char>& known, int now, int max_turns)
+{
+    constexpr double eps = 1e-9;
+    for (std::size_t k = 0; k < vals.size() && k < known.size(); ++k)
+    {
+        if (known[k] != 0 && vals[k] < 0) { return false; }
+    }
+    const Agg b = BestCase(vals, known, now, max_turns);
+    return std::abs(lead.wins - b.wins) <= eps && lead.sum < b.sum - eps;
+}
+// The top worlds-won count among the candidates the aggregate keeps (`keep[c]` != 0) -- Pick's choice has it -- in
+// `*wmax_out` (0 when none), and whether a kept candidate that can LEAD the idle yield (`idle[c]` != 0: the idle pass, or
+// a land-only plan under MTG_NCK_IDLE_LANDONLY) has it. Only then can the yield run at all. Pure.
+inline bool IdleLeadAtTop(const std::vector<std::vector<int>>& values, const std::vector<char>& keep,
+                          const std::vector<char>& idle, int max_turns, double* wmax_out)
+{
+    constexpr double eps = 1e-9;
+    double wmax = -1.0;
+    for (std::size_t c = 0; c < values.size() && c < keep.size(); ++c)
+    {
+        if (keep[c] != 0) { wmax = std::max(wmax, Aggregate(values[c], max_turns).wins); }
+    }
+    if (wmax_out != nullptr) { *wmax_out = std::max(0.0, wmax); }
+    if (wmax < 0.0) { return false; }
+    for (std::size_t c = 0; c < values.size() && c < keep.size() && c < idle.size(); ++c)
+    {
+        if (keep[c] != 0 && idle[c] != 0 && std::abs(Aggregate(values[c], max_turns).wins - wmax) <= eps) { return true; }
+    }
+    return false;
+}
+// The candidates to re-admit (ascending): still bounded (`bounded[c]` != 0), cut on the summed key alone (`sum_cut[c]`)
+// against a leader with `cut_wins[c]` == `wmax` worlds won (a candidate cut against a leader below the top can never tie
+// the top), and possibly a yield rival (`may_rival[c]`: not the idle pass; in a first main with a searched main 2 only a
+// land-only plan, the yield's `excl`). Empty unless `idle_lead_possible` (IdleLeadAtTop). Pure.
+inline std::vector<std::size_t> YieldReadmitSet(const std::vector<char>& bounded, const std::vector<char>& sum_cut,
+                                                const std::vector<double>& cut_wins, double wmax, bool idle_lead_possible,
+                                                const std::vector<char>& may_rival)
+{
+    constexpr double eps = 1e-9;
+    std::vector<std::size_t> out;
+    if (!idle_lead_possible) { return out; }
+    for (std::size_t c = 0; c < bounded.size(); ++c)
+    {
+        if (bounded[c] == 0 || c >= sum_cut.size() || sum_cut[c] == 0 || c >= cut_wins.size()) { continue; }
+        if (std::abs(cut_wins[c] - wmax) > eps) { continue; }
+        if (c >= may_rival.size() || may_rival[c] == 0) { continue; }
+        out.push_back(c);
+    }
+    return out;
+}
 // Life spent for nothing by a root plan: its apply cost our life (`life_lost` > 0: a fetch, a paid shock, Street Wraith)
 // and did nothing with it -- no spell cast (`casts_made` == 0) and no declared action besides casts, the land and fetch
 // cracks (`other_actions` == 0). `casts_made` < 0 = not measured: never wasted (the old order).
