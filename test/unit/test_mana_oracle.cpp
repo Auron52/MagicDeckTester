@@ -2183,6 +2183,25 @@ TEST_CASE("line payer: Lotus Bloom is cracked early when its three mana pay two 
     CHECK(s.players[0].hand.empty());
 }
 
+TEST_CASE("Lotus Bloom: a real decision that cannot tell the two apart suspends it, and the hold stays on the menu (Wild Pair)")
+{
+    EnsureOracleCards();
+    // Seed 20280408 gi407 (2HG): turn 1's suspend tied with holding the card, the hold was played, and the kill came a turn later.
+    static const WildPairProvider prov;
+    GameState s = Board({});
+    s.m_provider = &prov;
+    s.turn_number = 1;
+    s.players[0].life = s.players[1].life = 20;
+    Hand(s, { "Lotus Bloom", "Hickory Woodlot", "Wild Pair" });
+    SetLibrary(s, std::vector<std::string>(12, "Hickory Woodlot"));
+    const auto suspends = [](const TurnSolver::Plan& p)
+    { return std::any_of(p.actions.begin(), p.actions.end(), [](const Action& a) { return a.kind == Action::Kind::Suspend; }); };
+    bool hold = false;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, /*is_pre_combat=*/true)) { hold |= !suspends(p); }
+    CHECK(hold);
+    CHECK(suspends(TurnSolver::SolveWithLookahead(s, /*is_pre_combat=*/true, /*depth=*/2, /*max_turns=*/8)));
+}
+
 TEST_CASE("payment: Gemstone Mine never pays for free while charge counters are being spared (Wild Pair)")
 {
     EnsureOracleCards();
