@@ -208,7 +208,7 @@ would pay for MBurn.
 
 ### 3b. A staged-card repeat-vote loop: ~900 s in set11 (FIXED in int13k; verify)
 
-`build/scratch/idea-mburn/dupvotes.py` scans every set11 `*_duel.json` for steps whose `why` holds several NC-K votes, and
+`logs/duel/idea-mburn/dupvotes.py` scans every set11 `*_duel.json` for steps whose `why` holds several NC-K votes, and
 counts byte-identical repeats. It finds exactly four steps, **all MBurn END_TURN steps with Light Up the Stage cards
 staged**:
 
@@ -233,7 +233,7 @@ Set11 has none, as expected, since it predates the fix.
 ### 3c. Attributing "EE's own search vs MBurn +1,737 s" (cost-ledger 3b)
 
 Sum of EE's (cpu - dev) over the four paired games (S8 on int12 vs R13 on int13c, same deals):
-`build/scratch/idea-mburn/turns.py`.
+`logs/duel/idea-mburn/turns.py`.
 
 | game | EE side | set8 → set9 own CPU | first play divergence |
 |---|---|---|---|
