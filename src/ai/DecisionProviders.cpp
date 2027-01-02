@@ -38181,6 +38181,17 @@ WallsShedPlan WallsBuildShedPlan(const GameState& s)
     plan.prot.assign(static_cast<std::size_t>(n), 0);
     std::vector<const CardDefinition*> def(static_cast<std::size_t>(n), nullptr);
     for (int i = 0; i < n; ++i) { def[static_cast<std::size_t>(i)] = CardDatabase::Instance().LookupCached(hand[static_cast<std::size_t>(i)]); }
+    // A hand land's W/U/G: a fetchland has those of the lands it can still find.
+    std::vector<unsigned> hand_colours(static_cast<std::size_t>(n), 0u);
+    for (int i = 0; i < n; ++i)
+    {
+        const CardDefinition* d = def[static_cast<std::size_t>(i)];
+        if (d != nullptr && d->card.IsLand())
+        {
+            hand_colours[static_cast<std::size_t>(i)] = landcover::HandColours(s, me, *d)
+                & (WallsColourBit(Color::White) | WallsColourBit(Color::Blue) | WallsColourBit(Color::Green));
+        }
+    }
 
     // ---- the board, next turn ----------------------------------------------------------------------------------
     bool formation_bf = false, arcades_bf = false, tree_seen = false;
@@ -38237,8 +38248,9 @@ WallsShedPlan WallsBuildShedPlan(const GameState& s)
         else if (d->card.IsLand() && !d->card.IsCreature())
         {
             r = kLand;
-            if (!d->params.produces.empty() && !d->params.enters_tapped) { land_in_hand = true; }
-            hand_land_colours |= WallsSourceColours(*d);
+            const unsigned lc = hand_colours[static_cast<std::size_t>(i)];
+            if ((!d->params.produces.empty() || lc != 0) && !d->params.enters_tapped) { land_in_hand = true; }
+            hand_land_colours |= lc;
         }
         else if (d->tmpl == CardTemplate::ManaDork && !WallsIsBattlement(d)) { r = kDork; }
         else { r = kThreat; }
@@ -38353,13 +38365,13 @@ WallsShedPlan WallsBuildShedPlan(const GameState& s)
         for (int i = 0; i < n; ++i)
         {
             if (role[static_cast<std::size_t>(i)] != kLand || used[static_cast<std::size_t>(i)]) { continue; }
-            const int b = std::popcount(WallsSourceColours(*def[static_cast<std::size_t>(i)]) & uncovered);
+            const int b = std::popcount(hand_colours[static_cast<std::size_t>(i)] & uncovered);
             if (b > best_bits) { best_bits = b; best = i; }
         }
         if (best < 0) { break; }
         used[static_cast<std::size_t>(best)] = 1;
         mana_keep.push_back(best);
-        uncovered &= ~WallsSourceColours(*def[static_cast<std::size_t>(best)]);
+        uncovered &= ~hand_colours[static_cast<std::size_t>(best)];
     }
     const std::size_t n_cover = mana_keep.size();
     std::vector<int> rest;
@@ -38380,8 +38392,8 @@ WallsShedPlan WallsBuildShedPlan(const GameState& s)
         if (la != lb) { return la; }   // lands first: the drop
         if (la)
         {
-            const int ca = std::popcount(WallsSourceColours(*def[static_cast<std::size_t>(a)]));
-            const int cb = std::popcount(WallsSourceColours(*def[static_cast<std::size_t>(b)]));
+            const int ca = std::popcount(hand_colours[static_cast<std::size_t>(a)]);
+            const int cb = std::popcount(hand_colours[static_cast<std::size_t>(b)]);
             if (ca != cb) { return ca > cb; }   // a basic of a covered colour sheds before a dual / fetch / triome
             return !def[static_cast<std::size_t>(a)]->params.enters_tapped && def[static_cast<std::size_t>(b)]->params.enters_tapped;
         }
