@@ -4,8 +4,9 @@ Branch `wip/idea-cyclone` (from `wip/ctl-int13ke` 9e201dfc89). Inference only: n
 numbers come from set-11 traces (`build/scratch/duel/set11/batch.err` and `trace/`) plus sets 9 and 10.
 The s12fix records (`logs/duel/s12fix-budget.md`, `s12fix-fitr.md`, `s12fix-calzero.md`, `s12fix-cyc.md`)
 supply the per-pass numbers. Scripts and raw outputs are in `logs/duel/ideas/cyclone/`:
-`movecost.py` (writes `movecost-set11.txt`), `conserve_rate.py` (writes `conserve-rate.txt`) and
-`remand_scan.py` (writes `remand-scan.txt`).
+`movecost.py` (writes `movecost-set11.txt`), `conserve_rate.py` (writes `conserve-rate.txt`),
+`remand_scan.py` (writes `remand-scan.txt`), `worst_own.py` (writes `worst-own-set11.txt`) and
+`mk_census_repro.py` (the section-6 repro manifests).
 
 What is code and what is design:
 
@@ -13,6 +14,9 @@ What is code and what is design:
   lives in `src/ai/duel/CyclerConserve.h`, the `kCyclerConserve` bit in `src/ai/duel/HoldHints.h`, and
   two hooks in `src/ai/AIEngine.cpp`. Unit tests are in `test/unit/test_idea_cyclone.cpp`. A lane
   syntax check was run; unit tests were NOT built or run, because the brief allows no builds.
+* **Code (default OFF, log only):** the Cyclone root-option census, `MTG_DUEL_CYC_OPT_CENSUS` (section 6).
+  It lives in `src/ai/duel/CycOptCensus.h`, with one hook in `src/ai/TurnSolver.cpp` (`FSLineWinBody`).
+  Unit tests are in `test/unit/test_idea_cyclone.cpp`.
 * **Design only:** everything in section 2, and the self-Remand analysis in section 4.
 
 ## 1. Per-move cost breakdown (set 11)
@@ -153,15 +157,16 @@ a sound fold, or a re-price.
 * **Expected effect.** It removes the multiplicative pin fan-out from Cyclone's root menus (1,029-1,138
   options per world at the worst). It also sharpens the vote, since only 22% of Cyclone votes have all
   worlds agree, and hidden pin variants split the same visible line across candidates. I estimate
-  3-6x fewer root options on cycle-heavy turns. A census is needed to pin this down (below).
+  3-6x fewer root options on cycle-heavy turns. The section-6 census measures this.
 * **Soundness class.** A sound fold at the root, and a quality gain: the choice becomes information-set
   correct. It is NOT byte-identical, because the pin choice becomes a searched decision at the reveal
   instead of a root pin. Validate it as a play change.
 * **Files.** `src/ai/TurnSolver.cpp`: the pin enumeration (~62660-62760), `cyclone_replaced_draw`
-  (~91655), and the site-4 re-solve (~91894). The RootKey handling in `src/ai/NcK.h` already drops
-  post-reveal pins (`CttIsPostReveal`).
+  (~91655), and the site-4 re-solve (~91894). `nck::RootKey` (`src/ai/NcK.h`) already leaves out the
+  free-cast pin, but under the key axes it keeps the scry j (`dev`) and the pay split (`ps`) as tokens.
 * **Validation.**
-  1. A census (a trace counter) of root options by pin axis on S11__Cyclone__EE__01 seq 89.
+  1. The section-6 census (`MTG_DUEL_CYC_OPT_CENSUS`) on the section-6 repros: `seed`, `visible`, the
+     fc and j columns.
   2. A d8 b0 check that every slower game recovers.
   3. A held-out A/B on the Cyclone pairings.
 * **Risk.** Medium. Site-4 re-solves add per-node cost, and the breakpoint mask interacts with the DIG
@@ -173,7 +178,8 @@ a sound fold, or a re-price.
   so every `ponder_keep` value gives the same result. The post-apply dedup already merges the
   identical states, so search *quality* is unaffected. The cost is the applies themselves.
   Emit only `kCycFcDefault` when no replacer is live.
-* **Effect.** A small saving in applies, concentrated on turns before Cyclone is cast. A census is needed.
+* **Effect.** A small saving in applies, concentrated on turns before Cyclone is cast. The census's
+  `full - folded`, `fc_dead` and `j_dead` columns measure it.
 * **Soundness class.** Lossless (an identity fold). It could default ON once a unit test proves identity.
 * **Files.** TurnSolver.cpp pin enumeration (~62700).
 * **Validation.** A digest identity test on smoke-equivalent duel repros, plus a unit test that the
@@ -356,8 +362,119 @@ The four set-11 cases:
 * **Recommended default:** (c), fix the held-Remand valuation first, then enable the narrow prune as a
   guard. Until you rule, the status quo (a) stands.
 
-**Q3. Run a pin census before building I3 and I4?**
+## 6. Root-option census: `MTG_DUEL_CYC_OPT_CENSUS` (default OFF, log only)
 
-* **What it is:** a trace-only counter, with no play change, that breaks root options down by pin axis
-  (free-cast x scry x pay split) on the worst Cyclone votes.
-* **Default:** yes. It is cheap, decides whether I3 (a play change) is worth building, and gates I4 (lossless).
+Built for the coordinator (it is measurement, not a USER question). It shows how much of Cyclone's root
+menu is the cycle seeds' pin fan-out, and how much of that fan-out can never change the line. Its data
+decides I3 and I4.
+
+**Where it fires.** One hook, in `FSLineWinBody` (`src/ai/TurnSolver.cpp`), right after the root
+`EnumeratePlansWithLand`. It fires only when all of these hold:
+
+* the node is the outermost pass root (`bp_root`);
+* it is outside a rollout (`g_rollout_nest == 0`);
+* the side to move has a deck that replaces cycle draws (`deck_has_cycle_draw_replacement`).
+
+FIT's passes go through `FSLineWinComplete`, which calls `FSLineWin`, so the FIT probe, calibration and
+rollout passes are all covered. It prints one line per pass root:
+
+```
+[cyc-census] job=<job> side=<A|B> ctx=<vote|fcast|solve> T<turn> p<player> d<pass depth> plans=... lazy=... pass=...
+  seed=... other=... visible=... full=... folded=... fc=D../dec../take../tr../chain../x.. fc_pinned=... fc_dead=...
+  j=-../0:../1:../2:../3:../4:../5+:.. j_dead=... pay_split=... finds=... cyc_out=0|1 cyc_held=0|1 watchers_bf=N
+  names=<cycler>:<seed plans>,...
+```
+
+(It is one line in the log; it is wrapped here.)
+
+**The `ctx` values.**
+
+* `vote`: an NC-K world's own search (`nck::t_root_top` set). These are Cyclone's own turns.
+* `fcast`: inside a development forecast game (`bindlog::t_in_forecast`). This is EE, Stompy, MBurn or
+  Merfolk forecasting Cyclone.
+* `solve`: any other root.
+
+Iterative deepening runs several passes per world, so read the first line per `(job, side, ctx, T)` run,
+or compare across `d`.
+
+**What the columns mean.**
+
+* `plans`: the real root plans. `lazy`: put-back clones held lazily; these are not walked.
+* `seed`: plans that cycle (carry a cycle seed). `other`: everything else.
+* `visible`: distinct `nck::RootKey` among seed plans. `seed / visible` is the number of hidden free-cast
+  variants behind each vote-visible cycling line.
+* `full`: distinct seed lines with every pin named.
+* `folded`: the same count after each dead pin is mapped to its canonical value. `full - folded` is the
+  number of root options that are duplicates by construction, which is what I4 can remove.
+* `fc_pinned`: free-cast variants, which exist only because Cyclone is out or in hand.
+* `fc_dead`: free-cast variants in a plan that has no Cyclone out and casts none. The walk never runs,
+  so every fc value gives the same result. "Cast anywhere in the plan" is the loose test, so a plan
+  counted dead is dead under any ordering.
+* `j_dead`: a Curator scry j above the watchers that can really trigger (ours on the battlefield plus
+  any the plan casts).
+
+**No play change.** Every function takes const references. The only side effect is the `fprintf`, and
+the hook reads the list before any ordering. It does not join the lazy-list "diagnostic" switch
+(`s_fs_lazy_diag_off`), so the put-back list stays lazy exactly as with the flag off.
+
+Unit tests (`test/unit/test_idea_cyclone.cpp`):
+
+* the flag defaults OFF;
+* the exact counts on a 9-plan menu (dead fc, dead j, the folds, and a live Cyclone out);
+* **identity**: after `Emit`, the plans are unchanged (`Plan::operator==`, every field) and so is the
+  state (`GameState::operator==`). Two calls give the same line, and exactly one line is written.
+
+Syntax check: passed through the lane (see the report). Not built or run.
+
+**Repros.** Generate the manifests (this is read-only on set 11's `manifest.full.json`; it copies each
+job verbatim and sets only `duel.stop_after_round`):
+
+```
+python3 logs/duel/ideas/cyclone/mk_census_repro.py /workspaces/MagicDeckTester/build/scratch/cyc-census
+```
+
+| tag | job | stop round | what it shows | set-11 game CPU through the stop round |
+|---|---|---:|---|---:|
+| A | `S11__EE__Cyclone__01` | 2 | Cyclone's own search vs EE (r2 587 s); EE forecasting Cyclone in r1-r2 | ~3,000 s |
+| E | `S11__Stompy__Cyclone__00` | 2 | Cyclone's own search vs Stompy (r2 280 s); Stompy forecasting Cyclone (r2 444 s) | ~1,100 s |
+| B | `S11__Cyclone__EE__01` | 4 | Cyclone's own search vs EE (r4 573 s of a 4,891 s half-turn); r1 seq 9 is the conserve case | ~15,300 s |
+| C | `S10r__Cyclone__EE__00` | 2 | EE forecasting Cyclone, the worst non-AB half-turn (r2 dev 14,072 s, CF 13,817 s) | ~17,300 s |
+| D | `AB__ctl__Stompy__Cyclone__01` | 7 | Cyclone's own search vs Stompy, the worst (r7 3,052 s); the AB control arm runs on the default env | ~11,300 s |
+
+The script writes A and E into `cheap/` and B, C and D into `heavy/`. The CPU column is set 11's
+(`worst_own.py`). The int13k-f binary differs from set 11's, so the games may diverge from set 11 after
+the first changed decision; the census still reads each root as it arises.
+
+In the commands below, `<TREE>` is the int13k-f checkout and `<BIN>` its `mtg` binary. The cheap set fits
+the small-job lane (2 slots, one game per slot):
+
+```
+C=/workspaces/MagicDeckTester/build/scratch/cyc-census/cheap
+bash scripts/box_lane.sh --slots 2 --cap-gb 6 -- env -C <TREE> env MTG_PGO=0 MTG_DUEL_CYC_OPT_CENSUS=1 MTG_NCK_TRACE=1 \
+  <BIN> --batch $C/manifest.json --threads 2 --cards-json /workspaces/MagicDeckTester/build/scratch/duel/set11/cards.json \
+  --game-log-dir $C/logs --game-trace-dir $C/trace > $C/batch.out 2> $C/batch.err
+```
+
+The heavy set is a big run: one at a time on the box, about 5 h of wall time at one game per thread,
+with C the longest.
+
+```
+H=/workspaces/MagicDeckTester/build/scratch/cyc-census/heavy
+env -C <TREE> env MTG_PGO=0 MTG_DUEL_CYC_OPT_CENSUS=1 MTG_NCK_TRACE=1 \
+  <BIN> --batch $H/manifest.json --threads 3 --cards-json /workspaces/MagicDeckTester/build/scratch/duel/set11/cards.json \
+  --game-log-dir $H/logs --game-trace-dir $H/trace > $H/batch.out 2> $H/batch.err
+```
+
+The env is the set-11 default plus the two trace flags: `MTG_DUEL_CYC_OPT_CENSUS=1` (the census) and
+`MTG_NCK_TRACE=1` (the vote lines that pair each census with its decision). Add
+`MTG_NCK_CYCLER_CONSERVE=1` only for the section-3 check, never for the census. To read the output:
+
+```
+grep '^\[cyc-census\]' $C/batch.err $H/batch.err
+```
+
+Aggregate by `ctx`, taking the first `d` per `(job, side, T)`. The figures that decide the design:
+
+* the median and max of `seed / visible` and `(full - folded) / plans` for `ctx=vote`, which gives I3's
+  and I4's reach on Cyclone's own turns;
+* the same for `ctx=fcast`, which gives the reach on the ~186 CPU-h of forecasting Cyclone.

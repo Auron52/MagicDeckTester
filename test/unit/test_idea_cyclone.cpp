@@ -6,12 +6,14 @@
 
 #include "ai/NcK.h"
 #include "ai/TurnSolver.h"
+#include "ai/duel/CycOptCensus.h"
 #include "ai/duel/CyclerConserve.h"
 #include "ai/duel/HoldHints.h"
 #include "cards/CardDatabase.h"
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
 
+#include <cstdio>
 #include <cstdlib>
 #include <string>
 #include <vector>
@@ -189,4 +191,99 @@ TEST_CASE("idea-cyclone: the bound mask marks every candidate that is some candi
     const std::vector<char> m = cycconserve::HoldTwinMask(keys, hk);
     CHECK(m == std::vector<char>{ 0, 1, 1, 0 });
     CHECK(cycconserve::HoldTwinMask(keys, { {}, {}, {}, {} }) == std::vector<char>(4, 0));
+}
+
+// ---- MTG_DUEL_CYC_OPT_CENSUS (ai/duel/CycOptCensus.h): LOG ONLY ----
+namespace
+{
+Action IcSeed(const std::string& name, int fc, int j, int ps = 0)
+{
+    Action a = IcCycle(name);
+    a.ponder_keep = fc;
+    a.devour_count = j;
+    a.seed_pay_split = ps;
+    return a;
+}
+// Curator on our battlefield (one watcher), Cyclone HELD (not out), Wraith + Cyclone in hand.
+std::vector<TurnSolver::Plan> IcCensusPlans()
+{
+    using cycoptcensus::kFcDefault;
+    const int take = 1, decline = 0;
+    return {
+        IcPlan("", {}),                                                            // 0 the idle pass
+        IcPlan("Island", {}),                                                      // 1 land only
+        IcPlan("", { IcSeed("Street Wraith", take, 0) }),                          // 2 fc dead (Cyclone held only)
+        IcPlan("", { IcSeed("Street Wraith", decline, 0) }),                       // 3 fc dead: folds with 2
+        IcPlan("", { IcSeed("Street Wraith", take, 1) }),                          // 4 fc dead, j = N = 1 live
+        IcPlan("", { IcSeed("Street Wraith", take, 2) }),                          // 5 fc dead + j dead (2 > 1): folds with 4
+        IcPlan("", { IcCast("Unpredictable Cyclone"), IcSeed("Street Wraith", take, 0) }),     // 6 live
+        IcPlan("", { IcCast("Unpredictable Cyclone"), IcSeed("Street Wraith", decline, 0) }),  // 7 live, distinct from 6
+        IcPlan("", { IcSeed("Street Wraith", kFcDefault, 0, 1) }),                 // 8 unpinned fc, a pay split
+    };
+}
+}   // namespace
+
+TEST_CASE("idea-cyclone: MTG_DUEL_CYC_OPT_CENSUS defaults OFF")
+{
+    if (std::getenv("MTG_DUEL_CYC_OPT_CENSUS") == nullptr) { CHECK_FALSE(cycoptcensus::On()); }
+}
+
+TEST_CASE("idea-cyclone: the census counts the cycle seeds' pin fan-out and its dead pins")
+{
+    const GameState s = IcState({ "Island", "Curator of Mysteries" }, { "Unpredictable Cyclone", "Street Wraith" });
+    const cycoptcensus::Census c = cycoptcensus::Take(IcCensusPlans(), s, 5);
+    CHECK(c.plans == 9);
+    CHECK(c.lazy == 5);
+    CHECK(c.pass_plans == 1);
+    CHECK(c.other_plans == 2);
+    CHECK(c.seed_plans == 7);
+    CHECK_FALSE(c.replacer_out);
+    CHECK(c.replacer_held);
+    CHECK(c.watchers_bf == 1);
+    CHECK(c.fc[0] == 1);   // default
+    CHECK(c.fc[1] == 2);   // decline
+    CHECK(c.fc[2] == 4);   // take
+    CHECK(c.fc_other == 0);
+    CHECK(c.fc_pinned == 6);
+    CHECK(c.fc_dead == 4);   // plans 2-5: no Cyclone out and none cast
+    CHECK(c.j_dead == 1);    // plan 5
+    CHECK(c.j_hist[0] == 5);
+    CHECK(c.j_hist[1] == 1);
+    CHECK(c.j_hist[2] == 1);
+    CHECK(c.pay_split == 1);
+    CHECK(c.full == 7);
+    CHECK(c.folded == 5);   // {2,3} -> one, {4,5} -> one, 6, 7, 8
+    CHECK(c.visible < c.full);   // RootKey drops the free-cast pin: 2 and 3 share a key
+    CHECK(c.by_name.at("Street Wraith") == 7);
+    // A Cyclone on the battlefield makes every fc pin live: nothing folds on fc.
+    const GameState out = IcState({ "Island", "Curator of Mysteries", "Unpredictable Cyclone" }, { "Street Wraith" });
+    const cycoptcensus::Census o = cycoptcensus::Take(IcCensusPlans(), out);
+    CHECK(o.fc_dead == 0);
+    CHECK(o.folded == 6);   // only {4,5} folds (j 2 > N 1)
+}
+
+TEST_CASE("idea-cyclone: the census is LOG ONLY -- its inputs are unchanged and it only writes its line")
+{
+    const GameState s = IcState({ "Island", "Curator of Mysteries" }, { "Unpredictable Cyclone", "Street Wraith" });
+    const std::vector<TurnSolver::Plan> plans = IcCensusPlans();
+    const GameState s_copy = s;
+    const std::vector<TurnSolver::Plan> plans_copy = plans;
+    std::FILE* f = std::tmpfile();
+    REQUIRE(f != nullptr);
+    cycoptcensus::Emit(f, plans, s, 0, "vote", 2, "S11__Cyclone__EE__01", "A");
+    cycoptcensus::Emit(nullptr, plans, s, 0, "vote", 2);   // no sink: nothing happens
+    // Identity: the same plans (Plan::operator==, every field) and the same state (GameState::operator==).
+    CHECK(plans == plans_copy);
+    CHECK(s == s_copy);
+    // Repeatable: the same input gives the same line (no hidden state between calls).
+    CHECK(cycoptcensus::Line(cycoptcensus::Take(plans, s)) == cycoptcensus::Line(cycoptcensus::Take(plans_copy, s_copy)));
+    std::rewind(f);
+    char buf[1024] = {};
+    REQUIRE(std::fgets(buf, sizeof(buf), f) != nullptr);
+    const std::string line = buf;
+    CHECK(line.rfind("[cyc-census] job=S11__Cyclone__EE__01 side=A ctx=vote T3 p0 d2 plans=9 ", 0) == 0);
+    CHECK(line.find(" fc_dead=4 ") != std::string::npos);
+    CHECK(line.find(" names=Street Wraith:7") != std::string::npos);
+    CHECK(std::fgets(buf, sizeof(buf), f) == nullptr);   // exactly one line
+    std::fclose(f);
 }
