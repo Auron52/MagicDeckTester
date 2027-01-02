@@ -314,6 +314,7 @@ inline void StampKeptHand(Player& p, int mulligans, bool on_the_play)
                                              | static_cast<unsigned>(std::min(std::max(mulligans, 0), 15)));
     p.nc_priv_draws = 0;
     p.nc_landmiss = 0;
+    p.nc_unspent = 0;
 }
 // The end of one of `p`'s own turns (GameEngine::RunDuelTurn): no land was played while cards were in hand -- the
 // evidence for the missed-land-drop factor (duel-nc.md 7.6 / 7.9.6). Only the LATEST miss is kept: a land still in hand
@@ -323,6 +324,18 @@ inline void NoteTurnEndLandMiss(Player& p)
     if (!duelhook::t_track_keep || (p.nc_keep_info & 0x80u) == 0) { return; }
     if (p.lands_played_this_turn != 0 || p.hand.empty()) { return; }
     p.nc_landmiss = static_cast<std::uint8_t>(std::min<int>(255, p.nc_priv_draws + 1));
+}
+// The end of one of `p`'s own turns (GameEngine::RunDuelTurn), idea-worlds A (docs/design/duel-idea-worlds.md): the mana
+// p's untapped sources could still produce (`unspent`, computed by the caller on the real state) and the private-entry
+// count then, packed as Player::nc_unspent documents. Only the LATEST turn end is kept (a fresh turn end overwrites: the
+// evidence of an older turn end is weaker -- the cards held then are a subset of those held at the later one only when
+// nothing was cast -- and one byte holds one event). 0 when nothing was unspent or the draws overflow the 5-bit field.
+inline void NoteTurnEndUnspent(Player& p, int unspent)
+{
+    if (!duelhook::t_track_unspent || (p.nc_keep_info & 0x80u) == 0) { return; }
+    const int d1 = p.nc_priv_draws + 1;
+    if (unspent <= 0 || d1 > 31) { p.nc_unspent = 0; return; }
+    p.nc_unspent = static_cast<std::uint8_t>((d1 << 3) | std::min(unspent, 7));
 }
 
 inline void EnterHand(GameState& state, int player_index, Card&& card, HandEntryReason why)

@@ -25,6 +25,10 @@ inline thread_local bool t_reveal_fix = false;
 // While set, EnterHand stamps Card::m_priv_hand and counts Player::nc_priv_draws, the duel stamps the kept hand and
 // GameEngine::RunDuelTurn notes a missed land drop. False everywhere else: nothing written.
 inline thread_local bool t_track_keep = false;
+// UNSPENT-MANA EVIDENCE BOOKKEEPING (idea-worlds A, docs/design/duel-idea-worlds.md): t_track_keep && MTG_DUEL_NC_UNSPENT
+// (nckeep::Install). While set, GameEngine::RunDuelTurn records Player::nc_unspent at the end of each own turn. False
+// everywhere else: nothing written.
+inline thread_local bool t_track_unspent = false;
 // The opponent's notional combat inside a LOOKAHEAD (never the real game: the real opponent attacks in its own state
 // and its combat crosses the channel). Returns false iff player 0 (the searching side) lost in it.
 using OppCombatFn = bool (*)(GameState& s);

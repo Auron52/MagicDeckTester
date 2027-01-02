@@ -6834,8 +6834,17 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                     if (r) { ++n_suspect; }
                                     return r;
                                 };
-                                while (K < k_cap && ((nck::AdaptKOn() && nck::HasContender(values, kept(), m_max_turns, nck::AdaptMargin()))
-                                                     || suspect()))
+                                // idea-worlds B (NcK.h, DEFAULT OFF): the closeness test is nck::NoReliableConsensus (the paired
+                                // discordant-world test under MTG_NCK_ADAPT_PAIRED, else the margin test as before) and each step
+                                // must fit MTG_NCK_ADAPT_COST_PCT of the vote's base units (a re-price; 0 = no bound, unlimited =
+                                // always admitted). The base is fixed here, before the first step.
+                                const int adapt_k0 = K;
+                                const long long adapt_base_extra = extra;
+                                const long long adapt_limit = DecisionBudget().Unlimited() ? -1 : DecisionBudget().Limit();
+                                while (K < k_cap && ((nck::AdaptKOn() && nck::NoReliableConsensus(values, kept(), m_max_turns))
+                                                     || suspect())
+                                       && nck::AdaptStepAffordable(adapt_limit, adapt_k0, adapt_base_extra, extra, K,
+                                                                   std::min(k_cap, K + nck::AdaptStep()) - K, nck::AdaptCostPct()))
                                 {
                                     const int k_old = K;
                                     const int k_new = std::min(k_cap, K + nck::AdaptStep());

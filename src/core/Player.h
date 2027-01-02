@@ -258,6 +258,14 @@ struct Player
     // and BuildSimKey when nonzero. LAYOUT (int11 merge): the byte after the shared Jaya / Tezzeret emblem byte, freed by
     // narrowing named_recast_casts to 16 bits (sizeof(Player) unchanged).
     std::uint8_t pending_death_scry = 0;
+    // UNSPENT-MANA EVIDENCE (idea-worlds A, docs/design/duel-idea-worlds.md; duel NC, duel-nc.md 7.6 "if they had this they
+    // would have played it"): written only while duelhook::t_track_keep AND the MTG_DUEL_NC_UNSPENT lever is on (so 0 in
+    // goldfish, control and every duel arm without it), at the end of each of this player's own turns
+    // (NoteTurnEndUnspent): 0 = no evidence (nothing unspent, no recorded keep, or too many draws to encode); else
+    // (1 + nc_priv_draws then, at most 31) << 3 | min(the mana its untapped sources could still produce, 7). Only the
+    // LATEST turn end is kept. A PUBLIC fact (the board). Never folded into any key. LAYOUT: the pad byte after
+    // pending_death_scry (PROBED with offsetof, logs/duel/ideas/worlds/layout-probe.txt; sizeof(Player) unchanged).
+    std::uint8_t nc_unspent = 0;
 
     // Cards exiled by "Light Up the Stage" and similar; playable until their expiry turn.
     std::vector<StagedCard> staged_cards;
