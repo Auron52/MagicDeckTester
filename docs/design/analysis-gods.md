@@ -445,3 +445,13 @@ Gods-only smoke and regression were run after adoption; all ten Gods references 
 The Gods feature was merged with the current shared engine in a clean integration worktree. The merge preserved the shared turn-boundary axes and Gods dredge/Klothys/Keranos axes. A merged-axis bug that emitted duplicate choices after a boundary transition was fixed. The full 2,765-case unit suite passed; the strict 807-reference replay had zero drift, gaps, or divergence, and both suboptimal references remained beaten.
 
 At the adopted play setting, the 50-game regression blocks showed one one-turn slowdown each: standard seed 2016, game 14 (T6→T7), and 2HG seed 2041, game 39 (T5→T6). Both original turns were recovered at four times the search budget. The other changed plays kept their win turns. The standard smoke block kept its averages, with two same-turn digest changes; the 2HG smoke block matched its feature baseline exactly. The integration acceptance note records these budget-sensitive changes. The periodic overnight tier remains for its scheduled pooled run. A detailed handoff is in `docs/design/gods-merge-handoff-20261110.md`.
+
+## Removed from the suite for now (USER 2027-01-02)
+
+USER approved pulling Coin Flip and Gods from every tier until their games are cheaper. Rows, fingerprints, `.wins` logs and job
+costs can be restored from commit `533d16c726`; restore all tiers together, then re-measure and accept.
+
+Measured on fresh games (not suite seeds), one pooled batch, CPU excluding bottoming, 90% range: 1v1 1.18x Hinata (0.85-1.7),
+2HG 1.44x (0.91-2.4), 300 + 150 games.
+To return: at most 0.65x Hinata in `suite_gate.py --cost`. The speed work is handed to another machine: branch
+`wip/coinflip-gods-speed-20270102-claude`, `docs/design/coin-flip-gods-speed-handoff-20270102.md` (slowest games listed there).

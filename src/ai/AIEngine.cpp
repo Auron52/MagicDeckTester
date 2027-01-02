@@ -1739,6 +1739,10 @@ void AIEngine::HandleMulligan(GameState& state, int max_turns)
             const uint64_t resalt = salted(SaltSeed(state.game_seed, 0xB07704B1E5ULL));
             state.shuffle_salt        = resalt;
             state.shuffle_salt_search = resalt;
+            // The coin tape is a hash of the game seed and the card, so the trial games above read the flips the real
+            // game would make. MTG_CONFOUND_FLIPS (test lever, DEFAULT OFF) gives the played game a tape they never saw.
+            static const bool flips_env = EnvOn("MTG_CONFOUND_FLIPS");
+            if (heurarm::Flag(heurarm::CONFOUND_FLIPS, flips_env)) { state.coin_flip_salt = SaltSeed(resalt, 0xF11B5ULL) | 1ULL; }
         }
     }
 

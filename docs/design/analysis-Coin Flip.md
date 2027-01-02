@@ -1079,3 +1079,19 @@ Timers: owner PID2338368/session95822 and standby PID2338354/session49562 actual
 
 Remaining: finish independent Stuffy scope and its unlimited audit; apply and verify the narrow Soulfire fix; resolve actual canonical backstop cost and reject or remeasure Hinata policy appropriately; final source-matched PGO, one fresh pooled smoke/regression, same-pool ALL74/Coin cost gate, Coin-entry overnight, final static/viewer/GT checks, shared push-queue landing, safe PRIMARY update/build and viewer startup, then Triple Triad. No final GT or shared landing has occurred.
 
+## Removed from the suite for now (USER 2027-01-02)
+
+USER approved pulling Coin Flip and Gods from every tier until their games are cheaper. Rows, fingerprints, `.wins` logs and job
+costs can be restored from commit `533d16c726`; restore all tiers together, then re-measure and accept.
+
+Measured on fresh games (not suite seeds), one pooled batch, CPU excluding bottoming, 90% range: 1v1 1.33x Hinata (0.86-1.9),
+2HG 1.79x (0.98-3.1), 295 + 147 games. Eight more games never finished, so this is an understatement.
+To return: at most 0.65x Hinata in `suite_gate.py --cost`. The speed work is handed to another machine: branch
+`wip/coinflip-gods-speed-20270102-claude`, `docs/design/coin-flip-gods-speed-handoff-20270102.md` (slowest games listed there).
+
+## Repaired keep order ON for discards and bottoms (USER 2027-01-02)
+
+`MTG_COIN_BUCKETS_V2` and `MTG_COIN_BUCKET_BOTTOM`, both default ON (`=0` restores `CoinCleanupRanking` / trial games). The old
+ranking protected a fourth land for Chance Encounter without checking that one was in hand. Against trial games on 800 fresh
+mulligan hands, draws and flips hidden: -0.055 turns (se 0.024); draws only hidden: -0.036 (0.027). It matches all eight of the
+USER's own bottoms in the saved references. CPU per mulligan game 103 -> 12 s (1v1), 138 -> 20 s (2HG).

@@ -763,3 +763,348 @@ std::vector<int> CipherProvider::CleanupDiscardCandidates(
     if (!HasCleanupDiscardPolicy(s)) { return DeckProvider::CleanupDiscardCandidates(s, required_pieces); }
     return OneShed(s, required_pieces, BucketShedOrder(s));
 }
+
+// ---- Modern Auras ----------------------------------------------------------------------------------------------------
+// The USER's buckets of 2026-12-12 (ModernAurasProvider::CleanupDiscardCandidates) also choose the bottoms before a keep table
+// (USER 2027-01-02). 150 fresh mulligan hands in both formats against trial games, draws hidden: -0.050 turns (se 0.031), and
+// 34.1 -> 2.7 CPU s per mulligan game. Four variants as full orders were within noise of these buckets and are gone.
+bool ModernAurasProvider::ShipsBucketBottoming(const GameState& s) const
+{
+    static const bool on = EnvOn("MTG_MODERN_AURAS_BUCKET_BOTTOM", true);   // DEFAULT ON; =0 trial games
+    return heurarm::Flag(heurarm::MODERN_AURAS_BUCKET_BOTTOM, on) && HasCleanupDiscardPolicy(s);
+}
+
+// ---- Green Stompy (DRAFT, USER review pending) -----------------------------------------------------------------------
+// The December draft (wip/bucket-drafts-20261227, discard-bucket-drafts-costly-suite.md) as one full order. Creatures in
+// play do not fill a threat line (USER 2026-10-10: "you can always add more creatures"); lands and accelerants do.
+
+const std::vector<std::string>& GreenStompyProvider::BucketShedNames()
+{
+    static const std::vector<std::string> names = {
+        "Exploration", "Lightning Greaves", "Forest", "Mosswort Bridge", "Utopia Sprawl", "Wild Growth", "Arbor Elf",
+        "Overwhelming Stampede", "Rancor", "Forgotten Ancient", "Indrik Stomphowler", "Kitchen Finks", "Kalonian Tusker",
+        "Garruk, Caller of Beasts", "Thrun, the Last Troll", "Leatherback Baloth", "Silvos, Rogue Elemental",
+        "Primordial Hydra", "Primalcrux", "Gigantosaurus" };
+    return names;
+}
+
+std::vector<int> GreenStompyProvider::BucketShedOrder(const GameState& s)
+{
+    static const std::vector<InternedName> order = Intern(BucketShedNames());
+    static const InternedName kForest("Forest"), kGreaves("Lightning Greaves"), kRancor("Rancor");
+    static const InternedName kHydra("Primordial Hydra"), kStampede("Overwhelming Stampede");
+    static const std::vector<InternedName> accelerants = Intern({ "Arbor Elf", "Wild Growth", "Utopia Sprawl" });
+    static const std::vector<InternedName> legends =
+        Intern({ "Thrun, the Last Troll", "Silvos, Rogue Elemental", "Garruk, Caller of Beasts" });
+    static const std::vector<InternedName> threats(order.begin() + 9, order.end());   // Forgotten Ancient and up
+    static const bool s_lands = EnvOn("MTG_GREEN_STOMPY_LANDS"), s_ramp = EnvOn("MTG_GREEN_STOMPY_RAMP");
+    static const bool s_big = EnvOn("MTG_GREEN_STOMPY_BIG"), s_greaves = EnvOn("MTG_GREEN_STOMPY_GREAVES");   // DEFAULT OFF, A/B
+    const bool lands_first = heurarm::Flag(heurarm::GREEN_STOMPY_LANDS, s_lands);
+    const bool ramp = heurarm::Flag(heurarm::GREEN_STOMPY_RAMP, s_ramp);
+    const bool big = heurarm::Flag(heurarm::GREEN_STOMPY_BIG, s_big);
+    const bool early_greaves = heurarm::Flag(heurarm::GREEN_STOMPY_GREAVES, s_greaves);
+    const auto in = [](const std::vector<InternedName>& v, const InternedName& n)
+    { return std::find(v.begin(), v.end(), n) != v.end(); };
+
+    static const bool s_v2 = EnvOn("MTG_GREEN_STOMPY_V2");   // DEFAULT OFF, A/B
+    const bool v2 = heurarm::Flag(heurarm::GREEN_STOMPY_V2, s_v2);
+    KeepLines k(s, order, {});
+    if (v2)   // the second version's shed order: first to go first
+    {
+        static const std::vector<InternedName> second = Intern({
+            "Exploration", "Mosswort Bridge", "Forest", "Overwhelming Stampede", "Rancor", "Lightning Greaves", "Utopia Sprawl",
+            "Wild Growth", "Arbor Elf", "Forgotten Ancient", "Silvos, Rogue Elemental", "Garruk, Caller of Beasts",
+            "Indrik Stomphowler", "Primalcrux", "Kitchen Finks", "Thrun, the Last Troll", "Kalonian Tusker",
+            "Leatherback Baloth", "Primordial Hydra", "Gigantosaurus" });
+        for (std::size_t i = 0; i < k.Cards().size(); ++i)
+        {
+            const auto it = std::find(second.begin(), second.end(), k.NameOf(i));
+            if (it != second.end()) { k.SetRank(i, static_cast<int>(it - second.begin() + 1) * 10); }
+        }
+    }
+    int accel = CountOurs(s, accelerants), greaves = CountOurs(s, { kGreaves });
+    bool forest = CountOurs(s, { kForest }) > 0;
+    int sources = k.Lands() + accel;                    // what the hand and board make once it is all down
+    for (std::size_t i = 0; i < k.Cards().size(); ++i)
+    { sources += k.Cards()[i].land || in(accelerants, k.NameOf(i)) ? 1 : 0; }
+
+    std::vector<char> dead(k.Cards().size(), 0);        // a second copy of a legend, in play or in hand
+    for (const InternedName& l : legends)
+    {
+        bool have = CountOurs(s, { l }) > 0;
+        for (std::size_t i = 0; i < k.Cards().size(); ++i)
+        {
+            if (k.NameOf(i) != l) { continue; }
+            if (have) { dead[i] = 1; k.SetRank(i, 5); }
+            have = true;
+        }
+    }
+    const auto mv = [&](std::size_t i)
+    { return k.NameOf(i) == kHydra ? 4 : k.Cards()[i].def->card.m_mana_cost.ManaValue(); };   // the Hydra at X = 2
+    bool heavy = false;                                 // a kept threat of five mana or more, for the Greaves
+    const auto threat = [&]()
+    {
+        const int got = k.Take([&](std::size_t i) { return in(threats, k.NameOf(i)) && dead[i] == 0; },
+                               [&](std::size_t i) { return big || mv(i) <= sources + 2 ? 1 : 0; });
+        heavy |= got >= 0 && mv(static_cast<std::size_t>(got)) >= (v2 ? 3 : 5);
+    };
+    const auto lands_to = [&](int want)
+    {
+        while (k.Lands() < want)
+        {
+            // The first land is a Forest: untapped, and what Arbor Elf and Utopia Sprawl need.
+            const int got = forest ? k.Take([&](std::size_t i) { return k.Cards()[i].land; },
+                                            [&](std::size_t i) { return k.NameOf(i) == kForest ? 0 : 1; }) : k.Take([&](std::size_t i) { return k.Cards()[i].land; },
+                                                           [&](std::size_t i) { return k.NameOf(i) == kForest ? 1 : 0; });
+            if (got < 0) { break; }
+            forest = true;
+        }
+    };
+    const auto accel_to = [&](int want)
+    { while (accel < want && k.Take([&](std::size_t i) { return in(accelerants, k.NameOf(i)); }) >= 0) { ++accel; } };
+    const auto take_greaves = [&]() { if (greaves == 0 && heavy) { greaves += k.TakeNamed(kGreaves) >= 0 ? 1 : 0; } };
+
+    lands_to(lands_first ? 3 : 2);
+    accel_to(ramp || v2 ? 2 : 1);
+    threat();
+    if (early_greaves || v2) { take_greaves(); }
+    lands_to(3);
+    threat();
+    // TRIAL: MTG_GREEN_STOMPY_RAMP does nothing else under V2, so there it carries the Overwhelming Stampede line.
+    if (v2 && ramp) { k.TakeNamed(kStampede); }
+    accel_to(2);
+    lands_to(4);
+    take_greaves();
+    k.TakeNamed(kRancor);
+    threat();
+    threat();
+    lands_to(5);
+    return k.Shed();
+}
+
+bool GreenStompyProvider::BucketDiscardOn()
+{
+    static const bool on = EnvOn("MTG_GREEN_STOMPY_BUCKET_DISCARD");   // DEFAULT OFF: USER review pending
+    return heurarm::Flag(heurarm::GREEN_STOMPY_BUCKET_DISCARD, on);
+}
+bool GreenStompyProvider::HasCleanupDiscardPolicy(const GameState&) const
+{ return BucketDiscardOn() && !HumanPlayActive() && !DecisionUnpruned(); }
+bool GreenStompyProvider::ShipsBucketBottoming(const GameState& s) const
+{
+    static const bool on = EnvOn("MTG_GREEN_STOMPY_BUCKET_BOTTOM");   // DEFAULT OFF; USER review pending
+    return heurarm::Flag(heurarm::GREEN_STOMPY_BUCKET_BOTTOM, on) && HasCleanupDiscardPolicy(s);
+}
+bool GreenStompyProvider::CleanupDiscardShedStable() const { return !BucketDiscardOn(); }
+std::vector<int> GreenStompyProvider::CleanupDiscardCandidates(
+    const GameState& s, const std::vector<std::string>* required_pieces) const
+{
+    if (!HasCleanupDiscardPolicy(s)) { return DeckProvider::CleanupDiscardCandidates(s, required_pieces); }
+    return OneShed(s, required_pieces, BucketShedOrder(s));
+}
+
+// ---- Blood Sun (A/B) -------------------------------------------------------------------------------------------------
+// The USER's B14 buckets (2026-11-22, verbatim in docs/design/analysis-Blood Sun.md) as one full order: "1 Blood Sun (if none
+// is out and a tutor in its place if we don't have one) 1 Diabolic Revelation (or a Grim Tutor to get it, even a Dimir
+// Machinations is better than nothing)", one Time Warp, land-drop cards "prioritized as fastbond, exploration, burgeoning (up to
+// 2 counting the field, but no others are needed with fastbond)", "Lands prioritizing the mana for blood sun and/or grim
+// tutor ... followed by 3-4 mana lands". A forced choice cuts the second land-drop card before the third land. The lines rank
+// the kept lands by what they were kept for; the original code left them tied and broke the tie by the generic rule.
+
+const std::vector<std::string>& BloodSunProvider::BucketShedNames()
+{
+    static const std::vector<std::string> names = {
+        "Scorched Ruins", "Burgeoning", "Ulamog, the Ceaseless Hunger", "Lotus Field", "Lotus Vale", "Exploration", "Time Warp",
+        "Emrakul, the Aeons Torn", "Dimir Machinations", "Diabolic Revelation", "Grim Tutor", "Fastbond", "Golgari Rot Farm",
+        "Rakdos Carnarium", "Graven Cairns", "Overgrown Tomb", "Blooming Marsh", "Copperline Gorge", "City of Brass",
+        "Blood Sun" };
+    return names;
+}
+
+std::vector<int> BloodSunProvider::BucketShedOrder(const GameState& s)
+{
+    constexpr unsigned kR = 1u << static_cast<int>(Color::Red);
+    static const std::vector<InternedName> order = Intern(BucketShedNames());
+    static const InternedName kSun("Blood Sun"), kRev("Diabolic Revelation"), kWarp("Time Warp"), kGrim("Grim Tutor");
+    static const InternedName kMach("Dimir Machinations"), kFastbond("Fastbond");
+    static const std::vector<InternedName> drops = Intern({ "Fastbond", "Exploration", "Burgeoning" });
+    static const std::vector<InternedName> bigs = Intern({ "Lotus Vale", "Lotus Field", "Scorched Ruins" });
+    static const std::vector<InternedName> bounces = Intern({ "Golgari Rot Farm", "Rakdos Carnarium" });
+    const auto in = [](const std::vector<InternedName>& v, const InternedName& n)
+    { return std::find(v.begin(), v.end(), n) != v.end(); };
+
+    KeepLines k(s, order, {});
+    const bool sun_out = CountOurs(s, { kSun }) > 0;
+    bool fastbond = CountOurs(s, { kFastbond }) > 0;
+    int dropped = CountOurs(s, drops), red = 0, black = 0, green = 0, lands = k.Lands();
+    const auto count = [&](unsigned m) { red += (m & kR) != 0; black += (m & kB) != 0; green += (m & kG) != 0; };
+    const auto is_big = [&](const Permanent& p)
+    { return std::any_of(bigs.begin(), bigs.end(), [&](const InternedName& x) { return Named(p, x); }); };
+    for (const Permanent& p : s.battlefield)
+    {
+        const CardDefinition* d = p.controller_index == s.active_player_index && !p.def_absent ? DefOf(p.card) : nullptr;
+        if (d == nullptr || !d->card.IsLand()) { continue; }
+        for (int n = is_big(p) ? 3 : 1; n > 0; --n) { count(ColourMask(*d)); }   // a Lotus makes three mana
+    }
+    const auto mask = [&](std::size_t i) { return ColourMask(*k.Cards()[i].def); };
+    // An ordinary land (not a big one): a missing red source, then black, then green, then not a bounceland, then the shed order.
+    // A bounceland needs a land to return, so it is the first land only when the hand has no other ordinary land.
+    const auto land = [&](bool needed)
+    {
+        bool other = false;
+        for (std::size_t i = 0; i < k.Cards().size(); ++i)
+        { other |= k.Cards()[i].land && !k.Cards()[i].kept && !in(bigs, k.NameOf(i)) && !in(bounces, k.NameOf(i)); }
+        const int got = k.Take([&](std::size_t i)
+        {
+            if (!k.Cards()[i].land || in(bigs, k.NameOf(i)) || (lands == 0 && other && in(bounces, k.NameOf(i)))) { return false; }
+            return !needed || (red == 0 && (mask(i) & kR) != 0) || (black < 2 && (mask(i) & kB) != 0);
+        }, [&](std::size_t i)
+        {
+            return (red == 0 && (mask(i) & kR) != 0 ? 16 : 0) + (black == 0 && (mask(i) & kB) != 0 ? 8 : 0)
+                 + (green == 0 && (mask(i) & kG) != 0 ? 4 : 0) + (in(bounces, k.NameOf(i)) ? 0 : 1);
+        });
+        if (got < 0) { return; }
+        ++lands;
+        count(mask(static_cast<std::size_t>(got)));
+    };
+    const auto first_of = [&](std::initializer_list<InternedName> names)
+    {
+        for (const InternedName& n : names) { if (k.TakeNamed(n) >= 0) { return true; } }
+        return false;
+    };
+    const auto drop = [&]()
+    {
+        if (fastbond || dropped >= 2) { return; }
+        for (const InternedName& n : drops)
+        { if (k.TakeNamed(n) >= 0) { ++dropped; fastbond = n == kFastbond; return; } }
+    };
+
+    if (!sun_out) { first_of({ kSun, kGrim, kMach }); }
+    first_of({ kRev, kGrim, kMach });
+    k.TakeNamed(kWarp);
+    if (dropped == 0) { drop(); }
+    for (int n = 0; n < 3; ++n) { land(true); }
+    // "followed by 3-4 mana lands": one of them, and with Blood Sun out (no drawback left) every land still wanted is one.
+    while (first_of({ bigs[0], bigs[1], bigs[2] }) && sun_out && ++lands < 3) {}
+    while (lands < 3)
+    {
+        const int before = lands;
+        land(false);
+        if (lands == before) { break; }
+    }
+    drop();
+    // One Blood Sun is all the deck uses (USER: "1 Blood Sun (if none is out ...)"), so a spare copy is the first card to go.
+    for (std::size_t i = 0; i < k.Cards().size(); ++i)
+    { if (!k.Cards()[i].kept && k.NameOf(i) == kSun) { k.SetRank(i, 5); } }
+    return k.Shed();
+}
+
+// ---- Coin Flip -------------------------------------------------------------------------------------------------------
+// MTG_COIN_BUCKETS_V2 (DEFAULT ON, USER 2027-01-02): the 2026-12-28 draft repaired. It keeps the USER's 2026-12-10
+// rulings (quoted at CoinFlipProvider::CoinCleanupRanking) and adds the 2027-01-01 one on cards that find a card: "What if
+// we are missing one of the pieces? It should at least fill in a ponder." / "This is more of a replacement than an
+// insertion in the list." So the tutor that finds a missing piece takes that piece's own line.
+// Reads our hand and board and the opponent's public board; never the library, the coin tape or a spawn schedule.
+// Keep lines, last to go first (a permanent of ours fills its line): two lands by colour; the kill; Tavern; Efreet; the third
+// land; Chance Encounter and the fourth land while Braingeyser or Tavern is missing; Stitch; Yusri; a Thumb with Stitch or a
+// live Fiery; a live Fiery; a second Braingeyser; one more land below seven; a Thumb with a weaker partner; a second Tavern.
+// Everything else goes by BucketShedNames.
+// Measured 2027-01-01, d5 b20, mulligan hands only. Yusri after Stitch instead of among the spares: 1200 fresh hands holding
+// Yusri or Gamble, 40 faster / 9 slower, -0.040 turns (se 0.009). Not better: Chance only with an Efreet route, the fourth
+// land over Stitch, Chance below the flip cards (800 hands each, +0.005 to +0.013).
+
+const std::vector<std::string>& CoinFlipProvider::BucketShedNames()
+{
+    static const std::vector<std::string> names = {
+        "Krark's Thumb", "Chance Encounter", "Mountain", "Island", "Cascade Bluffs", "Sulfur Falls", "Shivan Reef",
+        "Steam Vents", "Forbidden Orchard", "Braingeyser", "Frenetic Efreet", "Tavern Scoundrel", "Stitch in Time",
+        "Fiery Gambit", "Yusri, Fortune's Flame", "Krark, the Thumbless", "Gamble", "Imperial Recruiter",
+        "Muddle the Mixture" };
+    return names;
+}
+
+std::vector<int> CoinFlipProvider::BucketShedOrder(const GameState& s)
+{
+    static const std::vector<InternedName> order = Intern(BucketShedNames());
+    static const InternedName kThumb("Krark's Thumb"), kChance("Chance Encounter"), kBluffs("Cascade Bluffs");
+    static const InternedName kOrchard("Forbidden Orchard"), kGeyser("Braingeyser"), kEfreet("Frenetic Efreet");
+    static const InternedName kTavern("Tavern Scoundrel"), kStitch("Stitch in Time"), kFiery("Fiery Gambit");
+    static const InternedName kYusri("Yusri, Fortune's Flame"), kKrark("Krark, the Thumbless"), kGamble("Gamble");
+    static const InternedName kRecruiter("Imperial Recruiter"), kMuddle("Muddle the Mixture");
+    constexpr unsigned kR = 1u << static_cast<int>(Color::Red);
+
+    KeepLines k(s, order, { { kU, 0 }, { kR, 0 }, { kU, 1 }, { kR, 1 } });
+    const auto in_hand = [&](const InternedName& n)
+    {
+        int c = 0;
+        for (std::size_t i = 0; i < k.Cards().size(); ++i) { c += k.NameOf(i) == n ? 1 : 0; }
+        return c;
+    };
+    int efreet_ours = CountOurs(s, { kEfreet });
+    for (const Permanent& p : s.phased_out_permanents)   // it phases back in at our next untap
+    { efreet_ours += p.controller_index == s.active_player_index && Named(p, kEfreet) ? 1 : 0; }
+    const bool tavern_ours = CountOurs(s, { kTavern }) > 0, thumb_ours = CountOurs(s, { kThumb }) > 0;
+    const bool chance_ours = CountOurs(s, { kChance }) > 0;
+
+    // One card per role: the piece, else the tutor that finds it. The role with the fewest finders chooses first, and
+    // Gamble (its discard is random) takes what the specific tutors leave open.
+    struct Role { bool filled; InternedName card; bool has = false; };
+    Role tavern{ tavern_ours, kTavern }, efreet{ efreet_ours > 0, kEfreet }, kill{ false, kGeyser };
+    int muddles = in_hand(kMuddle), recruiters = in_hand(kRecruiter), gambles = in_hand(kGamble);
+    for (Role* r : { &tavern, &efreet, &kill }) { r->has = !r->filled && in_hand(r->card) > 0; }
+    const auto find = [](Role& r, int& have, const InternedName& tutor)
+    { if (!r.filled && !r.has && have > 0) { --have; r.card = tutor; r.has = true; } };
+    find(efreet, recruiters, kRecruiter);
+    find(kill, muddles, kMuddle);
+    find(tavern, muddles, kMuddle);
+    find(tavern, recruiters, kRecruiter);
+    for (Role* r : { &efreet, &kill, &tavern }) { find(*r, gambles, kGamble); }
+    const auto take_role = [&](const Role& r) { if (!r.filled && r.has) { k.TakeNamed(r.card); } };
+
+    // Cascade Bluffs alone makes only {C}, so it is never the first coloured land while another one is there.
+    const auto lands_to = [&](int want)
+    {
+        while (k.Lands() < want)
+        {
+            if (k.ColouredLands() == 0 && k.TakeLand([&](std::size_t i) { return k.NameOf(i) != kBluffs; }) >= 0) { continue; }
+            if (k.TakeLand() < 0) { break; }
+        }
+    };
+
+    bool fiery_live = in_hand(kOrchard) > 0 || CountOurs(s, { kOrchard, kRecruiter, kKrark, kYusri }) > 0;
+    for (const Permanent& p : s.battlefield)
+    { fiery_live |= p.controller_index != s.active_player_index && (p.card.IsCreature() || p.is_animated); }
+    const bool backup = !chance_ours && in_hand(kChance) > 0
+        && (in_hand(kGeyser) == 0 || (!tavern_ours && in_hand(kTavern) == 0));
+    const bool flips = in_hand(kStitch) > 0 || (fiery_live && in_hand(kFiery) > 0);
+    const bool weak_flips = in_hand(kFiery) > 0 || in_hand(kKrark) + in_hand(kYusri) + CountOurs(s, { kKrark, kYusri }) > 0;
+
+    lands_to(2);
+    take_role(kill);
+    take_role(tavern);
+    take_role(efreet);
+    lands_to(3);
+    if (backup) { k.TakeNamed(kChance); lands_to(4); }
+    k.TakeNamed(kStitch);
+    k.TakeNamed(kYusri);
+    if (!thumb_ours && flips) { k.TakeNamed(kThumb); }
+    if (fiery_live) { k.TakeNamed(kFiery); }
+    k.TakeNamed(kGeyser);
+    if (k.Lands() < 7) { lands_to(k.Lands() + 1); }
+    if (!thumb_ours && !flips && weak_flips) { k.TakeNamed(kThumb); }
+    if (!tavern_ours) { k.TakeNamed(kTavern); }
+    return k.Shed();
+}
+
+bool CoinFlipProvider::BucketsV2On()
+{
+    static const bool on = EnvOn("MTG_COIN_BUCKETS_V2", true);   // DEFAULT ON (USER 2027-01-02); =0 CoinCleanupRanking
+    return heurarm::Flag(heurarm::COIN_BUCKETS_V2, on);
+}
+bool CoinFlipProvider::CleanupDiscardShedStable() const { return !BucketsV2On(); }
+// The same order chooses the bottoms before a keep table. 800 untouched hands against trial games with the draws and the flips
+// hidden: -0.055 turns (se 0.024), and 103 -> 12 CPU s per mulligan game (2HG 138 -> 20).
+bool CoinFlipProvider::ShipsBucketBottoming(const GameState&) const
+{
+    static const bool on = EnvOn("MTG_COIN_BUCKET_BOTTOM", true);   // DEFAULT ON; =0 trial games
+    return heurarm::Flag(heurarm::COIN_BUCKET_BOTTOM, on) && BucketsV2On() && !HumanPlayActive() && !DecisionUnpruned();
+}

@@ -249,3 +249,9 @@ The Codex driver read the card data and replayed each `--claude-play` choice str
 | 870014 | T4 | `1,2,-1,-1,9,-1,-1,43,-1,-1,2,-1` |
 | 870015 | T5 | `1,0,1,-1,-1,0,-1,-1,25,-1,-1,3,-1,-1,3,-1`; exposed missing Spirit Link trigger, fixed in loop 4 and replayed. |
 | 870016 | T5 | `1,2,-1,-1,10,-1,-1,22,-1,-1,32,-1,-1,0,-1` |
+
+## Buckets also choose the bottoms (USER 2027-01-02)
+
+USER approved the 2026-12-12 discard buckets, unchanged, for London bottoms before a keep table
+(`MTG_MODERN_AURAS_BUCKET_BOTTOM`, default ON; `=0` restores trial games). Against trial games on 150 fresh mulligan hands,
+1v1 and 2HG, draws hidden: -0.050 turns (se 0.031), 24 faster and 14 slower; CPU per mulligan game 34 -> 2.7 s.

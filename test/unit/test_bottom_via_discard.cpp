@@ -228,9 +228,9 @@ TEST_CASE("MTG_BOTTOM_VIA_DISCARD: no authored policy falls back to HeuristicBot
 }
 
 // Comparison-only opt-ins (2027-01-01): the provider's authored ranking answers the bottom with no trial game, and the
-// deck does not SHIP it. Donate's policy follows its own lever (default off). Recursion stays out on purpose: its discard
+// deck does not SHIP it by that alone (Coin Flip has shipped it since 2027-01-02). Donate's policy follows its own lever (default off). Recursion stays out on purpose: its discard
 // buckets shed first what it wants in the graveyard, which a bottom does not deliver.
-TEST_CASE("MTG_BOTTOM_VIA_DISCARD: Buyback ships it, Coin Flip and Donate opt in without shipping; Recursion does not")
+TEST_CASE("MTG_BOTTOM_VIA_DISCARD: Buyback and Coin Flip ship it, Donate opts in without shipping; Recursion does not")
 {
     EnsureCardsBvd();
     auto load = [](const std::string& name)
@@ -246,7 +246,7 @@ TEST_CASE("MTG_BOTTOM_VIA_DISCARD: Buyback ships it, Coin Flip and Donate opt in
             const GameState s = OpeningState(deck, seed);
             const GameState pre = AIEngine::BottomPreGameState(s);
             REQUIRE(ResolveProvider(pre).HasCleanupDiscardPolicy(pre));
-            CHECK(ResolveProvider(pre).ShipsBucketBottoming(pre) == (name == "Buyback"));
+            CHECK(ResolveProvider(pre).ShipsBucketBottoming(pre) == (name != "Donate"));
             for (int n = 1; n <= 2; ++n)
             {
                 INFO(name << " seed " << seed << " N = " << n);

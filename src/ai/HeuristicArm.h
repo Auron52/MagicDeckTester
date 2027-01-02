@@ -1131,7 +1131,7 @@ enum Slot : int
     BLOODSUN_GRIM_V2_FB_T2,   // MTG_BLOODSUN_GRIM_V2_FB_T2  require two surplus hand lands. Default OFF (one)
     BLOODSUN_GRIM_V2_LAND_CUT,// MTG_BLOODSUN_GRIM_V2_LAND_CUT  Fastbond alone when the surplus has a big land. Default OFF
     BLOODSUN_GRIM_V2_ONLY_MISSING,// MTG_BLOODSUN_GRIM_V2_ONLY_MISSING  Sun/Revelation targets first. Default OFF
-    BLOODSUN_BUCKET_DISCARD,    // MTG_BLOODSUN_BUCKET_DISCARD  B14 USER cleanup buckets. Default OFF pending A/B
+    BLOODSUN_BUCKET_DISCARD,    // MTG_BLOODSUN_BUCKET_DISCARD  B14 USER cleanup buckets. DEFAULT ON (USER 2027-01-02); =0 the generic rule
     BURN_SCRY_PICK,           // MTG_BURN_SCRY_PICK   Creature Burn / Midrange Burn: candidate 0 of Magma Jet's searched scry is the burnscry rule (impact + castability: lands vs the hand's land goal counting lands in HAND, cheap burn kept, a crowded slot bottomed; USER 2026-11-22) instead of the generic "keep nonlands, a land below two in play". Not a prune. Default ON; =0 -> the generic pick
     BURN_SCRY_FIRM,           // MTG_BURN_SCRY_FIRM   ...its FIRM verdicts (ScryVerdict, a lossy prune of the fan): a one-mana 3-damage burn spell always stays on top; a land two beyond the land goal (no Figure of Destiny) always goes to the bottom. Default OFF after the 2026-11-22 Creature Burn A/B: two slower seeds (251, 436) persisted at d8 b0. =1 enables the experimental verdicts
     BURN_SCRY_ORDER,          // MTG_BURN_SCRY_ORDER  ...its ORDER prune (ScryKeptOrder, lossy): a kept set is offered in the rule's draw order only (needed land first, castable spells, recurring damage, cheaper first). Default ON; =0 -> every order searched and the pick keeps look order
@@ -1452,6 +1452,18 @@ enum Slot : int
     FIREBREATHING_BUCKET_BOTTOM,  // MTG_FIREBREATHING_BUCKET_BOTTOM: pre-keep-table bottoms by that policy (needs the discard flag). DEFAULT ON; =0 trial games
     CIPHER_BUCKET_DISCARD,     // MTG_CIPHER_BUCKET_DISCARD: Cipher cleanup discard by the USER-reviewed order (2027-01-01, DiscardKeepLines.cpp). DEFAULT ON; =0 the generic rule
     CIPHER_BUCKET_BOTTOM,      // MTG_CIPHER_BUCKET_BOTTOM: pre-keep-table bottoms by that policy (needs the discard flag). DEFAULT ON; =0 trial games
+    MODERN_AURAS_BUCKET_BOTTOM, // MTG_MODERN_AURAS_BUCKET_BOTTOM: Modern Auras: pre-keep-table bottoms by its discard policy (the USER's buckets of 2026-12-12). DEFAULT ON (USER 2027-01-02); =0 trial games
+    BLOODSUN_BUCKET_BOTTOM,     // MTG_BLOODSUN_BUCKET_BOTTOM: Blood Sun: pre-keep-table bottoms by the USER's B14 buckets (needs MTG_BLOODSUN_BUCKET_DISCARD). DEFAULT ON (USER 2027-01-02); =0 trial games
+    GREEN_STOMPY_V2,            // MTG_GREEN_STOMPY_V2: Green Stompy keep lines, second version: two accelerants and Greaves early, cheaper threats higher. DEFAULT OFF; A/B
+    GREEN_STOMPY_BUCKET_DISCARD,// MTG_GREEN_STOMPY_BUCKET_DISCARD: Green Stompy: cleanup discard by the drafted keep lines (DiscardKeepLines.cpp). DEFAULT OFF; draft, USER review pending
+    GREEN_STOMPY_BUCKET_BOTTOM, // MTG_GREEN_STOMPY_BUCKET_BOTTOM: Green Stompy: pre-keep-table bottoms by that policy (needs the discard flag). DEFAULT OFF
+    GREEN_STOMPY_LANDS,         // MTG_GREEN_STOMPY_LANDS: Green Stompy keep lines: three lands before the first accelerant and threat. DEFAULT OFF; A/B
+    GREEN_STOMPY_RAMP,          // MTG_GREEN_STOMPY_RAMP: Green Stompy keep lines: the second accelerant before the first threat. DEFAULT OFF; A/B
+    GREEN_STOMPY_BIG,           // MTG_GREEN_STOMPY_BIG: Green Stompy keep lines: threats by size alone, not by how soon they can be cast. DEFAULT OFF; A/B
+    GREEN_STOMPY_GREAVES,       // MTG_GREEN_STOMPY_GREAVES: Green Stompy keep lines: Lightning Greaves right after the first threat. DEFAULT OFF; A/B
+    COIN_BUCKETS_V2,           // MTG_COIN_BUCKETS_V2: Coin Flip cleanup discard (and MTG_BOTTOM_VIA_DISCARD bottoms) by the repaired keep order (DiscardKeepLines.cpp) instead of CoinCleanupRanking. DEFAULT ON (USER 2027-01-02)
+    COIN_BUCKET_BOTTOM,        // MTG_COIN_BUCKET_BOTTOM: Coin Flip: pre-keep-table bottoms by that order (needs MTG_COIN_BUCKETS_V2). DEFAULT ON; =0 trial games
+    CONFOUND_FLIPS,            // MTG_CONFOUND_FLIPS: TEST LEVER beside MTG_CONFOUND_BOTTOM3: also re-key the coin tape after the bottoming decision. The confound alone hides the draws but not the flips, and a trial game reads both. DEFAULT OFF
     COUNT
 };
 
@@ -2848,6 +2860,18 @@ inline const char* Name(int slot)
         "MTG_FIREBREATHING_BUCKET_BOTTOM",
         "MTG_CIPHER_BUCKET_DISCARD",
         "MTG_CIPHER_BUCKET_BOTTOM",
+        "MTG_MODERN_AURAS_BUCKET_BOTTOM",
+        "MTG_BLOODSUN_BUCKET_BOTTOM",
+        "MTG_GREEN_STOMPY_V2",
+        "MTG_GREEN_STOMPY_BUCKET_DISCARD",
+        "MTG_GREEN_STOMPY_BUCKET_BOTTOM",
+        "MTG_GREEN_STOMPY_LANDS",
+        "MTG_GREEN_STOMPY_RAMP",
+        "MTG_GREEN_STOMPY_BIG",
+        "MTG_GREEN_STOMPY_GREAVES",
+        "MTG_COIN_BUCKETS_V2",
+        "MTG_COIN_BUCKET_BOTTOM",
+        "MTG_CONFOUND_FLIPS",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

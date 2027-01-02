@@ -3489,6 +3489,9 @@ public:
                                   std::vector<std::vector<std::string>>& picks) const override;
     // MTG_MODERN_AURAS_BUCKET_DISCARD is on by default (=0 restores generic).
     // MTG_MODERN_AURAS_DISCARD_FAN=1 exposes the full ranked order for searched labels.
+    // MTG_MODERN_AURAS_BUCKET_BOTTOM (DEFAULT ON): the same policy chooses the bottoms before a keep table.
+    bool HasCleanupDiscardPolicy(const GameState&) const override;
+    bool ShipsBucketBottoming(const GameState&) const override;
     std::vector<int> CleanupDiscardCandidates(const GameState& s,
         const std::vector<std::string>* required_pieces = nullptr) const override;
     bool CleanupDiscardShedStable() const override;
@@ -5167,6 +5170,12 @@ public:
                "package axis makes the reachable damage depend on the library. ProvenNoWinThisRound (one-sided, "
                "round-aware) is design step 9." }; }
     const char* Name() const override { return "BloodSun"; }
+    // The USER's B14 buckets also choose London bottoms before a keep table: MTG_BLOODSUN_BUCKET_BOTTOM (DEFAULT ON).
+    // One full order without ties (DiscardKeepLines.cpp).
+    static const std::vector<std::string>& BucketShedNames();        // first to go first; every mainboard card once
+    static std::vector<int> BucketShedOrder(const GameState& s);     // hand indices, first to go first; staged omitted
+    bool HasCleanupDiscardPolicy(const GameState&) const override;
+    bool ShipsBucketBottoming(const GameState&) const override;
     bool RestrictedSecondMainLive(const GameState& s) const override;
     bool MayOpenRestrictedSecondMain() const override;
     // GRIM TUTOR (design §9.1): every TutorCandidates name is searched by the per-cast named axis.
@@ -5759,6 +5768,16 @@ public:
                "Stampede pump on every ready attacker, the chroma growth from this turn's green casts, and the "
                "haste source (Lightning Greaves) for bodies cast this turn." }; }
     const char* Name() const override { return "GreenStompy"; }
+    // The drafted keep lines (DiscardKeepLines.cpp): MTG_GREEN_STOMPY_BUCKET_DISCARD = the cleanup discard,
+    // MTG_GREEN_STOMPY_BUCKET_BOTTOM = London bottoming before a keep table. Both DEFAULT OFF: USER review pending.
+    static bool BucketDiscardOn();
+    static const std::vector<std::string>& BucketShedNames();        // first to go first; every mainboard card once
+    static std::vector<int> BucketShedOrder(const GameState& s);     // hand indices, first to go first; staged omitted
+    std::vector<int> CleanupDiscardCandidates(const GameState& s,
+        const std::vector<std::string>* required_pieces = nullptr) const override;
+    bool CleanupDiscardShedStable() const override;
+    bool HasCleanupDiscardPolicy(const GameState&) const override;
+    bool ShipsBucketBottoming(const GameState&) const override;
     // The USER-approved full order (2026-12-30) places the mana engine, Greaves, Garruk and bodies before Rancor,
     // then Overwhelming Stampede. The trial is DEFAULT OFF; its off arm keeps the earlier Stampede-last tier.
     int         CastOrderRank(const GameState& s, const CardDefinition& def) const override;
@@ -8261,11 +8280,17 @@ public:
     // Cleanup discard (MTG_COIN_SMART_DISCARD, default ON since 2026-12-10): combo-aware keep buckets, see the .cpp.
     std::vector<int> CleanupDiscardCandidates(
         const GameState& s, const std::vector<std::string>* required_pieces) const override;
-    // MTG_BOTTOM_VIA_DISCARD opt-in (comparison only): MTG_COIN_SMART_DISCARD.
     bool HasCleanupDiscardPolicy(const GameState&) const override;
     std::vector<int> CleanupDiscardShedOrder(
         const GameState& s, const std::vector<std::string>* required_pieces) const override;
     std::vector<int> CoinCleanupRanking(const GameState& s) const;
+    // MTG_COIN_BUCKETS_V2 (DEFAULT ON, DiscardKeepLines.cpp): the repaired keep order, in place of CoinCleanupRanking.
+    // MTG_COIN_BUCKET_BOTTOM (DEFAULT ON): it also chooses the bottoms before a keep table.
+    bool ShipsBucketBottoming(const GameState&) const override;
+    static bool BucketsV2On();
+    static const std::vector<std::string>& BucketShedNames();        // first to go first; every mainboard card once
+    static std::vector<int> BucketShedOrder(const GameState& s);     // hand indices, first to go first; staged omitted
+    bool CleanupDiscardShedStable() const override;
     bool OfferDuplicateLegendCast(const GameState& s, int controller,
                                   const CardDefinition& def) const override;
     int YusriFlipCount(const GameState& s, const Permanent& source, int max_count) const override;

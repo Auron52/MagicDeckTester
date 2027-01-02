@@ -1700,3 +1700,18 @@ Results (d5 b20, confounded, bucket bottoming in both arms): BC on vs off over 1
 USER's A ruling stands. Karoo floor: -1.5 turns (about 10 se) and +52 wins over the 174 affected seeds, for one Karoo
 or two. gi 15 (shed the third land instead of Bolt, 2.5 se on that one hand) does not reproduce on 16 three-land hands
 (+0.010 se 0.055).
+
+## Removed from the suite for now (USER 2027-01-02)
+
+USER: *"We'll have to fix Cantrips and yes, I think I would rather pull it for now."* All three tiers, 21 rows, including the
+budget-0 backstop rows. Rows, fingerprints, `.wins` logs and job costs can be restored from commit `533d16c726`; restore all
+tiers together, then re-measure and accept.
+
+Why: the 12-25 bar reading (0.656x Hinata, excluding bottoming) was taken against a Hinata slowed by the scry-twin casts this
+deck's own work introduced. With that fixed, Cantrips is about 2.3x Hinata in CPU per d5 play game (1v1 33.2 s vs 14.8 s, 2HG
+24.8 s vs 10.2 s; same pooled batch, no bottoming; not an official gate reading). It cost 32 of smoke's 466 CPU-minutes and
+about 85 of regression's 1,292.
+
+To return: at most 0.65x Hinata in `suite_gate.py --cost` (wall, empty box). The cost is a tail: 10 of the 40 smoke d5 games
+do 70% of the units, and the tail study (`cantrips-cost-tail-20261226.md`) puts 95% of their wall in decisions past 5x their
+budget.

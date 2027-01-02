@@ -451,3 +451,18 @@ fresh implementer agent per step, serial. USER asked (~12:33 UTC) to continue au
   when you have 6 mana"), so the 21-mana Revelation X = 1 -> Emrakul kill stays findable; (2) an Overgrown Tomb put on
   the opponent's turn enters tapped without paying -- a sound fold (no instant-speed use exists in this deck; it untaps
   before our first sorcery-speed use).
+
+## B14 buckets ON for discards and bottoms (USER 2027-01-02)
+
+USER approved turning the B14 buckets on after the land rule was fixed (`BloodSunProvider::BucketShedOrder`,
+`MTG_BLOODSUN_BUCKET_DISCARD`, `MTG_BLOODSUN_BUCKET_BOTTOM`, both default ON; `=0` restores the generic rule / trial games).
+
+- **The defect was in the code, not the buckets.** It worked out which lands the Blood Sun and Grim Tutor mana needed, then
+  ranked all kept lands the same and broke the tie by the generic rule, so the only red source could go first. The kept lands
+  now go in the order they were kept for.
+- **Against trial games** (150 fresh mulligan hands, 1v1 and 2HG, draws hidden): -0.237 turns (se 0.087), 41 faster and 22
+  slower; CPU per mulligan game 92 -> 10 s. The old code was -0.103 (0.098).
+- **A spare Blood Sun goes first** ("1 Blood Sun"). On 90 two-copy hands this is a wash: +0.006 (se 0.044).
+- **Board rule, not measured:** a Lotus in play counts as three mana, and with Blood Sun out the lands still wanted after the
+  colours are 3-4 mana lands ("followed by 3-4 mana lands"). It can't affect an opening hand.
+- Keeping an Emrakul over the second land-drop card gained a further -0.030 (se 0.028); left out.

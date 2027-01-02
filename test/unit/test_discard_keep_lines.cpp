@@ -156,6 +156,18 @@ void CheckWorked(const KlDeck& kd, const Names& hand, const Names& bottom2)
     CHECK(trials == 0);
 }
 
+const KlDeck kCoin{ "decks/Coin Flip/Coin Flip.cod", "decks/Coin Flip/Coin Flip.profile.json",
+                    heurarm::COIN_BUCKETS_V2, heurarm::COIN_BUCKET_BOTTOM };
+const KlDeck kSunD{ "decks/Blood Sun/Blood Sun.cod", "decks/Blood Sun/Blood Sun.profile.json",
+                    heurarm::BLOODSUN_BUCKET_DISCARD, heurarm::BLOODSUN_BUCKET_BOTTOM };
+const auto Sun = [](Names h, const Names& b = {}) { return Shed<BloodSunProvider>(std::move(h), b); };
+const auto Coin = [](Names h, const Names& b = {}, const Names& o = {}) { return Shed<CoinFlipProvider>(std::move(h), b, o); };
+const std::string Thumb = "Krark's Thumb", Stitch = "Stitch in Time", Krark = "Krark, the Thumbless", Gamb = "Gamble";
+const std::string Fiery = "Fiery Gambit", Chance = "Chance Encounter", Mtn = "Mountain", Bluffs = "Cascade Bluffs";
+const std::string Falls = "Sulfur Falls", Vents = "Steam Vents", Orch = "Forbidden Orchard", Tav = "Tavern Scoundrel";
+const std::string Efr = "Frenetic Efreet", Mud = "Muddle the Mixture", Gey = "Braingeyser", Rec = "Imperial Recruiter";
+const std::string Reef = "Shivan Reef", Yus = "Yusri, Fortune's Flame";
+
 const std::string TG = "Temple Garden", OT = "Overgrown Tomb", BP = "Breeding Pool", KV = "Krosan Verge";
 const std::string WH = "Windswept Heath", VC = "Verdant Catacombs", MR = "Misty Rainforest", AC = "Azorius Chancery";
 const std::string F = "Forest", P = "Plains", S = "Swamp", I = "Island";
@@ -179,7 +191,9 @@ TEST_CASE("Keep lines: the shed order lists every mainboard card exactly once")
 {
     for (const auto& [kd, names] : { std::pair<KlDeck, Names>{ kFlick, FlickerProvider::BucketShedNames() },
                                     std::pair<KlDeck, Names>{ kFire, FirebreathingProvider::BucketShedNames() },
-                                    std::pair<KlDeck, Names>{ kCiph, CipherProvider::BucketShedNames() } })
+                                    std::pair<KlDeck, Names>{ kCiph, CipherProvider::BucketShedNames() },
+                                    std::pair<KlDeck, Names>{ kCoin, CoinFlipProvider::BucketShedNames() },
+                                    std::pair<KlDeck, Names>{ kSunD, BloodSunProvider::BucketShedNames() } })
     {
         std::set<std::string> deck;
         for (const Card& c : DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath(kd.deck)).mainboard) { deck.insert(c.m_name.str()); }
@@ -390,4 +404,152 @@ TEST_CASE("Cipher: a Ponder takes the place of a missing piece; with two, one is
     CHECK(Ciph({ BP, BP, Pond, Inv, LT, Tower }) == Names{ Tower, LT, Inv, Pond, BP, BP });     // the third mana's
     CHECK(Ciph({ BP, BP, BP, Pond, Pond, LT, Tower }) == Names{ Tower, BP, LT, Pond, Pond, BP, BP });   // the third land becomes the fourth mana
     CHECK(Ciph({ BP, BP, BP, Pond, Pond, Tower }) == Names{ Tower, BP, Pond, Pond, BP, BP });
+}
+
+// Bottoming is judged as a set: the USER's picks in any order.
+void CheckCoinRef(const Names& hand, const Names& bottomed)
+{
+    const GameState s = KlOpening(kCoin, hand);
+    const KlArms arms{ kCoin.discard, kCoin.bottom };
+    int trials = 0;
+    Names got = KlBottom(kCoin, s, static_cast<int>(bottomed.size()), trials), want = bottomed;
+    std::sort(got.begin(), got.end());
+    std::sort(want.begin(), want.end());
+    CHECK(got == want);
+    CHECK(trials == 0);
+}
+
+TEST_CASE("Coin Flip V2: the USER's own eight bottoms in the saved references, with no trial games")
+{
+    CheckCoinRef({ Gamb, Mtn, Gey, Mtn, Mud, Efr, Falls }, { Gamb, Mtn });            // s10
+    CheckCoinRef({ Thumb, Gamb, Chance, Chance, Falls, Efr, I }, { Thumb });          // s1
+    CheckCoinRef({ Tav, Gey, Stitch, Fiery, Bluffs, Fiery, Falls }, { Fiery, Fiery, Stitch });   // s2
+    CheckCoinRef({ Gey, Chance, Orch, Reef, Gey, Falls, Tav }, { Chance });           // s3
+    CheckCoinRef({ Thumb, Thumb, Stitch, Falls, Vents, Gamb, Tav }, { Thumb });       // s4
+    CheckCoinRef({ I, I, Mud, Mud, Orch, Tav, Rec }, { Mud });                        // s6
+    CheckCoinRef({ Tav, Stitch, Gey, Mud, Falls, Mtn, Fiery }, { Mud, Fiery });       // s7
+    CheckCoinRef({ Thumb, Efr, Mtn, Mtn, Thumb, I, Chance }, { Thumb });              // s8
+}
+
+TEST_CASE("Coin Flip V2: default ON for discards and bottoms; each flag off restores what it replaced")
+{
+    const GameState s = KlOpening(kCoin, { Mtn, Mtn, Mtn, Mtn, I, Gey, Tav });
+    const CoinFlipProvider prov;
+    CHECK(CoinFlipProvider::BucketsV2On());
+    CHECK(prov.CleanupDiscardShedOrder(s, nullptr) == CoinFlipProvider::BucketShedOrder(s));
+    CHECK(prov.ShipsBucketBottoming(s));
+    int trials = 0;
+    KlBottom(kCoin, s, 1, trials);
+    CHECK(trials == 0);
+    { const KlArms off({}, { kCoin.bottom });
+      CHECK_FALSE(prov.ShipsBucketBottoming(s));
+      KlBottom(kCoin, s, 1, trials);
+      CHECK(trials > 0); }
+    { const KlArms off({}, { kCoin.discard });
+      CHECK(prov.CleanupDiscardShedStable());
+      CHECK(prov.CleanupDiscardShedOrder(s, nullptr) == prov.CoinCleanupRanking(s));
+      CHECK_FALSE(prov.ShipsBucketBottoming(s)); }
+}
+
+TEST_CASE("Coin Flip V2: lands by colour, never by hand position")
+{
+    CHECK(Coin({ Mtn, Mtn, Mtn, I, Gey })[0] == Mtn);
+    CHECK(Coin({ Gey, Mud, Tav, Mtn, Mtn, I, Stitch, Krark }, { Mtn, Mtn })[0] == Mtn);   // the draft's example 1: not the only Island
+    CHECK(Coin({ Bluffs, Mtn }) == Names{ Bluffs, Mtn });                     // Bluffs alone makes only {C}
+}
+
+TEST_CASE("Coin Flip V2: a card that finds a missing piece takes that piece's own line")
+{
+    const Names base{ Gey, Tav, Efr, Mtn, I, Vents, Stitch };
+    const Names shed = Coin(base);
+    const auto swapped = [&](const std::string& piece, const std::string& finder)
+    {
+        Names h = base, want = shed;
+        std::replace(h.begin(), h.end(), piece, finder);
+        std::replace(want.begin(), want.end(), piece, finder);
+        CHECK(Coin(h) == want);                                               // nothing else moves
+    };
+    swapped(Gey, Mud);  swapped(Gey, Gamb);
+    swapped(Tav, Mud);  swapped(Tav, Rec);  swapped(Tav, Gamb);
+    swapped(Efr, Rec);  swapped(Efr, Gamb);
+    CHECK(Coin({ Gey, Tav, Efr, Mtn, I, Vents, Mud })[0] == Mud);             // nothing missing: a spare
+}
+
+TEST_CASE("Coin Flip V2: Krark's Thumb follows its partner; permanents of ours fill their lines")
+{
+    CHECK(Coin({ Thumb, Yus, Stitch }) == Names{ Thumb, Yus, Stitch });
+    CHECK(Coin({ Krark, Yus, Thumb })[0] == Krark);                           // Yusri right after Stitch
+    CHECK(Coin({ Thumb, Gamb, Gamb, Gamb, Gamb })[0] == Thumb);               // no partner: first to go
+    CHECK(Coin({ Thumb, Stitch }, { Thumb })[0] == Thumb);
+    CHECK(Coin({ Efr, Stitch }, { Efr }) == Names{ Efr, Stitch });
+    CHECK(Coin({ Tav, Stitch }, { Tav }) == Names{ Tav, Stitch });
+    CHECK(Coin({ Fiery, Gey, Gey }) == Names{ Fiery, Gey, Gey });             // no target: a spare
+    CHECK(Coin({ Fiery, Gey, Gey }, {}, { Tav }) == Names{ Gey, Fiery, Gey });
+}
+
+// Blood Sun, the USER's B14 buckets (docs/design/analysis-Blood Sun.md).
+const std::string BSun = "Blood Sun", Revel = "Diabolic Revelation", Warp = "Time Warp", Grim = "Grim Tutor";
+const std::string Mach = "Dimir Machinations", Fast = "Fastbond", City = "City of Brass", Marsh = "Blooming Marsh";
+const std::string Gorge = "Copperline Gorge", Cairns = "Graven Cairns", Tomb = "Overgrown Tomb";
+const std::string LField = "Lotus Field", LVale = "Lotus Vale", Ruins = "Scorched Ruins";
+
+TEST_CASE("Blood Sun buckets: default ON for discards and bottoms, with no trial games")
+{
+    const GameState s = KlOpening(kSunD, { BSun, Revel, Warp, Expl, City, Marsh, Ruins });
+    const DecisionProvider& prov = ResolveProvider(s);
+    CHECK(prov.HasCleanupDiscardPolicy(s));
+    CHECK(prov.ShipsBucketBottoming(s));
+    int trials = 0;
+    CHECK(KlBottom(kSunD, s, 1, trials) == Names{ Ruins });
+    CHECK(trials == 0);
+    { const KlArms off({}, { kSunD.bottom });
+      CHECK_FALSE(prov.ShipsBucketBottoming(s));
+      KlBottom(kSunD, s, 1, trials);
+      CHECK(trials > 0); }
+}
+
+TEST_CASE("Blood Sun buckets: the only red source stays for Blood Sun, and the black ones for a Grim Tutor")
+{
+    const Names a = Sun({ BSun, Tomb, Marsh, Gorge, Tomb });
+    CHECK(a[0] == Tomb);
+    CHECK(a[3] == Gorge);                                                    // the last land to go; Blood Sun after it
+    CHECK(a[4] == BSun);
+    CHECK(Sun({ Gorge, Gorge, Gorge, Marsh, Tomb })[0] == Gorge);             // one red source is enough; two make black
+}
+
+TEST_CASE("Blood Sun buckets: one Blood Sun, or a tutor in its place; a spare copy goes first")
+{
+    CHECK(Sun({ BSun, BSun, Ruins, Burg, Revel })[0] == BSun);
+    CHECK(Sun({ BSun, Revel, Burg }, { BSun })[0] == BSun);
+    CHECK(Sun({ Grim, Mach, City, Revel }).back() == Grim);                  // the tutor stands in for the missing Blood Sun
+    CHECK(Sun({ Grim, Mach, City, Revel })[0] == Mach);
+}
+
+TEST_CASE("Blood Sun buckets: two land-drop cards counting the field, none with Fastbond")
+{
+    CHECK(Sun({ Expl, Burg, Revel })[0] == Burg);
+    CHECK(Sun({ Burg, Fast, Revel, Warp })[0] == Burg);
+    CHECK(Sun({ Expl, Ruins, Revel, City }, { Fast })[0] == Expl);
+}
+
+TEST_CASE("Blood Sun buckets: with Blood Sun out and the colours covered, 3-4 mana lands come before ordinary ones")
+{
+    CHECK(Sun({ Marsh, City, LVale, Ruins }, { BSun, LField })[0] == Marsh);
+    CHECK(Sun({ Marsh, City, LVale, Ruins }, { BSun, LField })[1] == City);
+}
+
+// Modern Auras, the USER's buckets of 2026-12-12: one attacker, three lands, three Auras; Path to Exile is a spare.
+TEST_CASE("Modern Auras: its buckets choose the bottoms by default, with no trial games")
+{
+    const KlDeck kAura{ "decks/Modern Auras/Modern Auras.cod", "decks/Modern Auras/Modern Auras.profile.json",
+                        heurarm::Slot{}, heurarm::MODERN_AURAS_BUCKET_BOTTOM };
+    const GameState s = KlOpening(kAura, { "Path to Exile", "Slippery Bogle", TG, F, "Rancor", "Ethereal Armor", "Silhana Ledgewalker" });
+    CHECK(ResolveProvider(s).ShipsBucketBottoming(s));
+    int trials = 0;
+    CHECK(KlBottom(kAura, s, 2, trials) == Names{ "Path to Exile", "Silhana Ledgewalker" });
+    CHECK(trials == 0);
+    { const KlArms off({}, { kAura.bottom });
+      CHECK_FALSE(ResolveProvider(s).ShipsBucketBottoming(s));
+      KlBottom(kAura, s, 1, trials);
+      CHECK(trials > 0); }
 }
