@@ -111,7 +111,8 @@ bool IsInstantPairedBurn(const CardDefinition* d)
 
 // A creature whose enter trigger acts on the OTHER side (its targets live in X's state, which our own state's enter
 // cascade cannot reach), or that copies on entering. Vialed Image has a separate, restricted copied-face menu below.
-bool PutUnsupported(const CardDefinition& d)
+// STAGE2-DELVER C1: every clause but Torrential Gearhulk's recast (GearhulkFlashOptions builds that put itself).
+bool PutUnsupportedOtherThanRecast(const CardDefinition& d)
 {
     const CardParams& p = d.params;
     // W3-EOT review: Brinelin's enter ("you may return target nonland permanent") is RECORDED on g_pending_etb_bounces
@@ -128,7 +129,14 @@ bool PutUnsupported(const CardDefinition& d)
         // g_pending_etb_free_casts, which only EffectHandler / AIEngine drain -- never this side's PutFromHand -- so a
         // flash or Vial put here would leave the record for an unrelated later resolution. Not offered until R3 / R7
         // give the recast its own option (drain it in the owner state, the recast pin fanned as an OwnerChoose).
-        || p.etb_cast_instant_from_graveyard_free;
+        // STAGE2-DELVER C1: the flash cast with its recast is GearhulkFlashOptions (MTG_DUEL_GEARHULK_FLASH); every
+        // other put (Vial, a putter, the generic flash family) still refuses it here.
+        ;
+}
+
+bool PutUnsupported(const CardDefinition& d)
+{
+    return PutUnsupportedOtherThanRecast(d) || d.params.etb_cast_instant_from_graveyard_free;
 }
 
 // These printed shapes have a faithful two-state Image put. The two template exceptions need a separate option axis
@@ -4015,6 +4023,250 @@ void ModalOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, 
     }
 }
 
+// ---- STAGE2-DELVER C1: TORRENTIAL GEARHULK AT INSTANT SPEED ON THE OTHER SIDE'S TURN ----------------------------------
+// docs/design/duel-stage2-delver.md section 5 (C1); architecture doc section 6 ("Composite = sequence"). Before this,
+// PutUnsupported refused every enter trigger that records a free graveyard recast, so the flash family never offered
+// Torrential Gearhulk: a Delver Counterspell / Counterspells responder could not flash it in at all, the deck's signature
+// play. LEVER MTG_DUEL_GEARHULK_FLASH, DEFAULT OFF until the parent's combined build runs this file's unit test and the
+// Delver sanity games: it is a COMPLETENESS fix (a legal line that was unfindable), which the repo rules ship with no
+// lever once validated ("delete, don't lever") -- the flag exists only so the integration can land it dark.
+//
+// THE SHAPE (a collapsed composite, stated): one OPTION per (Gearhulk, recast choice). The recast choice -- decline (the
+// "may") or one castable graveyard instant with one legal plan -- is made when the Gearhulk is cast rather than when its
+// trigger goes on the stack: the engine's own-turn convention (the #GH recast pin rides the cast), and nothing the
+// responder could learn in between changes under the model except whether the Gearhulk was countered, in which case
+// the recast never happens either way. Every choice is its own searched option (pass first, as always); none is picked.
+//   * AfterCast (the active side's spell on the stack): the COUNTER recasts only -- a graveyard Counterspell / Dismiss
+//     (Hard) or Memory Lapse (LibraryTop) legal against that spell (CounterLegal), and every modal plan holding a counter
+//     mode (Cryptic Command, Sublime Epiphany: mc.spell_target). The option carries the counter (Option::counter, the
+//     window's object), so the driver counters the spell exactly as a hand counter would. The non-counter recasts are
+//     offered at the later windows, as the flash family offers a plain flash creature (AfterAttackers / EndStep).
+//   * AfterAttackers (the active side attacked) and EndStep: decline (a flash 5/6) and every modal plan WITHOUT a
+//     counter mode.
+//   * Modes the two-state split carries: draws (ours: resolve_own; the active side's: resolve, as ModalOptions),
+//     tapping the active side's creatures and bouncing ITS permanents (resolve, the shared resolver with us as player
+//     1). NOT OFFERED (stated partials, each a later package): a recast that bounces OUR permanent or token-copies a
+//     creature (the copy's own enter trigger, e.g. a second Gearhulk recast, needs the follow-up shape: R7), Fact or
+//     Fiction (its pile pin does not ride the recast yet: ResolveEtbGyFreeCast passes no tutor pin), a TAX recast
+//     (Spell Pierce: the active side's payment choice on a composite), a steal, a counter-ability plan.
+// THE MODEL'S APPROXIMATION (stated): the active side answers the Gearhulk SPELL only. In the rules it could instead let
+// the Gearhulk resolve and answer the recast; countering the Gearhulk dominates that for a hard counter (it stops both),
+// but a NONCREATURE-only answer (Spell Pierce, Vodalian Hexcatcher) could hit the recast and cannot hit the Gearhulk --
+// that answer is not offered here (in our favour; R7's object sequence removes it).
+// Resolution, our state: the Gearhulk enters through the flash family's own PutFromHand, its recorded recast
+// (g_pending_etb_free_casts, kGyRecast) is dropped because this option performs the recast itself, then the recast card
+// -- the most recent copy of that name still in our graveyard (gone by then = an illegal target, CR 608.2b: nothing) --
+// is cast (cast triggers fire), its own-state modes resolve, and it is EXILED (Gearhulk's rider). The active state gets
+// the Gearhulk's projection (PutResolve) and the recast's active-state modes.
+bool GearhulkFlashOn() { return EnvOn("MTG_DUEL_GEARHULK_FLASH"); }   // per menu: a unit test toggles it
+
+bool IsGearhulkCard(const CardDefinition* d)
+{
+    return d != nullptr && d->card.IsCreature() && d->params.etb_cast_instant_from_graveyard_free
+        && !PutUnsupportedOtherThanRecast(*d);
+}
+
+unsigned GearhulkWindows(const GameState& own)
+{
+    if (!GearhulkFlashOn()) { return 0; }
+    for (const Card& h : own.players[0].hand)
+    {
+        if (IsGearhulkCard(Def(h)))
+        {
+            return WindowBit(Window::AfterCast) | WindowBit(Window::AfterAttackers) | WindowBit(Window::EndStep);
+        }
+    }
+    return 0;
+}
+
+struct GearhulkRecast
+{
+    const CardDefinition* def = nullptr;   // null = decline
+    std::string name;
+    std::string label;
+    bool modal = false;
+    ModalPlan plan;
+    unsigned x_modes = 0;                  // modes resolved in the active state (the shared resolver, we are player 1)
+    int own_draw = 0;                      // our draws (YouDraw, "target player draws" at us, Dismiss's draw)
+    int opp_draw = 0;                      // the active side's draws
+    bool counter = false;
+    Option::Counter dest = Option::Counter::None;
+};
+
+std::vector<GearhulkRecast> GearhulkRecasts(const duelresp::MenuCtx& c, bool after_cast, const SpellFacts& f)
+{
+    const GameState& X = *c.active;
+    const GameState& own = *c.owner;
+    std::vector<GearhulkRecast> out;
+    if (!after_cast) { out.push_back(GearhulkRecast{}); }   // decline: a plain flash 5/6
+    const int x_gy = static_cast<int>(X.players[0].graveyard.size());
+    std::vector<std::string> names;
+    for (const Card& gc : own.players[0].graveyard)
+    {
+        const CardDefinition* d = Def(gc);
+        if (d == nullptr || !d->card.IsInstant() || d->card.m_mana_cost.has_x) { continue; }
+        if (std::find(names.begin(), names.end(), gc.m_name.str()) != names.end()) { continue; }   // copies: identical
+        names.push_back(gc.m_name.str());
+        if (!d->params.modal_modes.empty())
+        {
+            ModalCtx mc;
+            mc.controller = 1;                  // we are player 1 of the active state
+            mc.human = c.human;
+            mc.opp_draw = c.human || !ModalOppDrawDeckingOnly() || ModalDecks(X, d->params.modal_target_player_draws);
+            mc.spell_target = after_cast;
+            mc.spell_uncounterable = after_cast && f.uncounterable;
+            mc.bounce_sides = 2;                // the active side's permanents only (our own: not offered, above)
+            mc.allow_steal = false;
+            mc.allow_copy = false;
+            std::vector<ModalPlan> plans;
+            EnumerateModalPlans(X, *d, mc, plans);
+            for (const ModalPlan& mp : plans)
+            {
+                GearhulkRecast r;
+                r.def = d;
+                r.name = gc.m_name.str();
+                r.modal = true;
+                r.plan = mp;
+                bool carried = true;
+                for (std::size_t i = 0; i < d->params.modal_modes.size() && carried; ++i)
+                {
+                    if (!mp.Has(static_cast<int>(i))) { continue; }
+                    const ModalMode m = d->params.modal_modes[i];
+                    if (m == ModalMode::CounterSpell) { r.counter = true; continue; }
+                    if (m == ModalMode::YouDraw) { r.own_draw += d->params.modal_you_draw; continue; }
+                    if (m == ModalMode::TargetPlayerDraws)
+                    {
+                        (mp.tgt[i] == 1 ? r.opp_draw : r.own_draw) += d->params.modal_target_player_draws;
+                        continue;
+                    }
+                    if (m == ModalMode::TapAllOppCreatures) { r.x_modes |= 1u << i; continue; }
+                    if ((m == ModalMode::BouncePermanent || m == ModalMode::BounceNonland)
+                        && ModalBfIndexOf(X, mp.tgt[i]) >= 0
+                        && X.battlefield[static_cast<std::size_t>(ModalBfIndexOf(X, mp.tgt[i]))].controller_index == 0)
+                    { r.x_modes |= 1u << i; continue; }
+                    carried = false;   // a mode the split does not carry (above)
+                }
+                if (!carried || r.counter != after_cast) { continue; }
+                if (r.counter) { r.dest = Option::Counter::Graveyard; }
+                r.label = r.name + " (" + ModalPlanLabel(X, *d, mp, 1) + ")";
+                out.push_back(std::move(r));
+            }
+            continue;
+        }
+        if (!after_cast) { continue; }   // a non-modal non-counter instant (Fact or Fiction): not offered (above)
+        const CtrKind k = HandCounterKind(d);
+        if ((k != CtrKind::Hard && k != CtrKind::LibraryTop) || !CounterLegal(k, d, f, x_gy)) { continue; }
+        GearhulkRecast r;
+        r.def = d;
+        r.name = gc.m_name.str();
+        r.counter = true;
+        r.dest = DestOf(k);
+        r.own_draw = k == CtrKind::Hard ? d->params.draw : 0;   // Dismiss
+        r.label = r.name;
+        out.push_back(std::move(r));
+    }
+    return out;
+}
+
+void GearhulkFlashOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, std::vector<Option>& out)
+{
+    if (!GearhulkFlashOn() || c.active == nullptr || c.owner == nullptr) { return; }
+    const GameState& X = *c.active;
+    const GameState& own = *c.owner;
+    const bool after_cast = c.window == Window::AfterCast && c.site != nullptr && c.site->spell != nullptr;
+    const bool attacked = c.site != nullptr && c.site->atk_idx != nullptr && !c.site->atk_idx->empty();
+    if (!after_cast && c.window != Window::EndStep && !(c.window == Window::AfterAttackers && attacked)) { return; }
+    SpellFacts f;
+    if (after_cast)
+    {
+        const StackEntry& e = *c.site->spell;
+        f = FactsOf(X, 0, Def(e.source), e.chosen_x.value_or(0));   // X cast it: player 0 of X
+        if (f.def == nullptr) { return; }
+    }
+    for (const Card& h : own.players[0].hand)
+    {
+        const CardDefinition* gh = Def(h);
+        if (!IsGearhulkCard(gh) || !CreatureHasFlashNow(own, 0, *gh)) { continue; }
+        const ManaCost cost = EffectiveSpellCostFor(*gh, own, 0);   // WP-C1: Sapphire Medallion discounts it
+        if (!CanPayLive(own, unusable, cost, /*for_creature=*/true)) { continue; }
+        const int hn = h.m_number;
+        const PayBody body = [hn, cost, unusable, gh](GameState& g)
+        {
+            if (!PayMana(g, unusable, cost, /*for_creature=*/true)) { return false; }
+            std::vector<Card> gy;
+            if (!TakeFromHand(g, hn, gy)) { return false; }
+            for (Card& c2 : gy) { g.players[0].graveyard.push_back(std::move(c2)); }
+            const duelhook::OffTurnOwnCastScope offturn;
+            FireOnCastTriggers(g, *gh, cost.ManaValue());
+            return true;
+        };
+        GameState after;
+        if (!Simulate(own, body, after)) { continue; }   // unpayable: not a legal action
+        for (const GearhulkRecast& r : GearhulkRecasts(c, after_cast, f))
+        {
+            Option o;
+            o.label = h.m_name.str() + " (flash; " + (r.def == nullptr ? std::string("decline the recast")
+                                                                        : "recast " + r.label) + ")"
+                    + (after_cast ? " -> " + SpellLabel(f) : std::string());
+            o.spell_def = gh;
+            o.spell_number = hn;
+            o.cast_def = gh;
+            o.counter = r.counter ? r.dest : Option::Counter::None;
+            o.pay = Committed(body);
+            o.pay_active = TapProjections(TapsOf(own, after));
+            const std::string rname = r.name;
+            const CardDefinition* rd = r.def;
+            const int own_draw = r.own_draw;
+            o.resolve_own = [hn, rname, rd, own_draw](GameState& g)
+            {
+                Player& me = g.players[0];
+                auto it = std::find_if(me.graveyard.rbegin(), me.graveyard.rend(),
+                                       [hn](const Card& x) { return x.m_number == hn; });
+                if (it == me.graveyard.rend()) { return; }
+                me.hand.push_back(*it);
+                me.graveyard.erase(std::next(it).base());
+                PutFromHand(g, hn, false);   // it enters (the flash family's entry)
+                // This option performs the recast itself: drop the Gearhulk's recorded recast (no drain reaches it here).
+                g_pending_etb_free_casts.erase(
+                    std::remove_if(g_pending_etb_free_casts.begin(), g_pending_etb_free_casts.end(),
+                                   [hn](const PendingEtbFreeCast& p)
+                                   { return p.kind == PendingEtbFreeCast::kGyRecast && p.source.m_number == hn; }),
+                    g_pending_etb_free_casts.end());
+                if (rd == nullptr) { return; }   // declined
+                auto ri = std::find_if(me.graveyard.rbegin(), me.graveyard.rend(),
+                                       [&rname](const Card& x) { return x.m_name.str() == rname; });
+                if (ri == me.graveyard.rend()) { return; }   // the target left the graveyard (CR 608.2b): nothing
+                const Card rc = *ri;
+                me.graveyard.erase(std::next(ri).base());
+                {
+                    const duelhook::OffTurnOwnCastScope offturn;
+                    FireOnCastTriggers(g, *rd, 0);   // a real (free) cast
+                }
+                if (!g.stack.empty()) { ResolveOwnStack(g); }
+                if (own_draw > 0) { TrickDraw(g, 0, own_draw); }
+                g.players[0].exile.push_back(rc);   // "If that spell would be put into your graveyard, exile it instead."
+                (void)SbaKillDeadCreatures(g, "duel response (own state)");
+            };
+            GameState resolved = after;
+            o.resolve_own(resolved);
+            const std::function<void(GameState&)> project = PutResolve(own, resolved, hn, false);
+            const ModalPlan plan = r.plan;
+            const unsigned x_modes = r.modal ? r.x_modes : 0u;
+            const int opp_draw = r.opp_draw;
+            o.resolve = [project, rd, plan, x_modes, opp_draw](GameState& g)
+            {
+                if (project) { project(g); }
+                if (x_modes != 0 && rd != nullptr) { ResolveModalSpell(g, 1, *rd, plan, rd->card.m_name.str(), x_modes); }
+                if (opp_draw > 0) { TrickDraw(g, 0, opp_draw); }
+                if (g.deck_has_type_statics) { (void)RefreshTypeStatics(g); }
+            };
+            o.remap_spell_targets = true;
+            out.push_back(std::move(o));
+        }
+        break;   // copies of the Gearhulk in hand: identical (one set of options)
+    }
+}
+
 // The windows a modal card in hand needs (design 8.4).
 unsigned ModalWindows(const GameState& own)
 {
@@ -4684,6 +4936,7 @@ unsigned Windows(const GameState& own)
         { m |= WindowBit(Window::DrawStep) | WindowBit(Window::BeginCombat) | WindowBit(Window::AfterCast) | aa | ab; break; }
     }
     return m | CounterWindows(own) | OwnActionWindows(own) | ModalWindows(own)   // WP10d, WP-C2, P4
+             | GearhulkWindows(own)                                         // STAGE2-DELVER C1
              | OffTurnWindows(own)                                          // W3-OFF
              | XSpellWindows(own)                                           // W3-X
              | FetchResponseWindows(own);                                   // set6 fix A item 5
@@ -4707,6 +4960,7 @@ static void MenuCore(const duelresp::MenuCtx& c, std::vector<Option>& out, bool 
     GrandeurLockOptions(c, Gone(*c.active, *c.owner), out);   // P10: Oriss's grandeur locks the active side
     OwnActionOptions(c, unusable, Gone(*c.active, *c.owner), out);   // WP-C2
     ModalOptions(c, unusable, Gone(*c.active, *c.owner), out);   // P4: the modal spells (section 7)
+    GearhulkFlashOptions(c, unusable, out);   // STAGE2-DELVER C1 (MTG_DUEL_GEARHULK_FLASH, DEFAULT OFF)
     OffTurnMenu(c, unusable, out);   // W3-OFF: off-turn instant removal and activations (section 7)
     XSpellOptions(c, unusable, Gone(*c.active, *c.owner), out);   // W3-X: X spells + own-instant families (section 6c)
     if (fetch_resp) { FetchResponseMenu(c, out); }   // set6 fix A item 5: a held fetch cracked in response to a spell that takes it

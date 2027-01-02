@@ -596,6 +596,7 @@ add_executable(mtg-test
     test/unit/test_delver_of_secrets.cpp   # Delver of Secrets // Insectile Aberration: upkeep reveal-transform (Delver Counterspell)
     test/unit/test_baral.cpp   # Baral, Chief of Compliance: card-type cost reducer (clause 5) + the duel counter loot
     test/unit/test_spell_pierce.cpp   # Spell Pierce (noncreature tax counter) + Delver Counterspell routing
+    test/unit/test_delver_stage2.cpp   # Delver stage 2: Gearhulk flash + recast (C1), Sanctuary order (DC-3)
     test/unit/test_ctl_w1_5.cpp
     test/unit/test_ctl_w1_6.cpp
     test/unit/test_ctl_p22.cpp   # P22: untap lands on resolve (Rewind, Unwind, Snap, Frantic Search) + W1-10 C2
