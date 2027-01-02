@@ -571,6 +571,7 @@ add_executable(mtg-test
     test/unit/test_s10fix_nowin.cpp  # s10fix-nowin: the no-win survival order (MTG_NCK_NOWIN_SURVIVAL) and the committed-future-damage tie (MTG_NCK_FUTURE_DMG_TIE)
     test/unit/test_vote_adaptive.cpp  # vote-adaptive: super-majority, completeness gate, adaptive futures (NcK.h)
     test/unit/test_idea_worlds.cpp  # idea-worlds: paired closeness test + cost bound (NcK.h), unspent-mana factor (NcKeepCond.h)
+    test/unit/test_spd_adaptk.cpp  # spd-adaptk: scaling futures -- the NC-K early stop below K (NcK.h Early*)
     test/unit/test_s11fix_vote.cpp  # s11fix-vote: no-win tops, idle yields + hold hints, alive lambda, early land-drop prune
     test/unit/test_duel_dragonstorm_stage2.cpp  # Dragonstorm stage 2: storm across players (S1), countered storm copies (S2), DragonstormDuel declarations
     test/unit/test_s12fix_vote.cpp  # s12fix-vote: idle yield (one main, land-only pick, land first), completeness no-win tops

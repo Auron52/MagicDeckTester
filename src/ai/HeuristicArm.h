@@ -1268,6 +1268,9 @@ enum Slot : int
     NCK_ALIVE_LAMBDA,         // MTG_NCK_ALIVE_LAMBDA  s11fix-vote item 2 (a USER design decision): the vote's first key becomes wins + lambda x (no-win worlds alive after the forecast turn), lambda = MTG_NCK_ALIVE_LAMBDA_PM / 1000 (default 500); alive measured only for candidates that could overtake the leader under it. DEFAULT OFF
     NCK_ADAPT_PAIRED,         // MTG_NCK_ADAPT_PAIRED  idea-worlds B (docs/design/duel-idea-worlds.md; USER item 14 "when we can't come to a reliable consensus"): the adaptive futures' closeness test becomes the PAIRED discordant-world test (nck::HasContenderPaired: a rival whose posterior P(win rate >= the leader's), Beta from the worlds only one of them wins, is >= MTG_NCK_ADAPT_ALPHA_PCT, default 20 %) instead of the fixed MTG_NCK_ADAPT_MARGIN. Same trigger set at K = 8; a scale-aware stop at 12 / 16. DEFAULT OFF until its A/B
     DUEL_NC_UNSPENT,          // MTG_DUEL_NC_UNSPENT  idea-worlds A (docs/design/duel-idea-worlds.md; duel-nc.md 7.6 "if they had it they would have played it"): the keep-conditioned sampler down-weights a sampled hand holding an OLD sorcery-speed nonland card the player could have cast with the mana it left unspent at the end of its latest own turn (factor nckeep::UnspentFactor, calibrated per deck from self-play traces). DEFAULT OFF until its A/B
+    NCK_EARLY,                // MTG_NCK_EARLY  spd-adaptk (docs/design/duel-spd-adaptk.md; USER 2027-01-02 "if we test some number of futures (4? 6?) and they generally agree maybe we don't need to do more futures"): SCALING FUTURES -- stage 1 runs on worlds 0..MTG_NCK_EARLY_K0-1 (default 4; a prefix of today's K worlds, world k depends on k alone) and plays their plan when all of them found a win with the same plan (not the idle pass / a land-only plan: MTG_NCK_EARLY_IDLE_GUARD, default on); else worlds K0..K-1 run and the decision is today's. Sequential route only. DEFAULT OFF until its A/B and the USER's call
+    NCK_EARLY_VOTE,           // MTG_NCK_EARLY_VOTE  spd-adaptk: with MTG_NCK_EARLY, a split first K0 worlds vote on those K0 worlds and stop there only when the lead is reliable (nck::EarlyVoteReliable: paired test at MTG_NCK_ADAPT_ALPHA_PCT, a same-worlds rival counts as unresolved); else worlds K0..K-1 are added in one step (every scored value kept) and the vote goes on as today. DEFAULT OFF until its A/B
+    NCK_EARLY_K6,             // MTG_NCK_EARLY_K6  spd-adaptk: with MTG_NCK_EARLY, K0 = 6 instead of MTG_NCK_EARLY_K0 (default 4), so a K0 = 4 and a K0 = 6 arm share one pooled batch. DEFAULT OFF
     COUNT
 };
 
@@ -2480,6 +2483,9 @@ inline const char* Name(int slot)
         "MTG_NCK_ALIVE_LAMBDA",
         "MTG_NCK_ADAPT_PAIRED",
         "MTG_DUEL_NC_UNSPENT",
+        "MTG_NCK_EARLY",
+        "MTG_NCK_EARLY_VOTE",
+        "MTG_NCK_EARLY_K6",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
