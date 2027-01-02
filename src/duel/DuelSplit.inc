@@ -1464,7 +1464,7 @@ public:
         YBrief b;
         PublicView& pv = b.pv;
         Y.resp.Reset();
-        Y.resp.x_search_base = x.search_count;   // STAGE-2 MILL M-C2 (as RunDuel's in-process read)
+        Y.resp.x_search_base = X.search_count;   // STAGE-2 MILL M-C2 (as RunDuel's in-process read)
         Y.thread.Run([&]
         {
             pv = Snapshot(Y.st);
