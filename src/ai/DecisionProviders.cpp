@@ -58875,7 +58875,7 @@ CycloneBucketRank CycloneBucketRankOf(const GameState& s, int me, const CycloneB
 
     // ---- the battlefield (net of board) -----------------------------------------------------------------------
     bool cyc_bf = false, myriad_bf = false;
-    int board_lands = 0, board_red = 0, board_blue = 0;
+    int board_lands = 0, board_red = 0, board_blue = 0, board_red_capable = 0;
     for (const Permanent& q : s.battlefield)
     {
         if (q.controller_index != me || q.def_absent) { continue; }
@@ -58885,6 +58885,7 @@ CycloneBucketRank CycloneBucketRankOf(const GameState& s, int me, const CycloneB
         if (!d->card.IsLand()) { continue; }
         ++board_lands;
         if (CycIsMyriad(*d)) { myriad_bf = true; }
+        if (CycLandRedCapable(*d)) { board_red_capable += d->params.is_filter ? 2 : 1; }   // a filter land makes {R}{R}
         if (!CycIsFetch(*d) && !d->params.is_filter)
         {
             if (DefMakes(*d, Color::Red))  { ++board_red; }
@@ -59044,7 +59045,15 @@ CycloneBucketRank CycloneBucketRankOf(const GameState& s, int me, const CycloneB
         std::stable_sort(keyed.begin(), keyed.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
         std::vector<int> order;
         for (const auto& k : keyed) { order.push_back(k.second); }
-        const int quota = cyc_bf ? std::max(0, 4 - board_lands) : std::max(0, 5 - board_lands - (song_kept ? 2 : 0));
+        int quota = cyc_bf ? std::max(0, 4 - board_lands) : std::max(0, 5 - board_lands - (song_kept ? 2 : 0));
+        // No slot left, but the Cyclone ({R}{R}) or the Song that pays for it ({R}) still lacks red: those lands are kept.
+        if (quota == 0 && !cyc_bf && (cyc_hand || song_kept))
+        {
+            const auto red = [&](int i) { return CycLandRedCapable(*defs[static_cast<std::size_t>(i)]); };
+            quota = std::min(std::max(0, (song_kept ? 1 : 2) - board_red_capable),
+                             static_cast<int>(std::count_if(order.begin(), order.end(), red)));
+            if (quota > 0) { std::stable_partition(order.begin(), order.end(), red); }
+        }
         // Red covered first (the shared red count): when the board is short on red and no land inside the quota can
         // make it, the best red-capable land takes the last quota slot.
         if (need_red && quota > 0 && static_cast<int>(order.size()) > quota)
