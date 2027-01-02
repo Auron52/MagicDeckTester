@@ -147,8 +147,8 @@ the graveyard. The Gods rule 4 with `MTG_GODS_RETRIEVAL_DREDGE` (the USER's stri
   **+0.4085 (SE 0.0756; 162 slower / 85 faster)**. `11` and `14` are level with 15 (-0.0100 SE 0.0256; -0.0401 SE 0.0395, 15 faster),
   so the order of Loam and Troll / Imp does not matter, as the USER said. `12` and `13` were stuck behind one slow game each on one
   thread; restarted as `finish.sh` (bl|00220 left out).
-- **WHY 15 loses to 7: we deck ourselves.** 39 games that 15 loses by two or more turns were replayed (`loam/`): 36 end unwon, mostly on
-  turns 4-6 with Magus of the Bazaar in play and the library nearly empty; 17 had four or more lands, 15 held Replenish. Nothing checks
+- **WHY 15 loses to 7: we deck ourselves.** 39 games that 15 loses by two or more turns were replayed (`loam/`): 35 end unwon, 33 of them before turn 8, mostly on
+  turns 4-6 with Magus of the Bazaar in play and the library nearly empty; 17 had four or more lands, 17 held Replenish. Nothing checks
   the library: `GodsProvider::UpkeepOnlyTapDraw` forces every ready Magus each upkeep, and the dredge rule always takes the biggest.
   bl|00318: five cards left, Replenish and the fourth land ready for next turn, then the forced upkeep Magus loses the game.
   Rule 7's ordinary draws use up fewer cards, which hides the fault.
