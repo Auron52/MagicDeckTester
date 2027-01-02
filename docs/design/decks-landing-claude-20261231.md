@@ -654,3 +654,71 @@ Extra Turns s3003 seeds and Hinata row: waiting on b456rr68x / bskm5nyjc, both b
 ## 12:55 UTC 2027-01-02 — landing of 3a745ec748
 - Smoke 13 min 37 s (6 slower / 12 faster searched). Regression 38 min 50 s (11 slower / 30 faster searched, 76 / 221 depth 0), 966 scenarios and 1,176 references pass.
 - d8 b0: every slower game recovers except Curses hands whose bottom changed (a land kept for a spell) and Curses 2HG s2002 gi3 (still running at the landing).
+
+## 12:50 UTC 2027-01-02 — LANDED 66276e984 (order fixes, bottoming, payment checker)
+- Next: orders2 (a693f8427e) building via o2/go.sh, then o2a/o2g A/B; Recursion y1 after. CI watch in background.
+
+## 13:10 UTC 2027-01-02 — Recursion confirmed; orders2 built
+- Recursion y1 (4,230 NEW mulligan hands, draws hidden, std + 2HG, turns per affected hand vs USER buckets): P (first recurring creature ahead of the whole-hand cycler) -0.138 (.025)/520; Q (Reliquary Tower behind the first recurring creature) -0.233 (.035)/247; both -0.179 (.022)/627 = -0.027 per mulligan hand. Looting with Carnarium -0.019 (.061)/80 and Looting without action +0.011 (.064)/47: no effect, not adopted. USER to rule on P and Q (rec yes). z1.json = P+Q vs trial games, 500 hands, queued.
+- orders2 @ 231a12928d: 240/240 orderfix tests, 9 scenarios pass (both -3; Birds/Faeburrow T4; Spider-Man + Cannons; Atsushi both modes). Third Atsushi works (17 v 15 damage with Scourge). A/B o2a then o2g running since 13:03.
+
+## 13:15 UTC 2027-01-02 STATE AT COMPACTION
+- LANDED 66276e984 (smoke 13m37s, regression 38m50s). CI run 53299561282 watched by task bkwn11i0y. Push queue now with gods-return; then Cantrips-order session.
+- orders2 worktree, wip/orders2-20270102-claude @ 231a12928d (pushed, built, 240/240, 9 scenarios pass): based on 3a745ec748, so REBASE onto origin before landing (the GT accept + docs commit are on origin). Do not edit decks/ or cards.json there while o2 batches run (cwd).
+- Running: o2/go.sh (task b8volkrrf): o2a (one change at a time, 12 decks, std+2HG searched and d0) then o2g (Green Stompy V2 bits 2,4,8,16,32,72 on 500 unused hands) -> o2/DONE. Reader for o2a: o2/read.py (task bvsn38rc0 prints it). o2g reader: adapt claude-auras/gs2read.py (names gs_<std|2hg>_<v>_<gi>).
+- Then Recursion z1 (P+Q vs trial games, 500 hands; task bg2wwsegw prints z1read.py).
+- OPEN to USER: Recursion A (first recurring creature ahead of Showdown/Defiance) and B (Reliquary Tower behind it), rec yes. Looting exceptions: no benefit, leave Reunion above.
+- After A/B: review slower games d8 b0, decide Jared own rank (1) v late (2), redo Jared tables with both -3 findable, smoke+regression, land. Atsushi: viewer prompt, decision audit, coverage check, reference replay not run yet.
+
+## 2027-01-02 13:30 UTC: Recursion, USER rulings on the bottom order
+USER (verbatim): *"Ideally we probably would keep even two recurring creatures prioritizing keeping Squee or Master of Death to put above
+Krovikans. I would like to see how it fits in the full order with your change. Also, this should only apply for bottoming not for discard
+where we do want to discard our recurring creatures."* and *"Technically Buried Alive takes a recurring spot in the starting hand."*
+-> two recurring places, Buried Alive fills one; bottoming only (discard buckets untouched).
+Trial in `wip/recbottom-20270101-claude` (uncommitted until built): MTG_RECURSION_BUCKET_BOTTOM = 2 + mask; 96 = A+B; 8 = second creature ahead of
+the whole-hand cycler only without Buried Alive (=106, the USER's version); 16 = with it too (=114); 4 = second is a Krovikan when it can be (110).
+Scratch claude-recbottom: x0 (d0 bottoms), x1 (searched, x1read.py), z2 (A+B and the USER's version against trial games, z2read.py; replaces z1). Binary mtg-x.
+USER added: *"You need the three buckets Recurring, land and draw/discard cards."* -> the 104/106/110/114 masks above were dropped unbuilt. Now
+MTG_RECURSION_BUCKET_BOTTOM = 112 (recurring 1 [Buried Alive > Squee > Master > Krovikan], draw/discard 1 [Reunion > Looting > Showdown > Defiance > Cavalier],
+mana to 4, recurring 2, draw/discard 2, mana to 6), 113 = recurring 2 ahead of the 4th mana, 114 = draw/discard 2 ahead of recurring 2,
+116 = recurring 2 prefers Krovikan; compared with 98 (A+B) in x1 and, 98 and 112, with trial games in z2. Markers X1READY, X1DONE.
+USER: "We should definitely not prioritize all 4 lands over other effects." -> 112 now = 3 mana, recurring 2, draw/discard 2, then mana 4-6; +1 two mana before recurring 2; +8 control (4 mana first).
+USER: "Particularly as the draw/discard itself tends to draw lands." -> arms vs 98 in x1: 112; 113 (rec 2 before the 3rd mana); 114 (draw 2 before rec 2); 115 (both second cards before the 3rd mana); 116 (112 with the USER's K3 land order: fetches last, my trial had them first); 120 control (4 mana first).
+USER: *"If we are tight on land looting is indeed better in the first draw/discard spot. Your idea seems pretty good, but we might want 1 or 2 lands before the other two buckets jump in. We don't often go to 2, but holding Buried Alive and Reunion with no lands seems pretty weak."* / *"Maybe 1 land and try to keep looting."*
+-> FINAL 112: land 1; draw/discard 1 (Looting first when the hand has < 3 mana, else Reunion); recurring 1; Sol Ring + mana to 3; recurring 2; draw/discard 2; mana 4; mana 5-6. 113/114/115/116 as above; 120 = control, Reunion first even when tight (the "4 mana first" control is gone).
+USER: *"For Recurring 2 Krovikan is totally fine if we already have a Squee or such. It is probably better than Master of Death particularly in that case."*
+-> recurring 2 = Squee > Krovikan > Master once a Squee/Master is kept, else Squee > Master > Krovikan (Buried Alive alone is not counted as cover). 127 = control, Master ahead. x1read.py also compares every arm with 112 (T).
+USER: *"Tight on land for me is more about whether we can cast Reunion on curve. If we have 2 lands that can cast it on turn 2 I would keep it first."*
+-> tight = not (a red non-Carnarium land AND (a second non-Carnarium land OR Sol Ring)). Replaces the "< 3 mana" reading.
+USER (confirms the rule, no change): *"If we have one mountain and a bounceland I would keep looting."* / *"Basically the Reunion is a stronger early play to get us out of a potentially light hand by drawing the extra card. Beyond the bounceland situation the deck doesn't do much on T2 either. But Faithless Looting is still a good alternative if the Reunion doesn't work out."*
+
+## 13:26 UTC: USER: *"Please continue autonomously overnight."*
+Running: o2 chain (b8volkrrf), Recursion x0 -> x1 (bz0abyskw) -> z2 (bbqybfx93), o2a table (bvsn38rc0), Windows CI (bkwn11i0y). Next: o2g reader, Atsushi leftovers, then rebase + land orders2.
+
+## 13:58 UTC: o2a read (300 searched + 4,000 d0 games per arm and format)
+Dragons Atsushi trigger: searched 17 faster / 0 slower (net -18), d0 23/2 (net -23). Walker twin after ability (every walker deck): d0 net -24 over 9 decks, searched only Planeswalkers 2 faster 1 slower of 60.
+Jared own rank vs late: identical outcomes (0 in 8,600) -> keep own rank (the USER's view). Hulk, Spirits: no outcome change. Minotaur d0 -4. Firebreathing d0 +1.
+Coronet rule: d0 2HG +8 (1 faster, 7 slower), std searched +1 -> all through BOTTOMING, none through discards. Testing on fresh hands: o2/cor0 (d0 finder), then searched.
+Cantrips perf agent (4th) running from its handoff.
+
+## Green Stompy one change at a time (o2g, 500 new mulligan hands, both formats, draws hidden, turns per hand vs the base order)
+second accelerant before first threat (2) -0.027 (.008) | Greaves right after the first threat, for a threat of 3+ mana (4) -0.033 (.008) | threat ranking with Primalcrux low (8) -0.016 (.006)
+leftovers order (16) +0.001 | Stampede line (32) -0.009 (.007) | ranking with Primalcrux second (72) -0.005 (.003). -> keep 2, 4, 8 (=14). Confirming on ~1,200 fresh hands + trial games: claude-auras/gs3*, gs3read.py.
+
+## 14:35 UTC: Recursion x1 (4,230 hands, searched, both formats, draws hidden; turns per AFFECTED hand)
+The USER's order as ruled (112) vs A+B: **-0.083 (.028)** on 503 hands. Variants against 112: rec 2 before 3rd mana +0.121 (.080)/87; draw 2 before rec 2 +0.112 (.039)/236; both second cards before 3rd mana +0.067 (.032)/404;
+Reunion always first +0.120 (.066)/71 (so the USER's Looting rule helps); Master ahead of Krovikan 0.000/30; the USER's land order +0.045 (.041)/220, split: Carnarium 3rd land -0.017/121, fetch bottomed ahead of a basic +0.145 (.063)/76.
+Testing fetch-first on fresh hands (f0, fx1; 116 vs 126). z2 = 98 and 112 against trial games.
+
+## 14:42 UTC: Coronet rule (cor1, 674 hands, searched, draws hidden): always-on is +0.097 (.018) slower: one Coronet in hand +0.183 (.023)/413, two or more -0.038 (.029)/261; arm 2 (weak Auras excepted) no better.
+Default changed to arm 3 (two or more Coronets in hand only) in orders2 (built next, then measured as arm 3 on the same hands). OPEN USER QUESTION: agree that a LONE Coronet stays ahead of the other Aura? (rec yes)
+std searched gi256 (one Coronet) does not recover at d8 b0 under arm 1; arm 3 removes the case.
+
+## 15:05 UTC: joined the push queue with orders2 (behind Lotus Bloom, Gods). Green Stompy gs3 (1,200 fresh hands, both formats)
+2+4 vs base -0.047 (.008); adding 8: -0.016 (.005); all three (=14) vs base -0.062 (.009). vs trial games: base +0.053 (.014), 14 -0.010 (.012) = TIE, CPU 1.1 s vs 10.4 s a game. Iterating: gs3why.py (cards bottomed differently).
+
+## 15:55 UTC: Recursion z2, 500 hands vs TRIAL GAMES: the USER's order (112) **-0.103 (.022)** (std -0.086, 2HG -0.120), CPU 41.9 -> 3.8 s, 2HG 76.7 -> 7.4 s. ADOPTED default ON.
+Ported clean into orders2 (uncommitted while building: o2/build4.log, mtg-o4; tests in test_discard_keep_lines.cpp; doc docs/design/bottom-order-recursion.md with @LANDTEXT@/@FETCHROW@ placeholders and the land list in
+BottomShedOrder `single_lands` to settle from fx1 = fetch-first vs the USER's fetch-last). Then commit, smoke, regression, land. cor2 = Coronet two+ arm queued; gs3why = Green Stompy losses queued.
+## 16:02 UTC: fx1 (fresh): fetches first vs the USER's fetch last -0.125 (.032)/392 -> adopted (single_lands already has it); Carnarium at the USER's place. Doc filled in. TELL THE USER.
+## 16:10 UTC: Green Stompy gs3why: order 14 loses to trial games where it bottoms Overwhelming Stampede (vs 3rd/4th Forest +0.28/29, vs Primalcrux +0.27/15). gs4 = 14 vs 46 (=14+32, Stampede line) vs trial games on ~1,200 fresh hands; gs4read.py.
