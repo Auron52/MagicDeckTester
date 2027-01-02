@@ -62973,6 +62973,38 @@ void RouteMemosObserverSwap(bool restore)
         s_aa = aaroute::Memo{}; s_blind.clear();
     }
 }
+namespace
+{
+struct RouteMemosSnap
+{
+    std::unordered_map<std::uint64_t, int> edf;
+    std::unordered_multimap<std::uint64_t, comboroute::TrialAttempt> att;
+    aaroute::Memo aa;
+    std::remove_reference_t<decltype(aaroute::t_blind_seen)> blind;
+    fluctkeep::Entry fluct[4];
+};
+}
+std::shared_ptr<const void> RouteMemosSavePerGame(std::size_t* n)
+{
+    auto s = std::make_shared<RouteMemosSnap>();
+    s->edf = comboroute::Memo().m;
+    s->att = comboroute::AttemptCache().m;
+    s->aa = aaroute::TheMemo();
+    s->blind = aaroute::t_blind_seen;
+    for (int i = 0; i < 4; ++i) { s->fluct[i] = fluctkeep::t_cache[i]; }
+    if (n != nullptr) { *n = s->edf.size() + s->att.size() + s->aa.m.size() + s->blind.size(); }
+    return s;
+}
+void RouteMemosRestorePerGame(const void* p)
+{
+    if (p == nullptr) { return; }
+    const RouteMemosSnap& s = *static_cast<const RouteMemosSnap*>(p);
+    comboroute::Memo().m = s.edf;
+    comboroute::AttemptCache().m = s.att;
+    aaroute::TheMemo() = s.aa;
+    aaroute::t_blind_seen = s.blind;
+    for (int i = 0; i < 4; ++i) { fluctkeep::t_cache[i] = s.fluct[i]; }
+}
 std::string AlchemistComboRouteStatsBrief();
 // MTG_AA_ROUTE_STATS_EVERY_S=<s> (diagnostic, print-only; needs MTG_AA_ROUTE_STATS): a watchdog thread prints the
 // cumulative brief every <s> seconds -- the only view into a label search that runs for hours inside ONE decision.

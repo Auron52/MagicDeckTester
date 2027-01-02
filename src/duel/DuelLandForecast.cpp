@@ -141,6 +141,7 @@ bool FcAddAffordAdmits(const SearchBudget* budget, bool paid, long long price)
 // play setting).
 bool FcAddResumeOn() { static const bool v = EnvOn("MTG_DUEL_FC_ADD_RESUME", true); return v; }
 bool FcCarryLearnedOn() { static const bool v = EnvOn("MTG_DUEL_FC_CARRY_LEARNED", true); return v; }   // s12fix-budget #28
+bool FcFullResumeOn() { static const bool v = EnvOn("MTG_DUEL_FC_FULL_RESUME", true); return v; }   // s12fix-fullresume (DEFAULT ON)
 // s12fix-fitr #29 (DuelChannel.h FcRCarryOn): a play change (the FIT walk picks its depth from R, and the skipped calibration no
 // longer spends the decision's budget), so DEFAULT OFF until its verify count, an A/B and the USER's call.
 bool FcRCarryOn() { static const bool v = EnvOn("MTG_DUEL_FC_R_CARRY"); return v; }

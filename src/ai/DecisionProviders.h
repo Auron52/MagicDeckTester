@@ -17,6 +17,7 @@
 #include <algorithm>
 #include <array>
 #include <bitset>
+#include <memory>
 #include <vector>
 
 struct Decklist;
@@ -6897,6 +6898,12 @@ void AlchemistComboRouteClearMemo();
 // The mana oracle's isolation scope (TurnSolver::ObserverIsolationScope): swap this file's route memos with an
 // empty per-thread stash; restore=true swaps them back and drops what the observer stored.
 void RouteMemosObserverSwap(bool restore);
+// s12fix-fullresume (TurnSolver::SavePerGameState): the GAME-scoped route memos this file keeps -- the EDF trial memo and
+// attempt cache, the Alchemist route memo and its library-blind map, Fluctuator's keep-payable memo -- as a value, and their
+// restore on another (freshly cleared) thread. The equip route's memos are DECISION-scoped (epoch-keyed) and are not copied.
+// `n` receives the entry count (the caller's memory estimate).
+std::shared_ptr<const void> RouteMemosSavePerGame(std::size_t* n);
+void RouteMemosRestorePerGame(const void* p);
 bool AlchemistComboRouteInProgress();
 // Walks this THREAD has CUT for budget (MTG_AA_ROUTE_NODE_UNITS; monotonic; always 0 with the price off).
 // A cache whose entry's content can include the route's verdict snapshots it around the work it stores

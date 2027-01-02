@@ -164342,6 +164342,196 @@ TurnSolver::ObserverIsolationScope::~ObserverIsolationScope()
     g_decision_epoch           = v.epoch;
 }
 
+// ---- s12fix-fullresume: THE PER-GAME STATE AS A VALUE (TurnSolver::SavePerGameState; see TurnSolver.h) -----------------------
+// The list is ClearPerGameCaches', item by item, minus the residency-neutral caches TurnSolver.h names (and the diagnostics:
+// the tree-reuse probe, the suffix probe and its E3 map stay cleared -- default off -- the bp-libcheck ordinal and the plan-pool
+// peak are stats). Every copied container keeps its content, its fill level and its byte counter, so a cap or byte bound
+// trips at exactly the same store in the resumed game as in the game played from the start.
+struct TurnSolver::PerGameState
+{
+    std::uint64_t epoch = 0;                                    // g_decision_epoch at the save
+    IdHintMap idh_prev;                                         // MTG_ID_HINT_GAME: the previous decision's hints
+    bpallpaths::Map allpaths;                                   // MTG_BP_CONDEMN_ALLPATHS: decides what is condemned
+    std::remove_reference_t<decltype(BpLenMemo())> bplen;       // MTG_BP_NSKIP_GLOBAL: units only
+    bool derive_interrupted = false;
+    // The plan ledger's shadows (MTG_PLAN_PRICED_LEDGER): what the counted work of a plan-cache lookup is -- the priced
+    // meter the decision ceiling reads. The real plan caches behind them are residency-neutral and are not copied.
+    pledger::Map pl_enum, pl_bp, pl_front;
+    std::uint64_t pl_epoch = ~0ull;
+    decltype(solvememo::t_cache) solve;                         // the greedy Solve memo (hits skip charged walks)
+    decltype(solvememo::t_m2cache) solve_m2;
+    long long solve_bytes = 0;
+    decltype(m1memo::t_cache) m1;                               // the rollout pre-combat memo
+    std::uint64_t m1_epoch = 0;
+    long long m1_bytes = 0;
+    decltype(gamelc::t_map) glc;                                // MTG_GAME_LINE_CACHE (hits skip searches)
+    decltype(gamelc::t_ctx) glc_ctx;
+    std::size_t glc_bytes = 0;
+    decltype(inwin::t_map) iw;                                  // MTG_INWIN_CACHE (hits skip searches)
+    decltype(inwin::t_ctx) iw_ctx;
+    std::size_t iw_bytes = 0;
+    decltype(rgc::t_map) rgc_map;                               // MTG_ROLLOUT_GAME_CACHE (hits skip rollouts)
+    // Extra Turns' chain-trial state.
+    bool et_active = false;
+    std::uint64_t et_seed = 0;
+    int et_first_seq = -1, et_failed_round = -1;
+    std::vector<EtChainStep> et_steps;
+    // The hybrid's learned cost model and the FIT R carry's per-game seed state.
+    HybridLearnedState learned;
+    bool fr_pending = false, fr_shadow = false;
+    std::string fr_shadow_key;
+    double fr_shadow_R = 0.0;
+    std::size_t incinerator = 0;                                // g_incinerator_pin_cursor
+    std::shared_ptr<const void> refine;                         // the mana oracle's payment-refine memo (kPay counts)
+    std::shared_ptr<const void> routes;                         // EDF / Alchemist route memos, Fluctuator's keep memo
+    std::size_t refine_n = 0, routes_n = 0;
+    // The per-game work counters (the priced meter) and the admission-relevant tier-1 categories (TT and FSL: their Fits
+    // gates stores; the copied caches' own categories are re-set from their byte counters on restore).
+    long long work_n[workctr::kKinds] = {};
+    long long work_replayed[workctr::kKinds] = {};
+    long long work_priced = 0;
+    long long t1_tt = 0, t1_fsl = 0;
+};
+
+std::shared_ptr<const TurnSolver::PerGameState> TurnSolver::SavePerGameState()
+{
+    // The residency-neutral contract the uncopied plan caches rest on is the plan ledger (TurnSolver.h).
+    if (!pledger::On()) { return nullptr; }
+    auto s = std::make_shared<PerGameState>();
+    s->epoch = g_decision_epoch;
+    s->idh_prev = idhgame::t_prev;
+    s->allpaths = bpallpaths::t_acc;
+    s->bplen = BpLenMemo();
+    s->derive_interrupted = g_bp_derive_interrupted;
+    auto copy_shadow = [](const pledger::Map& from, pledger::Map& to)
+    {
+        to.reserve(from.size());
+        for (const auto& [k, e] : from) { pledger::CopyTo(e, to[k]); }
+    };
+    copy_shadow(pledger::t_enum, s->pl_enum);
+    copy_shadow(pledger::t_bp, s->pl_bp);
+    copy_shadow(pledger::t_front, s->pl_front);
+    s->pl_epoch = pledger::t_enum_epoch;
+    s->solve = solvememo::t_cache;
+    s->solve_m2 = solvememo::t_m2cache;
+    s->solve_bytes = solvememo::t_bytes;
+    s->m1 = m1memo::t_cache;
+    s->m1_epoch = m1memo::t_epoch;
+    s->m1_bytes = m1memo::t_bytes;
+    s->glc = gamelc::t_map;
+    s->glc_ctx = gamelc::t_ctx;
+    s->glc_bytes = gamelc::t_bytes;
+    s->iw = inwin::t_map;
+    s->iw_ctx = inwin::t_ctx;
+    s->iw_bytes = inwin::t_bytes;
+    s->rgc_map = rgc::t_map;
+    s->et_active = etchain::active;
+    s->et_seed = etchain::seed;
+    s->et_first_seq = etchain::first_seq;
+    s->et_failed_round = etchain::failed_round;
+    s->et_steps = etchain::steps;
+    s->learned = SaveHybridLearnedState();
+    s->fr_pending = fitrcarry::t_pending;
+    s->fr_shadow = fitrcarry::t_shadow;
+    s->fr_shadow_key = fitrcarry::t_shadow_key;
+    s->fr_shadow_R = fitrcarry::t_shadow_R;
+    s->incinerator = g_incinerator_pin_cursor;
+    s->refine = manaoracle::SaveRefineMemoPerGame(&s->refine_n);
+    s->routes = RouteMemosSavePerGame(&s->routes_n);
+    for (int k = 0; k < workctr::kKinds; ++k) { s->work_n[k] = workctr::t_n[k]; s->work_replayed[k] = workctr::t_replayed[k]; }
+    s->work_priced = workctr::t_priced;
+    s->t1_tt = tier1::t_cur[tier1::kTT];
+    s->t1_fsl = tier1::t_cur[tier1::kFsl];
+    return s;
+}
+
+void TurnSolver::RestorePerGameState(const PerGameState& s)
+{
+    // THE EPOCH, KEPT MONOTONE. Only equalities between epochs are ever read (an entry is served / an accumulator entry turns
+    // over when its epoch equals / differs from the current one), so one offset applied to the current epoch and to every
+    // restored epoch preserves each of them. The offset makes the restored current epoch exceed every epoch this thread has
+    // used, so an epoch-scoped memo this list does not carry (the equip route's, the exhaustive-leaf memo, a duel Paid set)
+    // can never match it. The sentinel ~0 ("unset") and the observer range (bit 63) are kept as they are.
+    const std::uint64_t cur = g_decision_epoch;
+    const std::uint64_t delta = s.epoch <= cur ? cur + 1 - s.epoch : 0;
+    auto rb = [delta](std::uint64_t e) { return (e == ~0ull || (e >> 63) != 0) ? e : e + delta; };
+    g_decision_epoch = rb(s.epoch);
+    idhgame::t_prev = s.idh_prev;
+    bpallpaths::t_acc = s.allpaths;
+    if (delta != 0) { for (auto& kv : bpallpaths::t_acc) { kv.second.epoch = rb(kv.second.epoch); } }
+    BpLenMemo() = s.bplen;
+    g_bp_derive_interrupted = s.derive_interrupted;
+    auto copy_shadow = [](const pledger::Map& from, pledger::Map& to)
+    {
+        to.clear();
+        to.reserve(from.size());
+        for (const auto& [k, e] : from) { pledger::CopyTo(e, to[k]); }
+    };
+    copy_shadow(s.pl_enum, pledger::t_enum);
+    copy_shadow(s.pl_bp, pledger::t_bp);
+    copy_shadow(s.pl_front, pledger::t_front);
+    pledger::t_enum_epoch = rb(s.pl_epoch);
+    solvememo::t_cache = s.solve;
+    solvememo::t_m2cache = s.solve_m2;
+    if (delta != 0)
+    {
+        for (auto& kv : solvememo::t_cache) { kv.second.epoch = rb(kv.second.epoch); }
+        for (auto& kv : solvememo::t_m2cache) { kv.second.epoch = rb(kv.second.epoch); }
+    }
+    solvememo::t_bytes = s.solve_bytes;
+    tier1::Set(tier1::kSolveMemo, solvememo::t_bytes);
+    m1memo::t_cache = s.m1;
+    if (delta != 0) { for (auto& kv : m1memo::t_cache) { kv.second.epoch = rb(kv.second.epoch); } }
+    m1memo::t_epoch = rb(s.m1_epoch);
+    m1memo::t_bytes = s.m1_bytes;
+    tier1::Set(tier1::kM1Memo, m1memo::t_bytes);
+    gamelc::t_map = s.glc;
+    gamelc::t_ctx = s.glc_ctx;
+    gamelc::t_bytes = s.glc_bytes;
+    tier1::Set(tier1::kGameLc, static_cast<long long>(gamelc::t_bytes));
+    inwin::t_map = s.iw;
+    inwin::t_ctx = s.iw_ctx;
+    inwin::t_bytes = s.iw_bytes;
+    rgc::t_map = s.rgc_map;
+    etchain::active = s.et_active;
+    etchain::seed = s.et_seed;
+    etchain::first_seq = s.et_first_seq;
+    etchain::failed_round = s.et_failed_round;
+    etchain::steps = s.et_steps;
+    RestoreHybridLearnedState(s.learned);
+    fitrcarry::t_pending = s.fr_pending;
+    fitrcarry::t_shadow = s.fr_shadow;
+    fitrcarry::t_shadow_key = s.fr_shadow_key;
+    fitrcarry::t_shadow_R = s.fr_shadow_R;
+    g_incinerator_pin_cursor = s.incinerator;
+    manaoracle::RestoreRefineMemoPerGame(s.refine.get());
+    RouteMemosRestorePerGame(s.routes.get());
+    for (int k = 0; k < workctr::kKinds; ++k) { workctr::t_n[k] = s.work_n[k]; workctr::t_replayed[k] = s.work_replayed[k]; }
+    workctr::t_priced = s.work_priced;
+    tier1::Set(tier1::kTT, s.t1_tt);
+    tier1::Set(tier1::kFsl, s.t1_fsl);
+}
+
+long long TurnSolver::PerGameStateBytes(const PerGameState& s)
+{
+    // Element counts times fixed sizes (tier-1's portable constants), plus the byte counters the plan-carrying caches keep
+    // themselves (their plans / lines are the bulk). An estimate for a memory bound, not an accounting.
+    const long long node = tier1::kMapNodeB;
+    auto n = [](std::size_t x) { return static_cast<long long>(x); };
+    long long b = 512;
+    b += n(s.idh_prev.size()) * (node + 32);
+    b += n(s.allpaths.size()) * (node + 32);
+    b += n(s.bplen.size()) * (node + 40);
+    b += n(s.pl_enum.size() + s.pl_bp.size() + s.pl_front.size()) * (node + 24);
+    b += s.solve_bytes + s.m1_bytes;
+    b += static_cast<long long>(s.glc_bytes) + n(s.glc_ctx.size()) * (node + 40);
+    b += static_cast<long long>(s.iw_bytes) + n(s.iw_ctx.size()) * (node + 48);
+    b += n(s.rgc_map.size()) * (node + 48);
+    b += n(s.et_steps.size()) * 256;
+    b += n(s.refine_n) * (node + 256) + n(s.routes_n) * (node + 64);
+    return b;
+}
+
 TurnSolver::MutePinProbe TurnSolver::MutePinRestoreProbeForTest()
 {
     MutePinProbe r;

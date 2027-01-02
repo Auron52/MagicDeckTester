@@ -46,6 +46,10 @@ namespace manaoracle
     int  Level();
     // Empty the payment-refine memo; once per game from TurnSolver::ClearPerGameCaches.
     void ClearRefineMemoPerGame();
+    // s12fix-fullresume (TurnSolver::SavePerGameState): the refine memo as a value, and its restore on another (freshly
+    // cleared) thread. `n` receives the entry count (the caller's memory estimate).
+    std::shared_ptr<const void> SaveRefineMemoPerGame(std::size_t* n);
+    void RestoreRefineMemoPerGame(const void* p);
     inline bool On() { return Level() > 0; }
     // AuditDecision's deterministic priced cap, polled by breakpoint enumeration
     // before its deferred odometer charge is posted. A stopped derivation is
