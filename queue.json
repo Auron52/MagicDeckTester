@@ -15,6 +15,13 @@
    "id": "550a08fdc1f3:wip/linepay-perf-20270102-claude",
    "joined": "2027-01-02T10:54:04Z",
    "note": ""
+  },
+  {
+   "branch": "gods-return-20270102",
+   "host": "8854e545ddab",
+   "id": "8854e545ddab:gods-return-20270102",
+   "joined": "2027-01-02T10:55:16Z",
+   "note": "Gods back in the suite: dredge rule, budget stop, cost 0.40x / 0.55x 2HG"
   }
  ]
 }
