@@ -40537,7 +40537,7 @@ const Pos* Find(const std::string& name)
 
 bool CastV2On()
 {
-    static const bool env = EnvOn("MTG_EE_CAST_V2", false);   // DEFAULT OFF (USER-owned cast order)
+    static const bool env = EnvOn("MTG_EE_CAST_V2", true);    // DEFAULT ON (USER 2026-12-31: "yes we should play the presence first if we can"; int13k-g 2027-01-02)
     return heurarm::Flag(heurarm::EE_CAST_V2, env);
 }
 
