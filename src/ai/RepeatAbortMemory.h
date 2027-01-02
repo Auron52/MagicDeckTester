@@ -65,6 +65,17 @@ struct Memory
         if (!live || !(key == k) || root < 0 || root >= kRoots || mode < 0 || mode >= kModes) { return INT_MAX; }
         return min_abort[root][mode];
     }
+    // MTG_REPEAT_ABORT_CROSS: the same bound for the executor's no-win FALLBACK (kLookahead), which also heeds the full
+    // search's aborts. The fallback runs right after FullSearchLineHybrid on the identical board with a fresh budget,
+    // and its pass k plays the same rollouts that search's pass k did (Coin Flip 276000043 T1: 450,009 units, then
+    // 450,073), so a pass that aborted there aborts here too. Any of the full search's modes counts.
+    int SkipFromFallback(const Key& k) const
+    {
+        int from = SkipFrom(k, kLookahead, 0);
+        for (int m = 0; m < kModes; ++m)
+        { const int f = SkipFrom(k, kFullSearch, m); if (f < from) { from = f; } }
+        return from;
+    }
 };
 
 // The one decision: skip pass `pass`? `lever_on` is the flag, `root_ok` the caller's real-decision-root predicate.
@@ -74,5 +85,11 @@ inline bool Skip(const Memory& m, const Key& k, int root, int mode, int pass, bo
 {
     if (!lever_on || !root_ok || budget == nullptr || budget->Unlimited()) { return false; }
     return pass >= m.SkipFrom(k, root, mode);
+}
+// The fallback's twin of Skip (MTG_REPEAT_ABORT_CROSS). Pass 0 is never skipped, so it always has a plan to commit.
+inline bool SkipFallback(const Memory& m, const Key& k, int pass, bool lever_on, bool root_ok, const SearchBudget* budget)
+{
+    if (!lever_on || !root_ok || pass <= 0 || budget == nullptr || budget->Unlimited()) { return false; }
+    return pass >= m.SkipFromFallback(k);
 }
 }

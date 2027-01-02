@@ -165900,6 +165900,13 @@ inline bool Skip(const GameState& s, bool pre, int root, int mode, int pass, boo
 }
 }
 static void RepeatAbortClear() { repeatabort::t_mem.Clear(); }
+// MTG_REPEAT_ABORT_CROSS (DEFAULT OFF, a USER-owned lossy re-price): RepeatAbortMemory.h SkipFallback.
+static bool RepeatAbortSkipFallback(const GameState& s, bool pre, int pass, bool root_ok, const SearchBudget* budget)
+{
+    static const bool s_env = EnvOn("MTG_REPEAT_ABORT_CROSS");
+    if (!root_ok || !heurarm::Flag(heurarm::REPEAT_ABORT_CROSS, s_env)) { return false; }
+    return repeatabort::SkipFallback(repeatabort::t_mem, repeatabort::KeyOf(s, pre), pass, true, root_ok, budget);
+}
 
 // ORDER ORACLE (MTG_ORDER_ORACLE; diagnostic, see g_oo_vals): wraps one ladder pass. Begin snapshots the TT and the
 // budget and makes the pass RECORD its per-node plan values; End replays the completed pass from the snapshots on
@@ -173065,6 +173072,9 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
         if (gate && sub_depth > 0
             && repeatabort::Skip(state, is_pre_combat, repeatabort::kLookahead, 0, sub_depth,
                                  decision_root && turncensus::t_probe == 0, budget))
+        { break; }
+        if (gate && sub_depth > 0   // MTG_REPEAT_ABORT_CROSS: the full search of this board aborted this pass
+            && RepeatAbortSkipFallback(state, is_pre_combat, sub_depth, decision_root && turncensus::t_probe == 0, budget))
         { break; }
 
         long long used_before     = budget ? budget->Used() : 0;

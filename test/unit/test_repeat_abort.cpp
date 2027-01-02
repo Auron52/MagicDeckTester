@@ -76,3 +76,23 @@ TEST_CASE("repeat-abort: out-of-range slots are ignored, not recorded")
     CHECK(m.SkipFrom(t3, kFullSearch, 0) == INT_MAX);
     CHECK(m.SkipFrom(t3, 7, 0) == INT_MAX);
 }
+
+TEST_CASE("repeat-abort: the fallback heeds the full search's aborts, never at pass 0 or an unlimited budget")
+{
+    using repeatabort::SkipFallback;
+    Memory m;
+    const Key t3{2047, 3, true};
+    CHECK_FALSE(SkipFallback(m, t3, 1, true, true, &kFinite));             // nothing aborted
+    m.Note(t3, kFullSearch, 1, 2);
+    CHECK_FALSE(SkipFallback(m, t3, 1, true, true, &kFinite));             // the pass that completed still runs
+    CHECK(SkipFallback(m, t3, 2, true, true, &kFinite));
+    CHECK(SkipFallback(m, t3, 3, true, true, &kFinite));
+    CHECK_FALSE(SkipFallback(m, t3, 2, false, true, &kFinite));            // lever off
+    CHECK_FALSE(SkipFallback(m, t3, 2, true, false, &kFinite));            // not a real decision root
+    CHECK_FALSE(SkipFallback(m, t3, 2, true, true, &kUnlimited));          // inert at an unlimited budget
+    CHECK_FALSE(SkipFallback(m, t3, 2, true, true, nullptr));
+    CHECK_FALSE(SkipFallback(m, Key{2047, 4, true}, 2, true, true, &kFinite));   // another turn
+    m.Note(t3, kLookahead, 0, 1);                                          // the fallback's own aborts still count
+    CHECK(SkipFallback(m, t3, 1, true, true, &kFinite));
+    CHECK_FALSE(SkipFallback(m, t3, 0, true, true, &kFinite));             // pass 0 always runs
+}
