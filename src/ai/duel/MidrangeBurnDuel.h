@@ -10,9 +10,12 @@ class MidrangeBurnDuel final : public DuelBase<MidrangeBurnProvider>
 public:
     using DuelBase<MidrangeBurnProvider>::DuelBase;
     const char* DuelName() const override;
-    // s11fix-vote item 3b: the early land-drop prune's thresholds (DuelBase.h duelland; a USER question until adopted):
-    // always make the drop below 2 lands, below 4 unless a land-drop punisher, hold freely from 4 (1-2 mana burn, Fireblast wants two Mountains on the battlefield, Chandra at 4).
-    duelland::Thresholds EarlyLandThresholds(const GameState&) const override { return { 2, 4 }; }
+    // s11fix-vote item 3b / s12fix-manaland: the early land-drop prune's thresholds, in MANA (DuelBase.h duelland::StandingMana).
+    // PLACEHOLDER values (s12fix-manaland, 2027-01-02) AWAITING THE USER'S NUMBERS:
+    // always make the drop below 3 mana, below 4 unless a land-drop punisher, hold freely from 4.
+    // Lands only; 1-2 mana burn, Chandra at 4. Fireblast wants two MOUNTAINS on the battlefield whatever the mana (not
+    // captured by a mana count; see logs/duel/s12fix-manaland.md).
+    duelland::Thresholds EarlyLandThresholds(const GameState&) const override { return { 3, 4 }; }
     // MTG_MIDBURN_DUEL_GENERIC_DISCARD (ai/HeuristicArm.h, DEFAULT OFF, USER-owned): the goldfish cleanup bucket assumes
     // burn is only face damage, our creatures are never blocked and our life never matters. Lever on: the duel uses the
     // generic searched discard ranking instead (every candidate kept: the shed order is not collapsed to one).

@@ -146,14 +146,15 @@ TEST_CASE("s12fix-vote item 2: S10r__Stompy__EE__01 seq 15 -- a land-only pick y
     CHECK(nck::IdleLandOnlyOn());
 }
 
-TEST_CASE("s12fix-vote item 2: the early land-drop prune at seq 32 (Stompy thresholds {2, 3})")
+TEST_CASE("s12fix-vote item 2: the early land-drop prune at seq 32 (Stompy thresholds {3, 4} mana)")
 {
-    // Two Forests and Llanowar Elves out; Elvish Mystic, Forest, Elvish Archdruid in hand; no drop yet. StompyDuel's
-    // thresholds {2, 3}: L = 2 is at `always` and below `ideal`; Enchanted Evening's list holds no land-drop punisher.
-    const duelland::Thresholds stompy{ 2, 3 };
+    // Two Forests and Llanowar Elves out; Elvish Mystic, Forest, Elvish Archdruid in hand; no drop yet. s12fix-manaland:
+    // the thresholds count MANA (duelland::StandingMana = 3 here) and StompyDuel's placeholder is {3, 4}: at `always`,
+    // below `ideal`; Enchanted Evening's list holds no land-drop punisher.
+    const duelland::Thresholds stompy{ 3, 4 };
     const GameState s = S12State({ "Forest", "Forest", "Llanowar Elves" }, { "Elvish Mystic", "Forest", "Elvish Archdruid" });
     CHECK(duelland::Premise(s, stompy, false) == 1);   // forced: the no-land plans (the pass, Archdruid alone) are pruned
-    // Seq 15 (T2, one Forest out): forced too, but its pick already made the drop.
+    // Seq 15 (T2, one Forest + Llanowar = 2 mana): forced too, but its pick already made the drop.
     const GameState t2 = S12State({ "Forest", "Llanowar Elves" }, { "Forest", "Elvish Mystic", "Worldly Tutor", "Forest" });
     CHECK(duelland::Premise(t2, stompy, false) == 1);
     CHECK_FALSE(duelland::EarlyLandOn());   // DEFAULT OFF: the USER's call after its A/B

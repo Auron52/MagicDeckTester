@@ -92,9 +92,12 @@ public:
     bool AdmitRemandOnFreeCast(const GameState& s, int controller, const CardDefinition& hit) const override;
 
     const char* DuelName() const override;
-    // s11fix-vote item 3b: the early land-drop prune's thresholds (DuelBase.h duelland; a USER question until adopted):
-    // always make the drop below 3 lands, below 5 unless a land-drop punisher, hold freely from 5 (Unpredictable Cyclone is 5 mana (or 3 lands + Seething Song) and the walk wants a spare {U}/{2} to cycle).
-    duelland::Thresholds EarlyLandThresholds(const GameState&) const override { return { 3, 5 }; }
+    // s11fix-vote item 3b / s12fix-manaland: the early land-drop prune's thresholds, in MANA (DuelBase.h duelland::StandingMana).
+    // PLACEHOLDER values (s12fix-manaland, 2027-01-02) AWAITING THE USER'S NUMBERS:
+    // always make the drop below 4 mana, below 6 unless a land-drop punisher, hold freely from 6.
+    // Lands only (Seething Song is a one-shot ritual and never counts); Unpredictable Cyclone is 5 and the walk wants a spare
+    // {U}/{2} to cycle into it (3 lands + Seething Song also reach the Cyclone).
+    duelland::Thresholds EarlyLandThresholds(const GameState&) const override { return { 4, 6 }; }
     // COLOUR NEED (MTG_DUEL_COLOUR_NEED, default off; ColourNeed.h): Unpredictable Cyclone is the deck's engine, so its
     // {R}{R} weighs 4 filler cards (USER Q2: "in Cyclone we might not have Unpredictable Cyclone in hand, but still want
     // to ensure we get 2 Red for Cyclone"). The 4 is an AGENT default, the USER's to set; every other card is 1.
