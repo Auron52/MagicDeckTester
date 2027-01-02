@@ -179,6 +179,19 @@ the graveyard. The Gods rule 4 with `MTG_GODS_RETRIEVAL_DREDGE` (the USER's stri
 - STOPPED, superseded (`cmpG-before-winfix.txt`): every `b4` arm had that bug. Before it: 15 minus 7 with the guard of 3, 341 games, about -0.11.
 - RUNNING (`chainW.sh`, `binW`): build, then on the `b4` games, rule 15 keeping 3 (`w15k3`), 8 minus turn (`w15t0`), 8 minus turn + 2
   (`w15t2`), 8 minus turn with the Purphoros rule (`w15p`), and rules 13 and 12 with the Purphoros rule (`w13p`, `w12p`). `cmpW.py`.
+- **Win fix, four games replayed (rule 15 keeping 3):** 385/183/281/208 went from unwon to T5/T6/T7/T8. In the first 44 shared `chainW` games
+  the fix changes nothing else. Unit test drafted at the end of `test/unit/test_gods_replenish.cpp`, NOT compiled yet.
+- **Needed Loams that are not cast (2027-01-02, `loam/green.py`, 64 existing rule-15 guard-3 logs; a BIASED set, picked for losses and
+  unwon games, so these are mechanisms, not rates).** Of 65 turns starting with a needed Loam in hand, 34 cast it and 31 did not:
+  - **17 of the 31: no green mana.** Typically two Tendo Ice Bridges with their counter used, or a used Bridge plus Cephalid Coliseum, and no
+    land in hand. 13 of the 64 games spend 43 turns in that state (2+ lands, no green, no land in hand); 9 of the 13 are unwon.
+    `GodsLoamWanted` counts lands and ignores colour, although the USER's rule says "and have the means to do so". Dredging Loam cannot
+    fix such a board; only a land drawn normally can. This may be why rule 13 (normal draw) leads rule 15: a guess, to be tested.
+  - **11 of the 14 castable ones cast something else** (Looting 5, Magus 4, Careful Study 1, Mystic Retrieval 1): a choice, not yet judged.
+  - **3 cast nothing:** 190 T8 (last turn, irrelevant), **208 T4** (City of Brass + used Bridge, graveyard lands) and **464 T3**
+    (City + Pool, a land drop made). Check whether the search was offered Loam there; missing = bug.
+  - NEXT: a trial where Loam is wanted only if it can be cast (green from lands in play or a land in hand), and a second where a board with no
+    green and no land in hand draws normally. The second departs from "don't draw normally", so it is the USER's decision.
 - ON HOLD until a rule is chosen: `n7` (`chain7.sh`), budget stop off and on under the new rule.
 - OPEN, USER: keep the strict rule (and close the leak), or let the search choose dredge or draw.
 
