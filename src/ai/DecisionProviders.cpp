@@ -39366,6 +39366,13 @@ static bool GodsDiscardRuleOn()
 bool GodsProvider::DredgeSearchAlwaysSingleton() const
 { return GodsDredgeRule() >= 4 && !HumanPlayActive(); }
 
+// TRIAL, DEFAULT OFF: MTG_GODS_DECK_GUARD=1. Do not deck ourselves. A dredge must leave three cards in
+// the library (the other Magus draw, this draw step, the next one); a smaller dredger is used if the
+// biggest does not fit, and an ordinary draw only if none does. The automatic upkeep Magus stands down
+// when its draws plus the draw step would empty the library, which hands the activation to the search.
+static bool GodsDeckGuardOn()
+{ static const bool on = EnvOn("MTG_GODS_DECK_GUARD"); return on; }
+
 // Dredge trials 11-15: is a Loam in hand worth keeping for lands? Two lands to cast it and fewer than
 // four lands in play plus hand; 11 and 14 also ask for a land in the graveyard to return.
 static bool GodsLoamWanted(const GameState& s, int controller, bool need_grave_land)
@@ -39413,6 +39420,8 @@ static std::vector<int> GodsDredgeCandidatesForRule(
         if (it == pl.graveyard.end()) { continue; }
         const CardDefinition* def = CardDatabase::Instance().LookupCached(*it);
         if (def == nullptr) { continue; }
+        if (GodsDeckGuardOn()
+            && pl.library.size() < static_cast<std::size_t>(def->params.dredge) + 3) { continue; }
         if (def->params.dredge > best_mill)
         { best_mill = def->params.dredge; best = number; }
         if (it->m_name == "Life from the Loam") { loam = number; }
@@ -39826,12 +39835,20 @@ bool GodsProvider::KeranosDamageFaceOnly(const GameState&) const
         && !DecisionUnpruned();
 }
 
-bool GodsProvider::UpkeepOnlyTapDraw(const GameState&, const CardDefinition& source) const
+bool GodsProvider::UpkeepOnlyTapDraw(const GameState& s, const CardDefinition& source) const
 {
     // With the early Magus setup value, this policy tied or beat all ten
     // references and cut the paired two-head CPU by 60%. The off switch
     // restores main-phase timing for differential checks.
     static const bool on = EnvOn("MTG_GODS_MAGUS_UPKEEP", true);
+    if (GodsDeckGuardOn())
+    {
+        const int me = s.active_player_index;
+        std::size_t magi = 0;
+        for (const Permanent& p : s.battlefield)
+        { magi += p.controller_index == me && p.card.m_name == "Magus of the Bazaar"; }
+        if (s.players[static_cast<std::size_t>(me)].library.size() <= 2 * magi + 1) { return false; }
+    }
     return on && GodsDiscardRuleOn() && !DecisionUnpruned()
         && source.card.m_name == "Magus of the Bazaar";
 }
