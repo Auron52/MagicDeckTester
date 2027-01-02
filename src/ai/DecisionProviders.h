@@ -2895,6 +2895,8 @@ public:
     CertStance Certificate() const override
     { return { CertState::NotAssessed, "NOT ASSESSED. Test: is combat the ONLY route to the opponent's life, and does nothing in the pool grant haste or untap? See SnowProvider/FungusProvider for the worked shape." }; }
     const char* Name() const override { return "FiveColour"; }
+    // A second Jared stays over the spent one (the playout / d0 answer; the search branches on it). MTG_FIVECOLOUR_LEGEND_KEEP.
+    int LegendKeepIndex(const GameState&, int, const std::vector<int>&) const override;
     bool RestrictsCollectedActions() const override { return true; }
     bool CollectedActionAllowed(const GameState& s, const Action& a, bool is_pre_combat) const override;
     std::vector<std::string> FetchCandidates(const GameState&, int, const CardParams&) const override;

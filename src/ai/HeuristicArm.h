@@ -1459,7 +1459,8 @@ enum Slot : int
     CIPHER_BUCKET_BOTTOM,      // MTG_CIPHER_BUCKET_BOTTOM: pre-keep-table bottoms by that policy (needs the discard flag). DEFAULT ON; =0 trial games
     MODERN_AURAS_BUCKET_BOTTOM, // MTG_MODERN_AURAS_BUCKET_BOTTOM: Modern Auras: pre-keep-table bottoms by its discard policy (the USER's buckets of 2026-12-12). DEFAULT ON (USER 2027-01-02); =0 trial games
     BLOODSUN_BUCKET_BOTTOM,     // MTG_BLOODSUN_BUCKET_BOTTOM: Blood Sun: pre-keep-table bottoms by the USER's B14 buckets (needs MTG_BLOODSUN_BUCKET_DISCARD). DEFAULT ON (USER 2027-01-02); =0 trial games
-    SECOND_LEGEND_BUCKET,       // MTG_SECOND_LEGEND_BUCKET: discard orders: a legend's second copy is dead or weak by the USER's list (secondlegend, DecisionProviders.cpp; 2027-01-02). DEFAULT ON
+    SECOND_LEGEND_BUCKET,       // MTG_SECOND_LEGEND_BUCKET: discard orders: a legend's second copy is dead or weak by the USER's list (secondlegend, DecisionProviders.cpp; 2027-01-02). DEFAULT ON; =2 a second Jared goes behind the other live threats (A/B)
+    FIVECOLOUR_LEGEND_KEEP,     // MTG_FIVECOLOUR_LEGEND_KEEP: playout / d0 legend rule keeps the fresh Jared over the spent one (USER line 2027-01-02). DEFAULT ON; =0 the oldest
     MODERN_AURAS_CORONET_ENABLER, // MTG_MODERN_AURAS_CORONET_ENABLER: with no Aura in play, the best other Aura is kept ahead of the first Daybreak Coronet (USER 2027-01-02). DEFAULT ON; =2 a lone Coronet stays ahead of Keen Sense / Spirit Link
     STOMPY_HULK_BUCKET,         // MTG_STOMPY_HULK_BUCKET: Stompy Surprise discards: World War Hulk is an enabler behind Natural Order, ahead of it beside Ghalta and another creature (USER 2027-01-02). DEFAULT ON
     GREEN_STOMPY_V2,            // MTG_GREEN_STOMPY_V2: Green Stompy keep lines, second version: two accelerants and Greaves early, cheaper threats higher. DEFAULT OFF; A/B
@@ -2876,6 +2877,7 @@ inline const char* Name(int slot)
         "MTG_MODERN_AURAS_BUCKET_BOTTOM",
         "MTG_BLOODSUN_BUCKET_BOTTOM",
         "MTG_SECOND_LEGEND_BUCKET",
+        "MTG_FIVECOLOUR_LEGEND_KEEP",
         "MTG_MODERN_AURAS_CORONET_ENABLER",
         "MTG_STOMPY_HULK_BUCKET",
         "MTG_GREEN_STOMPY_V2",

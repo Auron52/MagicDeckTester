@@ -17245,9 +17245,11 @@ std::string ModernAurasProvider::SelectDigSource(const GameState& s, const ManaP
 // THE SECOND COPY OF A LEGEND in a discard order (USER 2027-01-02). DEAD, first to go: "Cosmic Spider-Man, Geist, Neheb are not
 // useful in multiples." "Inferno is useless in multiples". WEAK, fills no threat quota and goes ahead of every other threat:
 // Lathliss "creates a 5/5", Atsushi's death trigger "is somewhat useful", and "Inferno is not useless with Lathliss in play" --
-// nor with any other payoff for a Dragon entering. "they generally would not replace other effective plays." LATE: "Jared is
-// probably the most useful as a duplicate because the -3 is pretty strong and his +1 can enable it. Likely Lathliss comes in
-// second and Atsushi in third." A threat still, behind the others. (Nicol Bolas: weak. A second Sethron, "marginally useful",
+// nor with any other payoff for a Dragon entering. "they generally would not replace other effective plays." LIVE: a
+// second Jared keeps his own rank: "The first Jared can create a 3/3 and then if you play a second Jared next turn you can
+// create a 3/3 first and then pump both to 8/8s attacking with one of them that turn and both the next for lethal. ... I don't
+// think any of the other cards are anywhere near that level." "Likely Lathliss comes in second and Atsushi in third."
+// MTG_SECOND_LEGEND_BUCKET=2 (A/B) = a second Jared is LATE, behind the other live threats. (Nicol Bolas: weak. A second Sethron, "marginally useful",
 // already pays for both copies' mana in Minotaur's order.) Second = a copy is in play, or an earlier one is in hand.
 // MTG_SECOND_LEGEND_BUCKET=0: no difference.
 namespace secondlegend
@@ -17273,7 +17275,8 @@ std::size_t Rank(const InternedName& n)
 Kind Of(const GameState& s, std::size_t i)
 {
     static const bool s_on = EnvOn("MTG_SECOND_LEGEND_BUCKET", true);   // DEFAULT ON (USER ruling)
-    if (!heurarm::Flag(heurarm::SECOND_LEGEND_BUCKET, s_on)) { return Kind::Live; }
+    const int arm = heurarm::Int(heurarm::SECOND_LEGEND_BUCKET, s_on ? 1 : 0);
+    if (arm == 0) { return Kind::Live; }
     const std::vector<Card>& hand = s.players[s.active_player_index].hand;
     const InternedName& n = hand[i].m_name;
     const std::size_t k = Rank(n);
@@ -17281,7 +17284,7 @@ Kind Of(const GameState& s, std::size_t i)
     bool second = std::any_of(s.battlefield.begin(), s.battlefield.end(), [&](const Permanent& p)
         { return p.controller_index == s.active_player_index && p.card.m_name == n; });
     for (std::size_t j = 0; j < i && !second; ++j) { second = !hand[j].m_is_staged && hand[j].m_name == n; }
-    if (!second) { return Kind::Live; }
+    if (!second || (List()[k].kind == Kind::Late && arm != 2)) { return Kind::Live; }
     static const InternedName inferno("Inferno of the Star Mounts");
     if (n == inferno)
     {
@@ -88642,26 +88645,43 @@ bool MidrangeBurnProvider::OrderOpaqueCastsByRank() const
     return spectacle_order;
 }
 
-// A second Chandra may be a new loyalty activation after the old one fired.
-// Value an unused activation as two loyalty: that keeps a fresh four-loyalty
-// Chandra over a spent five-loyalty copy, while preserving a spent six- or
-// seven-loyalty copy that is close to its emblem. DEFAULT ON; =0 keeps oldest.
+// A second copy of a planeswalker is a new loyalty activation after the old one fired. An unused activation is valued as
+// `unused` loyalty; ties keep the oldest.
+static int FreshWalkerKeepIndex(const GameState& s, const std::vector<int>& duplicates, int unused)
+{
+    const auto score = [&](int idx)
+    {
+        const Permanent& p = s.battlefield[static_cast<std::size_t>(idx)];
+        return p.loyalty + (p.loyalty_activated_this_turn ? 0 : unused);
+    };
+    int keep = duplicates.front();
+    for (int idx : duplicates) { if (score(idx) > score(keep)) { keep = idx; } }
+    return keep;
+}
+
+// Two loyalty: a fresh four-loyalty Chandra stays over a spent five-loyalty copy, a spent six- or seven-loyalty copy (close to
+// its emblem) stays over a fresh one. DEFAULT ON; =0 keeps oldest.
 int MidrangeBurnProvider::LegendKeepIndex(const GameState& s, int /*controller*/,
                                           const std::vector<int>& duplicates) const
 {
     if (duplicates.empty()) { return -1; }
     static const bool smart_keep = EnvOn("MTG_MIDRANGE_LEGEND_KEEP", true);
     if (!smart_keep) { return duplicates.front(); }
-    int keep = duplicates.front();
-    for (int idx : duplicates)
-    {
-        const Permanent& a = s.battlefield[idx];
-        const Permanent& b = s.battlefield[keep];
-        const int a_score = a.loyalty + (a.loyalty_activated_this_turn ? 0 : 2);
-        const int b_score = b.loyalty + (b.loyalty_activated_this_turn ? 0 : 2);
-        if (a_score > b_score) { keep = idx; }
-    }
-    return keep;
+    return FreshWalkerKeepIndex(s, duplicates, 2);
+}
+
+// The USER's two-Jared line (2027-01-02): the spent Jared (+1 twice, seven loyalty) goes and the fresh one (five) stays
+// to use his -3 on both Kavu, so an unused activation counts as three. The search branches on the keep itself; this is the playout's and d0's answer, which kept the spent copy.
+// Jared only: a fresh Nicol Bolas kept at d0 once spent his +3 on our own permanent (CritterLifegainProvider's note).
+// MTG_FIVECOLOUR_LEGEND_KEEP=0 keeps the oldest.
+int FiveColourProvider::LegendKeepIndex(const GameState& s, int controller, const std::vector<int>& duplicates) const
+{
+    static const InternedName jared("Jared Carthalion");
+    static const bool s_on = EnvOn("MTG_FIVECOLOUR_LEGEND_KEEP", true);
+    if (duplicates.empty() || !heurarm::Flag(heurarm::FIVECOLOUR_LEGEND_KEEP, s_on)
+        || !(s.battlefield[static_cast<std::size_t>(duplicates.front())].card.m_name == jared))
+    { return DeckProvider::LegendKeepIndex(s, controller, duplicates); }
+    return FreshWalkerKeepIndex(s, duplicates, 3);
 }
 
 // The baseline exposes every legal Incinerator target. Any measured narrowing

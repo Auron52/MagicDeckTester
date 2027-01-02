@@ -332,7 +332,7 @@ TEST_CASE("Order fixes: Modern Auras keeps the Aura that enables Daybreak Corone
 }
 
 // USER 2027-01-02, by card: "Cosmic Spider-Man, Geist, Neheb are not useful in multiples", "Inferno is useless in multiples";
-// Jared, Nicol Bolas, Atsushi and Lathliss do a little.
+// Nicol Bolas, Atsushi and Lathliss do a little; "the second Jared really is not bad at all."
 TEST_CASE("Order fixes: a legend's second copy goes first, or before the other threats when it does a little")
 {
     CHECK(First<SpiritsProvider>(OfState({ "Geist of Saint Traft", "Metallic Mimic", "Usher of the Fallen", "Mausoleum Wanderer" },
@@ -357,12 +357,12 @@ TEST_CASE("Order fixes: a legend's second copy goes first, or before the other t
     }
     CHECK(First<DragonsProvider>(OfState({ "Lathliss, Dragon Queen", "Atsushi, the Blazing Sky", "Glorybringer", "Scourge of Valkas" },
                                          { "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Lathliss, Dragon Queen", "Atsushi, the Blazing Sky" })) == "Atsushi, the Blazing Sky");
-    // Five Colour: Jared before the live threats, a second Spider-Man before the surplus land
+    // Five Colour: a second Jared keeps his own rank ("actually a pretty good line"), a second Spider-Man goes before the surplus land
     const Names five = { "Stomping Ground", "Overgrown Tomb", "Breeding Pool", "Steam Vents", "Godless Shrine", "Blood Crypt", "Zagoth Triome" };
     Names jared = five, spider = five;
     jared.push_back("Jared Carthalion");
     spider.push_back("Cosmic Spider-Man");
-    CHECK(First<FiveColourProvider>(OfState({ "Jared Carthalion", "Progenitus", "Garth One-Eye", "Nicol Bolas, Planeswalker" }, jared)) == "Jared Carthalion");
+    CHECK(First<FiveColourProvider>(OfState({ "Jared Carthalion", "Progenitus", "Garth One-Eye", "Nicol Bolas, Planeswalker" }, jared)) == "Progenitus");
     CHECK(First<FiveColourProvider>(OfState({ "Cosmic Spider-Man", "Progenitus", "Garth One-Eye", "Island", "Mountain" }, spider)) == "Cosmic Spider-Man");
 }
 
@@ -376,4 +376,21 @@ TEST_CASE("Order fixes: the search is offered a second Inferno beside Lathliss, 
     for (const char* const payoff : { "Lathliss, Dragon Queen", "Scourge of Valkas", "Dragon Tempest" })
     { CHECK(DragonsProvider().OfferDuplicateLegendCast(OfState({}, { "Inferno of the Star Mounts", payoff }), 0, inferno)); }
     TurnSolver::SetSearchedPlay(false);
+}
+
+// USER 2027-01-02: Jared +1 (a Kavu), a fresh Jared, and his -3 on both Kavu. Outside the search the legend rule kept the
+// spent copy (seven loyalty) and binned the fresh one.
+TEST_CASE("Order fixes: the legend rule keeps the fresh Jared over the spent one")
+{
+    GameState s = OfState({}, { "Jared Carthalion", "Jared Carthalion", "Nicol Bolas, Planeswalker", "Nicol Bolas, Planeswalker" });
+    s.battlefield[0].loyalty = 7;
+    s.battlefield[0].loyalty_activated_this_turn = true;
+    s.battlefield[1].loyalty = 5;
+    CHECK(FiveColourProvider().LegendKeepIndex(s, 0, { 0, 1 }) == 1);
+    s.battlefield[0].loyalty = 8;   // a tie in value: the oldest
+    CHECK(FiveColourProvider().LegendKeepIndex(s, 0, { 0, 1 }) == 0);
+    s.battlefield[2].loyalty = 8;
+    s.battlefield[2].loyalty_activated_this_turn = true;
+    s.battlefield[3].loyalty = 5;
+    CHECK(FiveColourProvider().LegendKeepIndex(s, 0, { 2, 3 }) == 2);
 }
