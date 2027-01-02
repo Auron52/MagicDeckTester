@@ -1570,17 +1570,30 @@ TEST_CASE("native main preparation: finite cuts return only completed replayable
     const auto activations = GameEngine::UpkeepActivationOptions(state);
     REQUIRE_FALSE(activations.empty());
     REQUIRE(game.ActivateUpkeepResponse(state,activations.front()));
-    SearchBudget budget(1);
-    const auto binds = budgetbind::t_binds;
-    const auto plans = TurnSolver::EnumerateMainPreparationForTest(state,true,&budget);
-    REQUIRE_FALSE(plans.empty());
-    CHECK(budgetbind::t_binds > binds);
-    for (const auto& plan : plans)
+    // `wide` has more preparation than one unit of budget reaches; `state` has one continuation, which a spent budget
+    // still completes. Only the first is a cut (MTG_PREP_TRUNC_EXACT: a completed walk used to report one as well).
+    GameState wide = state;
+    wide.battlefield.push_back(UpkeepPermanent("Voyaging Satyr",3));
+    wide.battlefield.push_back(UpkeepPermanent("Snow-Covered Forest",4));
+    wide.battlefield.push_back(UpkeepPermanent("Snow-Covered Forest",5));
+    for (const bool cut : {false, true})
     {
-        REQUIRE(plan.main_preparation);
-        GameState replay = state;
-        REQUIRE(TurnSolver::ApplyMainPreparation(replay,plan,true));
-        CHECK(replay.stack.empty());
+        INFO("cut=" << cut);
+        const GameState& root = cut ? wide : state;
+        const auto full = TurnSolver::EnumerateMainPreparationForTest(root,true,nullptr);
+        SearchBudget budget(1);
+        const auto binds = budgetbind::t_binds;
+        const auto plans = TurnSolver::EnumerateMainPreparationForTest(root,true,&budget);
+        REQUIRE_FALSE(plans.empty());
+        CHECK((budgetbind::t_binds > binds) == cut);
+        CHECK((plans.size() < full.size()) == cut);
+        for (const auto& plan : plans)
+        {
+            REQUIRE(plan.main_preparation);
+            GameState replay = root;
+            REQUIRE(TurnSolver::ApplyMainPreparation(replay,plan,true));
+            CHECK(replay.stack.empty());
+        }
     }
 }
 
