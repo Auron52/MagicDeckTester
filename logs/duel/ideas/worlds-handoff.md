@@ -52,3 +52,8 @@ Done commit: 255d8804c1 (code + doc + tools), plus this handoff commit. Pushed.
 
 ## Running jobs
 - Lane job for syn_all.sh (box_lane ticket, my shell waiters). No engine runs. Waiters are harmless if the session ends.
+
+## Update: layout probe result (box_lane 09:47)
+`probe.cpp` with nc_unspent present: offsetof(staged_cards) - offsetof(pending_death_scry) = **2**, so nc_unspent sits in
+the former pad byte and staged_cards did not move (sizeof(Player) should stay 256; dom_tu.cpp in syn_all confirms).
+Player.h / GameState.h / HandEntry.h-free headers parsed with no other error. syn_all.sh still pending.
