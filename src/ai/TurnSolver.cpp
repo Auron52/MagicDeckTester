@@ -146343,7 +146343,16 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
                 }
                 else { ++census.visited_dup; }
             }
-            if (has_complete && budget && (budget->Exhausted() || budget->Overrun()))
+            // A CUT IS REPORTED ONLY WHEN SOMETHING IS LEFT TO CUT (MTG_PREP_TRUNC_EXACT, DEFAULT ON; =0 the old test).
+            // After the last child of the last node the walk is complete, and its list is the unlimited budget's. The
+            // old test still bumped g_fs_trunc_events (and the budget's bind count) there once the budget was spent, so
+            // every lone native window of an over-budget pass told its enclosing rollouts they had been cut, and the
+            // leaf table, its no-win half and the per-game rollout map all refused to store them (Cantrips 2027-01-02:
+            // 1,289,488 of 1,443,605 walks reported a cut; none had a node or a child left). The list is the same.
+            static const bool s_trunc_exact_env = EnvOn("MTG_PREP_TRUNC_EXACT", true);
+            const bool left_to_cut = !pending.empty() || std::next(it) != menu.rend()
+                                  || !heurarm::Flag(heurarm::PREP_TRUNC_EXACT, s_trunc_exact_env);
+            if (has_complete && left_to_cut && budget && (budget->Exhausted() || budget->Overrun()))
             { ++g_fs_trunc_events; ++census.calls_trunc; stop = true; break; }
         }
         if (stop) { break; }
@@ -151542,6 +151551,66 @@ namespace exhprobe
     inline Dumper g_dumper;
 }
 
+// MTG_LEAF_VERIFY / MTG_RGC_VERIFY totals (print-only diagnostics). Every served rollout answer is recomputed from the
+// state that asked (no table, no budget). A disagreement is then placed: the state the answer was STORED from is rolled
+// out again now -- if it still gives the stored answer, two different states share one key (HOLE); if not, the same state
+// plays out differently now (DRIFT). `unplaced`: the stored state was not kept (a turn-boundary key inside a rollout, or
+// past the side map's cap).
+namespace rollver
+{
+static bool RgcOn() { static const bool v = EnvOn("MTG_RGC_VERIFY"); return v; }
+struct Row { std::atomic<long long> n{0}, bad{0}, hole{0}, drift{0}, unplaced{0}, store_n{0}, store_bad{0}; };
+static Row g_row[3];   // 0 leaf-table wins, 1 rollout-game-cache wins, 2 rollout-game-cache no-wins
+struct Dumper
+{
+    ~Dumper()
+    {
+        static const char* const nm[3] = { "leaf win", "game-cache win", "game-cache no-win" };
+        for (int i = 0; i < 3; ++i)
+        {
+            const Row& r = g_row[i];
+            if (r.n.load() + r.store_n.load() == 0) { continue; }
+            std::fprintf(stderr, "[rollout-verify] %s: hits=%lld bad=%lld (hole=%lld drift=%lld unplaced=%lld) stores=%lld store_bad=%lld\n",
+                         nm[i], r.n.load(), r.bad.load(), r.hole.load(), r.drift.load(), r.unplaced.load(), r.store_n.load(), r.store_bad.load());
+        }
+    }
+};
+static Dumper g_dumper;
+// A fresh rollout that leaves no trace on the enclosing node.
+static int Fresh(const GameState& st, int depth, int max_turns, int cutoff, bool second_main)
+{
+    const unsigned long long t = g_fs_trunc_events, d = g_condemn_drops, b = budgetbind::t_binds;
+    const long long tb = leafeval::t_tb, life = leafeval::t_life; const int inf = leafeval::t_inf;
+    const bool was = std::exchange(t_nowin_verifying, true);
+    GameState c = st;
+    const int r = SimulateToEndImpl(c, depth, max_turns, nullptr, cutoff, second_main, nullptr);
+    t_nowin_verifying = was;
+    g_fs_trunc_events = t; g_condemn_drops = d; budgetbind::t_binds = b;
+    leafeval::t_tb = tb; leafeval::t_life = life; leafeval::t_inf = inf;
+    return r;
+}
+using Map = std::unordered_map<TranspositionTable::Key, std::unique_ptr<GameState>, TranspositionTable::KeyHash>;
+static thread_local Map t_rgc_from;
+// The answer `cached` (a win turn, or "no win by `cutoff`" when past max_turns) was served to `state`.
+static void Hit(int row, const GameState& state, const GameState* from, int cached, int depth, int max_turns, int cutoff, bool second_main)
+{
+    Row& r = g_row[row];
+    r.n.fetch_add(1, std::memory_order_relaxed);
+    const bool win = cached <= max_turns;
+    const auto agrees = [&](const GameState& s)
+    { const int f = Fresh(s, depth, max_turns, win ? max_turns + 1 : cutoff, second_main); return win ? f == cached : f > max_turns; };
+    if (agrees(state)) { return; }
+    const long long k = r.bad.fetch_add(1, std::memory_order_relaxed);
+    std::atomic<long long>& why = from == nullptr ? r.unplaced : agrees(*from) ? r.hole : r.drift;
+    why.fetch_add(1, std::memory_order_relaxed);
+    if (k < 4)
+    {
+        std::fprintf(stderr, "[rollout-verify] row %d STALE t%d d%d cached=%d cutoff=%d %s\n  HIT    %s\n", row, state.turn_number, depth, cached, cutoff,
+                     from == nullptr ? "unplaced" : &why == &r.hole ? "HOLE" : "DRIFT", FsSimBoardText(state).c_str());
+        if (from != nullptr) { std::fprintf(stderr, "  STORED %s\n", FsSimBoardText(*from).c_str()); }
+    }
+}
+}   // namespace rollver
 // Memoizing wrapper around SimulateToEndImpl. On a cache hit the rollout is
 // skipped entirely (and no budget is consumed — avoided recompute is the point).
 // Only REAL win turns (<= max_turns) are cached: they are exact and cutoff-
@@ -151600,6 +151669,9 @@ static int SimulateToEnd(GameState&& state, int depth, int max_turns,
             static const bool s_leaf_verify = EnvOn("MTG_LEAF_VERIFY");
             if (s_leaf_verify)
             {
+                const auto from = t_leaf_stored_states.find(key);
+                rollver::Hit(0, state, from != t_leaf_stored_states.end() ? from->second.st.get() : nullptr, *cached, depth, max_turns,
+                             max_turns + 1, second_main);
                 GameState copy = state;
                 const int fresh = SimulateToEndImpl(copy, depth, max_turns, nullptr, max_turns + 1,
                                                     second_main, nullptr);
@@ -151838,6 +151910,12 @@ static int SimulateToEnd(GameState&& state, int depth, int max_turns,
         {
             const rgc::E& e = it->second;
             rgc::t_hit_cost = e.cost;
+            if (rollver::RgcOn() && !t_nowin_verifying && (e.win || (nowin_armed && cutoff_turn <= e.bound)))
+            {
+                const auto from = rollver::t_rgc_from.find(rgc::Key(key, sfx_ctx));
+                const GameState* const fs = from != rollver::t_rgc_from.end() ? from->second.get() : nullptr;
+                rollver::Hit(e.win ? 1 : 2, state, fs, e.win ? e.result : max_turns + 1, depth, max_turns, cutoff_turn, second_main);
+            }
             if (e.win)
             {
                 rgc::t_hit_sum += std::max(0LL, e.cost);
@@ -151871,6 +151949,8 @@ static int SimulateToEnd(GameState&& state, int depth, int max_turns,
         sfxprobe::t_pending_u.push_back(gamework::t_used);
         sfxprobe::t_collect = true;
     }
+    std::unique_ptr<GameState> rgc_vcopy;   // MTG_RGC_VERIFY only
+    if (rgc_on && rollver::RgcOn() && !t_nowin_verifying) { rgc_vcopy = std::make_unique<GameState>(state); }
     actual_body = true;
     int result = SimulateToEndImpl(state, depth, max_turns, budget, cutoff_turn, second_main, tt,
                                    nullptr, false, observed);
@@ -151884,6 +151964,15 @@ static int SimulateToEnd(GameState&& state, int depth, int max_turns,
         if (rgc_clean && (win || (nowin_armed && NoWinStoreUngradedOn())))
         {
             rgc::E e{ result, std::min(cutoff_turn, max_turns + 1), leafeval::t_tb, leafeval::t_life, win, 0 };
+            if (rgc_vcopy)
+            {
+                rollver::Row& vr = rollver::g_row[win ? 1 : 2];
+                vr.store_n.fetch_add(1, std::memory_order_relaxed);
+                const int f = rollver::Fresh(*rgc_vcopy, depth, max_turns, win ? max_turns + 1 : cutoff_turn, second_main);
+                if (win ? f != result : f <= max_turns) { vr.store_bad.fetch_add(1, std::memory_order_relaxed); }
+                if (rollver::t_rgc_from.size() > 4096) { rollver::t_rgc_from.clear(); }
+                rollver::t_rgc_from[rgc::Key(key, sfx_ctx)] = std::move(rgc_vcopy);
+            }
             for (std::size_t i = 0; i < sfxprobe::t_pending.size(); ++i)
             {
                 e.cost = i < sfxprobe::t_pending_u.size() ? std::max(0LL, gamework::t_used - sfxprobe::t_pending_u[i]) : -1;
