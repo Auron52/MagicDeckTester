@@ -1,16 +1,8 @@
 {
  "entries": [
   {
-   "branch": "wip/linepay-perf-20270102-claude",
-   "head_since": "2027-01-02T11:34:23Z",
-   "heartbeat": "2027-01-02T12:45:24Z",
-   "host": "550a08fdc1f3",
-   "id": "550a08fdc1f3:wip/linepay-perf-20270102-claude",
-   "joined": "2027-01-02T10:54:04Z",
-   "note": ""
-  },
-  {
    "branch": "gods-return-20270102",
+   "head_since": "2027-01-02T12:48:15Z",
    "host": "8854e545ddab",
    "id": "8854e545ddab:gods-return-20270102",
    "joined": "2027-01-02T10:55:16Z",
