@@ -139,3 +139,116 @@ TEST_CASE("idea-nck N2: the round proposer's completeness test")
     CHECK(!nck::RescoreSameSearch(3, 3, 3, 90000, 90000));   // budget spent
     CHECK(!nck::RescoreSameSearch(3, 3, 0, 40000, 90000));   // no FIT record (the ladder): never complete
 }
+
+// ---- N4, the exclusion fold (MTG_NCK_EXCL_FOLD / _VERIFY, DEFAULT OFF) ----------------------------------------------
+
+TEST_CASE("idea-nck N4: Excluded is membership only, and the scope resets and restores the fold's record")
+{
+    const TurnSolver::Plan base = IdeaNckPlan("Forest", 2, 7);
+    const TurnSolver::Plan twin = IdeaNckPlan("Forest", 0, 7);
+    const std::string kb = nck::RootKey(base);
+    REQUIRE(!nck::t_filter.active);
+    CHECK(!nck::t_filter.Excluded(base));   // no filter: nothing is excluded
+    {
+        nck::FilterScope f(true, { kb });   // an INCLUDE filter (a cell): the fold never arms, Excluded is false
+        CHECK(!nck::t_filter.Excluded(base));
+        CHECK(!nck::t_filter.Excluded(twin));
+    }
+    {
+        nck::FilterScope f(false, { kb });   // an EXCLUDE filter (a completeness round)
+        CHECK(nck::t_filter.Excluded(base));
+        CHECK(!nck::t_filter.Excluded(twin));
+        CHECK(nck::t_filter.admitted == 0);   // Excluded never counts: Admit's bookkeeping is untouched
+        CHECK(nck::t_filter.Admit(twin));
+        CHECK(!nck::t_filter.Admit(base));
+        CHECK(nck::t_filter.admitted == 1);
+        nck::t_filter.excl_recorded = 2;
+        nck::t_filter.excl_folds = 1;
+        nck::t_filter.NoteExclPair("X", "X dig");
+        nck::t_filter.NoteExclPair("X", "X dig");   // deduplicated (every pass of the search re-finds it)
+        nck::t_filter.NoteExclPair("X #sweep1", "X dig");
+        CHECK(nck::t_filter.excl_pairs.size() == 2);
+        {
+            nck::FilterScope inner(false, { kb });   // a new scope starts from an empty record
+            CHECK(nck::t_filter.excl_pairs.empty());
+            CHECK(nck::t_filter.excl_recorded == 0);
+            CHECK(nck::t_filter.excl_folds == 0);
+        }
+        CHECK(nck::t_filter.excl_pairs.size() == 2);   // ...and restores the outer one
+        CHECK(nck::t_filter.excl_folds == 1);
+    }
+    CHECK(!nck::t_filter.active);
+    CHECK(nck::t_filter.excl_pairs.empty());
+}
+
+TEST_CASE("idea-nck N4: the state set names the first excluded plan to reach a state")
+{
+    nck::ExclStateSet<int> st;
+    CHECK(st.empty());
+    CHECK(st.Find(5) == nullptr);
+    st.Record(5, "A dig");
+    st.Record(9, "B");
+    st.Record(5, "C");   // the same state again: the first name stays
+    CHECK(!st.empty());
+    REQUIRE(st.Find(5) != nullptr);
+    CHECK(*st.Find(5) == "A dig");
+    REQUIRE(st.Find(9) != nullptr);
+    CHECK(*st.Find(9) == "B");
+    CHECK(st.Find(7) == nullptr);
+}
+
+TEST_CASE("idea-nck N4: the fold acts only with every premise, and verify never skips")
+{
+    using nck::ExclAct;
+    // Every premise: fold (or verify = score as today and record).
+    CHECK(nck::ExclFoldAct(true, false, true, true, true, true) == ExclAct::kFold);
+    CHECK(nck::ExclFoldAct(true, true, true, true, true, true) == ExclAct::kVerify);
+    // IDENTITY WHEN UNARMED: no exclude root / flag off -> nothing changes, whatever the rest says.
+    CHECK(nck::ExclFoldAct(false, false, true, true, true, true) == ExclAct::kNone);
+    CHECK(nck::ExclFoldAct(false, true, true, true, true, true) == ExclAct::kNone);
+    // Each broken premise.
+    CHECK(nck::ExclFoldAct(true, false, false, true, true, true) == ExclAct::kNone);   // not a dedup-skippable plan
+    CHECK(nck::ExclFoldAct(true, false, true, false, true, true) == ExclAct::kNone);   // a pending node
+    CHECK(nck::ExclFoldAct(true, false, true, true, false, true) == ExclAct::kNone);   // its apply spent a unit
+    CHECK(nck::ExclFoldAct(true, false, true, true, true, false) == ExclAct::kNone);   // no excluded plan's state
+}
+
+TEST_CASE("idea-nck N4: the vote books the twin today's search would have returned")
+{
+    // The best winning excluded value, when no worse than the returned line.
+    CHECK(nck::ExclFoldBookTarget({ 7, 5, kNw }, 6, kMax) == 1);
+    CHECK(nck::ExclFoldBookTarget({ 7, 5 }, 5, kMax) == 1);      // a tie: today's search may have returned the twin
+    CHECK(nck::ExclFoldBookTarget({ 7, 5 }, 4, kMax) == -1);     // the returned line is better: no twin was returned
+    CHECK(nck::ExclFoldBookTarget({ 7, 5 }, kNw, kMax) == 1);    // the search returned a no-win
+    CHECK(nck::ExclFoldBookTarget({ 7, 5 }, -1, kMax) == 1);     // ...or nothing
+    CHECK(nck::ExclFoldBookTarget({ 6, 6 }, 9, kMax) == 0);      // the lowest index on a tie
+    // No winning excluded value: a no-win twin is not what a winning or no-win search returns: nothing booked.
+    CHECK(nck::ExclFoldBookTarget({ kNw, -1 }, kNw, kMax) == -1);
+    CHECK(nck::ExclFoldBookTarget({}, kNw, kMax) == -1);
+}
+
+// ---- N3's check (MTG_NCK_COMPLETE_BOUND_CHECK, log only) --------------------------------------------------------------
+
+TEST_CASE("idea-nck N3 check: what beats a world, and when a world search reads complete")
+{
+    CHECK(nck::BeatsWorld(5, 6, kMax));
+    CHECK(!nck::BeatsWorld(6, 6, kMax));
+    CHECK(!nck::BeatsWorld(7, 6, kMax));
+    CHECK(nck::BeatsWorld(9, kNw, kMax));    // any win beats the world's no-win
+    CHECK(nck::BeatsWorld(9, -1, kMax));
+    CHECK(!nck::BeatsWorld(kNw, kNw, kMax)); // a no-win beats nothing
+    CHECK(!nck::BeatsWorld(-1, kNw, kMax));  // absent
+    nck::SearchRec r;
+    CHECK(!r.CompleteReached());              // not captured
+    r.known = true; r.want = 4; r.reached = 3; r.fit = 3; r.used = 50000; r.limit = 90000;
+    CHECK(!r.CompleteAsked());                // stopped short of the asked depth
+    CHECK(r.CompleteReached());               // ...but complete at the depth it reached (where the cells run)
+    CHECK(r.Strict());
+    r.trunc = 1;
+    CHECK(r.CompleteReached());
+    CHECK(!r.Strict());                       // a truncation event: not strictly complete
+    r.trunc = 0; r.binds = 2;
+    CHECK(!r.Strict());
+    r.binds = 0; r.used = 90000;
+    CHECK(!r.CompleteReached());              // budget spent
+}

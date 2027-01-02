@@ -14,8 +14,8 @@ Inference only. No build or game was run; the new code was checked with `g++ -fs
 |---|---|---|---|---|
 | N1 | **Dig-twin cell fold**: a no-dig twin "X" takes its dig base "X dig"'s cell on every world where the base's root census proves the base did not dig | sound fold (the dig fold's premise, one level up) | **code, DEFAULT OFF + verify mode** `MTG_NCK_DIG_TWIN_FOLD`, `_VERIFY` | dig-twin cells = **6.2% of all restricted-cell units** in 140 traced votes, 96% of them equal-valued to the base; the S2 share alone is 4.8% |
 | N2 | **Round proposer's own value**: a completeness-round proposal takes its proposing world's value from that COMPLETE round search, as stage-1 proposals already do | lossless when complete; accounting not identical (a budget re-price) | **code, DEFAULT OFF** `MTG_NCK_ROUND_OWN` | 1 of K round cells per round candidate: ~1.2% of stage-2 units in the traces, more on the EE / Merfolk / Stompy round-heavy sides |
-| N3 | **Complete-world bound**: a world whose stage-1 search was complete bounds every candidate there (no win on that world => no candidate wins there; a win at T => no candidate beats T) | sound fold if "complete" is exact; lossy otherwise | design + verify-instrument plan | NW-world cells that stayed NW = **15.3%** of cell units; the bound tightening on won worlds is extra. Must first prove completeness (44 of 1,358 NW-world cells DID win) |
-| N4 | **P5 (slow-merfolk a2): the exclusion round applies what it excludes** | sound fold | designed (slow-merfolk-nck.md), re-measured here, not built | **47%** of round candidates in the traces are twins of an earlier candidate (84 dig, 83 axis of 356); round cells 10% + exclusion searches 15.5% of stage-2 units |
+| N3 | **Complete-world bound**: a world whose stage-1 search was complete bounds every candidate there (no win on that world => no candidate wins there; a win at T => no candidate beats T) | sound fold if "complete" is exact; lossy otherwise | **check instrument built** (`MTG_NCK_COMPLETE_BOUND_CHECK`, log only); lever not built (section 4a) | NW-world cells that stayed NW = **15.3%** of cell units; the bound tightening on won worlds is extra. Must first prove completeness (44 of 1,358 NW-world cells DID win) |
+| N4 | **P5 (slow-merfolk a2): the exclusion round applies what it excludes** | sound fold | **code, DEFAULT OFF + verify mode** `MTG_NCK_EXCL_FOLD`, `_VERIFY` (section 5a) | **47%** of round candidates in the traces are twins of an earlier candidate (84 dig, 83 axis of 356); round cells 10% + exclusion searches 15.5% of stage-2 units |
 | N5 | **Per-world cache carry** across the vote's phases (stage 1 -> stage 2 -> rounds -> re-scores) | lossless reuse iff every per-game cache is unit-neutral | design only | every cell re-builds its world's per-game caches from empty up to 2 + 2R + S times per decision; size unknown without a profile |
 | N6 | P2 / P6 / P7 (already built, OFF) | re-price | unchanged | see ledger; the new numbers below re-rank them |
 
@@ -176,6 +176,66 @@ choice). The bound is exact only if "complete" is exact.
    A/B item, not an identity (unless every folded cell is booked at what it would have cost, which is unknown).
 
 **Class.** Sound fold if complete_k is exact (verify proves it); until then treat as lossy (default OFF, data + USER).
+
+### 4a. The check instrument as built, and why a "complete" world could be beaten (2027-01-02)
+
+**Correction to the evidence above.** The 44 of 1,358 no-win-world cells that won (and the 50 cells that beat a won
+world) were counted WITHOUT any completeness filter: the `[nc-k]   own k=..` trace line carries the world's depth and
+win turn but not its budget, FIT depth or truncations, and the `used=` figures quoted were the CELL's units. So those
+94 cases say nothing yet about worlds whose own search was complete; the "budget-bound" reading was an inference from
+the cells' units. The instrument below is what can answer it.
+
+**`MTG_NCK_COMPLETE_BOUND_CHECK=1` (log only).** Each world's stage-1 search records a `nck::SearchRec`: depth asked /
+reached, the FIT depth (`t_fit_depth`), used / limit of its budget (`run` now stores them in `nck::t_run_used/_limit`;
+world 0 reads the decision's `budget`), and the truncation events (`TurnSolver::TruncEvents()` delta) and binding budget
+tests (`budgetbind::t_binds` delta) it booked. Every cell keeps its evidence in the vote's per-cell record (`DigCell`:
+mode 1 = 1x cell at the world's depth, 2 = a re-score / deeper want, 3 = N1's fold, 4 = a fidelity re-price taken,
+5 = N2's round-own value; mult, want, reached, fit, used, limit, pool cut, admitted). Just before the pick (every value
+final) the vote prints, for every world that reads complete at the depth it reached (`CompleteReached`:
+`RescoreSameSearch(reached, reached, fit, used, limit)`, the depth every cell there runs at), each candidate cell that
+beats the world's own result (`nck::BeatsWorld`; the world's own plan is skipped):
+`[nc-k-bound] VIOLATION job seed T side pre round world own own_win own_search: want reached fit used limit trunc binds
+complete_asked strict | cand {key} win cell: mode mult want reached fit used limit vcut admitted csame`, then a summary
+line per vote (`complete_worlds strict cells violations strict_violations violations_1x`). `round` is the completeness
+round that added the candidate (0 = stage 1/2). Arming it keeps the vote sequential (like `MTG_NCK_TRACE`;
+DuelParWorlds.h proves that plays the same), so every world is captured. Unit test: `BeatsWorld`, `SearchRec`'s three
+readings.
+
+**Why a world search that reads "complete" could still be beaten (code reading; the check's fields separate them):**
+1. **"Complete" ignores truncation.** `RescoreSameSearch` (the vote's notion, also behind `csame` and N2) tests depth,
+   FIT depth and `used < limit` only. It does not see the truncation events the engine books elsewhere for the same
+   purpose (`LandTwinMark::Clean`, `MTG_REFUTED_FOLLOW`): the near-leaf escalation beam (`g_esc_beam_width`, top-W by
+   value), constant-leaf exhaustion, a budget-starved memo reuse, a refused tranche bound, condemnation drops, the
+   per-decision work ceilings. A world search cut that way still reads complete. The check prints `trunc`/`binds` and
+   `strict`; if the violations sit on `strict=0` worlds, completeness is MIS-REPORTED and the fix is to use the strict
+   reading (a defect in how N2 and `csame` read completeness too, worth fixing on its own).
+2. **The cutoff differs.** In the world search every root plan's subtree runs under the incumbent's cutoff
+   (`FsChildCut(.., cut_best(), ..)`); the cell runs one plan with no incumbent. With exact search that is sound
+   (strictly-better B&B). It stops being sound when a memo or the TT returns a value computed under a different bound:
+   the ident-mismatch probe traced 96% of same-state mismatches to exactly that (`MTG_TT_CAP=1` cut the rate 27x, see the
+   MTG_FS_PRE_STATE_SKIP comment). A cell can then find a line the world's subtree refuted through a bound-tainted entry.
+   The check shows this as `strict=1`, mode-1 cells at the same reached / fit depth beating the world by a turn or two.
+3. **World 0 runs with different settings.** Its search is the decision's own (`FullSearchLineHybrid(view0, ..., fd_tt,
+   &budget, ...)`): `fd_tt` is the game-persistent rollout cache under `MTG_LEAF_CACHE` (DEFAULT OFF) or the engine's
+   `m_shared_tt` when a host set one, while worlds 1..K-1 and every cell pass `nullptr` (a per-call table). Where either is
+   live, a leaf stored in an earlier decision (another view, another cutoff) can differ. Violations concentrated on
+   `world=0` point here; with both off this mechanism is inert.
+4. **Re-priced cells are not the same search.** A 4x re-score (mode 2; `mult`, deeper `want`, a FIT floor) or a
+   fidelity re-price (mode 4) legitimately searches more than the world did; the LB holds only at the world's depth and
+   budget. The check counts `violations_1x` separately; only mode-1 violations are evidence against N3.
+5. **Root-level holds.** The root's held ends (the in-horizon hold `idh_pending`, the progress / life-twin /
+   spare-instant ties) skip plans that "could only tie" the incumbent. They are ORDER among equal win turns by their own
+   comments, so they should never hide a strictly earlier win; a violation whose candidate the world never scored would
+   test that claim (the world's `fs` dump with `MTG_FS_ROOT_DUMP_TURN` shows which plans its root scored).
+6. **Budget-bound worlds (not a defect).** A world whose search spent its budget, stopped deepening, or ran a shallower
+   FIT pass is not complete; the check excludes it (`CompleteReached` false) and those are, by the earlier reading, most of
+   the 94.
+
+**Next step (parent, CPU):** replay the 140-vote repro set (section 1) and a few set11 deals per pairing with
+`MTG_NCK_COMPLETE_BOUND_CHECK=1 MTG_NCK_TRACE=1` (`grep '\[nc-k-bound\]'`). Zero mode-1 violations on `strict=1` worlds
+=> N3's lever (3a/3b above) is a sound fold on strict worlds; violations on `strict=0` only => switch the completeness
+reading to strict (fix 1); mode-1 violations on `strict=1` worlds => mechanism 2 or 3: replay the cell and the world with
+`MTG_TT_CAP=1` / `MTG_LEAF_CACHE=0` to attribute, then fix the memo's bound handling rather than the bound.
 **Effect.** Up to ~15% of cell units on non-Cyclone sides (their cells and stage-1 searches are rarely budget-bound;
 P7's note: "Cyclone's cells run to ~61k of the 90k budget; others are not budget-bound"), plus the bound gain. Small
 on Cyclone, whose worlds are budget-bound and whose cost dominates set11.
@@ -191,6 +251,59 @@ only when no world finds a new key). In set9 (slow-merfolk r2) twins were 59% of
 this: a round twin's base is often excluded, not a scored candidate on the twin's world at that point, and the round
 search itself is where the waste starts. Build N4 in TurnSolver.cpp with a digest check on the R13 Merfolk deals (twins
 gone, picks unchanged except where a twin was played). Class: sound fold, default ON after that check.
+
+## 5a. N4 as built (2027-01-02, second agent; DEFAULT OFF)
+
+**Mechanism (TurnSolver.cpp, FSLineWin's pass root).** When the root runs under an EXCLUDE filter (a completeness
+round's world search; `nck::t_filter.active && !include`) and `MTG_NCK_EXCL_FOLD` or `_VERIFY` is on, a pre-pass before
+the plan loop applies every excluded root plan (`RootFilter::Excluded`, membership only, no `admitted` count) on a
+scratch copy of the root state, with the same node-capture pointer the loop would pass, and records its post-apply
+`BuildDedupKey` in `nck::ExclStateSet` under the excluded plan's key. The search budget is saved and restored around
+each scratch apply, so the search's unit accounting is unchanged (the game-work meter keeps the CPU). An apply that
+pends at a breakpoint node or spends a unit inside the apply is NOT recorded (conservative). In the plan loop, after the
+existing post-apply dedup block (so an ordinary dedup hit keeps its own path), an admitted plan that the dedup may skip
+(`PlanDupSkippable || FsPreStateSkipOn`, the dedup's own predicate), whose apply ran to the end and spent no unit, and
+whose post-apply key is an excluded plan's, is skipped with the dedup skip's bookkeeping (no-win probe value, beam
+refund, `FswDeclinedTrace` reason `nck-excl-fold`). The search then returns the next genuinely different plan.
+The pre-pass makes the fold independent of whether a twin sorts before or after its base in `pre`.
+
+**Soundness.** The dedup's own state-identity premise: the excluded plan was scored on every world, and on THIS world
+the twin's post-apply state is exactly its state (exact key, no land-twin "uncut twin" relaxation), so the twin's value
+here is the excluded plan's. A twin that is not inert on another world j is not skipped by world j's search. Not
+covered (no fold, so only fewer folds): walker wave variants, group tranches, Revelation packages, and a node's
+breakpoint children. Not byte-identical even in verify mode: the scratch applies warm per-game caches, so where a cache
+is not unit-neutral a later search can differ by noise.
+
+**Booking (AIEngine.cpp, the vote's `excl_fold_after`).** A folded twin never becomes a candidate, so its K cells are
+not run. After each round search the vote reads the root's record (`RootFilter::excl_pairs` = (twin key, excluded key),
+`excl_folds`) and books, at most once per excluded candidate per vote, the K cells of the twin that search would have
+returned today: `nck::ExclFoldBookTarget` picks the best winning excluded value on that world among the folded twins'
+bases, when it is no worse than the returned line (a tie books). Each world is booked at the base's last 1x cell units
+(`DigCell::used1`, a new field; the round estimate `cell_units / n_cells` where the base has no 1x cell there), into
+`extra`, `cell_units` and `n_cells`. So the pool test, the completeness price and every later test read what they would
+have read. What cannot be booked: the extra round today's twin would have started (a round ends when no world finds a
+new key), and the exclusion search's own subtree units for the skipped twin (as with every dedup skip). Both the
+sequential and the parallel completeness routes call it. `MTG_NCK_VOTE_POOL` (OFF) is not told about bookings.
+
+**Verify (`MTG_NCK_EXCL_FOLD_VERIFY=1`, wins over the fold).** Nothing is skipped; hits are recorded; after each round
+search the vote prints `[nc-k]   exclfold verify k=.. returned {T} = twin of excluded {E}: excluded value=.. returned
+win=.. same=0|1` whenever the search RETURNED a plan the fold would have skipped (the event the fold removes). `same`
+compares the round search's value with E's cell on that world; those are two separate budgeted searches, so a `same=0`
+line is either noise or a key hole, and the pair is a repro.
+
+**Log fields.** The `[nc-k]` summary line gains `exclfold=` (twins skipped across the vote's round searches) and
+`exclbook=` (bookings). With `MTG_NCK_TRACE=1` each booking prints `[nc-k]   exclfold k=.. folds=.. booked twin of {E}`.
+
+**Unit tests** (`test/unit/test_idea_nck.cpp`, 4 new cases): `Excluded` is membership only and the scope resets and
+restores the record; the state set's first-name rule; `ExclFoldAct` folds only with every premise, is `kNone` whenever
+unarmed (the identity: flag off or not an exclude root changes nothing), and verify never skips; the booking target.
+
+**Validation owed (parent):** build, `mtg-test -tc="idea-nck*"`; then replay the traced round-heavy repros (slow-merfolk
+R13 deals, `s11fix-repro` r2/r3, `int13k/rep/b2`) with `MTG_NCK_EXCL_FOLD_VERIFY=1 MTG_NCK_TRACE=1`: every `exclfold
+verify` line is a twin the fold removes; expect `same=1` on most (noise otherwise), and count them per vote (the
+measurement says ~47% of round candidates). Then `MTG_NCK_EXCL_FOLD=1` on the same deals: `exclfold=` > 0, twins gone
+from the candidate lists, `exclbook=` close to the number of round twins, picks unchanged except where a twin was
+played (16 set9 votes played a twin). As a sound fold it then goes ON as a play change (unit + repros + GT accept).
 
 ## 6. N5: per-world cache carry (design only)
 
