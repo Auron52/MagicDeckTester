@@ -2189,3 +2189,20 @@ LIFE_TIE, suspend valuation, vote key 2, Ponder fork, forecast settings, prunes 
 - Set 11: 1/20 busy (AB__eWAVE__Merfolk__EE__00 ~8.9 h). Waiter build/scratch/duel/set11/wait_done.sh.
 - Next: judge kb-lethal1; read r3/r4 arms and adopt FC_R_CARRY / FIT_CAL_ZERO / FIT_CAL_REUSE if identical decisions;
   int13k-f validation (section 7 of the summary list); then a merge agent for the speed branches (int13k-g, + wk-engine).
+
+## Status 2027-01-02 ~15:20Z
+- Set 11 DONE 13:44Z (320/320). A/B analysis: logs/duel/set11-review/AB-analysis-1.md / -2.md (+ ab/, ab2/, scripts/duel_ab_set11.py
+  uncommitted in primary). No arm significant at 14-16 pairs; vGATE adopt-after-more-data, vADK reject, cLAST adopt candidate,
+  CH promising; cIW/cPH/bMK amended (s12fix-levers). Digest misses play changes -> compare per-step duel records.
+- set11b: the 25 dropped EE-Cyclone jobs re-running on int13k-f (build/scratch/duel/set11b, 13 thr, DONE marker).
+- int13k-e validation DONE (build/scratch/int13ke/VALIDATION.md): units 6493/6494 (flake passes alone); kb-lethal1 defect gone;
+  FC_R_CARRY + FIT_CAL_ZERO identical play -> ON in int13k-h; FIT_CAL_REUSE 66/67 -> OFF; r1-tiefix running.
+- int13k-f units: all shards pass (build/scratch/int13kf/VALIDATION.md); FULL_RESUME stays ON.
+- int13k-g (speed merge) a16e0e932d + eCAST V2 ON f8edbcf556 + MSVC popcount fix dda732c0e0 (CI run 53307783097 was red).
+- int13k-h = int13k-g + s12fix-vote3 (#37/#38) + s12fix-deck3 (#39-#41) + s12fix-levers (#42-#47) + FC_R_CARRY/FIT_CAL_ZERO ON:
+  wip/ctl-int13kh 565e679407 in worktree ctl-int13kg; record logs/duel/int13kh-integration.md; BUILDING (build/scratch/int13kh,
+  10 jobs -> logs/build.DONE); CI run 53315439977 watched.
+- Next: int13k-h validation (units, repros m37/m38/r39-r41, census run, R1 verify, step-identity vs int13k-f by flag); wk-engine
+  goldfish validation; set 12 brief (DCOST=1, MODEL_TRACE, PRUNE_CENSUS, NCK_EARLY_CENSUS) on int13k-h.
+- Open USER questions: see the closing list in the session (vADK off, vGATE on-after-data, end-step tie, cLAST, put-back shuffle,
+  Sink-Wave EOT prune, EOT cycle tie, adaptk Q1-3, model Q1-2, latency Q2-3, Myriad Landscape class, Fiery Islet cut-off removed).
