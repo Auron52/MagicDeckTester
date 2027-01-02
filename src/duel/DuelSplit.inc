@@ -1470,8 +1470,8 @@ public:
             pv = Snapshot(Y.st);
             FillZoneView(Y.st, pv);   // W3-LDF (no-op unless X's list reads Y's zones)
             ZoneRealHand(Y.st, b);
-            pv.searched = !opresp::EotArchiveTrapOn() && Y.st.search_count != Y.search_seen;   // STAGE-2 MILL M-C2
-            Y.search_seen = Y.st.search_count;
+            pv.searched = !opresp::EotArchiveTrapOn() && LibrarySearchMark(Y.st) != Y.search_seen;   // STAGE-2 MILL M-C2 + XDECK-2
+            Y.search_seen = LibrarySearchMark(Y.st);
             if (X.reads_lib)
             {
                 pv.has_library = true;
@@ -1721,12 +1721,7 @@ public:
             for (const Msg& m : msgs) { if (m.kind == MsgKind::Life && m.amount < 0) { Y.dmg_in -= m.amount; } }
             if (!msgs.empty() && (y_changed || !OnlyLifeEvents(msgs))) { Y.msgs_since_turn = true; }
             y_lost = Lost(Y);
-            for (const Msg& m : msgs)
-            {
-                if ((m.kind == MsgKind::Mill || m.kind == MsgKind::ExileTop || m.kind == MsgKind::ExileUntilMv
-                     || m.kind == MsgKind::ExileName) && Y.st.players[0].library.empty())
-                { y_lost = true; break; }
-            }
+            if (DeckOutLosesNow(Y.st, msgs)) { y_lost = true; }   // XDECK-1: the in-process rule (DuelXdeckRules.h)
         });
         return y_lost;
     }

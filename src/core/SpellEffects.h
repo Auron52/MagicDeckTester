@@ -2025,6 +2025,52 @@ inline int OpposingEtbPinIndex(const GameState& state, const std::vector<int>& l
     }
     return -1;
 }
+// XDECK-4 THE DRAGON PING's TARGET (Scourge of Valkas: "Whenever this creature or another Dragon you control enters, it
+// deals X damage to ANY target"; CardParams::dragon_ping_on_enter; docs/design/duel-idea-xdeck-rules.md item 4). The
+// ping used to be life loss at the opponent's face, always. Now (MTG_DUEL_DRAGON_PING_TARGET, DEFAULT ON, a rules fix):
+//   * it is DAMAGE (DealPermanentAbilityDamage: Elderscale Wurm's floor in every projection, the damage-event model,
+//     the noncombat record), dealt by the Scourge;
+//   * a HARD-CAST Scourge's own enter ping may take an OPPOSING creature or planeswalker: a searched cast variant
+//     carries tutor_target "DP<n>" (TurnSolver's post-pass beside R2-49, a duel provider's search only; #DP in both plan
+//     signatures); DragonPingPinScope hands it to FireEtbWatchers, which reads it for the ping of the Scourge whose
+//     number the scope names. The base (empty pin) and every other ping -- another Scourge's, a Dragonstorm put, a
+//     Lathliss token's re-ping -- keep the face. A pinned permanent that is gone or no longer legal at resolution makes
+//     that ping do nothing (CR 608.2b). Own targets are never offered (damage to our own creature never helps here: the
+//     tap-ping precedent).
+inline bool DragonPingTargetOn()
+{
+    static const bool on = EnvOn("MTG_DUEL_DRAGON_PING_TARGET", true);
+    return on;
+}
+inline std::string DragonPingPin(int number) { return "DP" + std::to_string(number); }
+inline int DragonPingPinTarget(const std::string& pin)
+{
+    if (pin.size() < 3 || pin[0] != 'D' || pin[1] != 'P') { return 0; }
+    int n = 0;
+    for (std::size_t i = 2; i < pin.size(); ++i)
+    {
+        if (pin[i] < '0' || pin[i] > '9') { return 0; }
+        n = n * 10 + (pin[i] - '0');
+    }
+    return n;
+}
+struct DragonPingPin_ { int entrant = 0; int target = 0; };
+inline thread_local DragonPingPin_ g_dragon_ping_pin;
+// Installed around FireEtbWatchers at the two creature-cast enter sites (EffectHandler::EnterBattlefield, TurnSolver's
+// apply_one creature branch), lockstep. `pin` = the cast's tutor_target, or null for a card without the ping.
+struct DragonPingPinScope
+{
+    DragonPingPin_ prev;
+    DragonPingPinScope(int entrant_number, const std::string* pin) : prev(g_dragon_ping_pin)
+    {
+        const int t = pin != nullptr ? DragonPingPinTarget(*pin) : 0;
+        g_dragon_ping_pin = DragonPingPin_{ t > 0 ? entrant_number : 0, t };
+    }
+    ~DragonPingPinScope() { g_dragon_ping_pin = prev; }
+    DragonPingPinScope(const DragonPingPinScope&)            = delete;
+    DragonPingPinScope& operator=(const DragonPingPinScope&) = delete;
+};
+
 // TERASTODON'S OPPOSING TARGETS (duel; 2026-12-20). A searched Terastodon cast variant carries tutor_target "TD" + the
 // OPPOSING targets' m_numbers, comma-separated ("TD" alone = explicitly none), and its own-permanent count K in
 // chosen_x (explicit, >= 0). Only a duel provider's search emits one (TurnSolver's Terastodon post-pass), so every
@@ -4323,8 +4369,29 @@ inline bool StableShuffleEnabled()
 
 inline void RippleTraceNoteShuffle();   // RIPPLE bottom tripwire (diagnostic; defined at the end)
 inline void FireOpponentShuffleWatchers(GameState& state, int shuffler);   // Cosi's Trickster (defined below)
-inline void ShuffleAfterSearch(GameState& state, int controller_index)
+// XDECK-2: a real library SEARCH by `controller_index` (CR 701.19), for "an opponent searched their library this turn"
+// (Archive Trap). GameState::lib_searches; a cumulative count, so no per-turn reset is needed (the duel driver compares
+// it with the value it last saw). Write-only for every game that is not a duel side's real state.
+inline void NoteLibrarySearch(GameState& state, int controller_index)
 {
+    if (controller_index < 0 || controller_index > 1) { return; }   // a 2HG second head (index 2): no reader
+    ++state.lib_searches[static_cast<std::size_t>(controller_index)];
+}
+inline void ShuffleLibraryImpl(GameState& state, int controller_index, bool searched);
+// "...then shuffle" after a library SEARCH (a fetch, a tutor, a search that found nothing): the shuffle below, and the
+// search is noted (NoteLibrarySearch). Every search site calls this one.
+inline void ShuffleAfterSearch(GameState& state, int controller_index)
+{ ShuffleLibraryImpl(state, controller_index, /*searched=*/true); }
+// XDECK-2: a shuffle that is NOT a search by `controller_index` -- Ponder's "you may shuffle", a graveyard shuffled into
+// the library (Emrakul, Ulamog, the Infinite Gyre), a card shuffled into its owner's library (Worldspine Wurm, Green
+// Sun's Zenith's self-shuffle), the reveal-and-shuffle of Creative Technique, the owner's shuffle after ANOTHER player
+// searched its library (Surgical Extraction, Lost Legacy). Identical shuffle, ordinal and watchers (Cosi's Trickster
+// triggers on any shuffle); only the search note differs.
+inline void ShuffleNotSearch(GameState& state, int controller_index)
+{ ShuffleLibraryImpl(state, controller_index, /*searched=*/false); }
+inline void ShuffleLibraryImpl(GameState& state, int controller_index, bool searched)
+{
+    if (searched) { NoteLibrarySearch(state, controller_index); }
     // "Whenever an opponent shuffles their library" (Cosi's Trickster): the shuffle happens whether or not the
     // engine's reshuffle feature reorders the cards, so the watchers fire first, unconditionally.
     FireOpponentShuffleWatchers(state, controller_index);
@@ -5395,8 +5462,9 @@ inline void ResolveSurgicalExtraction(GameState& state, int controller, std::str
     exile_zone(target.graveyard, "graveyard", false);
     exile_zone(target.hand, "hand", owner != controller);
     exile_zone(target.library, "library", owner != controller);
-    // The library was searched even if zero cards were chosen; the owner shuffles.
-    ShuffleAfterSearch(state, owner);
+    // The library was searched even if zero cards were chosen; the owner shuffles. XDECK-2: it is the OWNER's search only
+    // when the controller searched its own library; an opponent's search of it is not the owner searching.
+    if (owner == controller) { ShuffleAfterSearch(state, owner); } else { ShuffleNotSearch(state, owner); }
     if (owner == 1 && target.library.empty()) { state.opponent_decked = true; }
 }
 
@@ -5458,7 +5526,7 @@ inline void PerformGraveyardShuffle(GameState& state, int owner)
         ++moved;
     }
     pl.graveyard.clear();
-    ShuffleAfterSearch(state, owner);
+    ShuffleNotSearch(state, owner);   // XDECK-2: a graveyard reshuffle, not a search
     if (g_play_event_sink && !g_tap_speculating)
     {
         EmitPlayEvent(state.turn_number, "trigger",
@@ -5499,7 +5567,7 @@ inline void PerformWheelEachPlayer(GameState& state, int controller, int n, cons
             ++moved;
         }
         pl.graveyard.clear();
-        ShuffleAfterSearch(state, p);
+        ShuffleNotSearch(state, p);   // XDECK-2: a graveyard reshuffle, not a search
         if (g_play_event_sink && !g_tap_speculating)
         {
             EmitPlayEvent(state.turn_number, "trigger", source + ": " + (p == controller ? std::string("you shuffle ")
@@ -5954,7 +6022,7 @@ inline bool MaybeReplaceGraveyardWithLibraryShuffle(GameState& state, int contro
     const CardDefinition* def = CardDatabase::Instance().LookupCached(c);
     if (!def || !def->params.graveyard_replace_shuffle_library) { return false; }
     state.players[controller_index].library.push_back(c);
-    ShuffleAfterSearch(state, controller_index);
+    ShuffleNotSearch(state, controller_index);   // XDECK-2: not a search
     return true;
 }
 
@@ -5967,7 +6035,7 @@ inline bool MaybeReplaceGraveyardWithLibraryShuffle(GameState& state, int contro
 inline void ShuffleSelfIntoLibrary(GameState& state, int controller_index, const Card& self)
 {
     state.players[controller_index].library.push_back(self);
-    ShuffleAfterSearch(state, controller_index);
+    ShuffleNotSearch(state, controller_index);   // XDECK-2: not a search
     if (g_play_event_sink != nullptr)
     {
         EmitPlayEvent(state.turn_number, "ability",
@@ -17836,6 +17904,39 @@ inline void FireEtbWatchers(GameState& state, int controller, int entered_index,
     const int dragon_count = CountControlledDragons(state, controller);
     if (dragon_count <= 0) { return; }
     const int opp = 1 - controller;
+    if (DragonPingTargetOn())
+    {
+        // XDECK-4 (see DragonPingTargetOn): each Scourge deals its X as DAMAGE; the entering Scourge's own ping takes its
+        // cast's searched target when one is pinned. The sources are collected first: a ping can kill a creature and
+        // erase it from the battlefield (never one of ours: only opposing targets are pinned).
+        std::vector<std::pair<const CardDefinition*, int>> pingers;   // (definition, card number)
+        for (const Permanent& src : state.battlefield)
+        {
+            if (src.controller_index != controller) { continue; }
+            const CardDefinition* sdef = CardDatabase::Instance().LookupCached(src.card);
+            if (sdef != nullptr && sdef->params.dragon_ping_on_enter) { pingers.emplace_back(sdef, src.card.m_number); }
+        }
+        for (const std::pair<const CardDefinition*, int>& pg : pingers)
+        {
+            int target = 0;   // the opponent's face
+            if (g_dragon_ping_pin.target > 0 && g_dragon_ping_pin.entrant != 0 && pg.second == g_dragon_ping_pin.entrant
+                && pg.second == entered_card.m_number)
+            { target = g_dragon_ping_pin.target; }
+            const int before = state.players[opp].life;
+            const bool hit = DealPermanentAbilityDamage(state, controller, *pg.first, dragon_count, target,
+                                                        /*ask_human=*/false, /*defer_sba=*/false, nullptr);
+            if (g_play_event_sink)   // nulled by RevealLogPause during search/rollout -> byte-identical
+            {
+                std::string to = "opponent (" + std::to_string(before) + "\xE2\x86\x92"
+                               + std::to_string(state.players[opp].life) + ")";
+                if (target != 0) { to = "card #" + std::to_string(target) + (hit ? std::string() : " (no longer a legal target)"); }
+                EmitPlayEvent(state.turn_number, "damage",
+                              "\xF0\x9F\x90\x89 " + pg.first->card.m_name.str() + " ("
+                              + std::to_string(dragon_count) + " Dragons): " + std::to_string(dragon_count) + " damage to " + to);
+            }
+        }
+        return;
+    }
     const int bf_now = static_cast<int>(state.battlefield.size());
     for (int i = 0; i < bf_now; ++i)
     {
@@ -22558,7 +22659,7 @@ inline void ResolveDiesCountersToOwnCreature(GameState& state, int dead_controll
         Card back = gy[hit];
         gy.erase(gy.begin() + static_cast<std::ptrdiff_t>(hit));
         state.players[static_cast<std::size_t>(owner)].library.push_back(std::move(back));
-        ShuffleAfterSearch(state, owner);
+        ShuffleNotSearch(state, owner);   // XDECK-2: not a search
         if (events)
         {
             EmitPlayEvent(state.turn_number, "trigger", nm + " shuffled into its owner's library");
@@ -22734,7 +22835,7 @@ inline void OnCreatureDies(GameState& state, int dead_controller, const Card& de
                     Card back = gy[g];
                     gy.erase(gy.begin() + static_cast<std::ptrdiff_t>(g));
                     state.players[gy_owner].library.push_back(std::move(back));
-                    ShuffleAfterSearch(state, gy_owner);
+                    ShuffleNotSearch(state, gy_owner);   // XDECK-2: not a search
                     break;
                 }
             }
@@ -30990,6 +31091,98 @@ inline void DestroyNumbersTogether(GameState& state, int controller, const std::
     DestroyRemoveTogether(state, numbers, src, gone, unearth_left, /*sba=*/false, may_regenerate);   // indestructible stays
     DestroyFireTogether(state, controller, gone, unearth_left);       // death triggers, detach, Unearth exile
 }
+// XDECK-3 (docs/design/duel-idea-xdeck-rules.md item 3): A MANA ABILITY IN RESPONSE TO ITS OWN DESTRUCTION. A mana
+// ability can be activated whenever its controller has priority (CR 605.3a), so the ACTIVE player whose untapped mana
+// permanent an opposing destroy spell targets (Force of Vigor on Sol Ring or Lotus Bloom) taps or sacrifices it for mana
+// in response, and the mana stays in its pool for the rest of the main phase. The engine never offered that. This is the
+// SOUND DOMINANCE part, applied where the destroy resolves (both worlds, every route, the duel's real state included):
+// when the permanent WILL be destroyed (no indestructible, no regeneration shield) and its output is fixed -- a
+// single-colour mana rock ({T}: add {C}{C}) or a tap-sacrifice source (Lotus Bloom) whose colour is fixed by its param
+// or by a one-colour spell list -- activating it first loses nothing it would keep (the permanent is gone either way,
+// and floating mana has no cost), so the engine takes it. Only in the ACTIVE player's main phase: the engine's floating
+// pool is turn-scoped (SpellEffects.h "turn-scoped reserve"), so mana floated in combat or an end step would outlive its
+// step; there the fold does not apply (the pool empties before the player could cast a sorcery-speed spell). A CHOICE
+// (a multi-colour rock, Lotus Bloom under a multi-colour list, an instant ritual to pay a tax) is not a dominance and is
+// NOT folded here: it needs a searched answer option (the design doc, X-DS2). MTG_RESPONSE_MANA_FOLD: DEFAULT ON (a
+// completeness fix: a strictly better line the engine could not reach); =0 = the old behaviour.
+inline bool ResponseManaFoldOn()
+{
+    static const bool on = EnvOn("MTG_RESPONSE_MANA_FOLD", true);
+    return on;
+}
+// The fixed output of `q`'s mana ability when the fold may take it: `color` ("W".."G", "C") and `amount`, `sac` = the
+// ability sacrifices it. False = no such ability, or a choice.
+inline bool ResponseManaFoldOutput(const GameState& state, const Permanent& q, std::string& color, int& amount, bool& sac)
+{
+    if (q.def_absent || q.tapped) { return false; }
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+    if (d == nullptr) { return false; }
+    const CardParams& p = d->params;
+    static const char* const kLetters[] = { "W", "U", "B", "R", "G", "C" };
+    if (p.sac_for_mana_amount > 0 && p.sac_for_mana_victim_land_subtype.empty() && !p.sac_for_mana_requires_tap
+        && !q.card.IsCreature())
+    {
+        color = p.sac_for_mana_color;
+        if (color.empty())
+        {
+            // "Add three mana of any one color": forced only when the list's spells spend exactly one colour.
+            const unsigned bits = state.deck_spell_pip_colors & 0x1Fu;
+            if (bits == 0 || (bits & (bits - 1u)) != 0) { return false; }
+            for (int c = 0; c < 5; ++c) { if ((bits >> c) & 1u) { color = kLetters[c]; } }
+        }
+        amount = p.sac_for_mana_amount;
+        sac = true;
+        return true;
+    }
+    if (p.mana_rock && p.produces.size() == 1 && !q.card.IsCreature())
+    {
+        const int c = static_cast<int>(p.produces.front());
+        if (c < 0 || c > 5) { return false; }
+        color = kLetters[c];
+        amount = std::max(1, p.produces_amount);
+        sac = false;
+        return true;
+    }
+    return false;
+}
+// Apply the fold to the permanents `live` (card numbers) an opposing destroy (`controller` = its caster) is about to
+// destroy. Returns how many were activated.
+inline int ApplyResponseManaFold(GameState& state, int controller, const std::vector<int>& live)
+{
+    if (!ResponseManaFoldOn()) { return 0; }
+    const int active = state.active_player_index;
+    if (controller == active) { return 0; }   // only the OTHER player's destroy (our own spell: we chose it)
+    if (state.phase != Phase::PreCombatMain && state.phase != Phase::PostCombatMain) { return 0; }
+    int n = 0;
+    for (int num : live)
+    {
+        for (const Permanent& q : state.battlefield)
+        {
+            if (q.card.m_number != num || q.controller_index != active) { continue; }
+            if (PermanentIndestructible(state, q) || q.RegenShields() > 0) { break; }
+            std::string color;
+            int amount = 0;
+            bool sac = false;
+            if (!ResponseManaFoldOutput(state, q, color, amount, sac)) { break; }
+            const std::string name = q.card.m_name.str();
+            if (sac) { ApplySacForMana(state, active, num, color, amount, /*victim_id=*/0); }   // tap, float, sacrifice
+            else
+            {
+                for (Permanent& w : state.battlefield)
+                { if (w.card.m_number == num && w.controller_index == active) { w.tapped = true; break; } }
+                AddChosenColorFloat(state, color, amount);
+                if (g_play_event_sink && !g_tap_speculating)
+                {
+                    EmitPlayEvent(state.turn_number, "mana", name + " -- tapped in response to its destruction: add "
+                                  + std::to_string(amount) + " " + color);
+                }
+            }
+            ++n;
+            break;
+        }
+    }
+    return n;
+}
 inline void ResolveDestroyUpToArtEnch(GameState& state, int controller, const CardDefinition& def,
                                       const std::string& pin, std::vector<int>* departed = nullptr)
 {
@@ -31067,6 +31260,16 @@ inline void ResolveDestroyUpToArtEnch(GameState& state, int controller, const Ca
                                                                : ": destroys " + names));
     }
     if (live.empty()) { note_departed(); return; }
+    // XDECK-3: the active player's mana permanents about to be destroyed are activated first (a sound dominance; see
+    // ApplyResponseManaFold). A sacrificed one (Lotus Bloom) leaves here; the destroy below no longer finds it.
+    if (ApplyResponseManaFold(state, controller, live) > 0)
+    {
+        live.erase(std::remove_if(live.begin(), live.end(), [&state](int num)
+                   { return std::none_of(state.battlefield.begin(), state.battlefield.end(),
+                                         [num](const Permanent& q) { return q.card.m_number == num; }); }),
+                   live.end());
+        if (live.empty()) { note_departed(); return; }
+    }
     std::vector<DestroyedTogether> gone;
     std::vector<Permanent> unearth_left;
     DestroyRemoveTogether(state, live, src, gone, unearth_left);
@@ -60713,7 +60916,7 @@ inline void ResolveStoneBrain(GameState& state, int controller, int idx, const C
     // W3-ZN: the owner shuffles its REAL library, then draws one per hand exile (kind 6; real state only). The draws
     // below act on this state's projection of the owner (re-read at its next view).
     state.NoteDuelZoneOp(6, eh);
-    ShuffleAfterSearch(state, opp);   // "That player shuffles" -- even when nothing was found (CR 701.19b)
+    ShuffleNotSearch(state, opp);     // "That player shuffles" -- even when nothing was found (CR 701.19b)
     if (g_play_event_sink && !g_tap_speculating)
     {
         EmitPlayEvent(state.turn_number, "ability", src + ": named " + (name.empty() ? std::string("nothing in their zones") : name)
@@ -72763,7 +72966,7 @@ inline void ApplyTopDisposition(GameState& state, std::vector<Card>& looked,
         // whole library (deterministic, lockstep ShuffleAfterSearch).
         for (std::vector<Card>::reverse_iterator it = looked.rbegin(); it != looked.rend(); ++it)
         { ap.library.insert(ap.library.begin(), std::move(*it)); }
-        ShuffleAfterSearch(state, state.active_player_index);
+        ShuffleNotSearch(state, state.active_player_index);   // XDECK-2: Ponder's shuffle is not a search
         return;
     }
     std::vector<char> on_top(m, 0);

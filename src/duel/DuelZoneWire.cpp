@@ -526,7 +526,7 @@ bool ApplyZoneMsg(GameState& s, const Msg& m, std::vector<std::string>* log)
         case MsgKind::ShuffleDraw:
             // "That player shuffles, then draws a card for each card exiled from their hand this way." The owner's own
             // shuffle (its shuffle watchers fire) and its own draw primitive (a short library loses: CR 704.5b).
-            ShuffleAfterSearch(s, me);
+            ShuffleNotSearch(s, me);   // XDECK-2: the owner did not search (the other side did)
             TrickDraw(s, me, m.amount);
             return true;
         default:

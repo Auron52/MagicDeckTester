@@ -2363,6 +2363,16 @@ struct GameState
     // the storm resolution (Dragonstorm). GAME STATE while nonzero, so FOLDED value-gated wherever duel_fc_src is. In
     // the padding after duel_fc_src (sizeof(GameState) unchanged; Dominance.h's assert).
     std::int16_t              duel_exch_casts_this_turn = 0;
+    // XDECK-2 (docs/design/duel-idea-xdeck-rules.md item 2): LIBRARY SEARCHES per player (index = controller index, 0 or
+    // 1), a cumulative count mod 256 of ACTUAL library searches (CR 701.19: a fetch cracked, a tutor, Natural Order, a
+    // search that finds nothing) -- never a shuffle that is not a search (Ponder's "you may shuffle", an Eldrazi's or
+    // Worldspine Wurm's graveyard reshuffle, a card shuffled into a library, the owner's shuffle after ANOTHER player
+    // searched its library). Bumped by ShuffleAfterSearch (SpellEffects.h); the non-search shuffles call
+    // ShuffleNotSearch. search_count counts both (it is the shuffle ORDINAL, which seeds the reshuffles). Read only by the
+    // duel driver, between turns, off a side's REAL state (duel::LibrarySearchMark: "an opponent searched their library
+    // this turn", Archive Trap). History, never game state a search reads: NOT folded into dominance (physically equal
+    // states stay equivalent). In the padding after duel_fc_src (sizeof(GameState) unchanged; Dominance.h's assert).
+    std::array<std::uint8_t, 2> lib_searches{};
     static constexpr std::int16_t kFcSrcMain = -1;
     static constexpr std::int16_t kFcSrcRemovalCf = -2;
     // P27-X gap 1 (core/SpellEffects.h, "THE ENTRY TAIL"): Confusion in the Ranks' exchange choices for the entries AFTER
