@@ -19,6 +19,10 @@ What is code and what is design:
     opponent model).
   * The census: `MTG_DUEL_PRUNE_CENSUS=1` (log only). It prints one `[spd-prune-census]` line at process exit.
   * Unit tests: `test/unit/test_spd_prunecyc.cpp` (registered in CMakeLists.txt). Written, not built or run.
+  * Syntax check (lane, 1 slot, `logs/duel/ideas/spd-prunecyc/syntax.sh`, ctl-int13kf flags): CycloneDuel.cpp,
+    EnchantedEveningDuel.cpp, test_spd_prunecyc.cpp, DecisionProviders.cpp and TurnSolver.cpp all rc=0 (one
+    pre-existing -Wdeprecated-enum-enum-conversion warning in DecisionProviders.cpp:60669, not ours). Every new
+    definition is a class member or an inline in `spdprune::` (no anonymous-namespace definitions).
 * **Design only:** D1-D6 in section 4.
 
 ## 1. Where Cyclone and EE burn work (set 11)
