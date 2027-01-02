@@ -399,6 +399,40 @@ yet). It replaces keep lines 4, 7, 8, 11 and 16 and the creature rows of the she
   other lands: 2 Amulets with Azusa and Exploration = 16; 1 Amulet with Fastbond = 18 for 8 life. The projection to 18, and
   to 9 then 9, must use this formula (Fastbond's drops limited by our life; Mana Reflection doubles), not a land count. The
   18-mana scenario reaches it by replaying bounce lands, one with Amulets and Azusa, one with Fastbond.
+* **Bottoming and discarding need two orders (USER 2027-01-02, verbatim):** *"If possible I would try not to pitch Myojin in our hand
+  as we have only the one copy, This is one of those cases where it actuallly matters how we are using it. If we are using it
+  to decide bottoming Myojin is fine to bottom, but it isn't great to discard."* A bottomed card is still in the library, where
+  Grozoth and an entwined Tooth and Nail find it; a discarded one is lost.
+  * **Bottoming** keeps the order above: Myojin stays at row 4.
+  * **Cleanup discard** gives Myojin its own keep line straight after Tooth and Nail (line 5), and the other one-copy lock pieces
+    (Iona, Apex Altisaur, Void Winnower) move behind the spare lands and ramp. The keep lines still protect the lands and
+    ramp we need, so only spares go early. A spare Grozoth goes right after Nullstone Gargoyle. Agent's proposal for the rest:
+    1. Nullstone Gargoyle
+    2. Blazing Archon
+    3. Azusa, Lost but Seeking
+    4. Exploration
+    5. Ancient Stirrings
+    6. Forest
+    7. Gemstone Mine
+    8. Temple Garden
+    9. Wooded Foothills
+    10. Windswept Heath
+    11. Breeding Pool
+    12. Azorius Chancery
+    13. Selesnya Sanctuary
+    14. Simic Growth Chamber
+    15. Mana Reflection
+    16. Iona, Shield of Emeria
+    17. Apex Altisaur
+    18. Void Winnower
+    19. Grozoth
+    20. Terastodon
+    21. Myojin of Life's Web
+    22. Fastbond
+    23. Trinket Mage
+    24. Tooth and Nail
+    25. Amulet of Vigor
+    26. Sol Ring
 * **Check after the lock is built:** how often this line really locks. Iona covers one colour and Winnower the even costs, so some
   opposing hands still hold a castable card, and in 2HG both opponents must be locked.
 
