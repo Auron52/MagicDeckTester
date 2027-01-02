@@ -677,7 +677,7 @@ bool CycloneDuel::FreeCastTakeDominated(const GameState& s, int controller, cons
         st.fc_calls.fetch_add(1, std::memory_order_relaxed);
         if (reopen) { st.fc_reopen.fetch_add(1, std::memory_order_relaxed); }
         if (reopen && f.exchange_watcher) { st.fc_reopen_exchange.fetch_add(1, std::memory_order_relaxed); }
-        else        { st.fc_new_dominated.fetch_add(1, std::memory_order_relaxed); }
+        if (!reopen) { st.fc_new_dominated.fetch_add(1, std::memory_order_relaxed); }   // int13k-g: was `else` (counted C1/C2 reopens)
         duelprune::NoteCount("cyc_take_free", 1, reopen ? 0 : 1, reopen ? 1 : 0);   // int13k-g: one census report
     }
     return v.apply;
