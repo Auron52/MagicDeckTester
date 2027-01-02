@@ -310,7 +310,8 @@ TEST_CASE("Order fixes: Stompy Surprise ranks World War Hulk as an enabler")
     }
 }
 
-// USER 2027-01-02: "we should keep an aura that enables Daybreak Coronet over the first Coronet in most situations."
+// USER 2027-01-02: "we should keep an aura that enables Daybreak Coronet over the first Coronet in most situations." ... "If it is 2
+// coronets that makes it even more obvious." Measured slower with one Coronet in hand, so it applies with two or more.
 TEST_CASE("Order fixes: Modern Auras keeps the Aura that enables Daybreak Coronet")
 {
     const Names three = { "Slippery Bogle", "Horizon Canopy", "Temple Garden", "Daybreak Coronet", "Daybreak Coronet", "Daybreak Coronet", "Hyena Umbra" };
@@ -328,8 +329,18 @@ TEST_CASE("Order fixes: Modern Auras keeps the Aura that enables Daybreak Corone
         return out;
     };
     CHECK(First<ModernAurasProvider>(OfState(three, {})) == "Daybreak Coronet");
-    CHECK(last_aura(OfState(three, {})) == "Hyena Umbra");
-    CHECK(last_aura(OfState(one, {})) == "Keen Sense");
+    {
+        // two Coronets and the Umbra: a Coronet goes first, so what stays is a Coronet and the Aura that turns it on
+        GameState s = OfState({ "Slippery Bogle", "Horizon Canopy", "Temple Garden", "Daybreak Coronet", "Daybreak Coronet", "Hyena Umbra" }, {});
+        for (;;)
+        {
+            const int i = ModernAurasProvider().CleanupDiscardCandidates(s, nullptr).front();
+            const std::string n = s.players[0].hand[static_cast<std::size_t>(i)].m_name.str();
+            if (OfDef(n).params.is_aura) { CHECK(n == "Daybreak Coronet"); break; }
+            s.players[0].hand.erase(s.players[0].hand.begin() + i);
+        }
+    }
+    CHECK(last_aura(OfState(one, {})) == "Daybreak Coronet");
     CHECK(last_aura(OfState(one, { "Slippery Bogle", "Rancor" })) == "Daybreak Coronet");   // enabled already
 }
 
