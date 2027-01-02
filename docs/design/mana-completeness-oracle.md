@@ -184,7 +184,8 @@ thread-local that only the oracle sets on its own state copy:
 * `g_untap_choice_calls` (SpellEffects.h, `NoteUntapChoice`): the same for an untap effect that CHOSE
   among different tapped lands (`EtbUntapLands` -- Cloud of Faeries; `UntapManaSources` -- Reality
   Spasm; `RitualUntapSources`). Which ones come back is a yield-order heuristic the oracle does not
-  branch on, so such an outcome is UNMODELED (`untap effect chose among different lands`).
+  branch on, so such an outcome is UNMODELED (`untap effect chose among different lands`). A SPELL's untap (Hidden
+  Strings) is the exception: the oracle drives that pick as a scripted tap-choice step (`g_oracle_tap_choice` kind 2).
 
 **Things the build taught, each now pinned by `test/unit/test_mana_oracle.cpp` or a classification rule:**
 1. *Minimality is unsound for converters.* Paying {U} with "Island feeds Cascade Bluffs -> {U}{U}" is not

@@ -2043,6 +2043,25 @@ TEST_CASE("mana oracle: a FORCED Summit tap (every untapped Gate) is the line's 
     CHECK(std::find(v.begin(), v.end(), "UNMODELED") == v.end());
 }
 
+TEST_CASE("mana oracle: WHICH lands Hidden Strings untaps is driven, so its outcome is a verdict (Cipher)")
+{
+    EnsureOracleCards();
+    // Two lands pay {1}{U}; three different lands are then tapped and two come back: a real pick the oracle left UNMODELED.
+    GameState s = Board({ "Island", "Forest", "Breeding Pool" });
+    s.turn_number = 4;
+    s.players[0].life = 20;
+    s.players[1].life = 20;
+    s.battlefield[2].tapped = true;
+    Hand(s, { "Hidden Strings" });
+    SetLibrary(s, std::vector<std::string>(12, "Forest"));
+    TurnSolver::Plan plan = PlanOf({ CastAction(s, "Hidden Strings") });
+    plan.land_to_play.clear();
+    CHECK(manaoracle::CoversEngineOutcome(s, /*pre=*/true, plan, /*scripted_only=*/true));
+    const std::vector<std::string> v = manaoracle::PlanVerdict(s, /*pre=*/true, plan, { plan });
+    CHECK(std::find(v.begin(), v.end(), "UNMODELED") == v.end());
+    CHECK(std::find(v.begin(), v.end(), "ORACLE-GAP") == v.end());
+}
+
 // ---- Haven of the Spirit Dragon's "{2}, {T}, Sacrifice: return a Dragon" (GraveyardReturnAbility) ----------------------
 // Dragons gate claude-queue-20261125a: 3,433 of the deck's 3,747 ORACLE-GAPs, every one a plan with this rebuy. Two
 // defects, both on the oracle's side. (1) Its payment table offered the Haven ITSELF for the {2} ("Haven:C + Mountain"),

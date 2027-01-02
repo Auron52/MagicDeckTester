@@ -726,7 +726,7 @@ std::string TapsText(const PayOption& o)
 {
     if (o.engine) { return "(the engine's own)"; }
     if (o.fail) { return "(no payment exists)"; }
-    std::string s = o.what == kTapChoiceWhat ? std::string("tap (not for mana)") : std::string();
+    std::string s = o.what == kTapChoiceWhat ? std::string("tap or untap choice (not for mana)") : std::string();
     for (std::size_t i = 0; i < o.taps.size(); ++i)
     {
         const TurnSolver::PreTap& t = o.taps[i];
@@ -3406,6 +3406,7 @@ bool OracleTapChoice(GameState& state, std::vector<int>& elig, int n, int kind)
     Hook* const hp = t_hook;
     if (hp == nullptr || hp->target != &state || !TapChoiceOn()) { return false; }
     Hook& h = *hp;
+    const bool untap = kind == 2;   // an untap's pick: nothing to record as tapped; true = accounted for
     auto num_at = [&](int i) { return state.battlefield[static_cast<std::size_t>(i)].card.m_number; };
     const int m = static_cast<int>(elig.size());
     bool choice = n > 0 && n < m;   // none or every one: nothing to choose
@@ -3424,9 +3425,9 @@ bool OracleTapChoice(GameState& state, std::vector<int>& elig, int n, int kind)
     {
         // The taps are FORCED (all of them, or interchangeable copies): no mana choice was made, so they are the
         // line's own -- recorded as the script's, never "an engine tap outside any payment". No step is taken.
-        if (!h.ended && !h.safe)
+        if (!h.ended && !h.safe && !untap)
         { for (int k = 0; k < std::min(n, m); ++k) { h.tapped_by_script.push_back(num_at(elig[static_cast<std::size_t>(k)])); } }
-        return false;
+        return untap;
     }
     auto serve = [&](const PayOption& opt) -> bool
     {
@@ -3443,7 +3444,7 @@ bool OracleTapChoice(GameState& state, std::vector<int>& elig, int n, int kind)
         elig.swap(front);
         return true;
     };
-    auto note_taps = [&]() { for (int k = 0; k < n; ++k) { h.tapped_by_script.push_back(num_at(elig[static_cast<std::size_t>(k)])); } };
+    auto note_taps = [&]() { for (int k = 0; k < n && !untap; ++k) { h.tapped_by_script.push_back(num_at(elig[static_cast<std::size_t>(k)])); } };
     // SAFE (RealPayScope, the real board): the entry only while it fits; else the script is given up.
     if (h.safe)
     {
@@ -3455,14 +3456,14 @@ bool OracleTapChoice(GameState& state, std::vector<int>& elig, int n, int kind)
         if (!serve(opt)) { h.abandoned = true; return false; }
         return true;
     }
-    if (h.ended) { return false; }
+    if (h.ended) { return untap; }
     // ENGINE STEP (the rollback census): the provider's own pick, counted as one of the engine's mana decisions.
     if (h.next < h.script.size() ? h.script[h.next].engine : h.all_engine)
     {
         ++h.next;
         h.pay_steps.push_back(t_seq_step);
         note_taps();
-        return false;
+        return untap;
     }
     if (h.next >= h.script.size())
     {
@@ -3479,7 +3480,7 @@ bool OracleTapChoice(GameState& state, std::vector<int>& elig, int n, int kind)
         h.f_tc_kind     = kind;
         h.f_tc_elig.clear();
         for (int i : elig) { h.f_tc_elig.push_back(num_at(i)); }
-        return false;
+        return untap;
     }
     const PayOption& opt = h.script[h.next++];
     h.pay_steps.push_back(t_seq_step);

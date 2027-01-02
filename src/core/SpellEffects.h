@@ -12156,6 +12156,8 @@ inline thread_local unsigned long long g_summit_tap_last_bp_epoch = 0;
 // drives a payment: handed the eligible battlefield indices in the provider's order and the count `n`, it may reorder
 // `elig` so its first `n` entries are the ones to tap (true), or leave the provider's order (false). Off the oracle's
 // copy (every real game, every search) it returns false without touching anything, so play is byte-identical.
+// Kind 2 is an UNTAP: which of our tapped lands a spell returns (Hidden Strings, EtbUntapLands). The same script step,
+// except that nothing is recorded as tapped, and true means "this is the oracle's board: the pick is accounted for".
 inline bool (*g_oracle_tap_choice)(GameState& state, std::vector<int>& elig, int n, int kind) = nullptr;
 struct ScriptedEtbCounter
 {
@@ -58579,6 +58581,20 @@ inline void EtbUntapLands(GameState& state, int controller, int count, bool log_
     }
     const int n = std::min<int>(static_cast<int>(tapped.size()), count);
     if (tie_by_colour) { OrderUntapTiesByColour(state, controller, tapped, n); }
+    // The mana oracle drives a SPELL's pick on its own copy (g_oracle_tap_choice kind 2), so the outcome is a verdict.
+    bool oracle_drove = false;
+    if (tie_by_colour && g_oracle_tap_choice != nullptr)
+    {
+        std::vector<int> elig;
+        for (const auto& t : tapped) { elig.push_back(t.second); }
+        oracle_drove = (*g_oracle_tap_choice)(state, elig, n, /*kind=*/2);
+        for (std::size_t i = 0; oracle_drove && i < elig.size(); ++i)
+        {
+            const auto it = std::find_if(tapped.begin() + static_cast<std::ptrdiff_t>(i), tapped.end(),
+                                         [&](const std::pair<int, int>& t) { return t.second == elig[i]; });
+            std::rotate(tapped.begin() + static_cast<std::ptrdiff_t>(i), it, it + 1);
+        }
+    }
     for (std::size_t i = 0; tie_by_colour && i < tapped.size(); ++i)   // `is_c` stays parallel to `tapped`
     {
         const CardDefinition* d = CardDatabase::Instance().LookupCached(state.battlefield[static_cast<std::size_t>(tapped[i].second)].card);
@@ -58588,7 +58604,7 @@ inline void EtbUntapLands(GameState& state, int controller, int count, bool log_
     {
         std::vector<int> cand;
         for (const auto& t : tapped) { cand.push_back(t.second); }
-        NoteUntapChoice(state, cand, count);
+        if (!oracle_drove) { NoteUntapChoice(state, cand, count); }
     }
     // {C}-STARVED PROMOTION -- RESERVE ONE UNTAP SLOT FOR A COLOURLESS SOURCE
     // (human play + live {C} sink only; MTG_UNTAP_C_STARVED=0 restores the tie-break-only order).
