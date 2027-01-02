@@ -77301,6 +77301,38 @@ bool TurnSolver::HumanLandShockPay(const GameState& state, const Plan& plan, boo
     return spends_after || tapped_by_human || HumanLandManaMayBeUsed(state, plan);
 }
 
+// THE PAYABLE ORDER OF A LINE THAT PLAYS A KAROO BEFORE ONE OF ITS CASTS (Plan::land_slot <= -2). The order is chosen once,
+// on the board before the Karoo lands, so "Simic Growth Chamber, then Hidden Strings untapping it" looked unpayable in every
+// order, the given one was kept (Silhana Ledgewalker first) and the Strings and the rest of the line were dropped (Cipher
+// seed 7320016 gi15 T3; 21 APPLY-DROP-ORDER in 80 games, 2027-01-02). When the given order does not pay as it stands, the
+// orders are judged with the Karoo down. Only beside an untap sorcery: nothing else can use a Karoo's mana this turn.
+static void ApplyPayableCastOrderKaroo(const GameState& state, const TurnSolver::Plan& plan, std::vector<int>& order)
+{
+    if (plan.land_slot <= -2 && plan.land_decided && !plan.land_to_play.empty()
+        && UntapSorceryOrderDomain(plan.actions, order) && !TurnSolver::OrderPaysSequentially(state, plan.actions, order))
+    {
+        GameState probe = state;
+        bool played = false;
+        {
+            const ApplyLogScope _quiet(nullptr);
+            const RevealLogPause _pause;
+            const BounceProbe saved_probe = g_bounce_probe;
+            g_bounce_probe = BounceProbe{};
+            const ScriptedBounceChoice _sbc(plan.bounce_choice);
+            played = PlayLandByName(probe, plan.land_to_play, plan.fetch_target, true, "", -1, plan.land_from_top,
+                                    plan.land_exile_number);
+            g_bounce_probe = saved_probe;
+        }
+        if (played)
+        {
+            std::vector<int> with_karoo = order;
+            ApplyPayableCastOrder(probe, plan.actions, with_karoo);
+            if (with_karoo != order) { order = std::move(with_karoo); return; }
+        }
+    }
+    ApplyPayableCastOrder(state, plan.actions, order);
+}
+
 // THE PLAN'S OWN LAND DROP, played on a copy the way ApplyPlanDirect will play it. Both timing passes
 // judge a plan BEFORE it is applied, so `state` does not yet hold the land the plan plays first -- and
 // that land's mana is exactly what can pay the swap in combat. Bruna seed 11 T4 (USER 2026-10-08):
@@ -101594,7 +101626,9 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 // ETB-Treasure maker first when (and only when) the line needs its Treasure
                 // (MTG_ETB_TREASURE_SPEND; no-op without a stamped maker; MTG_PAYABLE_ORDER generalises it to
                 // the nearest payable, reveal-aware order). Mirrored in TakeTurn.
-                ApplyPayableCastOrder(state, acts, ord);
+                if (slot_top && karoo_deferred && deferred_karoo_slot > 0 && &acts == &plan.actions)
+                { ApplyPayableCastOrderKaroo(state, plan, ord); }
+                else { ApplyPayableCastOrder(state, acts, ord); }
                 // MTG_LINE_SEQ_ORDER: the main section's sequence, and a continuation's own (cont_line: MTG_CONT_LINE_SEQ
                 // binds the continuation's list in LIST order too; see LineSeqRealisedOrder).
                 if (&acts == &plan.actions || cont_line) { LineSeqRealisedOrder(acts, ord); }
@@ -101662,7 +101696,9 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 // ETB-Treasure maker first when the line needs its Treasure (MTG_ETB_TREASURE_SPEND;
                 // no-op without a stamped maker; MTG_PAYABLE_ORDER generalises it). Mirrored in
                 // AIEngine::TakeTurn (lockstep).
-                ApplyPayableCastOrder(state, acts, order);
+                if (slot_top && karoo_deferred && deferred_karoo_slot > 0 && &acts == &plan.actions)
+                { ApplyPayableCastOrderKaroo(state, plan, order); }
+                else { ApplyPayableCastOrder(state, acts, order); }
                 // MTG_LINE_SEQ_ORDER: the main section's sequence, and a continuation's own (cont_line: MTG_CONT_LINE_SEQ
                 // binds the continuation's list in LIST order too; see LineSeqRealisedOrder).
                 if (&acts == &plan.actions || cont_line) { LineSeqRealisedOrder(acts, order); }
@@ -186504,7 +186540,7 @@ std::vector<std::string> TurnSolver::CanonicalNonSacCastOrder(const GameState& s
     // MTG_PAYABLE_ORDER: the apply finishes the clean-set order with the payable-order fallback, so
     // report that order (viewer: a human's queued order equal to it needs no --cast-order). Lever
     // off -> not applied, byte-identical output (this display never applied the maker hoist).
-    if (PayableOrderOn()) { ApplyPayableCastOrder(state, plan.actions, order); }
+    if (PayableOrderOn()) { ApplyPayableCastOrderKaroo(state, plan, order); }
     std::vector<std::string> names;
     names.reserve(order.size());
     for (int i : order) { names.push_back(plan.actions[i].card_name); }

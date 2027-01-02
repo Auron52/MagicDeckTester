@@ -2091,6 +2091,57 @@ TEST_CASE("Cipher: Hands of Binding and Hidden Strings go before a Reservoir onl
     CHECK(reservoir);
 }
 
+TEST_CASE("Cipher: a Growth Chamber played before Hidden Strings counts when the cast order is chosen")
+{
+    EnsureOracleCards();
+    // The order is chosen before the Chamber lands. Seed 7320016 gi15 T3: two Breeding Pools, the plan's Chamber returns one
+    // (its mana floats), Hidden Strings untaps the other and the Chamber, and those pay Silhana Ledgewalker and Ponder.
+    // Seed 7310026 gi25 T5: the same with Hands of Binding and an Aetherflux Reservoir. Both kept the creature / artifact first and
+    // dropped the Strings (USER 2026-12-24: the Strings move ahead when their untap pays).
+    struct Case { std::vector<std::string> board, hand, casts; };
+    const std::vector<Case> cases = {
+        { { "Breeding Pool", "Breeding Pool", "Invisible Stalker" },
+          { "Silhana Ledgewalker", "Ponder", "Simic Growth Chamber", "Hidden Strings" },
+          { "Silhana Ledgewalker", "Hidden Strings", "Ponder" } },
+        { { "Simic Growth Chamber", "Island", "Invisible Stalker", "Forest" },
+          { "Aetherflux Reservoir", "Hands of Binding", "Hidden Strings", "Simic Growth Chamber" },
+          { "Aetherflux Reservoir", "Hands of Binding", "Hidden Strings" } },
+    };
+    static const CipherProvider prov;
+    for (const Case& c : cases)
+    {
+        CAPTURE(c.casts.front());
+        bool all_cast = false;
+        for (int bounce = -1; bounce < 4; ++bounce)   // which land the Chamber returns is searched: one of them pays
+        {
+            GameState s = Board(c.board);
+            s.m_provider = &prov;
+            s.turn_number = 5;
+            s.players[0].life = s.players[1].life = 20;
+            Permanent opp;
+            opp.card = CardDatabase::Instance().Lookup("Birds of Paradise")->card;
+            opp.card.m_number = 900;
+            opp.controller_index = opp.owner_index = 1;
+            s.battlefield.push_back(opp);
+            Hand(s, c.hand);
+            SetLibrary(s, std::vector<std::string>(12, "Forest"));
+            std::vector<Action> acts;
+            for (const std::string& n : c.casts) { acts.push_back(CastAction(s, n.c_str())); }
+            TurnSolver::Plan plan = PlanOf(acts);
+            plan.land_decided  = true;
+            plan.land_to_play  = "Simic Growth Chamber";
+            plan.land_slot     = TurnSolver::KarooSlotBefore(1, /*every=*/false);
+            plan.bounce_choice = bounce;
+            TurnSolver::ApplyPlan(s, plan, /*pre_combat=*/true);
+            bool left = false;
+            for (const Card& h : s.players[0].hand)
+            { left |= std::find(c.casts.begin(), c.casts.end(), h.m_name.str()) != c.casts.end(); }
+            all_cast |= !left;
+        }
+        CHECK(all_cast);
+    }
+}
+
 TEST_CASE("Cipher: two Hidden Strings and a two-drop off two lands are on the menu (each Strings untaps both)")
 {
     EnsureOracleCards();
