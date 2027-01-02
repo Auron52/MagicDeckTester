@@ -82809,20 +82809,30 @@ std::vector<int> EldraziFlickerProvider::CleanupDiscardCandidates(
         int best_cov = -1;
         for (std::size_t k = 0; k < pool.size(); ++k)
         {
-            const int cov = popc(lbits[static_cast<std::size_t>(pool[k])] & need);
+            const unsigned hit = lbits[static_cast<std::size_t>(pool[k])] & need;
+            const int cov = popc(hit) + popc(hit & (kW | kU));   // {W} and {U} first, then {G}
             if (cov > best_cov || (cov == best_cov && land_better(pool[k], pool[best]))) { best = k; best_cov = cov; }
         }
         *cov_out = best_cov;
         return best;
     };
     std::vector<int> land2, land34;
+    // {G} too while a live land Aura, Wish or Call is in hand: nearly every one costs it (USER 2026-10-10, "Colour beats the
+    // land count is correct.").
+    unsigned wanted = kW | kU;
+    for (int i = 0; i < n; ++i)
+    {
+        const char c = cls[static_cast<std::size_t>(i)];
+        if (live(i) && (c == K_AURA || c == K_WISH || c == K_CALL)
+            && defs[static_cast<std::size_t>(i)]->card.m_mana_cost.green > 0) { wanted |= kG; }
+    }
     while (!pool.empty())
     {
-        const unsigned need = (kW | kU) & ~have_bits;
+        const unsigned need = wanted & ~have_bits;
         if (have_lands >= 2 && need == 0) { break; }
         int cov = 0;
         const std::size_t k = pick(need, &cov);
-        if (have_lands >= 2 && cov <= 0) { break; }   // R6: only a missing {W}/{U} takes a land past 2
+        if (have_lands >= 2 && cov <= 0) { break; }   // R6: only a missing colour takes a land past 2
         const int i = pool[k];
         land2.push_back(i);
         ++have_lands;
