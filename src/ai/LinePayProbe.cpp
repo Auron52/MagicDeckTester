@@ -1234,10 +1234,9 @@ struct GenEnum
     // and on every board made from it by more pre-taps, which only add float -- is dropped: none of it is enumerated. It
     // changes no payment the enumeration yields, only the work (Maze's End s2002 gi384: a {2}{U} cast with the turn's mana
     // floated and the lands still pre-tappable walked 29.8M payments for 295; with this, 8,613).
-    // Only where no cap binds (CapsOn): under a finite budget the caps count payments TRIED, so leaving the doomed ones out
-    // lets the same cap reach further -- more lines found, a play change of its own (5 of 126 identity jobs moved their
-    // units, none its digest).
-    const bool dom_prune = t_dom_prune_force >= 0 ? t_dom_prune_force != 0 : !CapsOn();
+    // At every budget. Under a finite one the caps count payments TRIED, so the same cap now reaches further down the list
+    // (more lines found; 5 of 126 check jobs moved their units, none its digest).
+    const bool dom_prune = t_dom_prune_force != 0;
     int spend_cap = 0;                         // the bill's units plus every untapped filter's feed
     std::vector<std::pair<int, int>> feeds;    // (number, feed units) of the filters
     bool Doomed(const Board& B, const GameState& x) const
