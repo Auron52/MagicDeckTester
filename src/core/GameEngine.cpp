@@ -1862,7 +1862,22 @@ void GameEngine::MainPhase(GameState& state, bool is_pre_combat)
     const bool human_mains = nc_redraw && m_ai.HumanChoosesMains();   // a hand-back to the search uninstalls the chooser
     const int draws_seen = nc_unknown_draws;
     ResolveStack(state);  // resolve any trailing entries; usually empty after sequential casts
-    if (nc_redraw) { may_draw_spells = (human_mains ? nc_unknown_draws - draws_seen : nc_unknown_draws) > 0; }
+    // The post-pass re-entry decision (execdrop::PhaseReentryWanted, s12fix-vote3 #38): under nc_redraw the pass's return is
+    // replaced by its unknown-draw count, then each pending re-solve re-asserts it -- the window, drop and breakpoint
+    // re-solves (each described below) and the SEED re-solve (MTG_NC_SEED_RESOLVE_KEEP), which used to be lost when the
+    // cycled card was already known. The ifs below are what the helper computes, kept for their notes.
+    {
+        execdrop::ReentryAfterPass rp;
+        rp.nc_redraw = nc_redraw;
+        rp.take_turn = may_draw_spells;
+        rp.new_unknown_draws = human_mains ? nc_unknown_draws - draws_seen : nc_unknown_draws;
+        rp.turn_over = duelhook::TurnOver();
+        rp.window = m_ai.WindowReSolveRequested();
+        rp.drop = m_ai.DropReSolveRequested();
+        rp.bp = m_ai.BpReSolveRequested();
+        rp.seed = m_ai.SeedReSolveRequested();
+        may_draw_spells = execdrop::PhaseReentryWanted(rp, execdrop::NcSeedResolveKeepOn());
+    }
     // THE WINDOW RE-SOLVE (AIEngine::WindowReSolveRequested; duel X-3b triage game 14): an opponent's response in a duel
     // window changed the real state mid-plan, so the rest of that plan was skipped and the phase is searched afresh.
     // Always false off a duel side's real turn. Bounded below: every window that sets it answered an action of ours
@@ -1907,10 +1922,18 @@ void GameEngine::MainPhase(GameState& state, bool is_pre_combat)
         const bool human_pass = nc_redraw && m_ai.HumanChoosesMains();   // duel sweep 14, as above
         const int pass_draws_seen = nc_unknown_draws;
         ResolveStack(state);
-        if (nc_redraw) { may_draw_spells = (human_pass ? nc_unknown_draws - pass_draws_seen : nc_unknown_draws) > 0; }
-        if (m_ai.WindowReSolveRequested() && !duelhook::TurnOver()) { may_draw_spells = true; }   // as above
-        if (m_ai.DropReSolveRequested() && !duelhook::TurnOver()) { may_draw_spells = true; }     // as above
-        if (m_ai.BpReSolveRequested() && !duelhook::TurnOver()) { may_draw_spells = true; }       // as above
+        {
+            execdrop::ReentryAfterPass rp;   // as above (s12fix-vote3 #38: the seed re-solve is kept too)
+            rp.nc_redraw = nc_redraw;
+            rp.take_turn = may_draw_spells;
+            rp.new_unknown_draws = human_pass ? nc_unknown_draws - pass_draws_seen : nc_unknown_draws;
+            rp.turn_over = duelhook::TurnOver();
+            rp.window = m_ai.WindowReSolveRequested();
+            rp.drop = m_ai.DropReSolveRequested();
+            rp.bp = m_ai.BpReSolveRequested();
+            rp.seed = m_ai.SeedReSolveRequested();
+            may_draw_spells = execdrop::PhaseReentryWanted(rp, execdrop::NcSeedResolveKeepOn());
+        }
         if (may_draw_spells && reentry_repeats(nc_unknown_draws)) { may_draw_spells = false; }   // idea-mburn R1
     }
 

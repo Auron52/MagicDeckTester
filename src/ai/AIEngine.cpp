@@ -6551,6 +6551,11 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             // mistaken for it (it was K, the world count, which grows under MTG_NCK_ADAPT_K).
                             constexpr int kNoLineK = 1 << 30;
                             std::vector<char> bounded;              // dropped by the bound before every sample was scored
+                            // s12fix-vote3 (NcK.h SumOnlyCut / YieldReadmitSet): the cut was on the summed win turn alone,
+                            // and the worlds-won count of the leader it was cut against.
+                            std::vector<char> bsum;
+                            std::vector<double> bwins;
+                            int n_readmit = 0;   // sum-only-cut candidates re-admitted as idle-yield rivals (trace only)
                             // A candidate's line is the one found on its LOWEST sample with the plan (its own
                             // proposal or a scored search), as the sample-major loop always kept it.
                             auto take_line = [&](std::size_t c, int k, const TurnSolver::SearchLine& l, int d)
@@ -6805,6 +6810,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                 known.resize(n, std::vector<char>(static_cast<std::size_t>(K), 0));
                                 line_k.resize(n, kNoLineK);
                                 bounded.resize(n, 0);
+                                bsum.resize(n, 0);
+                                bwins.resize(n, 0.0);
                                 // A sample's own proposal: that sample's own search's value and line, no search
                                 // (MTG_NCK_RESCORE_OWN on: none -- the own proposal is scored by eval like every rival).
                                 for (std::size_t c = from; c < n && !rescore_own; ++c)
@@ -6870,8 +6877,14 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                 // filter below will not play never leads the bound.
                                 const bool lead_armed = nck::BoundCleanLeadOn() && exec_unpaid_is_drop
                                                      && EnvOn("MTG_NCK_DROPPING_NOT_PLAYED", true);
+                                // s12fix-vote3 (#37): ...nor does a candidate the aggregate drops as proven unexecutable on this
+                                // real state (m_unexec_keys, the drop re-solve's exclusions) -- the other post-bound removal.
+                                const bool unexec_armed = nck::BoundCleanLeadOn() && exec_unpaid_is_drop && !m_unexec_keys.empty();
                                 auto lead_ok = [&](std::size_t c)
                                 {
+                                    if (unexec_armed
+                                        && std::find(m_unexec_keys.begin(), m_unexec_keys.end(), cand[c]) != m_unexec_keys.end())
+                                    { return false; }
                                     return nck::LeadEligible(lead_armed, line_k[c] != kNoLineK, cline[c].root_drops);
                                 };
                                 auto offer_lead = [&](std::size_t c)
@@ -6952,6 +6965,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                     cyc_twin = cycconserve::HoldTwinMask(std::vector<std::string>(cand.begin(), cand.begin()
                                                                              + static_cast<std::ptrdiff_t>(n)), chk);
                                 }
+                                const bool value_cuts_ok = nck::BoundValueCutsAllowed(nck::BoundLeverGuardOn(),
+                                                                                      nck::AliveLambdaOn(), lifetwin::PoolOn());
                                 // Candidate c on world k: 0 = skip (the leader, bounded, already known), 1 = cut by the bound
                                 // now (marked), 2 = score it. Reads c's own values on the earlier worlds only.
                                 auto decide = [&](std::size_t c, int k) -> int
@@ -6960,12 +6975,18 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                     if (c == L || bounded[c] != 0 || known[c][kk] != 0) { return 0; }
                                     // "DO NOTHING MORE" (USER hard rule): the idle pass is always scored on every
                                     // sample, never cut short by the bound, even when it provably cannot win the vote.
+                                    // s12fix-vote3 (NcK.h BoundValueCutsAllowed, MTG_NCK_BOUND_LEVER_GUARD): under a lever whose
+                                    // first key is not (worlds won, summed turn) only the absent cut is sound.
                                     if (s_nck_bound && cand[c] != "<pass>" && !(c < cyc_twin.size() && cyc_twin[c] != 0)
                                         && (absent_known(c)
-                                            || (have_lead && nck::CannotBeat(lead, values[c], known[c], state.turn_number,
-                                                                             m_max_turns))))
+                                            || (have_lead && value_cuts_ok
+                                                && nck::CannotBeat(lead, values[c], known[c], state.turn_number, m_max_turns))))
                                     {
                                         bounded[c] = 1;
+                                        // s12fix-vote3 (NcK.h SumOnlyCut): recorded for the idle-yield re-admission.
+                                        bsum[c] = (have_lead && nck::SumOnlyCut(lead, values[c], known[c], state.turn_number,
+                                                                               m_max_turns)) ? 1 : 0;
+                                        bwins[c] = have_lead ? lead.wins : 0.0;
                                         ++n_bound;
                                         if (s_fd_trace || s_nck_trace)
                                         {
@@ -7183,6 +7204,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                         if (c < digc.size()) { digc[c].resize(nk); }   // idea N1
                                         known[c].resize(nk, 0);
                                         bounded[c] = 0;
+                                        if (c < bsum.size()) { bsum[c] = 0; bwins[c] = 0.0; }
                                     }
                                     if (pool >= 0) { pool = static_cast<long long>(K) * DecisionBudget().Limit(); }
                                     ++adapt_steps;
@@ -7852,6 +7874,100 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                 }
                             }
                             if (pw && pw_last_k >= 0) { nck::InstallSample(pw_last_k); }   // this thread as the re-score leaves it
+                            // THE IDLE-YIELD RE-ADMISSION (s12fix-vote3, FIX-QUEUE #37; NcK.h YieldReadmitSet,
+                            // MTG_NCK_BOUND_YIELD_READMIT, DEFAULT ON; a sound fix: the bound must not cut what a later step can
+                            // play). The idle yield below plays an equal-WORLDS-WON rival of a picked idle pass / land-only plan
+                            // whatever its summed win turn, so a candidate the bound cut on the summed key alone, against a leader
+                            // with the top worlds-won count, may be the rival it would have played. When a kept candidate that can
+                            // lead the yield has that top count, each such candidate is re-admitted: its remaining cells are
+                            // scored (no cut) and the aggregate below treats it like every other candidate (it cannot become Pick's
+                            // choice: its cut-time leader is kept and beats it on worlds won and summed turn). Every value here is
+                            // final (after the rounds, the fidelity re-price, the twins and the re-scores); a re-admitted candidate
+                            // is not re-scored at the larger budget (MTG_NCK_RESCORE_NW), as it never was while cut.
+                            if (s_nck_bound && n_bound > 0 && nck::BoundYieldReadmitOn() && nck::IdleYieldsOn())
+                            {
+                                const std::size_t nc = cand.size();
+                                auto ra_plan = [&](std::size_t c) -> const TurnSolver::Plan*
+                                {
+                                    if (c < cline.size() && !cline[c].phases.empty()) { return &cline[c].phases.front().plan; }
+                                    if (auto it = prop_lines.find(cand[c]); it != prop_lines.end() && !it->second.phases.empty())
+                                    { return &it->second.phases.front().plan; }
+                                    return nullptr;
+                                };
+                                auto ra_absent = [&](std::size_t c)
+                                {
+                                    for (int k = 0; k < K; ++k)
+                                    {
+                                        const std::size_t kk = static_cast<std::size_t>(k);
+                                        if (known[c][kk] != 0 && values[c][kk] < 0) { return true; }
+                                    }
+                                    return false;
+                                };
+                                // What the aggregate below keeps, with the same tests in the same order: scored and playable on
+                                // every world, not bounded, a line (or the idle pass / a proposal's line), not a drop re-solve
+                                // exclusion, and -- under the dropping filter, when a clean candidate remains -- clean.
+                                const bool ra_drop_armed = exec_unpaid_is_drop && EnvOn("MTG_NCK_DROPPING_NOT_PLAYED", true);
+                                const bool ra_one_main = !m_search_post_combat && nck::IdleNoMain2On();
+                                std::vector<char> ra_keep(nc, 0), ra_drops(nc, 0), ra_idle(nc, 0), ra_may(nc, 0);
+                                for (std::size_t c = 0; c < nc && c < values.size(); ++c)
+                                {
+                                    bool ok = bounded[c] == 0 && !ra_absent(c);
+                                    for (int k = 0; ok && k < K; ++k) { ok = known[c][static_cast<std::size_t>(k)] != 0; }
+                                    if (ok && cline[c].phases.empty() && cand[c] != "<pass>" && prop_lines.find(cand[c]) == prop_lines.end())
+                                    { ok = false; }
+                                    if (ok && exec_unpaid_is_drop
+                                        && std::find(m_unexec_keys.begin(), m_unexec_keys.end(), cand[c]) != m_unexec_keys.end())
+                                    { ok = false; }
+                                    ra_keep[c] = ok ? 1 : 0;
+                                    ra_drops[c] = (ra_drop_armed && !cline[c].phases.empty() && cline[c].root_drops > 0) ? 1 : 0;
+                                    const TurnSolver::Plan* p = ra_plan(c);
+                                    const bool is_pass = cand[c] == "<pass>";
+                                    ra_idle[c] = (is_pass || (nck::IdleLandOnlyOn() && p != nullptr && nck::IdleShape(*p) == 1)) ? 1 : 0;
+                                    // The yield's `excl`: in a first main with a searched main 2 only a land-only rival qualifies.
+                                    ra_may[c] = (!is_pass && (!(is_pre_combat_main && !ra_one_main) || p == nullptr
+                                                              || nck::IdleShape(*p) == 1)) ? 1 : 0;
+                                }
+                                nck::KeepClean(ra_keep, ra_drops);   // DroppingFilter's condition (NcK.h)
+                                double ra_wmax = 0.0;
+                                const bool ra_top_idle = nck::IdleLeadAtTop(values, ra_keep, ra_idle, m_max_turns, &ra_wmax);
+                                const std::vector<std::size_t> ra =
+                                    nck::YieldReadmitSet(bounded, bsum, bwins, ra_wmax, ra_top_idle, ra_may);
+                                if (!ra.empty())
+                                {
+                                    long long planned = 0;
+                                    for (std::size_t c : ra) { for (char x : known[c]) { planned += x == 0 ? 1 : 0; } }
+                                    vpool.Phase(planned);   // MTG_NCK_VOTE_POOL_FIXED: these cells' cap
+                                    int ra_last_k = -1;
+                                    for (std::size_t c : ra)
+                                    {
+                                        bounded[c] = 0;
+                                        bsum[c] = 0;
+                                        ++n_readmit;
+                                        if (s_fd_trace || s_nck_trace)
+                                        {
+                                            std::fprintf(stderr, "[nc-k]   bound readmit cand %zu {%s}: sum-only cut, leader wins %.0f = top; "
+                                                         "an idle candidate has the top (yield rival)\n", c, cand[c].c_str(), bwins[c]);
+                                        }
+                                        for (int k = 0; k < K && !ra_absent(c); ++k)
+                                        {
+                                            if (known[c][static_cast<std::size_t>(k)] != 0) { continue; }
+                                            if (pw)
+                                            {
+                                                CellRes r;
+                                                pw->Wait(post_cell(c, k, 1, 0, true, &r, pw_floor, pw_floor_past));
+                                                cell_commit(c, k, 1, 0, r);
+                                                ra_last_k = k;
+                                            }
+                                            else
+                                            {
+                                                nck::InstallSample(k);
+                                                eval(c, k);
+                                            }
+                                        }
+                                    }
+                                    if (pw && ra_last_k >= 0) { nck::InstallSample(ra_last_k); }   // as the sequential route leaves it
+                                }
+                            }
                             // IDEA N3's CHECK (NcK.h CompleteBoundCheckOn, MTG_NCK_COMPLETE_BOUND_CHECK, LOG ONLY). For every world
                             // whose own stage-1 search reads complete at the depth it reached (the depth every cell there runs at),
                             // print each candidate cell that beats the world's own result, with both searches' evidence; then one
