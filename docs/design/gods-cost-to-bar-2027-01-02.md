@@ -39,3 +39,7 @@ keep policy or to the play settings.
   the same rule at the same state, so the recording repeats it. Differences to check: a recorded plan also gets `bp_wave0 = false` (its breakpoint
   variants are fanned again from rank 0), and pins are part of a plan's identity, so play and units may move slightly: a play change, needs its A/B.
   Coded in the `gods-pbs` worktree (`gods-cost/skip.log`, `binSkip`), timed on z0281, z0505, z0051 against the recording pass. Then port to this branch.
+- **RETRACTED (05:08 UTC): the recording pass is NOT the cost.** Same binary, leak closed, cache policy off, one thread each: skip / record = 12.1 / 13.1 s
+  (z0281) and 74.8 / 75.2 s (z0505). The one hot call site in the axis builder is real, but it was named by reading, not by line; it is another axis.
+  `MTG_DREDGE_SKIP_RECORD` is not ported. NEXT: `gods-cost/site.sh` profiles the symbol build (`bin0`) and prints the source line.
+- Side note: under rule 4 with the leak closed, z0281 and z0505 go from turn 6 to unwon.
