@@ -1141,10 +1141,48 @@ void PairedBurnOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusa
                 && BurnPermanentTargetLegal(X, 1, p))
             { player_targets.push_back(p.card.m_number); }
         }
+        // idea-mburn item W1 (MTG_DUEL_WINDOW_LANDFALL_HOLD, DEFAULT OFF; OpponentResponses.h LandfallWindowCastAdmitted):
+        // an engine responder's 1 + 1 cast of a landfall card is offered only when it kills now. The inputs: the landfall
+        // mode live for us (player 1) in X's state, X's face at or below the base damage, and per creature target a kill
+        // now (Lethal, DiesWhenTargeted, or a blocked attacker after blockers, as CreatureTargets reads it).
+        const bool lf_hold = !c.human && WindowLandfallHoldOn() && d->params.landfall_damage > d->params.damage;
+        const bool lf_live = lf_hold && LandEnteredUnderControlThisTurn(X, 1);
+        auto lf_blocked = [&](int num) -> bool
+        {
+            if (c.window != Window::AfterBlockers || c.site == nullptr || c.site->atk_idx == nullptr
+                || c.site->blocks == nullptr)
+            { return false; }
+            const std::vector<int>& atk = *c.site->atk_idx;
+            for (std::size_t k = 0; k < atk.size() && k < c.site->blocks->size(); ++k)
+            {
+                const int i = atk[k];
+                if (i < 0 || i >= static_cast<int>(X.battlefield.size())) { continue; }
+                if (X.battlefield[static_cast<std::size_t>(i)].card.m_number == num && !(*c.site->blocks)[k].empty())
+                { return true; }
+            }
+            return false;
+        };
         for (int t : targets)
         {
+            bool lf_kills = false;
+            if (lf_hold)
+            {
+                const int ti = BfIndex(X, t);
+                if (ti >= 0)
+                {
+                    const Permanent& tp = X.battlefield[static_cast<std::size_t>(ti)];
+                    lf_kills = Lethal(X, tp, d->params.damage) || DiesWhenTargeted(tp) || lf_blocked(t);
+                }
+            }
             for (int player_target : player_targets)
             {
+                if (lf_hold)
+                {
+                    const bool face_lethal = player_target == 0 && X.players[0].life <= d->params.damage;
+                    if (!LandfallWindowCastAdmitted(d->params.landfall_damage, d->params.damage, lf_live, face_lethal,
+                                                    lf_kills))
+                    { continue; }
+                }
                 const int hn = h.m_number;
                 const ManaCost cost = EffectiveSpellCostFor(*d, own, 0);   // WP-C1: the caster's reducers
                 const CardDefinition* dd = d;
@@ -3295,6 +3333,24 @@ bool SacDrawLandSurplus(int lands_after, int hand_max_mv) { return lands_after >
 bool SacDrawSurplusOn()
 {
     static const bool env = EnvOn("MTG_DUEL_WINDOW_SACDRAW_SURPLUS");   // DEFAULT OFF (a lossy prune: A/B + the USER's call)
+    return env;
+}
+// idea-mburn item W1 (OpponentResponses.h): S11__Cyclone__MBurn__01 seq 62 -- Burn's after-blockers window cast Searing
+// Blaze for 1 + 1 at an unblocked attacking 4/4 Curator into five open Cyclone lands; Remand returned it and Burn's r6
+// landfall recast dealt 3 + 3. The window's scorer prices the held card through a forecast copy of our next turn at the
+// window price (s11fix-sb item C: keys 8/0/16/0/27 -> 11/6/16/0/30, the pass branch never realised the landfall recast),
+// so the 1 + 1 now reads as pure gain. What the restriction keeps: every cast that kills something now or wins now, and
+// every non-landfall card (landfall_damage <= base damage). What it drops: a 1 + 1 that only chips. Not strictly sound:
+// the chip can matter (a 1-life race, a creature that grows before our turn), hence DEFAULT OFF.
+bool LandfallWindowCastAdmitted(int landfall_damage, int base_damage, bool landfall_live, bool face_lethal,
+                                bool kills_target)
+{
+    if (landfall_damage <= base_damage) { return true; }   // not a landfall-upgrade card: nothing is lost by casting now
+    return landfall_live || face_lethal || kills_target;
+}
+bool WindowLandfallHoldOn()
+{
+    static const bool env = EnvOn("MTG_DUEL_WINDOW_LANDFALL_HOLD");   // DEFAULT OFF (a lossy restriction: A/B + the USER)
     return env;
 }
 namespace
