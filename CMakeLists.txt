@@ -521,6 +521,7 @@ add_executable(mtg-test
     test/unit/test_duel_wp7.cpp
     test/unit/test_duel_replaylog.cpp   # set6 review row B: duel replay log gaps (log only)
     test/unit/test_duel_wp8.cpp
+    test/unit/test_duel_stage2_mill.cpp   # STAGE-2 MILL: mill triggers, end-step Archive Trap, cycle mill, off-turn Push/Drown
     test/unit/test_s7fix_exec.cpp
     test/unit/test_duel_s8fix_pin.cpp
     test/unit/test_duel_s8fix_hulk2.cpp   # s8fix-hulk2: freed Ghalta hold-back, chapter-I scope + rank 0

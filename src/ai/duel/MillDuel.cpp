@@ -1,5 +1,6 @@
 #include "MillDuel.h"
 #include "../../core/GameState.h"
+#include "../../core/EnvFlags.h"
 // Mill duel overrides (see MillDuel.h). The out-of-line DuelName() anchors the class's vtable in this file.
 
 const char* MillDuel::DuelName() const { return "MillDuel"; }
@@ -45,4 +46,26 @@ int MillDuel::SurgicalPrintedCount(const GameState& state, const std::string& na
         return list[static_cast<std::size_t>(j)].second;
     }
     return 0;
+}
+
+// STAGE-2 M-P1 (MillDuel.h). A duel state only (the mulligan rollouts against the goldfish pool keep the goldfish rule);
+// human play and the unpruned audit already get the generic list from MillProvider. Widen-only: every target the generic
+// list holds stays searched under the duel's RULED fetch prune (DuelBase::DuelFetchTargets), which orders a basic first
+// against a life-pressure deck (USER 2026-12-28: "not a hard prune as we need to fill in our colours").
+std::vector<std::string> MillDuel::FetchCandidates(const GameState& s, int controller, const CardParams& fetch_pp) const
+{
+    static const bool wide = EnvOn("MTG_DUEL_MILL_FETCH_WIDE", true);   // DEFAULT ON (widen-only); =0 = the goldfish pick
+    if (wide && OpponentIsDuelSide(s, controller)) { return GenericProvider::FetchCandidates(s, controller, fetch_pp); }
+    return MillProvider::FetchCandidates(s, controller, fetch_pp);
+}
+
+// STAGE-2 M-P2 (MillDuel.h). Mill holds 21 lands (Oboro and the fetches count), curves at 1-3 and wants 5 for a hard
+// Archive Trap and UU + UB up for Counterspell / Drown on the other side's turn: make the drop always below 2 lands,
+// below 4 unless a punisher is live. Read only inside the default-OFF early-land prune (DuelBase::EarlyLandForced);
+// MTG_DUEL_MILL_LAND_THRESHOLDS=0 = the generic {2, 3}.
+duelland::Thresholds MillDuel::EarlyLandThresholds(const GameState& s) const
+{
+    static const bool own = EnvOn("MTG_DUEL_MILL_LAND_THRESHOLDS", true);
+    if (!own) { return DuelBase<MillProvider>::EarlyLandThresholds(s); }
+    return duelland::Thresholds{ 2, 4 };
 }

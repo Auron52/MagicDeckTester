@@ -179,6 +179,21 @@ void DestroyNums(GameState& g, int controller, const std::vector<int>& nums, con
 }
 std::string TargetLabel(const GameState& X, int t) { return t == 0 ? std::string("face") : NameOf(X, t); }
 
+// STAGE-2 MILL M-C4: MillRemovalTargetLegal for a spell cast by a side that is NOT the state's active player. Fatal
+// Push's revolt ("if a permanent left the battlefield under your control this turn") reads the STATE's
+// permanent_left_under_control_this_turn, which in X's state is X's, not the caster's -- so a non-active caster is held
+// to the base cap (destroy_target_creature_max_mv). Conservative (a revolt Push off-turn is not offered), stated in the
+// design doc; every other card is MillRemovalTargetLegal exactly.
+bool OffTurnRemovalLegal(const GameState& s, int caster, const CardDefinition& d, const Permanent& q)
+{
+    if (!MillRemovalTargetLegal(s, caster, d, q)) { return false; }
+    if (caster == s.active_player_index || d.params.revolt_destroy_max_mv <= 0 || d.params.destroy_target_creature_max_mv <= 0)
+    { return true; }
+    const CardDefinition* td = CardDatabase::Instance().LookupCached(q.card);
+    const int mv = td != nullptr ? td->card.m_mana_cost.ManaValue() : q.card.m_mana_cost.ManaValue();
+    return mv <= d.params.destroy_target_creature_max_mv;
+}
+
 // A SPELL from our hand at X's target `t` (0 = X's face). Removal options re-find the pending spell's targets
 // (remap_spell_targets: a permanent leaving shifts battlefield indices).
 void PushSpell(const MenuCtx& c, const std::vector<int>& unusable, const Card& h, const CardDefinition* d, int t,
@@ -325,15 +340,20 @@ void SpellOptions(const MenuCtx& c, const std::vector<int>& unusable, std::vecto
         // Go for the Throat ("nonartifact creature") / Rend Flesh ("non-Spirit creature"): W1-3's legality predicate
         // and resolver. Only the W1-3 params arm it (Fatal Push / Swords keep their pre-W3 duel behaviour: not offered).
         // 8 Rack R8-H: Dismember's -5/-5 rides the same family (ResolveCreatureRemovalAt shrinks instead of destroying).
-        if (pp.destroy_target_nonartifact || !pp.destroy_target_non_subtype.empty() || pp.spell_target_minus_tough > 0)
+        // STAGE-2 MILL M-C4 (MTG_DUEL_OFFTURN_PUSH_DROWN, DEFAULT ON; OpponentResponses.h): Fatal Push and Drown in the
+        // Loch's destroy mode ride the same family (MillRemovalTargetLegal and ResolveCreatureRemovalAt already carry
+        // both). Drown's cap reads the TARGET controller's graveyard in X's state -- X's real graveyard, this turn's mills
+        // included. Push off-turn reads its base cap (OffTurnRemovalLegal: revolt not credited).
+        if (pp.destroy_target_nonartifact || !pp.destroy_target_non_subtype.empty() || pp.spell_target_minus_tough > 0
+            || (OffTurnPushDrownOn() && (pp.destroy_target_creature_max_mv > 0 || pp.modal_counter_or_destroy_by_controller_graveyard)))
         {
-            for (int t : XTargets(c, [&](const Permanent& q) { return IsCreatureNow(q) && MillRemovalTargetLegal(X, 1, *d, q); }))
+            for (int t : XTargets(c, [&](const Permanent& q) { return IsCreatureNow(q) && OffTurnRemovalLegal(X, 1, *d, q); }))
             {
                 PushSpell(c, unusable, h, d, t,
                           [dd, t](GameState& g)
                           {
                               const int bi = BfIndex(g, t);
-                              if (bi < 0 || !MillRemovalTargetLegal(g, 1, *dd, g.battlefield[static_cast<std::size_t>(bi)])) { return; }
+                              if (bi < 0 || !OffTurnRemovalLegal(g, 1, *dd, g.battlefield[static_cast<std::size_t>(bi)])) { return; }
                               ResolveCreatureRemovalAt(g, bi, *dd, 1, -1);
                           },
                           {}, out);
@@ -1137,7 +1157,9 @@ unsigned OffTurnWindows(const GameState& own)
 #endif
 #if MTG_W3OFF_HAVE_W1_3
         hit = hit || pp.destroy_target_nonartifact || !pp.destroy_target_non_subtype.empty()
-                  || (pp.cast_lifegain_equals_x && !pp.damage_x_per_land_subtype.empty());
+                  || (pp.cast_lifegain_equals_x && !pp.damage_x_per_land_subtype.empty())
+                  || (OffTurnPushDrownOn()   // STAGE-2 MILL M-C4: Fatal Push, Drown in the Loch's destroy mode
+                      && (pp.destroy_target_creature_max_mv > 0 || pp.modal_counter_or_destroy_by_controller_graveyard));
 #endif
 #if MTG_W3OFF_HAVE_W1
         hit = hit || pp.bounce_target_permanent;

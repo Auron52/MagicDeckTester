@@ -107,6 +107,21 @@ bool LandfallWindowCastAdmitted(int landfall_damage, int base_damage, bool landf
                                 bool kills_target);
 bool WindowLandfallHoldOn();
 
+// STAGE-2 MILL (docs/design/duel-stage2-mill.md). Each DEFAULT ON (a missing legal line / a rules fix; =0 restores the
+// old behaviour), read per call through EnvOn so a unit test can toggle it:
+//   * M-C2 MTG_DUEL_EOT_ARCHIVE_TRAP: Archive Trap is cast at the other side's END STEP (free when that side searched its
+//     library this turn, MenuCtx::active_searched; else at its printed cost), milling the active side's REAL library;
+//     the WP8 next-turn fold (PublicView::searched -> opponent_searched_library_this_turn on our next turn) is retired.
+//   * M-C3 MTG_DUEL_CYCLE_MILL_CROSS: a cycling trigger that mills the other side (Fractured Sanity: "When you cycle this
+//     card, each opponent mills four cards") mills the active side's REAL library when cycled on its turn (before, only
+//     our own stale copy of it, which the next projection erased).
+//   * M-C4 MTG_DUEL_OFFTURN_PUSH_DROWN: Fatal Push and Drown in the Loch's destroy mode are offered in the off-turn
+//     removal windows (before: own main phase only). Off-turn Push reads its base cap (revolt not credited: the
+//     caster's "a permanent left the battlefield under your control this turn" is not tracked in the active state).
+bool EotArchiveTrapOn();
+bool CycleMillCrossOn();
+bool OffTurnPushDrownOn();
+
 // ---- WP10d: COUNTERSPELLS AND THEIR KIN (OpponentResponses.cpp section 5) -------------------------------------------
 // Card-driven like the rest: Counterspell, Drown in the Loch (counter mode), Remand, Sink into Stupor (spell mode),
 // Vodalian Hexcatcher and Mausoleum Wanderer (tax counters), Boros Charm (indestructible vs a destroy spell),
