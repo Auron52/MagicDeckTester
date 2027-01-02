@@ -341,6 +341,45 @@ To show R1 adds nothing to the source fix on these repros, run once more with `M
 MTG_BP_RESOLVE_NOPROG_FOLD=0`: the old bug path, which R1 alone must still stop after one repeat. Then run
 `logs/duel/idea-mburn/dupvotes.py` on the next review set's traces; it should print nothing.
 
+### 3d. int13k-d repro kb-sbA1: the slow Burn turns are NOT the re-entry loop (coordinator question, 2027-01-02)
+
+`build/scratch/int13kd/rep/kb-sbA1/` (S11__MBurn__Cyclone__01, Burn = A, seed 11510092, stop round 4; binary
+`mtg-int13kd`, which has the s11fix-vote2 fix but not R1). VALIDATION.md lists Burn's r2 at 1,262 CPU-s and r3 at 2,346 s
+with one land and Light Up the Stage cards (two Bolts) staged.
+
+**Votes per step (err.txt, `[nc-k] seed=...` vote headers; the other 380 `[nc-k]` lines are per-world detail rows of the
+same votes):** Burn (seed 11510092) has 1 vote at T1, 1 at T2, **2 at T3**, 1 at T4. The two T3 votes differ (cands=2,
+extra_units=601,121; then cands=1, extra_units=4,333): the second is the re-solve after the Light Up the Stage cast, on a
+new position (staged cards), i.e. after progress. Cyclone: 1, 1, 2, 1. No step has repeated identical votes, so this is
+**not** the set11 re-entry pattern, and **`MTG_PHASE_REENTRY_NOPROG_STOP` would not cut any of it** (it fires only when a
+pass left the `ProgressStamp` unchanged; here every re-solve followed a cast).
+
+**The driver is Burn's development forecast of Cyclone** (the `[duel-turn]` lines):
+
+| Burn turn | cpu_ms | dev_ms | own search (cpu - dev) | forecast construction (`[duel-dev] cpu_ms`) | rest of dev (counterfactual / lazy forecast games) |
+|---|---|---|---|---|---|
+| r1 | 147,648 | 127,119 | 20.5 s | 127.1 s | ~0 |
+| r2 | 1,261,768 | 1,239,807 | 22.0 s | 273.1 s | ~967 s |
+| r3 | 2,345,860 | 2,279,079 | 66.8 s | 562.9 s | ~1,716 s |
+| r4 | 173,225 | 171,142 | 2.1 s | 171.1 s | ~0 |
+
+The `[budget-bind]` lines inside those turns are almost all `side=B fc=1`, i.e. Cyclone's forecast copies, and they run
+far past their per-decision limit (18,000 units each): r2 A window 6.91 M units used against 0.79 M of limits (8.7x);
+r3 A window 19.63 M against 1.82 M (10.8x), the worst group `root=la turn=3` at 3.33 M against 0.14 M (23x). Burn's own
+real search in r3 (`side=A fc=0`) is 0.74 M against 0.72 M: on budget. This is the shape s12fix-budget measured (FIX-QUEUE
+#27: Cyclone forecast decisions at 2.7x-9x their limit, 38% of the overrun in the R calibration and 62% in the FIT
+rollout pass), here larger because Burn's r2/r3 forecasts of Cyclone play Cyclone's spell-chain turns. The remainder of
+dev (~967 s / ~1,716 s) is the lazy counterfactual forecast games (the s12fix-fc "speed items 6 and 14" shape).
+
+**What would cut it (all already built, all OFF at int13ke, none here):** the "same decisions with less time" levers the
+USER allowed (*"If these give us the same decisions with less time then sure."*): `MTG_FIT_CAL_REUSE` (FIT reuses the
+calibration's d1 pass), `MTG_FIT_CAL_ZERO` (an exhausted calibration does not pay its rollout half twice),
+`MTG_DUEL_FC_R_CARRY` (forecast games carry the FIT R across half-turns), plus `MTG_FCAST_AFFORD` for the counterfactual
+games (a re-price, USER-owned). Suggested measurement: replay kb-sbA1 with `stop_after_round 3` twice (defaults, then the
+three FIT levers =1) and compare Burn's r2/r3 `dev_ms` and the game digest; the levers are meant to be decision-identical,
+so a digest change is a finding for their owners. Attribution of the counterfactual part needs `MTG_DUEL_CF_TRACE=1`
+(`[duel-cf] made set=... units=`) on the same replay.
+
 ### 3c. Attributing "EE's own search vs MBurn +1,737 s" (cost-ledger 3b)
 
 Sum of EE's (cpu - dev) over the four paired games (S8 on int12 vs R13 on int13c, same deals):
